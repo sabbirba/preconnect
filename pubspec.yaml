@@ -45,7 +45,7 @@ dependencies:
   home_widget: ^0.10.0
   printing: ^5.15.1
   cupertino_http: ^3.1.1
-  cronet_http: ^1.10.1
+  cronet_http: ^1.10.2
   pocketbase: ^0.26.0
   image: ^4.13.1
 
