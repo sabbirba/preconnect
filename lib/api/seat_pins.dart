@@ -85,6 +85,19 @@ class SeatPins extends ChangeNotifier {
     return permitted ? SeatPinResult.alertsOn : SeatPinResult.permissionDenied;
   }
 
+  Future<void> reset() async {
+    final pinned = await CoursePinStore.load(_scope);
+    _pins.clear();
+    notifyListeners();
+    await CoursePinStore.save(_scope, const <String>{});
+    await Future.wait<bool>([
+      for (final key in pinned)
+        FCMService.instance.unsubscribeFromTopic(
+          PreConnectPushConfig.seatTopic(key),
+        ),
+    ]);
+  }
+
   void _setPinned(String key, bool pinned) {
     final changed = pinned ? _pins.add(key) : _pins.remove(key);
     if (changed) notifyListeners();

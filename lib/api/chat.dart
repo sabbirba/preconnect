@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:pocketbase/pocketbase.dart';
@@ -175,9 +176,19 @@ class ChatService {
   Future<void> _refreshTokens() async {
     final status = await AuthService().refreshTokenStatus();
     if (status != TokenRefreshStatus.invalidSession) return;
-    await AppStorage.instance.setBool(StorageKeys.chatSignInExpired, true);
+    await AppStorage.instance.setString(
+      StorageKeys.chatSignInExpired,
+      await _sessionMark(),
+    );
     unawaited(pause());
     throw const ChatException(_signInExpired);
+  }
+
+  Future<String> _sessionMark() async {
+    final refreshToken = await TokenStorage.instance.read(
+      key: PreConnectStorageKeys.refreshToken,
+    );
+    return sha256.convert(utf8.encode(refreshToken ?? '')).toString();
   }
 
   Future<Map<String, Object?>> _enrollment() async {
@@ -214,12 +225,12 @@ class ChatService {
 
   Future<void> _start() async {
     final generation = _generation;
-    if (await AppStorage.instance.getBool(StorageKeys.chatSignInExpired) ??
-        false) {
+    if (await AppStorage.instance.getString(StorageKeys.chatSignInExpired) ==
+        await _sessionMark()) {
       throw const ChatException(_signInExpired);
     }
-    final enrollment = await _enrollment();
     final idToken = await _idToken();
+    final enrollment = await _enrollment();
     var response = await _requestSession(idToken, enrollment);
     if (response.statusCode == 401) {
       await _refreshTokens();

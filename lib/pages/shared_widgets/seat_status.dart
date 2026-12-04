@@ -278,17 +278,13 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
     if (_isDetailsRefreshing) return;
     final generation = _requestGeneration;
     final archive = _selectedArchive;
-    final requestedAt = DateTime.now();
     _isDetailsRefreshing = true;
     try {
       final details = archive.isEmpty
           ? await _service.fetchRealtimeSections(forceRefresh: true)
           : await _service.fetchArchiveSections(archive);
       if (!mounted || generation != _requestGeneration) return;
-      _applyDetailsUpdate(
-        details,
-        liveSince: archive.isEmpty ? requestedAt : null,
-      );
+      _applyDetailsUpdate(details);
     } catch (error) {
       if (!mounted || generation != _requestGeneration) return;
       unawaited(AppLog.write('Seat status load failed: $error'));

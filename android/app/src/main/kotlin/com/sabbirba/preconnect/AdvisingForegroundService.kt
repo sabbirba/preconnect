@@ -41,14 +41,19 @@ class AdvisingForegroundService : Service() {
     private fun startInForeground(title: String, message: String) {
         createNotificationChannel()
         val notification = buildNotification(title, message)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (_: IllegalStateException) {
+            stopSelf()
+            return
         }
         acquireWakeLock()
     }
@@ -128,6 +133,10 @@ class AdvisingForegroundService : Service() {
             stopForeground(true)
         }
         stopSelf()
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopServiceInternal()
     }
 
     override fun onDestroy() {

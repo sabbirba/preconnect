@@ -39,6 +39,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
   Timer? _searchDebounce;
   StreamSubscription<List<SeatCount>>? _seatStream;
   final Map<int, DateTime> _liveAt = <int, DateTime>{};
+  final Map<int, (SeatCount, DateTime)> _pendingCounts = {};
 
   List<String> _archiveSemesters = [];
   String _selectedArchive = '';
@@ -101,6 +102,8 @@ class _SeatStatusPageState extends State<SeatStatusPage>
       _isInitialLoading = true;
       _cards.clear();
       _visibleCards.clear();
+      _liveAt.clear();
+      _pendingCounts.clear();
     });
     _syncSeatStream();
     unawaited(_refreshDetailsFromApi());
@@ -118,6 +121,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
       _buildCardsFromDetailsMap(cachedDetails),
       isInitialLoading: false,
     );
+    _flushSeatCounts();
   }
 
   @override
@@ -167,22 +171,32 @@ class _SeatStatusPageState extends State<SeatStatusPage>
     if (!mounted || counts.isEmpty) return;
     PlannerController.instance.applySeatCounts(counts);
     if (_selectedArchive.isNotEmpty) return;
-    final byId = {for (final count in counts) count.sectionId: count};
+    final now = DateTime.now();
+    _pendingCounts.addAll({
+      for (final count in counts) count.sectionId: (count, now),
+    });
+    _flushSeatCounts();
+  }
+
+  void _flushSeatCounts() {
+    if (_cards.isEmpty || _pendingCounts.isEmpty) return;
     var changed = false;
     final updated = <SeatCardData>[
       for (final card in _cards)
-        if (byId[card.sectionId] case final count?
-            when count.consumed != card.consumed ||
-                (count.capacity != null && count.capacity != card.total))
+        if (_pendingCounts[card.sectionId] case (final count, final at)
+            when (card.lastUpdatedAt == null ||
+                    at.isAfter(card.lastUpdatedAt!)) &&
+                (count.consumed != card.consumed ||
+                    (count.capacity != null && count.capacity != card.total)))
           () {
             changed = true;
-            _liveAt[card.sectionId] = DateTime.now();
+            _liveAt[card.sectionId] = at;
             final total = count.capacity ?? card.total;
             return card.copyWith(
               consumed: count.consumed,
               total: total,
               remaining: total - count.consumed,
-              lastUpdatedAt: DateTime.now(),
+              lastUpdatedAt: at,
               seatTrend: count.consumed == card.consumed
                   ? card.seatTrend
                   : count.consumed > card.consumed
@@ -193,6 +207,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
         else
           card,
     ];
+    _pendingCounts.clear();
     if (changed) _applyCardsSnapshot(updated, isInitialLoading: false);
   }
 
@@ -236,15 +251,9 @@ class _SeatStatusPageState extends State<SeatStatusPage>
     return cards;
   }
 
-  void _applyDetailsUpdate(
-    Map<int, SeatStatusDetailsResponse> detailsMap, {
-    DateTime? liveSince,
-  }) {
+  void _applyDetailsUpdate(Map<int, SeatStatusDetailsResponse> detailsMap) {
     if (!mounted) return;
-    final updated = _withLiveCounts(
-      _buildCardsFromDetailsMap(detailsMap),
-      liveSince,
-    );
+    final updated = _withLiveCounts(_buildCardsFromDetailsMap(detailsMap));
     if (_areCardListsDifferent(_cards, updated)) {
       _applyCardsSnapshot(updated, isInitialLoading: false);
     } else if (_isInitialLoading) {
@@ -252,14 +261,17 @@ class _SeatStatusPageState extends State<SeatStatusPage>
         _isInitialLoading = false;
       });
     }
+    _flushSeatCounts();
   }
 
-  List<SeatCardData> _withLiveCounts(
-    List<SeatCardData> cards,
-    DateTime? since,
-  ) {
-    if (since == null) return cards;
-    _liveAt.removeWhere((_, at) => at.isBefore(since));
+  List<SeatCardData> _withLiveCounts(List<SeatCardData> cards) {
+    final snapshotAt = {
+      for (final card in cards) card.sectionId: card.lastUpdatedAt,
+    };
+    _liveAt.removeWhere((id, at) {
+      final stamp = snapshotAt[id];
+      return stamp != null && !at.isAfter(stamp);
+    });
     if (_liveAt.isEmpty) return cards;
     final live = {
       for (final card in _cards)
