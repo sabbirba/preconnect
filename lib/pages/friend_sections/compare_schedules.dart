@@ -526,15 +526,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 AppSectionTitle(title: entry.key),
-                if (dateLabel.isNotEmpty)
-                  Text(
-                    dateLabel,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppPalette.textPrimary(context),
-                    ),
-                  ),
+                if (dateLabel.isNotEmpty) AppSectionTitle(title: dateLabel),
               ],
             ),
           );

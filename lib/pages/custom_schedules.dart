@@ -659,14 +659,7 @@ class _DayDateHeader extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: AppSectionTitle(title: weekdayLabel)),
-        Text(
-          formatLongDate(date),
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AppPalette.textPrimary(context),
-          ),
-        ),
+        AppSectionTitle(title: formatLongDate(date)),
       ],
     );
   }

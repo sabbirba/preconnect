@@ -185,20 +185,9 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: AppSectionTitle(title: _dayLabel(date)),
-                          ),
-                          Text(
-                            formatLongDate(date),
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: AppPalette.textPrimary(context),
-                            ),
-                          ),
-                        ],
+                      AppSectionHeader(
+                        title: _dayLabel(date),
+                        trailing: formatLongDate(date),
                       ),
                       const Gap(12),
                       ...dateItems.asMap().entries.map((itemEntry) {

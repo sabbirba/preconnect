@@ -422,6 +422,31 @@ class AppSectionTitle extends StatelessWidget {
   }
 }
 
+class AppSectionHeader extends StatelessWidget {
+  const AppSectionHeader({
+    super.key,
+    required this.title,
+    this.trailing,
+    this.trailingColor,
+  });
+
+  final String title;
+  final String? trailing;
+  final Color? trailingColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final trailing = this.trailing;
+    return Row(
+      children: [
+        Expanded(child: AppSectionTitle(title: title)),
+        if (trailing != null)
+          AppSectionTitle(title: trailing, color: trailingColor),
+      ],
+    );
+  }
+}
+
 class AppLoading extends StatelessWidget {
   const AppLoading({super.key, this.itemCount = 3, this.compact});
 

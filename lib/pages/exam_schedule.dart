@@ -413,23 +413,9 @@ class _ExamScheduleState extends State<ExamSchedule>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppSectionTitle(
-                            title:
-                                'Today is ${formatWeekdayTitle(todayWeekday)}',
-                          ),
-                        ),
-                        Text(
-                          todayDateLabel,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.textPrimary(context),
-                          ),
-                        ),
-                      ],
+                    AppSectionHeader(
+                      title: 'Today is ${formatWeekdayTitle(todayWeekday)}',
+                      trailing: todayDateLabel,
                     ),
                     const Gap(12),
                     AppScheduleTile(

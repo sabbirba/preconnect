@@ -336,14 +336,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                           })(),
                         ),
                       ),
-                      Text(
-                        _headerDayLabel(),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.textPrimary(context),
-                        ),
-                      ),
+                      AppSectionTitle(title: _headerDayLabel()),
                     ],
                   ),
                   const Gap(12),

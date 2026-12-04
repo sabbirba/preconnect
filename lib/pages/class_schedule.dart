@@ -719,22 +719,9 @@ class _ClassScheduleState extends State<ClassSchedulePage>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppSectionTitle(
-                          title: 'Today is ${formatWeekdayTitle(todayWeekday)}',
-                        ),
-                      ),
-                      Text(
-                        todayDateLabel,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.textPrimary(context),
-                        ),
-                      ),
-                    ],
+                  AppSectionHeader(
+                    title: 'Today is ${formatWeekdayTitle(todayWeekday)}',
+                    trailing: todayDateLabel,
                   ),
                   const Gap(12),
                   Padding(
@@ -851,21 +838,9 @@ class _ClassScheduleState extends State<ClassSchedulePage>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppSectionTitle(title: formatWeekdayTitle(day)),
-                      ),
-                      if (dayDateLabel.isNotEmpty)
-                        Text(
-                          dayDateLabel,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.textPrimary(context),
-                          ),
-                        ),
-                    ],
+                  AppSectionHeader(
+                    title: formatWeekdayTitle(day),
+                    trailing: dayDateLabel.isNotEmpty ? dayDateLabel : null,
                   ),
                   const Gap(12),
                   ...scheduleWidgets,

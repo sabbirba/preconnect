@@ -455,14 +455,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
               children: [
                 AppSectionTitle(title: day),
                 if (dayDateLabel.isNotEmpty)
-                  Text(
-                    dayDateLabel,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppPalette.textPrimary(context),
-                    ),
-                  ),
+                  AppSectionTitle(title: dayDateLabel),
               ],
             ),
             const Gap(12),
@@ -543,23 +536,10 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      ExamCard.formatExamDate(slot.date),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppPalette.textPrimary(context),
-                      ),
-                    ),
-                  ),
-                  AppSectionTitle(
-                    title: slot.type,
-                    color: ExamCard.typeColor(isFinal: slot.isFinal),
-                  ),
-                ],
+              AppSectionHeader(
+                title: ExamCard.formatExamDate(slot.date),
+                trailing: slot.type,
+                trailingColor: ExamCard.typeColor(isFinal: slot.isFinal),
               ),
               const Gap(6),
               ExamCard(
