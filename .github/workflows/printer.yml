@@ -38,7 +38,7 @@ jobs:
       - name: Generate Package
         shell: powershell
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $key_prompt = @(
             ':ask',
@@ -317,7 +317,7 @@ jobs:
         if: github.event_name != 'pull_request'
         shell: powershell
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = (gh release list --limit 1 --json tagName --jq '.[0].tagName')
           if ($tag) {

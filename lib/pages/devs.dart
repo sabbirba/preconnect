@@ -886,41 +886,14 @@ class _ContributorProfile {
   }
 }
 
-Map<String, String> _githubHeaders() {
-  return _githubHeadersWithToken(includeToken: true);
-}
-
-Map<String, String> _githubHeadersWithToken({required bool includeToken}) {
-  final headers = <String, String>{
-    'Accept': 'application/vnd.github+json',
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
-  final token = _githubToken.trim();
-  if (includeToken && token.isNotEmpty) {
-    headers['Authorization'] = 'Bearer $token';
-  }
-  return headers;
-}
-
-Future<http.Response> _githubGet(Uri uri) async {
-  final token = _githubToken.trim();
-  final authenticated = token.isNotEmpty;
-
-  if (authenticated) {
-    final response = await ApiClient().publicGet(
-      uri.toString(),
-      headers: _githubHeaders(),
-      acceptedStatusCodes: const <int>{200, 401, 403},
-      cacheDuration: const Duration(minutes: 1),
-    );
-    if (response.statusCode != 401 && response.statusCode != 403) {
-      return response;
-    }
-  }
-
+Future<http.Response> _githubGet(Uri uri) {
   return ApiClient().publicGet(
     uri.toString(),
-    headers: _githubHeadersWithToken(includeToken: false),
+    headers: {
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      if (_githubToken.isNotEmpty) 'Authorization': 'Bearer $_githubToken',
+    },
     acceptedStatusCodes: const <int>{200},
     cacheDuration: const Duration(minutes: 1),
   );

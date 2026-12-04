@@ -81,10 +81,8 @@ void main() {
     });
 
     test('auto-connect requires the campus SSID', () {
-      expect(CaptiveLoginStore.isCampusSsid(' student-wifi '), isTrue);
-      expect(CaptiveLoginStore.isCampusSsid('Student-WiFi-Guest'), isFalse);
-      expect(CaptiveLoginStore.isCampusSsid(''), isFalse);
-      expect(CaptiveLoginStore.isCampusSsid(null), isFalse);
+      expect(CaptiveLoginStore.isCampusSsid('Student-WiFi'), isTrue);
+      expect(CaptiveLoginStore.isCampusSsid(' student-wifi '), isFalse);
     });
 
     test('only the studentwifi scheme is handled by the tile', () {

@@ -43,9 +43,7 @@ class AndroidNetworkStatus {
       captive: map['captive'] == true,
       transport: (map['transport'] as String?) ?? 'unknown',
       androidApi: (map['androidApi'] as num?)?.toInt() ?? 0,
-      ssid: (map['ssid'] as String?)?.trim().isEmpty == true
-          ? null
-          : (map['ssid'] as String?),
+      ssid: map['ssid'] as String?,
       captiveWifiUrl: (map['captiveWifiUrl'] as String?)?.trim().isEmpty == true
           ? null
           : (map['captiveWifiUrl'] as String?),

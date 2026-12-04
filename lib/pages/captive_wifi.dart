@@ -217,22 +217,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     );
   }
 
-  Future<void> _waitForTargetWifiAssociation() async {
-    if (!AndroidNetworkAssist.isSupported) return;
-    final targetSsid = CaptiveLoginStore.defaultCampusSsid.toLowerCase();
-
-    final status = await AndroidNetworkAssist.getNetworkStatus();
-    if (status != null) {
-      final currentSsid = (status.ssid ?? '').trim().toLowerCase();
-      if (currentSsid == targetSsid) {
-        return;
-      }
-      if (status.transport == 'wifi' && (status.captive || !status.validated)) {
-        return;
-      }
-    }
-  }
-
   Future<bool> _ensureWifiSuggestionPermissions() async {
     if (!AndroidNetworkAssist.isSupported) return true;
     final status = await AndroidNetworkAssist.getNetworkStatus();
@@ -259,14 +243,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   Future<void> _checkPostConnectionEvent() async {
     if (!AndroidNetworkAssist.isSupported) return;
     final event = await AndroidNetworkAssist.getAndClearPostConnectionEvent();
-    final pending = event['pending'] == true;
-    if (!pending || !mounted) return;
-    final eventSsid = (event['ssid'] as String? ?? '').trim();
-    if (eventSsid.isNotEmpty &&
-        eventSsid.toLowerCase() !=
-            CaptiveLoginStore.defaultCampusSsid.toLowerCase()) {
-      return;
-    }
+    if (event['pending'] != true || !mounted) return;
     unawaited(_runOneTapConnect());
   }
 
@@ -304,8 +281,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       if (suggestion == 'permission-required' || suggestion == 'invalid') {
         _showLocalSnackBar('Wi-Fi setup skipped: $suggestion');
       }
-
-      await _waitForTargetWifiAssociation();
 
       var loggedIn = false;
       for (var attempt = 0; attempt < _maxLoginAttempts; attempt++) {
@@ -599,12 +574,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   Widget build(BuildContext context) {
     final bool isCorrectSsid =
         !AndroidNetworkAssist.isSupported ||
-        (_currentStatus != null &&
-            _currentStatus!.connected &&
-            _currentStatus!.transport == 'wifi' &&
-            ((_currentStatus!.ssid ?? '').isEmpty ||
-                _currentStatus!.ssid!.trim().toLowerCase() ==
-                    CaptiveLoginStore.defaultCampusSsid.toLowerCase()));
+        CaptiveLoginStore.isCampusSsid(_currentStatus?.ssid);
 
     final bool isBehindPortal = AndroidNetworkAssist.isSupported
         ? (isCorrectSsid &&

@@ -61,8 +61,7 @@ internal object WifiTileController {
         val cm = connectivity(context) ?: return Tap.OPEN_APP
         val wifi = wifiNetwork(cm) ?: return Tap.OPEN_APP
         val caps = cm.getNetworkCapabilities(wifi) ?: return Tap.OPEN_APP
-        val ssid = ssidOf(caps)
-        if (ssid != null && !ssid.equals(CAMPUS_SSID, ignoreCase = true)) return Tap.OPEN_APP
+        if (!onCampus(caps)) return Tap.OPEN_APP
 
         val online = isOnline(caps)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -77,7 +76,7 @@ internal object WifiTileController {
         val cm = connectivity(context) ?: return false
         val wifi = wifiNetwork(cm) ?: return false
         val caps = cm.getNetworkCapabilities(wifi) ?: return false
-        if (!ssidOf(caps).equals(CAMPUS_SSID, ignoreCase = true)) return false
+        if (!onCampus(caps)) return false
         if (isOnline(caps)) return false
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(READY_KEY, false)) return false
@@ -188,10 +187,7 @@ internal object WifiTileController {
         val cm = connectivity(context) ?: return Tile.STATE_INACTIVE to "No Wi-Fi"
         val wifi = wifiNetwork(cm) ?: return Tile.STATE_INACTIVE to "No Wi-Fi"
         val caps = cm.getNetworkCapabilities(wifi) ?: return Tile.STATE_INACTIVE to "No Wi-Fi"
-        val ssid = ssidOf(caps)
-        if (ssid != null && !ssid.equals(CAMPUS_SSID, ignoreCase = true)) {
-            return Tile.STATE_INACTIVE to "Not Student-WiFi"
-        }
+        if (!onCampus(caps)) return Tile.STATE_INACTIVE to "Not Student-WiFi"
         return if (isOnline(caps)) {
             Tile.STATE_ACTIVE to "Connected"
         } else {
@@ -216,12 +212,9 @@ internal object WifiTileController {
             null
         }
 
-    private fun ssidOf(caps: NetworkCapabilities): String? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
-        val raw = (caps.transportInfo as? WifiInfo)?.ssid?.trim()?.trim('"').orEmpty()
-        if (raw.isEmpty() || raw == "<unknown ssid>") return null
-        return raw
-    }
+    private fun onCampus(caps: NetworkCapabilities): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            (caps.transportInfo as? WifiInfo)?.ssid == "\"$CAMPUS_SSID\""
 
     private fun gatewayOf(
         cm: ConnectivityManager,

@@ -402,18 +402,11 @@ class MainActivity : FlutterFragmentActivity() {
             return mapOf("pending" to false)
         }
         val payload =
-            mutableMapOf<String, Any>(
+            mapOf(
                 "pending" to true,
                 "at" to networkPrefs.getLong("wifi_post_connection_at", 0L),
             )
-        val ssid = networkPrefs.getString("wifi_post_connection_ssid", null)
-        if (!ssid.isNullOrBlank()) {
-            payload["ssid"] = ssid
-        }
-        networkPrefs.edit {
-            putBoolean("wifi_post_connection_pending", false)
-            remove("wifi_post_connection_ssid")
-        }
+        networkPrefs.edit { putBoolean("wifi_post_connection_pending", false) }
         return payload
     }
 
@@ -600,10 +593,7 @@ class MainActivity : FlutterFragmentActivity() {
                 "androidApi" to Build.VERSION.SDK_INT,
             )
         if (transport == "wifi") {
-            val ssid = currentWifiSsid()
-            if (!ssid.isNullOrBlank()) {
-                payload["ssid"] = ssid
-            }
+            currentWifiSsid()?.let { payload["ssid"] = it }
             val gatewayAddress = currentGatewayAddress(network)
             if (!gatewayAddress.isNullOrBlank()) {
                 payload["gatewayAddress"] = gatewayAddress
@@ -719,21 +709,10 @@ class MainActivity : FlutterFragmentActivity() {
             val network = connectivityManager.activeNetwork ?: return null
             val caps = connectivityManager.getNetworkCapabilities(network) ?: return null
             val wifiInfo = caps.transportInfo as? WifiInfo
-            normalizeSsid(wifiInfo?.ssid?.trim().orEmpty())
+            wifiInfo?.ssid?.removeSurrounding("\"")?.takeUnless { it.isEmpty() || it == WifiManager.UNKNOWN_SSID }
         } catch (_: Exception) {
             null
         }
-    }
-
-    private fun normalizeSsid(raw: String): String? {
-        if (raw.isBlank()) return null
-        if (raw == WifiManager.UNKNOWN_SSID) return null
-        if (raw == "<unknown ssid>") return null
-        return if (raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')) {
-            raw.substring(1, raw.length - 1)
-        } else {
-            raw
-        }.trim().ifEmpty { null }
     }
 
     private fun getLocalIpAddress(network: Network): String? {
