@@ -75,8 +75,7 @@ class AuthService {
       );
       var idToken = await _storage.read(key: PreConnectStorageKeys.idToken);
       if (accessToken == null && refreshToken == null) {
-        await _clearAuthSessionData();
-        await _clearLocalCaches();
+        await clearLocalSession();
         if (notify) {
           RefreshBus.instance.notify(reason: 'auth');
         }
@@ -103,8 +102,7 @@ class AuthService {
         await _revokeMercureSession(accessToken);
         final opened = await AuthUiBridge.openLogoutView(idToken);
         if (opened) {
-          await _clearAuthSessionData();
-          await _clearLocalCaches();
+          await clearLocalSession();
           if (notify) {
             RefreshBus.instance.notify(reason: 'auth');
           }
@@ -212,6 +210,11 @@ class AuthService {
     } catch (error) {
       unawaited(AppLog.write('Mercure session login failed: $error'));
     }
+  }
+
+  Future<void> clearLocalSession() async {
+    await _clearAuthSessionData();
+    await _clearLocalCaches();
   }
 
   Future<void> _clearAuthSessionData() async {

@@ -244,7 +244,10 @@ class AppStorage {
   Future<void> clear() => _persist(() async {
     try {
       if (kIsWeb) {
-        await webExtensionStorageRemoveKeys(_webCache.keys.toList());
+        await webExtensionStorageRemoveKeys({
+          ..._webCache.keys,
+          ...(await webExtensionStorageGetAll()).keys,
+        });
         _webCache.clear();
       } else {
         final prefs = await _getInstance();

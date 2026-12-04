@@ -101,6 +101,8 @@ const String _cachedUnreadCountKey = 'preconnect.cachedUnreadCount';
 const String _chatUnreadTotalKey = 'preconnect.chatUnreadTotal';
 const String _notificationPayloadsKey = 'preconnect.notificationPayloads';
 const String _gcmLastRegisteredAtKey = 'preconnect.gcmLastRegisteredAt';
+const String _gcmSyncedKey = 'preconnect.gcmSynced';
+const Duration _gcmResyncAfter = Duration(days: 1);
 const String _gcmLastMessageAtKey = 'preconnect.gcmLastMessageAt';
 const String _gcmLastDeletedAtKey = 'preconnect.gcmLastDeletedAt';
 const String _gcmLastSendErrorKey = 'preconnect.gcmLastSendError';
@@ -590,7 +592,10 @@ bool _isLogoutUrl(String? url) {
 }
 
 Future<void> _autoClickLogoutIfNeeded(int? tabId, {String? url}) async {
-  if (!chrome.scripting.isAvailable || tabId == null || !_isLogoutUrl(url)) {
+  if (!chrome.scripting.isAvailable ||
+      tabId == null ||
+      !_isLogoutUrl(url) ||
+      (await _loadPendingLogout())?.logoutTabId != tabId) {
     return;
   }
   try {
@@ -934,20 +939,7 @@ Future<void> _revokeMercureSession() async {
 Future<void> _completeMercureLogout(int? appTabId, {int? closeTabId}) async {
   await _unregisterGcmToken();
   await _clearPendingLogout();
-  await chrome.storage.local.remove([
-    PreConnectStorageKeys.accessToken,
-    PreConnectStorageKeys.refreshToken,
-    PreConnectStorageKeys.idToken,
-    PreConnectStorageKeys.cachedHasAuthSession,
-    _cookieSnapshotConnectKey,
-    _cookieSnapshotSsoKey,
-    _cookieSnapshotUpdatedAtKey,
-    _cachedUnreadCountKey,
-    _gcmLastRegisteredAtKey,
-    _gcmLastMessageAtKey,
-    _gcmLastDeletedAtKey,
-    _gcmLastSendErrorKey,
-  ]);
+  await chrome.storage.local.clear();
   await chrome.storage.session.remove(_notificationPayloadsKey);
   if (chrome.action.isAvailable) {
     await chrome.action.setBadgeText(action.SetBadgeTextDetails(text: ''));
@@ -1409,39 +1401,43 @@ Future<void> _registerGcmAndSyncToken() async {
 
   try {
     final token = await chrome.gcm.register([PreConnectPushConfig.gcmSenderId]);
-    if (token.isNotEmpty) {
-      await chrome.storage.local.set({PreConnectPushConfig.gcmTokenKey: token});
-      await chrome.storage.local.set({
-        _gcmLastRegisteredAtKey: DateTime.now().toIso8601String(),
-      });
-      await _registerFcmTokenWithBackend(token);
-      await _syncPushTopics(token);
+    if (token.isEmpty) return;
+    final topics = <String>{
+      ...PreConnectPushConfig.defaultTopics,
+      ...await _loadPinnedSeatTopics(),
+    }.toList()..sort();
+    final signature = [token, ...topics].join('\n');
+    final synced = await chrome.storage.local.get([
+      PreConnectPushConfig.gcmTokenKey,
+      _gcmSyncedKey,
+      _gcmLastRegisteredAtKey,
+    ]);
+    final syncedAt = DateTime.tryParse(
+      '${synced[_gcmLastRegisteredAtKey] ?? ''}',
+    );
+    if (synced[PreConnectPushConfig.gcmTokenKey] == token &&
+        synced[_gcmSyncedKey] == signature &&
+        syncedAt != null &&
+        DateTime.now().difference(syncedAt) < _gcmResyncAfter) {
+      return;
     }
-  } catch (error, stackTrace) {
-    _reportBackgroundError(error, stackTrace);
-  }
-}
-
-Future<void> _registerFcmTokenWithBackend(String token) async {
-  await _postPushJson(
-    PreConnectPushConfig.registerDevicePath,
-    <String, dynamic>{
+    await chrome.storage.local.set({PreConnectPushConfig.gcmTokenKey: token});
+    await _postPushJson(PreConnectPushConfig.registerDevicePath, {
       'token': token,
       'platform': PreConnectPushConfig.chromeExtensionPlatform,
-    },
-  );
-}
-
-Future<void> _syncPushTopics(String token) async {
-  final topics = <String>{
-    ...PreConnectPushConfig.defaultTopics,
-    ...await _loadPinnedSeatTopics(),
-  };
-  for (final topic in topics) {
-    await _postPushJson(
-      PreConnectPushConfig.subscribeTopicPath,
-      <String, dynamic>{'token': token, 'topic': topic},
-    );
+    });
+    for (final topic in topics) {
+      await _postPushJson(PreConnectPushConfig.subscribeTopicPath, {
+        'token': token,
+        'topic': topic,
+      });
+    }
+    await chrome.storage.local.set({
+      _gcmSyncedKey: signature,
+      _gcmLastRegisteredAtKey: DateTime.now().toIso8601String(),
+    });
+  } catch (error, stackTrace) {
+    _reportBackgroundError(error, stackTrace);
   }
 }
 

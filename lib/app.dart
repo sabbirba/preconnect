@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:preconnect/api/api_config.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/runtime_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/tools/runtime_web.dart';
 
@@ -656,6 +657,11 @@ class _MyAppState extends State<MyApp>
     if (!mounted || _logoutNavigationInFlight) return;
     _logoutNavigationInFlight = true;
     MercureService().disconnect();
+    try {
+      await AuthService().clearLocalSession();
+    } catch (error) {
+      unawaited(AppLog.write('Extension sign-out cleanup failed: $error'));
+    }
     _initialLoggedIn = false;
     _canOpenOffline = false;
     _resolvedBootstrapState = const AppBootstrapState(
