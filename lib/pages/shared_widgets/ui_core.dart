@@ -45,27 +45,6 @@ ButtonStyle appOutlinedButtonStyle(
   );
 }
 
-ButtonStyle appCompactOutlinedButtonStyle(
-  BuildContext context, {
-  Color? foregroundColor,
-  Color? backgroundColor,
-  Color? borderColor,
-  EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
-    horizontal: 14,
-    vertical: 12,
-  ),
-  double borderRadius = 12,
-}) {
-  return appOutlinedButtonStyle(
-    context,
-    foregroundColor: foregroundColor,
-    backgroundColor: backgroundColor,
-    borderColor: borderColor,
-    padding: padding,
-    borderRadius: borderRadius,
-  );
-}
-
 ButtonStyle appCompactIconButtonStyle({
   Color? foregroundColor,
   Color? borderColor,
@@ -118,101 +97,58 @@ class AppActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return outlined ? _buildOutlined(context) : _buildText(context);
-  }
-
-  Widget _buildSpinner(BuildContext context) {
-    final spinnerColor =
-        foregroundColor ??
-        (outlined ? AppPalette.textPrimary(context) : Colors.white);
-    return AppSpinner(
-      size: iconSize,
-      color: spinnerColor,
-      strokeWidth: 2.2,
-      icon: icon != null ? Icons.sync_rounded : null,
-    );
-  }
-
-  Widget _buildText(BuildContext context) {
     final hasIcon = iconWidget != null || icon != null || isLoading;
-    if (hasIcon) {
-      return TextButton(
-        onPressed: isLoading ? () {} : onPressed,
-        style: _textButtonStyle(context),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isLoading)
-              _buildSpinner(context)
-            else if (iconWidget != null)
-              iconWidget!
-            else
-              Icon(icon!, size: iconSize),
-            Gap(iconGap),
-            _label(),
-          ],
-        ),
-      );
-    }
-
-    return TextButton(
-      onPressed: onPressed,
-      style: _textButtonStyle(context),
-      child: _label(),
-    );
-  }
-
-  Widget _buildOutlined(BuildContext context) {
-    final hasIcon = iconWidget != null || icon != null || isLoading;
-    if (hasIcon) {
+    final handler = isLoading ? () {} : onPressed;
+    final child = hasIcon
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isLoading)
+                AppSpinner(
+                  size: iconSize,
+                  color:
+                      foregroundColor ??
+                      (outlined
+                          ? AppPalette.textPrimary(context)
+                          : Colors.white),
+                  strokeWidth: 2.2,
+                  icon: icon != null ? Icons.sync_rounded : null,
+                )
+              else
+                iconWidget ?? Icon(icon!, size: iconSize),
+              Gap(iconGap),
+              _label(),
+            ],
+          )
+        : _label();
+    if (outlined) {
       return OutlinedButton(
-        onPressed: isLoading ? () {} : onPressed,
-        style: _outlinedStyle(context),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isLoading)
-              _buildSpinner(context)
-            else if (iconWidget != null)
-              iconWidget!
-            else
-              Icon(icon!, size: iconSize),
-            Gap(iconGap),
-            _label(),
-          ],
+        onPressed: handler,
+        style: appOutlinedButtonStyle(
+          context,
+          foregroundColor: foregroundColor ?? AppPalette.textPrimary(context),
+          backgroundColor: backgroundColor,
+          padding: padding,
+          borderRadius: borderRadius,
         ),
+        child: child,
       );
     }
-
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: _outlinedStyle(context),
-      child: _label(),
-    );
-  }
-
-  ButtonStyle _textButtonStyle(BuildContext context) {
-    return TextButton.styleFrom(
-      foregroundColor: foregroundColor ?? AppPalette.textPrimary(context),
-      backgroundColor: backgroundColor,
-      splashFactory: NoSplash.splashFactory,
-      overlayColor: Colors.transparent,
-      enableFeedback: false,
-      minimumSize: const Size(0, 44),
-      padding: padding,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(borderRadius),
+    return TextButton(
+      onPressed: handler,
+      style: TextButton.styleFrom(
+        foregroundColor: foregroundColor ?? AppPalette.textPrimary(context),
+        backgroundColor: backgroundColor,
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: Colors.transparent,
+        enableFeedback: false,
+        minimumSize: const Size(0, 44),
+        padding: padding,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(borderRadius),
+        ),
       ),
-    );
-  }
-
-  ButtonStyle _outlinedStyle(BuildContext context) {
-    return appCompactOutlinedButtonStyle(
-      context,
-      foregroundColor: foregroundColor ?? AppPalette.textPrimary(context),
-      backgroundColor: backgroundColor,
-      padding: padding,
-      borderRadius: borderRadius,
+      child: child,
     );
   }
 

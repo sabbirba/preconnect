@@ -54,7 +54,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
           if (_isInitialLoading && !hasCards)
             const Center(child: AppLoading())
           else
-            AppRefreshListBuilder(
+            AppRefreshList.builder(
               onRefresh: () async {
                 await Future.wait([
                   _loadArchiveSemesters(),

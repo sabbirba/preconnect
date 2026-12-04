@@ -399,76 +399,77 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
         const Gap(8),
         ...detail.courseList.map((c) {
           final isLab = c.courseCode.endsWith('L');
-          return Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            child: AppCard(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: const BoxDecoration(color: Colors.transparent),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      isLab ? Icons.science_rounded : Icons.book_rounded,
-                      size: 14,
-                      color: isLab
-                          ? const Color(0xFFFF8A34)
-                          : AppPalette.accent,
-                    ),
+          return _rowCard(
+            isLab ? Icons.science_rounded : Icons.book_rounded,
+            isLab ? const Color(0xFFFF8A34) : AppPalette.accent,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.courseCode,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
                   ),
-                  const Gap(10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.courseCode,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
-                          ),
-                        ),
-                        const Gap(1),
-                        Text(
-                          c.courseTitle,
-                          style: TextStyle(fontSize: 11, color: textSecondary),
-                        ),
-                      ],
-                    ),
+                ),
+                const Gap(1),
+                Text(
+                  c.courseTitle,
+                  style: TextStyle(fontSize: 11, color: textSecondary),
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '৳${formatAmount(c.amount)}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
                   ),
-                  const Gap(8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '৳${formatAmount(c.amount)}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: textPrimary,
-                        ),
-                      ),
-                      const Gap(1),
-                      Text(
-                        '${c.academicCredit} Credits',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: textSecondary,
-                        ),
-                      ),
-                    ],
+                ),
+                const Gap(1),
+                Text(
+                  '${c.academicCredit} Credits',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: textSecondary,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         }),
       ],
+    );
+  }
+
+  Widget _rowCard(
+    IconData icon,
+    Color color,
+    Widget content, [
+    Widget? trailing,
+  ]) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: AppCard(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: 26,
+              child: Center(child: Icon(icon, size: 14, color: color)),
+            ),
+            const Gap(10),
+            Expanded(child: content),
+            if (trailing != null) ...[const Gap(8), trailing],
+          ],
+        ),
+      ),
     );
   }
 
@@ -494,67 +495,45 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
         ),
         const Gap(8),
         ..._banks.map((b) {
-          return Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            child: AppCard(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: const BoxDecoration(color: Colors.transparent),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.account_balance_rounded,
-                      size: 14,
-                      color: AppPalette.accent,
-                    ),
+          return _rowCard(
+            Icons.account_balance_rounded,
+            AppPalette.accent,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  b.branch.isNotEmpty
+                      ? '${b.bankName} • ${b.branch}'
+                      : b.bankName,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
                   ),
-                  const Gap(10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          b.branch.isNotEmpty
-                              ? '${b.bankName} • ${b.branch}'
-                              : b.bankName,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
-                          ),
+                ),
+                const Gap(3),
+                GestureDetector(
+                  onTap: () => copyToClipboard(context, b.accountNumber),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Acc: ${b.accountNumber}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppPalette.primary,
                         ),
-                        const Gap(3),
-                        GestureDetector(
-                          onTap: () =>
-                              copyToClipboard(context, b.accountNumber),
-                          child: Row(
-                            children: [
-                              Text(
-                                'Acc: ${b.accountNumber}',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppPalette.primary,
-                                ),
-                              ),
-                              const Gap(4),
-                              Icon(
-                                Icons.copy_rounded,
-                                size: 11.5,
-                                color: textSecondary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const Gap(4),
+                      Icon(
+                        Icons.copy_rounded,
+                        size: 11.5,
+                        color: textSecondary,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         }),

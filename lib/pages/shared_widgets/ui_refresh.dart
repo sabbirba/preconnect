@@ -49,13 +49,25 @@ class AppRefreshList extends StatefulWidget {
   const AppRefreshList({
     super.key,
     required this.onRefresh,
-    required this.children,
+    required List<Widget> this.children,
     this.controller,
     this.padding = kPageListPadding,
-  });
+  }) : itemCount = 0,
+       itemBuilder = null;
+
+  const AppRefreshList.builder({
+    super.key,
+    required this.onRefresh,
+    required this.itemCount,
+    required IndexedWidgetBuilder this.itemBuilder,
+    this.controller,
+    this.padding = kPageListPadding,
+  }) : children = null;
 
   final RefreshCallback onRefresh;
-  final List<Widget> children;
+  final List<Widget>? children;
+  final int itemCount;
+  final IndexedWidgetBuilder? itemBuilder;
   final ScrollController? controller;
   final EdgeInsets padding;
 
@@ -64,111 +76,38 @@ class AppRefreshList extends StatefulWidget {
 }
 
 class _AppRefreshListState extends State<AppRefreshList> {
-  ScrollController? _internalController;
-
-  ScrollController get _controller => widget.controller ?? _internalController!;
-
-  @override
-  void initState() {
-    super.initState();
-    _internalController = widget.controller == null ? ScrollController() : null;
-  }
-
-  @override
-  void didUpdateWidget(covariant AppRefreshList oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      if (widget.controller == null) {
-        _internalController ??= ScrollController();
-      } else {
-        _internalController?.dispose();
-        _internalController = null;
-      }
-    }
-  }
+  ScrollController? _ownController;
 
   @override
   void dispose() {
-    _internalController?.dispose();
+    _ownController?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final controller =
+        widget.controller ?? (_ownController ??= ScrollController());
+    const physics = AlwaysScrollableScrollPhysics();
+    const cacheExtent = ScrollCacheExtent.pixels(kListCacheExtent);
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
-      child: ListView(
-        controller: _controller,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: widget.padding,
-        scrollCacheExtent: const ScrollCacheExtent.pixels(kListCacheExtent),
-        children: widget.children,
-      ),
-    );
-  }
-}
-
-class AppRefreshListBuilder extends StatefulWidget {
-  const AppRefreshListBuilder({
-    super.key,
-    required this.onRefresh,
-    required this.itemCount,
-    required this.itemBuilder,
-    this.controller,
-    this.padding = kPageListPadding,
-  });
-
-  final RefreshCallback onRefresh;
-  final int itemCount;
-  final IndexedWidgetBuilder itemBuilder;
-  final ScrollController? controller;
-  final EdgeInsets padding;
-
-  @override
-  State<AppRefreshListBuilder> createState() => _AppRefreshListBuilderState();
-}
-
-class _AppRefreshListBuilderState extends State<AppRefreshListBuilder> {
-  ScrollController? _internalController;
-
-  ScrollController get _controller => widget.controller ?? _internalController!;
-
-  @override
-  void initState() {
-    super.initState();
-    _internalController = widget.controller == null ? ScrollController() : null;
-  }
-
-  @override
-  void didUpdateWidget(covariant AppRefreshListBuilder oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller == widget.controller) return;
-    if (oldWidget.controller == null && widget.controller != null) {
-      _internalController?.dispose();
-      _internalController = null;
-    } else if (oldWidget.controller != null && widget.controller == null) {
-      _internalController = ScrollController();
-    }
-  }
-
-  @override
-  void dispose() {
-    _internalController?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: widget.onRefresh,
-      child: ListView.builder(
-        controller: _controller,
-        padding: widget.padding,
-        physics: const AlwaysScrollableScrollPhysics(),
-        scrollCacheExtent: const ScrollCacheExtent.pixels(kListCacheExtent),
-        itemCount: widget.itemCount,
-        itemBuilder: widget.itemBuilder,
-      ),
+      child: widget.children == null
+          ? ListView.builder(
+              controller: controller,
+              padding: widget.padding,
+              physics: physics,
+              scrollCacheExtent: cacheExtent,
+              itemCount: widget.itemCount,
+              itemBuilder: widget.itemBuilder!,
+            )
+          : ListView(
+              controller: controller,
+              physics: physics,
+              padding: widget.padding,
+              scrollCacheExtent: cacheExtent,
+              children: widget.children!,
+            ),
     );
   }
 }

@@ -623,7 +623,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
   Widget _buildSectionList() {
     final remaining = _remainingCards();
     final header = _buildHeader(remainingEmpty: remaining.isEmpty);
-    return AppRefreshListBuilder(
+    return AppRefreshList.builder(
       onRefresh: () async {
         await _refreshEnrolled();
         await _refreshSeats();

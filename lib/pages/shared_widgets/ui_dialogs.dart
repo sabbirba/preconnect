@@ -803,6 +803,44 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
     _selectedPeriod = hour >= 12 ? 'PM' : 'AM';
   }
 
+  Widget _wheel(int count, int first, int selected, void Function(int) select) {
+    return Expanded(
+      child: SizedBox(
+        height: 180,
+        child: ListView.builder(
+          itemCount: count,
+          itemBuilder: (context, index) {
+            final value = index + first;
+            final isSelected = value == selected;
+            return InkWell(
+              onTap: () => setState(() => select(value)),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppPalette.primary.withValues(alpha: 0.15)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  value.toString().padLeft(2, '0'),
+                  style: TextStyle(
+                    color: isSelected ? AppPalette.primary : widget.textPrimary,
+                    fontSize: 18,
+                    fontWeight: isSelected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -811,43 +849,7 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            Expanded(
-              child: SizedBox(
-                height: 180,
-                child: ListView.builder(
-                  itemCount: 12,
-                  itemBuilder: (context, index) {
-                    final hour = index + 1;
-                    final isSelected = hour == _selectedHour;
-                    return InkWell(
-                      onTap: () => setState(() => _selectedHour = hour),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppPalette.primary.withValues(alpha: 0.15)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          hour.toString().padLeft(2, '0'),
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppPalette.primary
-                                : widget.textPrimary,
-                            fontSize: 18,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
+            _wheel(12, 1, _selectedHour, (hour) => _selectedHour = hour),
             Text(
               ':',
               style: TextStyle(
@@ -856,42 +858,11 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Expanded(
-              child: SizedBox(
-                height: 180,
-                child: ListView.builder(
-                  itemCount: 60,
-                  itemBuilder: (context, index) {
-                    final minute = index;
-                    final isSelected = minute == _selectedMinute;
-                    return InkWell(
-                      onTap: () => setState(() => _selectedMinute = minute),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppPalette.primary.withValues(alpha: 0.15)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          minute.toString().padLeft(2, '0'),
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppPalette.primary
-                                : widget.textPrimary,
-                            fontSize: 18,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
+            _wheel(
+              60,
+              0,
+              _selectedMinute,
+              (minute) => _selectedMinute = minute,
             ),
             Expanded(
               child: SizedBox(

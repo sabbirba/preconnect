@@ -43,7 +43,7 @@ class AppPalette {
   }
 }
 
-class AppPageScaffold extends StatefulWidget {
+class AppPageScaffold extends StatelessWidget {
   const AppPageScaffold({
     super.key,
     required this.title,
@@ -69,11 +69,6 @@ class AppPageScaffold extends StatefulWidget {
   final VoidCallback? onHeaderTap;
   final Color? subtitleColor;
 
-  @override
-  State<AppPageScaffold> createState() => _AppPageScaffoldState();
-}
-
-class _AppPageScaffoldState extends State<AppPageScaffold> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -124,22 +119,22 @@ class _AppPageScaffoldState extends State<AppPageScaffold> {
                         Column(
                           children: [
                             Padding(
-                              padding: widget.showBack
+                              padding: showBack
                                   ? const EdgeInsets.fromLTRB(10, 2, 14, 2)
                                   : const EdgeInsets.fromLTRB(14, 2, 14, 2),
                               child: _PageHeader(
-                                title: widget.title,
-                                subtitle: widget.subtitle,
-                                icon: widget.icon,
-                                iconWidget: widget.iconWidget,
-                                actions: widget.actions,
-                                showMenu: widget.showMenu,
-                                showBack: widget.showBack,
-                                onHeaderTap: widget.onHeaderTap,
-                                subtitleColor: widget.subtitleColor,
+                                title: title,
+                                subtitle: subtitle,
+                                icon: icon,
+                                iconWidget: iconWidget,
+                                actions: actions,
+                                showMenu: showMenu,
+                                showBack: showBack,
+                                onHeaderTap: onHeaderTap,
+                                subtitleColor: subtitleColor,
                               ),
                             ),
-                            Expanded(child: widget.body),
+                            Expanded(child: body),
                           ],
                         ),
                       ],
