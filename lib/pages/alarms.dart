@@ -267,43 +267,21 @@ class _AlarmPageState extends State<AlarmPage>
         section: section,
         overrides: overrides,
       );
-      final midAt = AppTime.parseDateTime(
-        resolved.midDate,
-        resolved.midStartTime,
-      );
-      if (midAt != null) {
+      for (final slot in resolved.slots) {
+        final at = AppTime.parseDateTime(slot.date, slot.startTime);
+        if (at == null) continue;
         items.add(
           _ExamAlarmEntry(
-            id: '${section.sectionId}-mid',
-            type: 'Midterm',
+            id: '${section.sectionId}-${slot.isFinal ? 'final' : 'mid'}',
+            type: slot.type,
             courseCode: section.courseCode,
             sectionName: section.sectionName,
-            roomNumber: resolved.midRoomNumber ?? '',
+            roomNumber: slot.room ?? '',
             faculties: section.faculties,
             consumedSeat: section.consumedSeat,
-            startTime: resolved.midStartTime,
-            endTime: resolved.midEndTime,
-            dateTime: midAt,
-          ),
-        );
-      }
-      final finalAt = AppTime.parseDateTime(
-        resolved.finalDate,
-        resolved.finalStartTime,
-      );
-      if (finalAt != null) {
-        items.add(
-          _ExamAlarmEntry(
-            id: '${section.sectionId}-final',
-            type: 'Final',
-            courseCode: section.courseCode,
-            sectionName: section.sectionName,
-            roomNumber: resolved.finalRoomNumber ?? '',
-            faculties: section.faculties,
-            consumedSeat: section.consumedSeat,
-            startTime: resolved.finalStartTime,
-            endTime: resolved.finalEndTime,
-            dateTime: finalAt,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+            dateTime: at,
           ),
         );
       }

@@ -129,15 +129,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
         if (creds != null) {
           _passwordController.text = creds.password;
         }
-        if (validPeriod != null || remainTime != null) {
-          _extractedParams = {
-            ...?_extractedParams,
-            if (validPeriod != null && validPeriod.isNotEmpty)
-              'validPeriod': validPeriod,
-            if (remainTime != null && remainTime.isNotEmpty)
-              'remainTime': remainTime,
-          };
-        }
+        _mergeSessionTimes(validPeriod, remainTime);
       });
       unawaited(_checkPostConnectionEvent());
 
@@ -317,15 +309,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
           setState(() {
             _isOnCampusNetwork = true;
             _detectedPortalUri = null;
-            if (validPeriod != null || remainTime != null) {
-              _extractedParams = {
-                ...?_extractedParams,
-                if (validPeriod != null && validPeriod.isNotEmpty)
-                  'validPeriod': validPeriod,
-                if (remainTime != null && remainTime.isNotEmpty)
-                  'remainTime': remainTime,
-              };
-            }
+            _mergeSessionTimes(validPeriod, remainTime);
           });
         }
         unawaited(AndroidNetworkAssist.reportCaptivePortalDismissed());
@@ -423,6 +407,15 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     }
   }
 
+  void _mergeSessionTimes(String? validPeriod, String? remainTime) {
+    _extractedParams = {
+      ...?_extractedParams,
+      if (validPeriod != null && validPeriod.isNotEmpty)
+        'validPeriod': validPeriod,
+      if (remainTime != null && remainTime.isNotEmpty) 'remainTime': remainTime,
+    };
+  }
+
   void _updateHeartbeatTimer({required bool isSessionActive}) {
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
@@ -435,12 +428,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
         if (success && mounted) {
           final remainTime = await CaptiveLoginStore.instance.readRemainTime();
           setState(() {
-            if (remainTime != null && remainTime.isNotEmpty) {
-              _extractedParams = {
-                ...?_extractedParams,
-                'remainTime': remainTime,
-              };
-            }
+            _mergeSessionTimes(null, remainTime);
           });
         }
       });
@@ -923,19 +911,20 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       initialChildSize: 0.65,
       builder: (sheetContext, textPrimary, textSecondary) {
         final dragController = bottomSheetScrollController(sheetContext);
+        Widget heading(String text) => Text(
+          text,
+          style: TextStyle(
+            color: textPrimary,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        );
         return ListView(
           controller: dragController,
           physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            Text(
-              'How It Works',
-              style: TextStyle(
-                color: textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            heading('How It Works'),
             const Gap(12),
             buildInstructionStep(
               context,
@@ -979,14 +968,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
             const Gap(20),
             Divider(height: 1, color: textSecondary.withValues(alpha: 0.18)),
             const Gap(16),
-            Text(
-              'Android Shortcuts',
-              style: TextStyle(
-                color: textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            heading('Android Shortcuts'),
             const Gap(12),
             buildInstructionStep(
               context,
@@ -1014,14 +996,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
             const Gap(20),
             Divider(height: 1, color: textSecondary.withValues(alpha: 0.18)),
             const Gap(16),
-            Text(
-              'Portal Parameters Explained',
-              style: TextStyle(
-                color: textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            heading('Portal Parameters Explained'),
             const Gap(10),
             _buildParamItem(
               context,
@@ -1086,14 +1061,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
             const Gap(20),
             Divider(height: 1, color: textSecondary.withValues(alpha: 0.18)),
             const Gap(16),
-            Text(
-              'Common Gateway Response Codes',
-              style: TextStyle(
-                color: textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            heading('Common Gateway Response Codes'),
             const Gap(10),
             _buildParamItem(
               context,

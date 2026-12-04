@@ -514,43 +514,21 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
     if (_loadingExamOverrides) {
       return const [Gap(16), Center(child: AppSpinner())];
     }
-    final midExams = <(Course, ExamSectionResolved)>[];
-    final finalExams = <(Course, ExamSectionResolved)>[];
-    for (final course in widget.friend.courses) {
-      final resolved = ExamScheduleService().resolveSection(
-        section: course,
-        overrides: _examOverrides,
-      );
-      if (resolved.midDate != null && resolved.midDate!.trim().isNotEmpty) {
-        midExams.add((course, resolved));
-      }
-      if (resolved.finalDate != null && resolved.finalDate!.trim().isNotEmpty) {
-        finalExams.add((course, resolved));
-      }
-    }
-
-    midExams.sort((a, b) {
-      final aTime = AppTime.parseDateTime(a.$2.midDate, a.$2.midStartTime);
-      final bTime = AppTime.parseDateTime(b.$2.midDate, b.$2.midStartTime);
+    final exams = [
+      for (final course in widget.friend.courses)
+        for (final slot
+            in ExamScheduleService()
+                .resolveSection(section: course, overrides: _examOverrides)
+                .slots)
+          if ((slot.date ?? '').trim().isNotEmpty) (course, slot),
+    ];
+    exams.sort((a, b) {
+      if (a.$2.isFinal != b.$2.isFinal) return a.$2.isFinal ? 1 : -1;
       return ExamSorting.compareExamEntries(
-        typeA: 'Midterm',
-        typeB: 'Midterm',
-        dateTimeA: aTime,
-        dateTimeB: bTime,
-        courseCodeA: a.$1.courseCode,
-        courseCodeB: b.$1.courseCode,
-        sectionNameA: a.$1.sectionName,
-        sectionNameB: b.$1.sectionName,
-      );
-    });
-    finalExams.sort((a, b) {
-      final aTime = AppTime.parseDateTime(a.$2.finalDate, a.$2.finalStartTime);
-      final bTime = AppTime.parseDateTime(b.$2.finalDate, b.$2.finalStartTime);
-      return ExamSorting.compareExamEntries(
-        typeA: 'Final',
-        typeB: 'Final',
-        dateTimeA: aTime,
-        dateTimeB: bTime,
+        typeA: a.$2.type,
+        typeB: b.$2.type,
+        dateTimeA: AppTime.parseDateTime(a.$2.date, a.$2.startTime),
+        dateTimeB: AppTime.parseDateTime(b.$2.date, b.$2.startTime),
         courseCodeA: a.$1.courseCode,
         courseCodeB: b.$1.courseCode,
         sectionNameA: a.$1.sectionName,
@@ -558,99 +536,45 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
       );
     });
 
-    if (midExams.isEmpty && finalExams.isEmpty) {
-      return const [];
-    }
-    final widgets = <Widget>[];
-    if (midExams.isNotEmpty) {
-      for (final item in midExams) {
-        final course = item.$1;
-        final resolved = item.$2;
-        widgets.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        ExamCard.formatExamDate(resolved.midDate),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.textPrimary(context),
-                        ),
+    return [
+      for (final (course, slot) in exams)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      ExamCard.formatExamDate(slot.date),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppPalette.textPrimary(context),
                       ),
                     ),
-                    AppSectionTitle(
-                      title: 'Midterm',
-                      color: ExamCard.typeColor(isFinal: false),
-                    ),
-                  ],
-                ),
-                const Gap(6),
-                ExamCard(
-                  courseCode: course.courseCode,
-                  sectionName: course.sectionName,
-                  startTime: resolved.midStartTime,
-                  endTime: resolved.midEndTime,
-                  roomNumber: resolved.midRoomNumber,
-                  faculties: course.faculties,
-                  consumedSeat: course.consumedSeat,
-                ),
-              ],
-            ),
+                  ),
+                  AppSectionTitle(
+                    title: slot.type,
+                    color: ExamCard.typeColor(isFinal: slot.isFinal),
+                  ),
+                ],
+              ),
+              const Gap(6),
+              ExamCard(
+                courseCode: course.courseCode,
+                sectionName: course.sectionName,
+                startTime: slot.startTime,
+                endTime: slot.endTime,
+                roomNumber: slot.room,
+                faculties: course.faculties,
+                consumedSeat: course.consumedSeat,
+                isFinal: slot.isFinal,
+              ),
+            ],
           ),
-        );
-      }
-    }
-    if (finalExams.isNotEmpty) {
-      for (final item in finalExams) {
-        final course = item.$1;
-        final resolved = item.$2;
-        widgets.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        ExamCard.formatExamDate(resolved.finalDate),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.textPrimary(context),
-                        ),
-                      ),
-                    ),
-                    AppSectionTitle(
-                      title: 'Final',
-                      color: ExamCard.typeColor(isFinal: true),
-                    ),
-                  ],
-                ),
-                const Gap(6),
-                ExamCard(
-                  courseCode: course.courseCode,
-                  sectionName: course.sectionName,
-                  startTime: resolved.finalStartTime,
-                  endTime: resolved.finalEndTime,
-                  roomNumber: resolved.finalRoomNumber,
-                  faculties: course.faculties,
-                  consumedSeat: course.consumedSeat,
-                  isFinal: true,
-                ),
-              ],
-            ),
-          ),
-        );
-      }
-    }
-    return widgets;
+        ),
+    ];
   }
 }

@@ -224,20 +224,15 @@ class QuietModeSchedulePlanner {
       }
 
       final courseCode = sectionItem.courseCode.trim().toUpperCase();
-      addWindow(
-        date: resolved.midDate,
-        startTime: resolved.midStartTime,
-        endTime: resolved.midEndTime,
-        source: 'exam_mid',
-        label: '$courseCode Midterm',
-      );
-      addWindow(
-        date: resolved.finalDate,
-        startTime: resolved.finalStartTime,
-        endTime: resolved.finalEndTime,
-        source: 'exam_final',
-        label: '$courseCode Final',
-      );
+      for (final slot in resolved.slots) {
+        addWindow(
+          date: slot.date,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          source: slot.isFinal ? 'exam_final' : 'exam_mid',
+          label: '$courseCode ${slot.type}',
+        );
+      }
     }
 
     return windows;

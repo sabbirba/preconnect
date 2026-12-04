@@ -378,82 +378,46 @@ class ActionBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (centered) {
-      return InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-            border: showBorder
-                ? Border.all(
-                    color: AppPalette.textSecondary(context).withValues(
-                      alpha: Theme.of(context).brightness == Brightness.dark
-                          ? 0.22
-                          : 0.16,
-                    ),
-                  )
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              if (iconWidget != null)
-                iconWidget!
-              else if (icon != null)
-                Icon(icon, color: iconColor, size: 22),
-              const Gap(10),
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppPalette.textPrimary(context),
-                      ),
-                    ),
-                    if (subtitle != null && subtitle!.isNotEmpty) ...[
-                      const Gap(1),
-                      Text(
-                        subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: AppPalette.textSecondary(context),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
+    final secondary = AppPalette.textSecondary(context);
+    Widget label(String text, double size, FontWeight weight, Color color) =>
+        Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: size, fontWeight: weight, color: color),
+        );
+    final texts = Column(
+      mainAxisSize: centered ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        label(
+          title,
+          centered ? 12 : 15,
+          FontWeight.w600,
+          AppPalette.textPrimary(context),
         ),
-      );
-    }
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          Gap(centered ? 1 : 2),
+          label(subtitle!, centered ? 10 : 11, FontWeight.w500, secondary),
+        ],
+      ],
+    );
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: EdgeInsets.symmetric(
+          horizontal: centered ? 12 : 14,
+          vertical: 12,
+        ),
         decoration: BoxDecoration(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(18),
           border: showBorder
               ? Border.all(
-                  color: AppPalette.textSecondary(context).withValues(
+                  color: secondary.withValues(
                     alpha: Theme.of(context).brightness == Brightness.dark
                         ? 0.22
                         : 0.16,
@@ -462,61 +426,36 @@ class ActionBannerCard extends StatelessWidget {
               : null,
         ),
         child: Row(
-          children: [
-            if (iconWidget != null) ...[
-              iconWidget!,
-              const Gap(12),
-            ] else if (icon != null) ...[
-              if (iconDecoration)
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(color: Colors.transparent),
-                  child: Icon(icon, color: iconColor, size: 18),
-                )
-              else
-                Icon(icon, color: iconColor, size: 30),
-              const Gap(12),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppPalette.textPrimary(context),
-                    ),
-                  ),
-                  if (subtitle != null && subtitle!.isNotEmpty) ...[
-                    const Gap(2),
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppPalette.textSecondary(context),
-                      ),
-                    ),
+          children: centered
+              ? [
+                  if (iconWidget != null)
+                    iconWidget!
+                  else if (icon != null)
+                    Icon(icon, color: iconColor, size: 22),
+                  const Gap(10),
+                  Flexible(child: texts),
+                ]
+              : [
+                  if (iconWidget != null) ...[
+                    iconWidget!,
+                    const Gap(12),
+                  ] else if (icon != null) ...[
+                    if (iconDecoration)
+                      SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: Icon(icon, color: iconColor, size: 18),
+                      )
+                    else
+                      Icon(icon, color: iconColor, size: 30),
+                    const Gap(12),
                   ],
+                  Expanded(child: texts),
+                  if (trailing != null)
+                    trailing!
+                  else if (showTrailingIcon)
+                    Icon(Icons.chevron_right, color: secondary),
                 ],
-              ),
-            ),
-            if (trailing != null)
-              trailing!
-            else if (showTrailingIcon)
-              Icon(
-                Icons.chevron_right,
-                color: AppPalette.textSecondary(context),
-              ),
-          ],
         ),
       ),
     );

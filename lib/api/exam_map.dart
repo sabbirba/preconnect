@@ -553,6 +553,16 @@ class ExamMapService {
   }
 }
 
+typedef ExamSlot = ({
+  bool isFinal,
+  String type,
+  String? date,
+  String? startTime,
+  String? endTime,
+  String? room,
+  String? pdfUrl,
+});
+
 class ExamScheduleOverride {
   const ExamScheduleOverride({
     this.midDate,
@@ -578,6 +588,27 @@ class ExamScheduleOverride {
   final String? finalEndTime;
   final String? finalRoomNumber;
   final String? finalPdfUrl;
+
+  List<ExamSlot> get slots => [
+    (
+      isFinal: false,
+      type: 'Midterm',
+      date: midDate,
+      startTime: midStartTime,
+      endTime: midEndTime,
+      room: midRoomNumber,
+      pdfUrl: midPdfUrl,
+    ),
+    (
+      isFinal: true,
+      type: 'Final',
+      date: finalDate,
+      startTime: finalStartTime,
+      endTime: finalEndTime,
+      room: finalRoomNumber,
+      pdfUrl: finalPdfUrl,
+    ),
+  ];
 
   ExamScheduleOverride copyWith({
     String? midDate,
@@ -657,31 +688,7 @@ class ExamScheduleOverride {
   }
 }
 
-class ExamSectionResolved {
-  const ExamSectionResolved({
-    required this.midDate,
-    required this.midStartTime,
-    required this.midEndTime,
-    required this.midRoomNumber,
-    required this.midPdfUrl,
-    required this.finalDate,
-    required this.finalStartTime,
-    required this.finalEndTime,
-    required this.finalRoomNumber,
-    required this.finalPdfUrl,
-  });
-
-  final String? midDate;
-  final String? midStartTime;
-  final String? midEndTime;
-  final String? midRoomNumber;
-  final String? midPdfUrl;
-  final String? finalDate;
-  final String? finalStartTime;
-  final String? finalEndTime;
-  final String? finalRoomNumber;
-  final String? finalPdfUrl;
-}
+typedef ExamSectionResolved = ExamScheduleOverride;
 
 class ExamScheduleService {
   ExamScheduleService._internal();

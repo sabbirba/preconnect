@@ -325,18 +325,8 @@ class _ExamScheduleState extends State<ExamSchedule>
           final resolvedBySectionId = resolvedLists.resolvedBySectionId;
           var midExams = resolvedLists.midExams;
           var finalExams = resolvedLists.finalExams;
-          ExamSectionResolved resolved(Section section) =>
-              resolvedBySectionId[section.sectionId]!;
-          String? midDate(Section section) => resolved(section).midDate;
-          String? midStart(Section section) => resolved(section).midStartTime;
-          String? midEnd(Section section) => resolved(section).midEndTime;
-          String? midRoom(Section section) => resolved(section).midRoomNumber;
-          String? finalDate(Section section) => resolved(section).finalDate;
-          String? finalStart(Section section) =>
-              resolved(section).finalStartTime;
-          String? finalEnd(Section section) => resolved(section).finalEndTime;
-          String? finalRoom(Section section) =>
-              resolved(section).finalRoomNumber;
+          List<ExamSlot> slots(Section section) =>
+              resolvedBySectionId[section.sectionId]!.slots;
           final showPast = _showDoneExams;
           final now = DateTime.now();
           final holidayStatus = isCurrentSemester
@@ -348,11 +338,7 @@ class _ExamScheduleState extends State<ExamSchedule>
               finalExams.isEmpty &&
               (showPast || !isTodayHoliday)) {
             final hasAnyExamData = sections.any(
-              (s) =>
-                  midDate(s) != null ||
-                  midStart(s) != null ||
-                  finalDate(s) != null ||
-                  finalStart(s) != null,
+              (s) => slots(s).any((x) => x.date != null || x.startTime != null),
             );
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
@@ -376,10 +362,10 @@ class _ExamScheduleState extends State<ExamSchedule>
 
           if (!showPast && isTodayHoliday) {
             midExams = midExams
-                .where((section) => !isToday(midDate(section)))
+                .where((section) => !isToday(slots(section)[0].date))
                 .toList(growable: false);
             finalExams = finalExams
-                .where((section) => !isToday(finalDate(section)))
+                .where((section) => !isToday(slots(section)[1].date))
                 .toList(growable: false);
           }
 
@@ -387,37 +373,21 @@ class _ExamScheduleState extends State<ExamSchedule>
           String? nextExamKey;
           if (shouldHighlightCurrentSemester) {
             for (final s in sections) {
-              if (isTodayHoliday &&
-                  (isToday(midDate(s)) || isToday(finalDate(s)))) {
+              if (isTodayHoliday && slots(s).any((x) => isToday(x.date))) {
                 continue;
               }
-              final midTime = AppTime.parseDateTime(midDate(s), midStart(s));
-              if (midTime != null &&
-                  ExamVisibility.isUpcomingOrOngoingSchedule(
-                    date: midDate(s),
-                    start: midStart(s),
-                    end: midEnd(s),
-                    now: now,
-                  )) {
-                if (nextExamTime == null || midTime.isBefore(nextExamTime)) {
-                  nextExamTime = midTime;
-                  nextExamKey = '${s.sectionId}-mid';
-                }
-              }
-              final finalTime = AppTime.parseDateTime(
-                finalDate(s),
-                finalStart(s),
-              );
-              if (finalTime != null &&
-                  ExamVisibility.isUpcomingOrOngoingSchedule(
-                    date: finalDate(s),
-                    start: finalStart(s),
-                    end: finalEnd(s),
-                    now: now,
-                  )) {
-                if (nextExamTime == null || finalTime.isBefore(nextExamTime)) {
-                  nextExamTime = finalTime;
-                  nextExamKey = '${s.sectionId}-final';
+              for (final x in slots(s)) {
+                final time = AppTime.parseDateTime(x.date, x.startTime);
+                if (time != null &&
+                    ExamVisibility.isUpcomingOrOngoingSchedule(
+                      date: x.date,
+                      start: x.startTime,
+                      end: x.endTime,
+                      now: now,
+                    ) &&
+                    (nextExamTime == null || time.isBefore(nextExamTime))) {
+                  nextExamTime = time;
+                  nextExamKey = '${s.sectionId}-${x.isFinal ? 'final' : 'mid'}';
                 }
               }
             }
@@ -427,8 +397,7 @@ class _ExamScheduleState extends State<ExamSchedule>
 
           final children = <Widget>[];
           final hasExamToday = sections.any(
-            (section) =>
-                isToday(midDate(section)) || isToday(finalDate(section)),
+            (section) => slots(section).any((x) => isToday(x.date)),
           );
           final todayScheduleStatus = AppTodayScheduleStatus.resolve(
             holidayStatus: holidayStatus,
@@ -483,12 +452,12 @@ class _ExamScheduleState extends State<ExamSchedule>
           ]) {
             if (exams.isEmpty) continue;
             for (final section in exams) {
-              final exam = resolved(section);
+              final exam = slots(section)[isMidterm ? 0 : 1];
               final isHighlighted =
                   highlightedKey ==
                   '${section.sectionId}-${isMidterm ? 'mid' : 'final'}';
               _highlightScroll.markHighlighted(isHighlighted);
-              final pdfUrl = isMidterm ? exam.midPdfUrl : exam.finalPdfUrl;
+              final pdfUrl = exam.pdfUrl;
               children.add(
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -499,11 +468,7 @@ class _ExamScheduleState extends State<ExamSchedule>
                         children: [
                           Expanded(
                             child: AppSectionTitle(
-                              title: ExamCard.formatExamDate(
-                                isMidterm
-                                    ? midDate(section)
-                                    : finalDate(section),
-                              ),
+                              title: ExamCard.formatExamDate(exam.date),
                             ),
                           ),
                           const Gap(8),
@@ -531,15 +496,9 @@ class _ExamScheduleState extends State<ExamSchedule>
                               isHighlighted: isHighlighted,
                               courseCode: section.courseCode,
                               sectionName: section.sectionName,
-                              startTime: isMidterm
-                                  ? midStart(section)
-                                  : finalStart(section),
-                              endTime: isMidterm
-                                  ? midEnd(section)
-                                  : finalEnd(section),
-                              roomNumber: isMidterm
-                                  ? midRoom(section)
-                                  : finalRoom(section),
+                              startTime: exam.startTime,
+                              endTime: exam.endTime,
+                              roomNumber: exam.room,
                               faculties: section.faculties,
                               consumedSeat: section.consumedSeat,
                               isFinal: !isMidterm,
@@ -601,29 +560,23 @@ class _ExamScheduleState extends State<ExamSchedule>
           overrides: overrides,
         ),
     };
-    ExamSectionResolved resolved(Section section) =>
-        resolvedBySectionId[section.sectionId]!;
-    String? midDate(Section section) => resolved(section).midDate;
-    String? midStart(Section section) => resolved(section).midStartTime;
-    String? midEnd(Section section) => resolved(section).midEndTime;
-    String? finalDate(Section section) => resolved(section).finalDate;
-    String? finalStart(Section section) => resolved(section).finalStartTime;
-    String? finalEnd(Section section) => resolved(section).finalEndTime;
+    ExamSlot slot(Section section, {required bool isMid}) =>
+        resolvedBySectionId[section.sectionId]!.slots[isMid ? 0 : 1];
 
     final now = DateTime.now();
     bool isUpcoming(Section section, {required bool isMid}) {
+      final x = slot(section, isMid: isMid);
       return ExamVisibility.isUpcomingOrOngoingSchedule(
-        date: isMid ? midDate(section) : finalDate(section),
-        start: isMid ? midStart(section) : finalStart(section),
-        end: isMid ? midEnd(section) : finalEnd(section),
+        date: x.date,
+        start: x.startTime,
+        end: x.endTime,
         now: now,
       );
     }
 
     bool hasExamValue(Section section, {required bool isMid}) {
-      return isMid
-          ? (midDate(section) != null || midStart(section) != null)
-          : (finalDate(section) != null || finalStart(section) != null);
+      final x = slot(section, isMid: isMid);
+      return x.date != null || x.startTime != null;
     }
 
     final allMidExams = sections
@@ -662,37 +615,23 @@ class _ExamScheduleState extends State<ExamSchedule>
         ? allFinalExams
         : (showPast ? pastFinalExams : upcomingFinalExams);
 
-    midExams.sort((a, b) {
-      final aTime = AppTime.parseDateTime(midDate(a), midStart(a));
-      final bTime = AppTime.parseDateTime(midDate(b), midStart(b));
-      final cmp = ExamSorting.compareExamEntries(
-        typeA: 'Midterm',
-        typeB: 'Midterm',
-        dateTimeA: aTime,
-        dateTimeB: bTime,
-        courseCodeA: a.courseCode,
-        courseCodeB: b.courseCode,
-        sectionNameA: a.sectionName,
-        sectionNameB: b.sectionName,
-      );
-      return showPast ? -cmp : cmp;
-    });
-
-    finalExams.sort((a, b) {
-      final aTime = AppTime.parseDateTime(finalDate(a), finalStart(a));
-      final bTime = AppTime.parseDateTime(finalDate(b), finalStart(b));
-      final cmp = ExamSorting.compareExamEntries(
-        typeA: 'Final',
-        typeB: 'Final',
-        dateTimeA: aTime,
-        dateTimeB: bTime,
-        courseCodeA: a.courseCode,
-        courseCodeB: b.courseCode,
-        sectionNameA: a.sectionName,
-        sectionNameB: b.sectionName,
-      );
-      return showPast ? -cmp : cmp;
-    });
+    for (final (exams, isMid) in [(midExams, true), (finalExams, false)]) {
+      exams.sort((a, b) {
+        final x = slot(a, isMid: isMid);
+        final y = slot(b, isMid: isMid);
+        final cmp = ExamSorting.compareExamEntries(
+          typeA: x.type,
+          typeB: y.type,
+          dateTimeA: AppTime.parseDateTime(x.date, x.startTime),
+          dateTimeB: AppTime.parseDateTime(y.date, y.startTime),
+          courseCodeA: a.courseCode,
+          courseCodeB: b.courseCode,
+          sectionNameA: a.sectionName,
+          sectionNameB: b.sectionName,
+        );
+        return showPast ? -cmp : cmp;
+      });
+    }
 
     final result = _ResolvedExamLists(
       resolvedBySectionId: resolvedBySectionId,

@@ -824,37 +824,22 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
         section: s,
         overrides: overrides,
       );
-      final mid = AppTime.parseDateTime(
-        resolved.midDate,
-        resolved.midStartTime,
-      );
-      if (mid != null &&
-          ExamVisibility.isUpcomingOrOngoingDateTime(mid, now: now)) {
+      for (final slot in resolved.slots) {
+        final at = AppTime.parseDateTime(slot.date, slot.startTime);
+        if (at == null ||
+            !ExamVisibility.isUpcomingOrOngoingDateTime(at, now: now)) {
+          continue;
+        }
         exams.add(
           _CountdownCardData(
-            title: mid.difference(now).inDays <= 3
-                ? '${s.courseCode} Midterm'
+            title: at.difference(now).inDays <= (slot.isFinal ? 7 : 3)
+                ? '${s.courseCode} ${slot.type}'
+                : slot.isFinal
+                ? 'Final Exam'
                 : 'Midterm Exam',
-            targetDateTime: mid,
+            targetDateTime: at,
             tab: HomeTab.examSchedule,
-            subtitle: formatDateTimeLabel(mid),
-          ),
-        );
-      }
-      final fin = AppTime.parseDateTime(
-        resolved.finalDate,
-        resolved.finalStartTime,
-      );
-      if (fin != null &&
-          ExamVisibility.isUpcomingOrOngoingDateTime(fin, now: now)) {
-        exams.add(
-          _CountdownCardData(
-            title: fin.difference(now).inDays <= 7
-                ? '${s.courseCode} Final'
-                : 'Final Exam',
-            targetDateTime: fin,
-            tab: HomeTab.examSchedule,
-            subtitle: formatDateTimeLabel(fin),
+            subtitle: formatDateTimeLabel(at),
           ),
         );
       }
@@ -970,13 +955,9 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
         section: s,
         overrides: overrides,
       );
-      final mid = AppTime.parseDateTime(resolved.midDate, null);
-      if (mid != null) {
-        includeExamDate(mid, isMid: true);
-      }
-      final fin = AppTime.parseDateTime(resolved.finalDate, null);
-      if (fin != null) {
-        includeExamDate(fin, isMid: false);
+      for (final slot in resolved.slots) {
+        final date = AppTime.parseDateTime(slot.date, null);
+        if (date != null) includeExamDate(date, isMid: !slot.isFinal);
       }
     }
 
@@ -1026,43 +1007,23 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
         section: s,
         overrides: overrides,
       );
-      final mid = AppTime.parseDateTime(
-        resolved.midDate,
-        resolved.midStartTime,
-      );
-      if (mid != null &&
-          ExamVisibility.isUpcomingOrOngoingDateTime(mid, now: now) &&
-          _isSameDate(mid, day)) {
+      for (final slot in resolved.slots) {
+        final at = AppTime.parseDateTime(slot.date, slot.startTime);
+        if (at == null ||
+            !ExamVisibility.isUpcomingOrOngoingDateTime(at, now: now) ||
+            !_isSameDate(at, day)) {
+          continue;
+        }
         exams.add(
           _TodayExamEntry(
-            dateTime: mid,
+            dateTime: at,
             courseCode: s.courseCode,
-            type: 'Midterm',
+            type: slot.type,
             sectionName: s.sectionName,
             faculties: s.faculties,
-            startTime: resolved.midStartTime,
-            endTime: resolved.midEndTime,
-            room: resolved.midRoomNumber,
-          ),
-        );
-      }
-      final fin = AppTime.parseDateTime(
-        resolved.finalDate,
-        resolved.finalStartTime,
-      );
-      if (fin != null &&
-          ExamVisibility.isUpcomingOrOngoingDateTime(fin, now: now) &&
-          _isSameDate(fin, day)) {
-        exams.add(
-          _TodayExamEntry(
-            dateTime: fin,
-            courseCode: s.courseCode,
-            type: 'Final',
-            sectionName: s.sectionName,
-            faculties: s.faculties,
-            startTime: resolved.finalStartTime,
-            endTime: resolved.finalEndTime,
-            room: resolved.finalRoomNumber,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+            room: slot.room,
           ),
         );
       }
