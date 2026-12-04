@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/notification.dart';
 import 'package:preconnect/api/grade_sheet.dart';
 import 'package:preconnect/api/funding.dart';
@@ -302,7 +301,7 @@ Future<void> openGradeSheet(BuildContext context) async {
       );
       return;
     }
-    final opened = await _openPdfNativelyOrFallback(gradeSheet.file.path);
+    final opened = await NativeFile.open(gradeSheet.file.path);
     if (opened) return;
     _showPdfSnackBar(
       messenger,
@@ -346,10 +345,6 @@ void _showPdfSnackBar(
       ),
     ),
   );
-}
-
-Future<bool> _openPdfNativelyOrFallback(String filePath) async {
-  return NativeFile.open(filePath);
 }
 
 class ActionBannerCard extends StatelessWidget {

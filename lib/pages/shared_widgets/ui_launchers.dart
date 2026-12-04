@@ -14,120 +14,25 @@ Future<bool> openPdfUrl(
     return openExternalUrl(context, url, failureMessage: failureMessage);
   }
   try {
-    final originalFileName = _resolveOriginalFileName(url);
-    final dir = await AppPaths.temporaryDirectory();
-    final file = File('${dir.path}/$originalFileName');
-    if (await file.exists()) {
-      final length = await file.length();
-      if (length > 4) {
-        final header = await file.openRead(0, 1024).first;
-        if (fileKindOf(header) == FileKind.pdf) {
-          final opened = await _openPdfNativelyOrFallback(file.path);
-          if (opened) return true;
-        } else {
-          await file.delete().catchError((_) => file);
-        }
-      } else {
-        await file.delete().catchError((_) => file);
-      }
-    }
-
-    final parsedUri = Uri.tryParse(url);
-    if (parsedUri != null) {
-      http.Response? response;
-      try {
-        response = await http
-            .get(
-              parsedUri,
-              headers: const <String, String>{
-                'Accept': 'application/pdf, text/plain, */*',
-              },
-            )
-            .timeout(const Duration(seconds: 15));
-      } catch (_) {}
-
-      if (response == null || response.statusCode != 200) {
-        final client = ApiClient();
-        try {
-          response = await client.authenticatedGet(
-            url,
-            additionalHeaders: const <String, String>{
-              'Accept': 'application/pdf, text/plain, */*',
-            },
-          );
-        } catch (_) {
-          try {
-            response = await client.publicGet(
-              url,
-              headers: const <String, String>{
-                'Accept': 'application/pdf, text/plain, */*',
-              },
-            );
-          } catch (_) {}
-        }
-      }
-
-      if (response != null &&
-          response.statusCode == 200 &&
-          response.bodyBytes.isNotEmpty &&
-          fileKindOf(response.bodyBytes) == FileKind.pdf) {
-        final headerName = _extractFilenameFromHeaders(response.headers);
-        final finalFileName = headerName != null && headerName.isNotEmpty
-            ? _sanitizeFileName(headerName)
-            : originalFileName;
-        final targetFile = File('${dir.path}/$finalFileName');
-        await targetFile.parent.create(recursive: true);
-        await targetFile.writeAsBytes(response.bodyBytes, flush: true);
-        final opened = await _openPdfNativelyOrFallback(targetFile.path);
-        if (opened) return true;
-      }
+    final uri = Uri.parse(url);
+    final response = await http.get(uri).timeout(const Duration(seconds: 15));
+    if (response.statusCode == 200 &&
+        fileKindOf(response.bodyBytes) == FileKind.pdf) {
+      final name = uri.pathSegments
+          .lastWhere((s) => s.trim().isNotEmpty, orElse: () => 'document')
+          .replaceAll(RegExp(r'[\\/:*?"<>|]+'), '_')
+          .trim();
+      final file = File(
+        '${(await AppPaths.temporaryDirectory()).path}/'
+        '${name.toLowerCase().endsWith('.pdf') ? name : '$name.pdf'}',
+      );
+      await file.writeAsBytes(response.bodyBytes, flush: true);
+      if (await NativeFile.open(file.path)) return true;
     }
   } catch (_) {}
 
   if (!context.mounted) return false;
-  return openExternalUrl(
-    context,
-    url,
-    failureMessage: failureMessage,
-    mobilePreferredMode: LaunchMode.inAppBrowserView,
-  );
-}
-
-String _resolveOriginalFileName(String url) {
-  try {
-    final uri = Uri.parse(url);
-    final segment = uri.pathSegments.lastWhere(
-      (s) => s.trim().isNotEmpty,
-      orElse: () => '',
-    );
-    if (segment.isNotEmpty) {
-      final decoded = Uri.decodeComponent(segment);
-      return _sanitizeFileName(decoded);
-    }
-  } catch (_) {}
-  return 'document_${url.hashCode.abs()}.pdf';
-}
-
-String? _extractFilenameFromHeaders(Map<String, String> headers) {
-  final disposition =
-      headers['content-disposition'] ?? headers['Content-Disposition'];
-  if (disposition == null || disposition.isEmpty) return null;
-  final match = RegExp(
-    'filename\\*?=(?:UTF-8\'\')?["\']?([^"\';]+)["\']?',
-    caseSensitive: false,
-  ).firstMatch(disposition);
-  if (match != null && match.group(1) != null) {
-    return Uri.decodeComponent(match.group(1)!);
-  }
-  return null;
-}
-
-String _sanitizeFileName(String raw) {
-  var name = raw.replaceAll(RegExp(r'[\\/:*?"<>|]+'), '_').trim();
-  if (!name.toLowerCase().endsWith('.pdf')) {
-    name = '$name.pdf';
-  }
-  return name;
+  return openExternalUrl(context, url, failureMessage: failureMessage);
 }
 
 Future<bool> openExternalUrl(
