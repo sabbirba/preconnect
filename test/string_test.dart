@@ -15,21 +15,31 @@ void main() {
     });
   });
 
-  group('looksLikePdf', () {
-    test('finds the header at the start or within the first kilobyte', () {
-      expect(looksLikePdf(utf8.encode('%PDF-1.7\nrest')), isTrue);
+  group('fileKindOf', () {
+    test('finds the PDF header at the start or within the first kilobyte', () {
+      expect(fileKindOf(utf8.encode('%PDF-1.7\nrest')), FileKind.pdf);
       expect(
-        looksLikePdf([...List.filled(500, 0x20), ...utf8.encode('%PDF')]),
-        isTrue,
+        fileKindOf([...List.filled(500, 0x20), ...utf8.encode('%PDF')]),
+        FileKind.pdf,
       );
     });
 
-    test('rejects short or unrelated data', () {
-      expect(looksLikePdf(utf8.encode('PDF')), isFalse);
-      expect(looksLikePdf(utf8.encode('hello world')), isFalse);
+    test('reads PostScript, JPEG and PNG from their first bytes', () {
+      expect(fileKindOf(utf8.encode('%!PS-Adobe-3.0')), FileKind.postScript);
+      expect(fileKindOf([0xFF, 0xD8, 0xFF, 0xE0]), FileKind.jpeg);
       expect(
-        looksLikePdf([...List.filled(2000, 0x20), ...utf8.encode('%PDF')]),
-        isFalse,
+        fileKindOf([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]),
+        FileKind.png,
+      );
+    });
+
+    test('ignores the file name and rejects unrelated data', () {
+      expect(fileKindOf(utf8.encode('PDF')), isNull);
+      expect(fileKindOf(utf8.encode('hello world')), isNull);
+      expect(fileKindOf([0x50, 0x4B, 0x03, 0x04]), isNull);
+      expect(
+        fileKindOf([...List.filled(2000, 0x20), ...utf8.encode('%PDF')]),
+        isNull,
       );
     });
   });

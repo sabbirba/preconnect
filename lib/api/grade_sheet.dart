@@ -30,7 +30,7 @@ class GradeSheetService {
     if (!forceRefresh && file != null && await file.exists()) {
       try {
         final bytes = await file.readAsBytes();
-        if (looksLikePdf(bytes)) return bytes;
+        if (fileKindOf(bytes) == FileKind.pdf) return bytes;
       } catch (_) {}
     }
 
@@ -110,7 +110,7 @@ class GradeSheetService {
   }
 
   Uint8List? _extractPdfBytes(Uint8List rawBytes, String rawBody) {
-    if (looksLikePdf(rawBytes)) {
+    if (fileKindOf(rawBytes) == FileKind.pdf) {
       return rawBytes;
     }
 
@@ -122,7 +122,7 @@ class GradeSheetService {
 
     try {
       final decoded = base64Decode(normalized);
-      if (looksLikePdf(decoded)) {
+      if (fileKindOf(decoded) == FileKind.pdf) {
         return Uint8List.fromList(decoded);
       }
     } catch (_) {}

@@ -1086,7 +1086,10 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     if (!mounted) return;
     final staged = <_StagedPdf>[];
     for (var i = 0; i < chosen.length; i++) {
-      if (contents[i].length > _chat.settings.value.maxFileBytes) continue;
+      if (contents[i].length > _chat.settings.value.maxFileBytes ||
+          fileKindOf(contents[i]) != FileKind.pdf) {
+        continue;
+      }
       final name = chosen[i].name.toLowerCase().endsWith('.pdf')
           ? chosen[i].name
           : '${chosen[i].name}.pdf';
@@ -1098,8 +1101,8 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     if (staged.length < picked.length) {
       showAppSnackBar(
         context,
-        'Up to ${_chat.settings.value.maxFiles} PDFs of '
-        '${_chat.settings.value.maxFileMB} MB each can be sent at once.',
+        'Only PDFs can be sent, up to ${_chat.settings.value.maxFiles} '
+        'at once and ${_chat.settings.value.maxFileMB} MB each.',
       );
     }
     if (staged.isEmpty) return;

@@ -132,18 +132,23 @@ String roomsForDays(String roomStr, Iterable<String> days) {
   return rooms.isEmpty ? roomStr.trim() : rooms.join(', ');
 }
 
-bool looksLikePdf(List<int> bytes) {
-  if (bytes.length < 4) return false;
-  final limit = bytes.length < 1024 ? bytes.length - 3 : 1021;
-  for (var i = 0; i < limit; i++) {
-    if (bytes[i] == 0x25 &&
-        bytes[i + 1] == 0x50 &&
-        bytes[i + 2] == 0x44 &&
-        bytes[i + 3] == 0x46) {
-      return true;
-    }
+enum FileKind { pdf, postScript, jpeg, png }
+
+FileKind? fileKindOf(List<int> bytes) {
+  bool at(int offset, List<int> magic) =>
+      bytes.length >= offset + magic.length &&
+      Iterable<int>.generate(
+        magic.length,
+      ).every((i) => bytes[offset + i] == magic[i]);
+  if (at(0, const [0x25, 0x21])) return FileKind.postScript;
+  if (at(0, const [0xFF, 0xD8, 0xFF])) return FileKind.jpeg;
+  if (at(0, const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) {
+    return FileKind.png;
   }
-  return false;
+  for (var offset = 0; offset < 1021; offset++) {
+    if (at(offset, const [0x25, 0x50, 0x44, 0x46])) return FileKind.pdf;
+  }
+  return null;
 }
 
 String formatFileSize(int bytes) {

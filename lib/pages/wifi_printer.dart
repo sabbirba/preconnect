@@ -251,7 +251,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   static const int _maxHistoryEntries = 100;
   static const String _copiesKey = CampusPrinterPage.copiesKey;
   static const String _snackFileReadFailed =
-      'Unable to read the selected file. Please select a valid document.';
+      'Only PDF, JPG and PNG files can be printed.';
   static const String _snackChooseFile =
       'Please select a document file to print.';
   static const String _snackIdentityRequired =
@@ -671,22 +671,22 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
             bytes = await File(path).readAsBytes();
           }
         }
-        if (bytes.isNotEmpty) {
-          final selected = _SelectedFile(name: file.name.trim(), bytes: bytes);
-          if (_isPdfFile(selected.name, bytes)) {
-            selected.pageCount =
-                await PrintComposer.pageCount(bytes) ??
-                (await _readPdfInfo(bytes)).pageCount;
-          } else if (_isJpegFile(selected.name) || _isPngFile(selected.name)) {
-            selected.pageCount = 1;
-          }
-          nextFiles.add(selected);
+        final kind = fileKindOf(bytes);
+        if (kind == null) continue;
+        final selected = _SelectedFile(name: file.name.trim(), bytes: bytes);
+        if (kind == FileKind.pdf) {
+          selected.pageCount =
+              await PrintComposer.pageCount(bytes) ??
+              (await _readPdfInfo(bytes)).pageCount;
+        } else if (kind != FileKind.postScript) {
+          selected.pageCount = 1;
         }
+        nextFiles.add(selected);
       }
-      if (nextFiles.isEmpty) {
-        if (mounted) showAppSnackBar(context, _snackFileReadFailed);
-        return;
+      if (nextFiles.length < picked.length && mounted) {
+        showAppSnackBar(context, _snackFileReadFailed);
       }
+      if (nextFiles.isEmpty) return;
       setState(() {
         _selectedFiles = List<_SelectedFile>.from(_selectedFiles)
           ..addAll(nextFiles);
@@ -804,8 +804,9 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
     String key,
     PrintComposeOptions options,
   ) async {
-    final isImage = _isJpegFile(file.name) || _isPngFile(file.name);
-    if (!isImage && !_isPdfFile(file.name, file.bytes)) {
+    final kind = fileKindOf(file.bytes);
+    final isImage = kind == FileKind.jpeg || kind == FileKind.png;
+    if (!isImage && kind != FileKind.pdf) {
       return _PreparedPrint(
         bytes: file.bytes,
         fileName: file.name,
@@ -901,11 +902,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
     if (_previewOpen || kIsWeb) return;
     _previewOpen = true;
     try {
-      final quick =
-          _layoutUntouched &&
-              !_isJpegFile(file.name) &&
-              !_isPngFile(file.name) &&
-              _isPdfFile(file.name, file.bytes)
+      final quick = _layoutUntouched && fileKindOf(file.bytes) == FileKind.pdf
           ? PrintComposer.firstPage(file.bytes)
           : null;
       await _showPreviewSheet(
@@ -1758,7 +1755,7 @@ class _LprPrintClient {
     const client = 'PreConnect-App';
     final safeFileName = fileName.trim();
     final printableJobName = _basePrintName(safeFileName);
-    final isPostScript = _looksLikePostScript(safeFileName, bytes);
+    final isPostScript = fileKindOf(bytes) == FileKind.postScript;
     final dataCommand = isPostScript ? 'o' : 'l';
     final copies = preferences.copies.clamp(1, 999);
     final duplexMode = preferences.duplexMode.trim().toUpperCase();
@@ -2462,32 +2459,12 @@ List<int> _ascii(String value) {
   return value.codeUnits.map((unit) => unit <= 0x7F ? unit : 0x3F).toList();
 }
 
-bool _isPdfFile(String fileName, Uint8List bytes) {
-  return fileName.toLowerCase().endsWith('.pdf') || looksLikePdf(bytes);
-}
-
-bool _isJpegFile(String fileName) {
-  final lower = fileName.toLowerCase();
-  return lower.endsWith('.jpg') || lower.endsWith('.jpeg');
-}
-
-bool _isPngFile(String fileName) {
-  return fileName.toLowerCase().endsWith('.png');
-}
-
 String _basePrintName(String fileName) {
   final trimmed = fileName.trim();
   if (trimmed.isEmpty) return 'document';
   final lastDot = trimmed.lastIndexOf('.');
   if (lastDot <= 0) return trimmed;
   return trimmed.substring(0, lastDot);
-}
-
-bool _looksLikePostScript(String fileName, Uint8List bytes) {
-  final lower = fileName.toLowerCase();
-  if (lower.endsWith('.ps') || lower.endsWith('.eps')) return true;
-  if (bytes.length >= 2 && bytes[0] == 0x25 && bytes[1] == 0x21) return true;
-  return false;
 }
 
 class _PageRangeSheet extends StatefulWidget {

@@ -21,7 +21,7 @@ Future<bool> openPdfUrl(
       final length = await file.length();
       if (length > 4) {
         final header = await file.openRead(0, 1024).first;
-        if (looksLikePdf(header)) {
+        if (fileKindOf(header) == FileKind.pdf) {
           final opened = await _openPdfNativelyOrFallback(file.path);
           if (opened) return true;
         } else {
@@ -70,7 +70,7 @@ Future<bool> openPdfUrl(
       if (response != null &&
           response.statusCode == 200 &&
           response.bodyBytes.isNotEmpty &&
-          looksLikePdf(response.bodyBytes)) {
+          fileKindOf(response.bodyBytes) == FileKind.pdf) {
         final headerName = _extractFilenameFromHeaders(response.headers);
         final finalFileName = headerName != null && headerName.isNotEmpty
             ? _sanitizeFileName(headerName)
