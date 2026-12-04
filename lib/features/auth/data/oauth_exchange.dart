@@ -4,8 +4,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/tools/app_log.dart';
+import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
+import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/token_storage.dart';
 
 class AuthTokens {
@@ -132,6 +134,7 @@ class OAuthCodeExchange {
       key: PreConnectStorageKeys.idToken,
       value: tokens.idToken,
     );
+    await AppStorage.instance.remove(StorageKeys.chatSignInExpired);
   }
 
   Future<AuthTokens> exchangeAndPersist({

@@ -124,21 +124,6 @@ class TokenStorage {
     unawaited(
       AppLog.write('Auth Session: Tokens cleared and session invalidated'),
     );
-    if (kIsWeb) {
-      try {
-        await webExtensionStorageRemoveKeys(const [
-          PreConnectStorageKeys.accessToken,
-          PreConnectStorageKeys.refreshToken,
-          PreConnectStorageKeys.idToken,
-          'wifi_captive_password',
-          _cachedHasSessionKey,
-        ]);
-      } catch (error) {
-        throw TokenPersistenceException(
-          'Failed to delete browser storage (${error.runtimeType}).',
-        );
-      }
-    }
   }
 
   Future<void> _updateCachedSessionFlagForKey(String key, String? value) async {

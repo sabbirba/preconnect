@@ -19,10 +19,6 @@ class NotificationsPage extends StatefulWidget {
     bool forceRefresh = false,
   }) => _NotificationsPageState.preloadData(forceRefresh: forceRefresh);
 
-  static Future<void> preload() async {
-    await preloadData();
-  }
-
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
 }

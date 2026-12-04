@@ -48,7 +48,7 @@ void main() {
         final (width, height) = size;
         final source = _gradient(width, height);
         final decoded = img.decodeJpg(
-          encodeJpeg(source, width, height, quality: 90),
+          encodeJpegPixels(JpegPixels(width, height, source, 90)),
         )!;
         expect(decoded.width, width);
         expect(decoded.height, height);
@@ -69,15 +69,15 @@ void main() {
 
     test('lower quality gives a smaller file', () {
       final source = _gradient(200, 150);
-      final low = encodeJpeg(source, 200, 150, quality: 40).length;
-      final high = encodeJpeg(source, 200, 150, quality: 95).length;
+      final low = encodeJpegPixels(JpegPixels(200, 150, source, 40)).length;
+      final high = encodeJpegPixels(JpegPixels(200, 150, source, 95)).length;
       expect(low, lessThan(high));
     });
 
     test('white pages stay white', () {
       final white = Uint8List(100 * 100 * 4)..fillRange(0, 100 * 100 * 4, 255);
       final pixel = img
-          .decodeJpg(encodeJpeg(white, 100, 100, quality: 85))!
+          .decodeJpg(encodeJpegPixels(JpegPixels(100, 100, white, 85)))!
           .getPixel(50, 50);
       expect(pixel.r, greaterThan(250));
       expect(pixel.g, greaterThan(250));

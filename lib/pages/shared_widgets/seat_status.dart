@@ -58,7 +58,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
               onRefresh: () async {
                 await Future.wait([
                   _loadArchiveSemesters(),
-                  _refreshDetailsFromApi(forceRefresh: true),
+                  _refreshDetailsFromApi(),
                 ]);
               },
               itemCount: itemCount,
@@ -180,7 +180,6 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
           ..addAll(nextVisible);
       }
     });
-    if (matchingChanged) _refreshIfActive();
   }
 
   void _applyCardsSnapshot(
@@ -207,7 +206,6 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
         _isInitialLoading = isInitialLoading;
       }
     });
-    _refreshIfActive();
   }
 
   bool _areCardListsDifferent(List<SeatCardData> a, List<SeatCardData> b) {
@@ -267,34 +265,30 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
 
   void _refreshIfActive() {
     _syncSeatStream();
-    final shouldRefresh =
-        mounted &&
-        _selectedArchive.isEmpty &&
-        HomeTabRegistry.activeTab.value == HomeTab.seatStatus &&
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused &&
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.detached;
-    if (shouldRefresh) {
-      unawaited(_refreshDetailsFromApi());
-    }
+    if (_isLive) unawaited(_refreshDetailsFromApi());
   }
 
   Future<void> _refreshFromButton() async {
-    final refresh = _refreshDetailsFromApi(forceRefresh: true);
+    final refresh = _refreshDetailsFromApi();
     _updateSeatStatusState(() {});
     await refresh;
   }
 
-  Future<void> _refreshDetailsFromApi({bool forceRefresh = false}) async {
+  Future<void> _refreshDetailsFromApi() async {
     if (_isDetailsRefreshing) return;
     final generation = _requestGeneration;
     final archive = _selectedArchive;
+    final requestedAt = DateTime.now();
     _isDetailsRefreshing = true;
     try {
       final details = archive.isEmpty
-          ? await _service.fetchRealtimeSections(forceRefresh: forceRefresh)
+          ? await _service.fetchRealtimeSections(forceRefresh: true)
           : await _service.fetchArchiveSections(archive);
       if (!mounted || generation != _requestGeneration) return;
-      _applyDetailsUpdate(details);
+      _applyDetailsUpdate(
+        details,
+        liveSince: archive.isEmpty ? requestedAt : null,
+      );
     } catch (error) {
       if (!mounted || generation != _requestGeneration) return;
       unawaited(AppLog.write('Seat status load failed: $error'));

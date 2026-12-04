@@ -51,6 +51,7 @@ class ApiClient {
       <String, Future<http.Response>>{};
   final Map<String, _CachedHttpResponse> _cachedResponses =
       <String, _CachedHttpResponse>{};
+  final Map<String, String> _etags = <String, String>{};
   static const Duration _requestTimeout = Duration(seconds: 12);
   static const String _cachedJsonContentType =
       'application/json; charset=utf-8';
@@ -59,6 +60,8 @@ class ApiClient {
 
   String? _cachedAccessToken;
   DateTime? _cachedAccessTokenAt;
+
+  String? etagOf(String url) => _etags[url];
 
   void clearTransientCaches() {
     _cacheRevision++;
@@ -456,6 +459,7 @@ class ApiClient {
       );
       if (usePersistentValidation) {
         if (response.statusCode == 304 && cachedBody != null) {
+          _etags[url] = cachedEtag!;
           response = http.Response(
             cachedBody,
             200,
@@ -470,6 +474,7 @@ class ApiClient {
           );
         } else if (response.statusCode == 200) {
           final etag = response.headers['etag'] ?? response.headers['ETag'];
+          if (isValidHttpEtag(etag)) _etags[url] = etag!;
           if (revision == _cacheRevision && isValidHttpEtag(etag)) {
             if (response.body.length < 10 * 1024 * 1024) {
               unawaited(AppStorage.instance.setString('etag_$url', etag!));

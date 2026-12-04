@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:web/web.dart' as web;
-import 'package:preconnect/tools/polling_timer.dart';
 import 'dart:js_interop';
 import 'error_reporter.dart';
 
@@ -53,7 +52,7 @@ Future<String?> openWebOAuthFlow(String oauthUrl, String redirectUri) async {
   final eventListener = dartListener.toJS;
   web.window.addEventListener('message', eventListener);
 
-  final timer = PollingTimer(const Duration(milliseconds: 500), (t) {
+  final timer = Timer.periodic(const Duration(milliseconds: 500), (t) {
     if (popup.closed) {
       t.cancel();
       if (!completer.isCompleted) {

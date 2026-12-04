@@ -90,11 +90,9 @@ class FundingService {
     );
   }
 
-  static Future<FundingStatus?> fetchStatus({bool forceRefresh = false}) async {
+  static Future<FundingStatus?> fetchStatus() async {
     try {
-      final cachedEtag = !forceRefresh
-          ? await RepositoryCache.instance.readString(_etagKey)
-          : null;
+      final cachedEtag = await RepositoryCache.instance.readString(_etagKey);
       final headers = <String, String>{};
       if (isValidHttpEtag(cachedEtag)) {
         headers['If-None-Match'] = cachedEtag!;

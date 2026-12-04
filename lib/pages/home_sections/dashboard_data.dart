@@ -32,6 +32,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
 
   int _scheduleMinute = DateTime.now().minute;
   Timer? _scheduleTimer;
+  late final AppLifecycleListener _lifecycle;
   late Future<_HomeData> _future;
   _HomeData? _latestData;
   bool _isRefreshing = false;
@@ -102,22 +103,42 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
       unawaited(_consumePostConnectionEvent());
     }
 
-    _scheduleTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      final now = DateTime.now();
-      if (mounted && now.minute != _scheduleMinute) {
-        setState(() => _scheduleMinute = now.minute);
-      }
-    });
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _syncClock());
+    HomeTabRegistry.activeTab.addListener(_syncClock);
+    _syncClock();
     bindRefreshBus(_onRefreshSignal);
   }
 
   @override
   void dispose() {
     _scheduleTimer?.cancel();
+    _lifecycle.dispose();
+    HomeTabRegistry.activeTab.removeListener(_syncClock);
     unbindRefreshBus(_onRefreshSignal);
     _networkStatusSubscription?.cancel().catchError((_) {});
 
     super.dispose();
+  }
+
+  void _syncClock() {
+    _scheduleTimer?.cancel();
+    _scheduleTimer = null;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (!mounted ||
+        HomeTabRegistry.activeTab.value != HomeTab.dashboard ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      return;
+    }
+    final now = DateTime.now();
+    if (now.minute != _scheduleMinute) {
+      setState(() => _scheduleMinute = now.minute);
+    }
+    _scheduleTimer = Timer(
+      Duration(milliseconds: 60000 - now.second * 1000 - now.millisecond),
+      _syncClock,
+    );
   }
 
   static _HomeData _withCurrentVisibilitySync(_HomeData data) {

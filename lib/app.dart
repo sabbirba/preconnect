@@ -108,8 +108,6 @@ class MyApp extends StatefulWidget {
 
     final canOpenOffline = hasToken && _hasOfflineSnapshot();
 
-    unawaited(NotificationsPage.preloadData());
-
     return AppBootstrapState(
       themeMode: _decodeTheme(savedTheme),
       isLoggedIn: hasToken,
@@ -159,7 +157,7 @@ class MyApp extends StatefulWidget {
       MercureService().connect();
       unawaited(fetchCampusMapData(forceRefresh: forceRefresh));
       unawaited(fetchTransportScheduleUrl(forceRefresh: forceRefresh));
-      unawaited(FundingService.fetchStatus(forceRefresh: forceRefresh));
+      unawaited(FundingService.fetchStatus());
       unawaited(DevsPage.preload(forceRefresh: forceRefresh));
     } catch (_) {}
   }
@@ -167,8 +165,8 @@ class MyApp extends StatefulWidget {
   static Future<void> _refreshRemoteData() async {
     await Future.wait([
       HttpUtils.warmConnections(),
-      FundingService.fetchStatus(forceRefresh: true),
-      DatasetSync.instance.checkManifest(),
+      FundingService.fetchStatus(),
+      if (kIsWeb) DatasetSync.instance.checkManifest(),
     ]);
   }
 
@@ -255,7 +253,6 @@ class _MyAppState extends State<MyApp>
     if (!_initialLoggedIn) {
       unawaited(_bootstrapInBackground());
     } else {
-      unawaited(NotificationsPage.preloadData());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         unawaited(triggerAppRefresh());
       });
@@ -403,7 +400,6 @@ class _MyAppState extends State<MyApp>
       setState(() {});
       if (_initialLoggedIn) {
         unawaited(triggerAppRefresh());
-        unawaited(NotificationsPage.preloadData());
       }
     } catch (_) {
       if (!mounted) return;
@@ -436,6 +432,7 @@ class _MyAppState extends State<MyApp>
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
     await _loadDeferredServices();
+    unawaited(_dropRetiredCaches());
     unawaited(_setupQuickAccessShortcuts());
     if (_initialLoggedIn) {
       _validateSessionInBackground();
@@ -446,11 +443,20 @@ class _MyAppState extends State<MyApp>
     unawaited(
       Future<void>.value().then((_) {
         LibSyncAuthService.instance.initialize();
-        if (_initialLoggedIn) {
-          unawaited(NotificationsPage.preloadData());
-        }
       }),
     );
+  }
+
+  Future<void> _dropRetiredCaches() async {
+    const url = '${ApiConfig.realtimeApiBase}/freelabs.json';
+    final storage = AppStorage.instance;
+    for (final key in const <String>[
+      'freelabs_json_v1',
+      'etag_$url',
+      'etag_resp_$url',
+    ]) {
+      if (await storage.containsKey(key)) await storage.remove(key);
+    }
   }
 
   Future<void> _consumePendingShortcutAction() async {

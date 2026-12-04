@@ -7,6 +7,7 @@ import 'package:gap/gap.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:preconnect/api/api_config.dart';
+import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/pages/shared_widgets/map_shared.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_log.dart';
@@ -24,6 +25,7 @@ class _BusLive {
   static final ValueNotifier<bool> failed = ValueNotifier<bool>(false);
   static final ValueNotifier<bool> syncing = ValueNotifier<bool>(false);
   static int _viewers = 0;
+  static AppLifecycleListener? _lifecycle;
   static final SseClient _client = SseClient(
     name: 'Bus',
     request: () async => http.Request('GET', Uri.parse(ApiConfig.busStreamUrl)),
@@ -50,13 +52,29 @@ class _BusLive {
   }
 
   static void watch() {
-    if (_viewers++ == 0) _client.start();
+    _viewers++;
+    _lifecycle ??= AppLifecycleListener(onStateChange: (_) => _sync());
+    _sync();
   }
 
   static void unwatch() {
-    if (--_viewers > 0) return;
+    _viewers--;
+    _sync();
+  }
+
+  static void _sync() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    final run =
+        _viewers > 0 &&
+        state != AppLifecycleState.paused &&
+        state != AppLifecycleState.detached &&
+        state != AppLifecycleState.hidden;
+    if (run == _client.isRunning) return;
+    if (run) {
+      _client.start();
+      return;
+    }
     _client.stop();
-    data.value = null;
     failed.value = false;
     syncing.value = false;
   }
@@ -94,20 +112,34 @@ class BusPage extends StatefulWidget {
 class _BusPageState extends State<BusPage> {
   final Listenable _live = Listenable.merge([_BusLive.data, _BusLive.failed]);
   String _schedulePdfUrl = '';
+  bool _watching = false;
 
   @override
   void initState() {
     super.initState();
-    _BusLive.watch();
+    HomeTabRegistry.activeTab.addListener(_syncWatch);
+    _syncWatch();
     _live.addListener(_onLive);
     _fetchSchedulePdfUrl();
   }
 
   @override
   void dispose() {
+    HomeTabRegistry.activeTab.removeListener(_syncWatch);
     _live.removeListener(_onLive);
-    _BusLive.unwatch();
+    if (_watching) _BusLive.unwatch();
     super.dispose();
+  }
+
+  void _syncWatch() {
+    final active = HomeTabRegistry.activeTab.value == HomeTab.bus;
+    if (active == _watching) return;
+    _watching = active;
+    if (active) {
+      _BusLive.watch();
+    } else {
+      _BusLive.unwatch();
+    }
   }
 
   void _onLive() {

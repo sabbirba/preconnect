@@ -33,10 +33,6 @@ class CampusPrinterPage extends StatefulWidget {
   static _CampusPrinterBootstrap? _cachedBootstrap;
   static Future<_CampusPrinterBootstrap>? _preloadFuture;
 
-  static Future<void> preload() async {
-    await Future.wait([_preloadBootstrap(), _preloadBlankPage()]);
-  }
-
   static void invalidateCache() {
     _cachedBootstrap = null;
     _preloadFuture = null;

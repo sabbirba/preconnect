@@ -12,7 +12,6 @@ import 'package:preconnect/tools/wifi_http.dart';
 import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
-import 'package:preconnect/tools/polling_timer.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:preconnect/libsync/flow_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/libsync/flow_web.dart';
@@ -38,7 +37,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   bool _obscurePassword = true;
   bool _scanning = false;
   StreamSubscription<AndroidNetworkStatus>? _networkStatusSubscription;
-  PollingTimer? _iosProbeTimer;
+  Timer? _iosProbeTimer;
   Timer? _heartbeatTimer;
   String? _lastObservedApMac;
   Uri? _detectedPortalUri;
@@ -72,7 +71,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
 
   void _startIosProbeTimer() {
     _iosProbeTimer?.cancel();
-    _iosProbeTimer = PollingTimer(const Duration(seconds: 10), (_) async {
+    _iosProbeTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
       if (!mounted || _isConnecting || _isDisconnecting) return;
       final (onCampus, portalUri) =
           await CaptiveWifiHttp.detectCampusAndPortal();

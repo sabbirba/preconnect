@@ -30,6 +30,8 @@ class WebExtensionTokenStorage {
       PreConnectStorageKeys.accessToken,
       PreConnectStorageKeys.refreshToken,
       PreConnectStorageKeys.idToken,
+      PreConnectStorageKeys.chatToken,
+      PreConnectStorageKeys.pkceVerifier,
       PreConnectStorageKeys.cachedHasAuthSession,
     ]);
   }

@@ -142,16 +142,31 @@ class DatasetSync {
     final known = await _knownVersions();
     final changed = changedDatasets(remote, known);
     if (changed.isEmpty) return;
-    final fresh = <String>{};
-    await runInParallel(changed, parallelDownloads, (dataset) async {
-      if (await _download(dataset, remote[dataset]!)) fresh.add(dataset);
-    });
+    final lazy = changed.where((d) => _owner(d) == null).toSet();
+    final lazyUrls = {for (final dataset in lazy) datasetUrls[dataset]};
+    ApiClient().invalidateResponses(lazyUrls.contains);
+    final owned = changed.where((d) => !lazy.contains(d)).toSet();
+    bool current(String dataset) =>
+        compactEtag(ApiClient().etagOf(datasetUrls[dataset]!)) ==
+        remote[dataset];
+    await _refreshOwners(owned);
+    final redownloaded = <String>{};
+    await runInParallel(
+      owned.where((dataset) => !current(dataset)).toList(),
+      parallelDownloads,
+      (dataset) async {
+        if (await _download(dataset, remote[dataset]!)) {
+          redownloaded.add(dataset);
+        }
+      },
+    );
+    await _refreshOwners(redownloaded);
+    final fresh = <String>{...lazy, ...owned.where(current)};
     _retryLater(<String, String>{
       for (final dataset in changed)
         if (!fresh.contains(dataset)) dataset: remote[dataset]!,
     });
     if (fresh.isEmpty) return;
-    await _refreshOwners(fresh);
     for (final reason in fresh.map((d) => _refreshReasons[d] ?? 'datasets')) {
       RefreshBus.instance.notify(reason: reason);
     }
@@ -193,30 +208,36 @@ class DatasetSync {
     }
   }
 
+  (String, Future<void> Function())? _owner(String dataset) =>
+      switch (dataset) {
+        'announcements' || 'news' => (
+          'feed',
+          () => NotificationService().getFeedItems(forceRefresh: true),
+        ),
+        'holiday' || 'academic-dates' => (
+          'holiday',
+          () => HolidayTiming.getTodayStatus(forceRefresh: true),
+        ),
+        'ramadan' => (
+          dataset,
+          () => RamadanTiming.getRamadanStatus(forceRefresh: true),
+        ),
+        'map' || 'transport' => (
+          dataset,
+          () => FeedService().refreshPublicFeed(datasetUrls[dataset]!),
+        ),
+        'materials' => (
+          dataset,
+          () => MaterialsService().loadSources(forceRefresh: true),
+        ),
+        'exammap' => (dataset, _refreshExamOverrides),
+        _ => null,
+      };
+
   Future<void> _refreshOwners(Set<String> datasets) async {
     final owners = <String, Future<void> Function()>{
       for (final dataset in datasets)
-        ...switch (dataset) {
-          'announcements' || 'news' => {
-            'feed': () =>
-                NotificationService().getFeedItems(forceRefresh: true),
-          },
-          'holiday' || 'academic-dates' => {
-            'holiday': () => HolidayTiming.getTodayStatus(forceRefresh: true),
-          },
-          'ramadan' => {
-            dataset: () => RamadanTiming.getRamadanStatus(forceRefresh: true),
-          },
-          'map' || 'transport' => {
-            dataset: () =>
-                FeedService().refreshPublicFeed(datasetUrls[dataset]!),
-          },
-          'materials' => {
-            dataset: () => MaterialsService().loadSources(forceRefresh: true),
-          },
-          'exammap' => {dataset: _refreshExamOverrides},
-          _ => const <String, Future<void> Function()>{},
-        },
+        if (_owner(dataset) case (final key, final refresh)) key: refresh,
     };
     await Future.wait(
       owners.entries.map((owner) async {

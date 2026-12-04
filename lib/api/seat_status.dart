@@ -17,6 +17,7 @@ class SeatStatusService {
   SeatStatusService._();
 
   final ApiClient _client = ApiClient();
+  String? _snapshotEtag;
 
   static final PreloadCache<Map<int, SeatStatusDetailsResponse>> _details =
       PreloadCache<Map<int, SeatStatusDetailsResponse>>();
@@ -94,10 +95,6 @@ class SeatStatusService {
     return sections;
   }
 
-  static Future<void> preload() async {
-    await SeatStatusService().preloadData();
-  }
-
   Future<Map<int, SeatStatusDetailsResponse>> fetchRealtimeSections({
     bool forceRefresh = false,
   }) {
@@ -136,6 +133,11 @@ class SeatStatusService {
       acceptedStatusCodes: const <int>{200},
       cacheDuration: forceRefresh ? Duration.zero : const Duration(seconds: 15),
     );
+    final etag = response.headers['etag'];
+    final current = _details.value;
+    if (current != null && etag != null && etag == _snapshotEtag) {
+      return current;
+    }
 
     try {
       final parsed = await _decodeSections(response.body);
@@ -146,6 +148,7 @@ class SeatStatusService {
       );
 
       _details.value = parsed;
+      _snapshotEtag = etag;
       unawaited(
         AppLog.write('Seat Status: Synced ${parsed.length} sections from API'),
       );

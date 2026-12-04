@@ -9,7 +9,7 @@ JpegPage _page(int width, int height, {bool fill = true}) {
   final pixels = Uint8List(width * height * 4)
     ..fillRange(0, width * height * 4, 255);
   return JpegPage(
-    encodeJpeg(pixels, width, height, quality: 80),
+    encodeJpegPixels(JpegPixels(width, height, pixels, 80)),
     width,
     height,
     fill: fill,

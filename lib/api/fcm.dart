@@ -18,6 +18,7 @@ import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
+import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/tools/push_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/tools/push_web.dart';
@@ -36,6 +37,8 @@ class FCMService {
       FlutterLocalNotificationsPlugin();
 
   static String? _cachedToken;
+  static String? _topicsToken;
+  static Future<Set<String>>? _topics;
   PushRegistration? _registration;
   StreamSubscription<String>? _registrationListener;
   static bool _apnsAvailable = true;
@@ -248,11 +251,11 @@ class FCMService {
   }
 
   static Future<void> _handleIncomingMessage(RemoteMessage message) async {
-    RefreshBus.instance.notify(reason: 'push_notification');
     final data = message.data;
+    final isChat = data['type'] == 'chat_message';
+    if (!isChat) RefreshBus.instance.notify(reason: 'push_notification');
     final isChatForActiveRoom =
-        data['type'] == 'chat_message' &&
-        ChatService.instance.isViewing('${data['roomId'] ?? ''}');
+        isChat && ChatService.instance.isViewing('${data['roomId'] ?? ''}');
     final (title, body) = _resolveNotificationTitleAndBody(
       message.notification,
       data,
@@ -402,14 +405,17 @@ class FCMService {
           'token': token,
           'topic': topic,
         });
-        return true;
+      } else {
+        if (_isApple && !_apnsAvailable) return false;
+        await ensureFirebase();
+        final messaging = FirebaseMessaging.instance;
+        await (subscribe
+            ? messaging.subscribeToTopic(topic)
+            : messaging.unsubscribeFromTopic(topic));
       }
-      if (_isApple && !_apnsAvailable) return false;
-      await ensureFirebase();
-      final messaging = FirebaseMessaging.instance;
-      await (subscribe
-          ? messaging.subscribeToTopic(topic)
-          : messaging.unsubscribeFromTopic(topic));
+      if (token != null) {
+        await _rememberTopic(token, topic, subscribed: subscribe);
+      }
       return true;
     } catch (error) {
       unawaited(
@@ -491,27 +497,6 @@ class FCMService {
     await _initNative();
   }
 
-  Future<Set<String>> _topicsToSubscribe() async {
-    final topics = <String>{...PreConnectPushConfig.defaultTopics};
-    try {
-      final url = Uri.parse('${ApiConfig.realtimeApiBase}/push/topics');
-      final response = await HttpUtils.client
-          .get(url)
-          .timeout(const Duration(seconds: 3));
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is List) {
-          for (final item in decoded) {
-            if (item is String && item.trim().isNotEmpty) {
-              topics.add(item.trim());
-            }
-          }
-        }
-      }
-    } catch (_) {}
-    return topics;
-  }
-
   Future<Set<String>> _pinnedSeatTopics() async {
     try {
       final pinned = await CoursePinStore.load(
@@ -522,22 +507,6 @@ class FCMService {
       unawaited(AppLog.write('FCM pinned seat load failed: $error'));
       return <String>{};
     }
-  }
-
-  Future<void> _subscribeAll(
-    Iterable<String> topics,
-    Future<Object?> Function(String topic) subscribe,
-  ) => Future.wait<Object?>(topics.map(subscribe));
-
-  Future<void> _restoreTopics(
-    Future<bool> Function(String topic) subscribe,
-  ) async {
-    final (topics, pinned, chat) = await (
-      _topicsToSubscribe(),
-      _pinnedSeatTopics(),
-      ChatService.savedPushTopics(),
-    ).wait;
-    await _subscribeAll({...topics, ...pinned, ...chat}, subscribe);
   }
 
   Future<void> _initWeb() async {
@@ -554,9 +523,51 @@ class FCMService {
 
   Future<void> _subscribeToDefaultTopics() async {
     final token = await _getToken();
-    if (kIsWeb && token == null) return;
-    await _restoreTopics(
-      (topic) => _setTopic(topic, subscribe: true, cachedToken: token),
+    if (token == null) return;
+    final (pinned, chat, known) = await (
+      _pinnedSeatTopics(),
+      ChatService.savedPushTopics(),
+      _subscribedTopics(token),
+    ).wait;
+    final wanted = {...PreConnectPushConfig.defaultTopics, ...pinned, ...chat};
+    final current = {...known};
+    await Future.wait<bool>([
+      for (final topic in wanted.difference(current))
+        _setTopic(topic, subscribe: true, cachedToken: token),
+      for (final topic in current.difference(wanted))
+        _setTopic(topic, subscribe: false, cachedToken: token),
+    ]);
+  }
+
+  Future<Set<String>> _subscribedTopics(String token) {
+    final loaded = _topics;
+    if (loaded != null && _topicsToken == token) return loaded;
+    _topicsToken = token;
+    return _topics = _loadTopics(token);
+  }
+
+  Future<Set<String>> _loadTopics(String token) async {
+    final saved = jsonDecode(
+      await AppStorage.instance.getString(StorageKeys.pushTopics) ?? '{}',
+    );
+    return saved is Map && saved['token'] == token
+        ? {
+            ...(saved['topics'] as List? ?? const <Object?>[])
+                .whereType<String>(),
+          }
+        : <String>{};
+  }
+
+  Future<void> _rememberTopic(
+    String token,
+    String topic, {
+    required bool subscribed,
+  }) async {
+    final topics = await _subscribedTopics(token);
+    if (subscribed ? !topics.add(topic) : !topics.remove(topic)) return;
+    await AppStorage.instance.setString(
+      StorageKeys.pushTopics,
+      jsonEncode(<String, Object>{'token': token, 'topics': topics.toList()}),
     );
   }
 

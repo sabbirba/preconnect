@@ -1,19 +1,14 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
-import 'package:preconnect/api/api_client.dart';
-import 'package:preconnect/api/api_config.dart';
-import 'package:preconnect/api/preferences_store.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/pages/shared_widgets/scroll_helper.dart';
 import 'package:preconnect/pages/ui_kit.dart';
-import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/time_utils.dart';
@@ -23,31 +18,11 @@ part 'labs_sections/lab_models.dart';
 class FreeLabsPage extends StatefulWidget {
   const FreeLabsPage({super.key});
 
-  static Future<void> preload() async {
-    final cache = AppPreferencesStore();
-    try {
-      final response = await ApiClient().publicGet(
-        _FreeLabsPageState._freeLabsUrl,
-        cacheDuration: const Duration(minutes: 5),
-      );
-      if (response.statusCode != 200 || response.body.trim().isEmpty) {
-        return;
-      }
-      await cache.setString(
-        _FreeLabsPageState._freeLabsCacheKey,
-        response.body,
-      );
-    } catch (_) {}
-  }
-
   @override
   State<FreeLabsPage> createState() => _FreeLabsPageState();
 }
 
 class _FreeLabsPageState extends State<FreeLabsPage> {
-  static const String _freeLabsUrl = ApiConfig.freeLabsDataUrl;
-  static const String _freeLabsCacheKey = 'freelabs_json_v1';
-
   late final TextEditingController _searchController;
   String _searchQuery = '';
   late Future<List<_FreeRoomSlot>> _future;
@@ -72,9 +47,11 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
         ? _loadSlots()
         : Future<List<_FreeRoomSlot>>.value(cachedSlots);
     _bindSlotsFuture(_future);
-    if (cachedSlots != null) {
-      unawaited(_refresh());
-    }
+    unawaited(
+      _future.whenComplete(() {
+        if (mounted) unawaited(_refresh());
+      }),
+    );
     HomeTabRegistry.activeTab.addListener(_onActiveTabChanged);
 
     RamadanTiming.isRamadan().then((value) {
@@ -172,16 +149,16 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
   }
 
   Future<List<_FreeRoomSlot>> _loadAllSlots({bool forceRefresh = false}) async {
-    final details = await _loadFreeLabsDetails(forceRefresh: forceRefresh);
+    final details = (await SeatStatusService().preloadData(
+      forceRefresh: forceRefresh,
+    )).values;
     final allSlots = _buildFreeRoomSlots(details, _activeDayName);
     return allSlots;
   }
 
   List<_FreeRoomSlot>? _loadSlotsSync() {
-    final raw = AppStorage.instance.getStringSync(_freeLabsCacheKey);
-    if (raw == null || raw.trim().isEmpty) return null;
-    final details = _decodeFreeLabsDetails(raw);
-    if (details.isEmpty) return null;
+    final details = SeatStatusService().cachedDetails?.values;
+    if (details == null || details.isEmpty) return null;
     return _applySelectedFilter(_buildFreeRoomSlots(details, _activeDayName));
   }
 
@@ -469,7 +446,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
   }
 
   List<_FreeRoomSlot> _buildFreeRoomSlots(
-    List<SeatStatusDetailsResponse> details,
+    Iterable<SeatStatusDetailsResponse> details,
     String day,
   ) {
     final grouped = <String, _RoomSeed>{};
@@ -588,56 +565,6 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
         });
       }),
     );
-  }
-
-  Future<List<SeatStatusDetailsResponse>> _loadFreeLabsDetails({
-    required bool forceRefresh,
-  }) async {
-    final cache = AppPreferencesStore();
-
-    try {
-      final response = await ApiClient().publicGet(
-        _freeLabsUrl,
-        cacheDuration: forceRefresh
-            ? Duration.zero
-            : const Duration(minutes: 5),
-      );
-      if (response.statusCode != 200) {
-        return await _readCachedFreeLabsDetails(cache);
-      }
-      final decoded = _decodeFreeLabsDetails(response.body);
-      if (decoded.isNotEmpty) {
-        await cache.setString(_freeLabsCacheKey, response.body);
-      }
-      return decoded.isEmpty
-          ? await _readCachedFreeLabsDetails(cache)
-          : decoded;
-    } catch (_) {
-      return await _readCachedFreeLabsDetails(cache);
-    }
-  }
-
-  Future<List<SeatStatusDetailsResponse>> _readCachedFreeLabsDetails(
-    AppPreferencesStore cache,
-  ) async {
-    final cachedRaw = await cache.getString(_freeLabsCacheKey);
-    if (cachedRaw == null || cachedRaw.trim().isEmpty) {
-      return const <SeatStatusDetailsResponse>[];
-    }
-    return _decodeFreeLabsDetails(cachedRaw);
-  }
-
-  List<SeatStatusDetailsResponse> _decodeFreeLabsDetails(String raw) {
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const <SeatStatusDetailsResponse>[];
-      return decoded.whereType<Map>().map((item) {
-        final map = Map<String, dynamic>.from(item);
-        return SeatStatusDetailsResponse.fromJson(map);
-      }).toList();
-    } catch (_) {
-      return const <SeatStatusDetailsResponse>[];
-    }
   }
 
   void _seedRoomOccupancy({

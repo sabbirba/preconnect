@@ -19,6 +19,7 @@ import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/tools/image_compress.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/storage_keys.dart';
+import 'package:preconnect/tools/token_refresh.dart';
 import 'package:preconnect/tools/token_storage.dart';
 
 class ChatException implements Exception {
@@ -70,6 +71,9 @@ class ChatService {
   static const Duration _retryMin = Duration(seconds: 30);
   static const Duration _retryMax = Duration(minutes: 10);
   static const String _messageExpand = 'author,replyTo,replyTo.author';
+  static const Duration _idTokenLead = Duration(seconds: 60);
+  static const String _signInExpired =
+      'Your BRACU sign-in has expired. Sign in again to use chat.';
 
   final ValueNotifier<List<ChatRoom>> rooms = ValueNotifier<List<ChatRoom>>(
     const <ChatRoom>[],
@@ -133,13 +137,10 @@ class ChatService {
     return _pb!;
   }
 
-  Future<http.Response> _requestSession() async {
-    final idToken = await TokenStorage.instance.read(
-      key: PreConnectStorageKeys.idToken,
-    );
-    if (idToken == null || idToken.isEmpty) {
-      throw const ChatException('Sign in to use chat.');
-    }
+  Future<http.Response> _requestSession(
+    String idToken,
+    Map<String, Object?> enrollment,
+  ) {
     return HttpUtils.client
         .post(
           Uri.parse(ApiConfig.chatSessionUrl),
@@ -147,9 +148,36 @@ class ChatService {
             'Authorization': 'Bearer $idToken',
             'Content-Type': 'application/json',
           },
-          body: jsonEncode(await _enrollment()),
+          body: jsonEncode(enrollment),
         )
         .timeout(const Duration(seconds: 30));
+  }
+
+  Future<String> _idToken() async {
+    final storage = TokenStorage.instance;
+    var token = await storage.read(key: PreConnectStorageKeys.idToken);
+    if (token == null || token.isEmpty) {
+      throw const ChatException('Sign in to use chat.');
+    }
+    if (tokenExpiry(token).isAfter(DateTime.now().add(_idTokenLead))) {
+      return token;
+    }
+    await _refreshTokens();
+    token = await storage.read(key: PreConnectStorageKeys.idToken);
+    if (token == null ||
+        token.isEmpty ||
+        !tokenExpiry(token).isAfter(DateTime.now())) {
+      throw const ChatException(_signInExpired);
+    }
+    return token;
+  }
+
+  Future<void> _refreshTokens() async {
+    final status = await AuthService().refreshTokenStatus();
+    if (status != TokenRefreshStatus.invalidSession) return;
+    await AppStorage.instance.setBool(StorageKeys.chatSignInExpired, true);
+    unawaited(pause());
+    throw const ChatException(_signInExpired);
   }
 
   Future<Map<String, Object?>> _enrollment() async {
@@ -186,10 +214,19 @@ class ChatService {
 
   Future<void> _start() async {
     final generation = _generation;
-    await AuthService().ensureSignedIn();
-    var response = await _requestSession();
-    if (response.statusCode == 401 && await AuthService().refreshToken()) {
-      response = await _requestSession();
+    if (await AppStorage.instance.getBool(StorageKeys.chatSignInExpired) ??
+        false) {
+      throw const ChatException(_signInExpired);
+    }
+    final enrollment = await _enrollment();
+    final idToken = await _idToken();
+    var response = await _requestSession(idToken, enrollment);
+    if (response.statusCode == 401) {
+      await _refreshTokens();
+      final refreshed = await _idToken();
+      if (refreshed != idToken) {
+        response = await _requestSession(refreshed, enrollment);
+      }
     }
     if (response.statusCode == 401) {
       throw ChatException(_serverMessage(_decodeMessage(response.body)));
@@ -588,6 +625,12 @@ class ChatService {
     } catch (_) {
       await cancel();
       if (epoch == _liveEpoch) rethrow;
+    }
+    if (epoch != _liveEpoch) {
+      await Future.wait([
+        for (final (topic, listener, _) in topics)
+          pb.realtime.unsubscribeByTopicAndListener(topic, listener),
+      ]);
     }
     return ChatWatch(cancel);
   }

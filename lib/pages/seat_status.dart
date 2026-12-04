@@ -26,10 +26,6 @@ part 'shared_widgets/seat_status.dart';
 class SeatStatusPage extends StatefulWidget {
   const SeatStatusPage({super.key});
 
-  static Future<void> preload() async {
-    await SeatStatusService.preload();
-  }
-
   @override
   State<SeatStatusPage> createState() => _SeatStatusPageState();
 }
@@ -42,6 +38,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
   StreamSubscription<List<SeatCount>>? _seatStream;
+  final Map<int, DateTime> _liveAt = <int, DateTime>{};
 
   List<String> _archiveSemesters = [];
   String _selectedArchive = '';
@@ -105,6 +102,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
       _cards.clear();
       _visibleCards.clear();
     });
+    _syncSeatStream();
     unawaited(_refreshDetailsFromApi());
   }
 
@@ -145,15 +143,18 @@ class _SeatStatusPageState extends State<SeatStatusPage>
     }
   }
 
-  void _syncSeatStream() {
+  bool get _isLive {
     final state = WidgetsBinding.instance.lifecycleState;
-    final shouldRun =
-        mounted &&
+    return mounted &&
         _selectedArchive.isEmpty &&
         HomeTabRegistry.activeTab.value == HomeTab.seatStatus &&
         state != AppLifecycleState.paused &&
         state != AppLifecycleState.detached &&
         state != AppLifecycleState.hidden;
+  }
+
+  void _syncSeatStream() {
+    final shouldRun = _isLive;
     if (shouldRun && _seatStream == null) {
       _seatStream = SeatStream.instance.updates.listen(_applySeatCounts);
     } else if (!shouldRun && _seatStream != null) {
@@ -175,6 +176,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
                 (count.capacity != null && count.capacity != card.total))
           () {
             changed = true;
+            _liveAt[card.sectionId] = DateTime.now();
             final total = count.capacity ?? card.total;
             return card.copyWith(
               consumed: count.consumed,
@@ -206,7 +208,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
     if (reason == 'seat_status' ||
         reason == 'cache_cleared' ||
         reason == 'home_dashboard') {
-      unawaited(_refreshDetailsFromApi());
+      _refreshIfActive();
     }
   }
 
@@ -234,9 +236,15 @@ class _SeatStatusPageState extends State<SeatStatusPage>
     return cards;
   }
 
-  void _applyDetailsUpdate(Map<int, SeatStatusDetailsResponse> detailsMap) {
+  void _applyDetailsUpdate(
+    Map<int, SeatStatusDetailsResponse> detailsMap, {
+    DateTime? liveSince,
+  }) {
     if (!mounted) return;
-    final updated = _buildCardsFromDetailsMap(detailsMap);
+    final updated = _withLiveCounts(
+      _buildCardsFromDetailsMap(detailsMap),
+      liveSince,
+    );
     if (_areCardListsDifferent(_cards, updated)) {
       _applyCardsSnapshot(updated, isInitialLoading: false);
     } else if (_isInitialLoading) {
@@ -244,6 +252,32 @@ class _SeatStatusPageState extends State<SeatStatusPage>
         _isInitialLoading = false;
       });
     }
+  }
+
+  List<SeatCardData> _withLiveCounts(
+    List<SeatCardData> cards,
+    DateTime? since,
+  ) {
+    if (since == null) return cards;
+    _liveAt.removeWhere((_, at) => at.isBefore(since));
+    if (_liveAt.isEmpty) return cards;
+    final live = {
+      for (final card in _cards)
+        if (_liveAt.containsKey(card.sectionId)) card.sectionId: card,
+    };
+    return [
+      for (final card in cards)
+        if (live[card.sectionId] case final current?)
+          card.copyWith(
+            consumed: current.consumed,
+            total: current.total,
+            remaining: current.remaining,
+            lastUpdatedAt: current.lastUpdatedAt,
+            seatTrend: current.seatTrend,
+          )
+        else
+          card,
+    ];
   }
 
   @override
