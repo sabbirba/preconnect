@@ -20,31 +20,6 @@ class PreConnectRouteTokens {
 class PreConnectBrowserActionIds {
   PreConnectBrowserActionIds._();
 
-  static const String openSidePanelCommand = 'open_side_panel';
-  static const String openCustomScheduleCommand = 'open_custom_schedule';
-  static const String openProfileCommand = 'open_profile';
-  static const String openClassesCommand = 'open_classes';
-  static const String openExamsCommand = 'open_exams';
-  static const String openFriendsScheduleCommand = 'open_friends_schedule';
-  static const String openShareScheduleCommand = 'open_share_schedule';
-  static const String openScanScheduleCommand = 'open_scan_schedule';
-  static const String openSeatStatusCommand = 'open_seat_status';
-  static const String openAdvisingHelperCommand = 'open_advising_helper';
-  static const String openWishlistCommand = 'open_wishlist';
-
-  static const String menuRootId = 'preconnect.menu.root';
-  static const String menuSidePanelId = 'preconnect.menu.sidePanel';
-  static const String menuDashboardId = 'preconnect.menu.dashboard';
-  static const String menuProfileId = 'preconnect.menu.profile';
-  static const String menuClassesId = 'preconnect.menu.classes';
-  static const String menuExamsId = 'preconnect.menu.exams';
-  static const String menuFriendsId = 'preconnect.menu.friends';
-  static const String menuShareId = 'preconnect.menu.share';
-  static const String menuScanId = 'preconnect.menu.scan';
-  static const String menuSeatStatusId = 'preconnect.menu.seatStatus';
-  static const String menuAdvisingHelperId = 'preconnect.menu.advisingHelper';
-  static const String menuWishlistId = 'preconnect.menu.wishlist';
-
   static const String shortcutCustomSchedule = 'quick.customSchedule';
   static const String shortcutProfile = 'quick.profile';
   static const String shortcutClasses = 'quick.classes';
@@ -61,7 +36,6 @@ class PreConnectBrowserActionIds {
 class PreConnectPushConfig {
   PreConnectPushConfig._();
 
-  static const String gcmSenderId = '53508941136';
   static const String gcmTokenKey = 'preconnect.gcmToken';
   static const String chromeExtensionPlatform = 'chrome_extension';
   static const String syncPushTokenMessageType = 'preconnect.syncPushToken';

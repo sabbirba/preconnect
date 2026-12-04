@@ -302,30 +302,6 @@ class ApiClient {
     }
   }
 
-  Future<http.Response> publicPost(
-    String url, {
-    String body = '',
-    Map<String, String> headers = const <String, String>{},
-    Set<int> acceptedStatusCodes = const <int>{200, 201},
-  }) async {
-    final mergedHeaders = <String, String>{
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
-      ...headers,
-    };
-    final response = await _sendSharedRequest(
-      'POST',
-      url,
-      headers: mergedHeaders,
-      body: body,
-      cacheDuration: Duration.zero,
-    );
-    if (acceptedStatusCodes.contains(response.statusCode)) {
-      return response;
-    }
-    throw ApiException(response.statusCode, response.body);
-  }
-
   Future<Map<String, String>> _authHeaders(
     String? token, {
     required String method,
