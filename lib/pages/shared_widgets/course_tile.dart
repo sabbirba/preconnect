@@ -149,3 +149,98 @@ class CourseTile extends StatelessWidget {
     );
   }
 }
+
+class CourseRow extends StatelessWidget {
+  const CourseRow({
+    super.key,
+    required this.badge,
+    required this.code,
+    required this.credit,
+    required this.status,
+    required this.statusColor,
+    this.badgeColor = AppPalette.primary,
+    this.title = '',
+    this.note = '',
+    this.rightWidth = 96,
+  });
+
+  final String badge;
+  final Color badgeColor;
+  final String code;
+  final String title;
+  final String credit;
+  final String status;
+  final Color statusColor;
+  final String note;
+  final double rightWidth;
+
+  static Color requirementColor(bool required) =>
+      required ? AppPalette.warning : AppPalette.accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final secondary = AppPalette.textSecondary(context);
+    return Row(
+      children: [
+        SectionBadge(label: badge, color: badgeColor, size: 40, fontSize: 13),
+        const Gap(12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                code,
+                style: TextStyle(
+                  color: AppPalette.textPrimary(context),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (title.isNotEmpty) ...[
+                const Gap(3),
+                Text(title, style: TextStyle(color: secondary, fontSize: 11)),
+              ],
+            ],
+          ),
+        ),
+        const Gap(12),
+        SizedBox(
+          width: rightWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                credit,
+                style: TextStyle(
+                  color: AppPalette.textPrimary(context),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Gap(2),
+              Text(
+                status,
+                style: TextStyle(
+                  color: statusColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (note.isNotEmpty) ...[
+                const Gap(2),
+                Text(
+                  note,
+                  style: TextStyle(
+                    color: secondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

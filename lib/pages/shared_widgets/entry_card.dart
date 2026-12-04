@@ -51,99 +51,15 @@ class ScheduleEntryCard extends StatelessWidget {
     final detailLabel = weekdays.isEmpty
         ? normalizedCourseType
         : weekdays.map(formatWeekdayTitle).join(' · ');
-    final facultyLabel = (faculties ?? '').trim();
-    final consumedLabel = consumedSeat == null ? '' : '($consumedSeat)';
-    final roomLabel = (roomNumber ?? '').trim();
-
-    final content = Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        SectionBadge(
-          label: formatSectionBadge(sectionName),
-          color: AppPalette.primary,
-        ),
-        const Gap(12),
-        Expanded(
-          flex: 7,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: courseCode.trim(),
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    if (detailLabel.isNotEmpty)
-                      TextSpan(
-                        text: ' $detailLabel',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.textSecondary(context),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const Gap(4),
-              Text(
-                formatTimeRange(adjusted.startTime, adjusted.endTime),
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Gap(12),
-        Expanded(
-          flex: 4,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                roomLabel,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (facultyLabel.isNotEmpty || consumedLabel.isNotEmpty) ...[
-                const Gap(2),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      if (facultyLabel.isNotEmpty)
-                        TextSpan(
-                          text: facultyLabel,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppPalette.textPrimary(context),
-                          ),
-                        ),
-                      if (consumedLabel.isNotEmpty)
-                        TextSpan(
-                          text:
-                              '${facultyLabel.isEmpty ? '' : ' '}$consumedLabel',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppPalette.textSecondary(context),
-                          ),
-                        ),
-                    ],
-                  ),
-                  textAlign: TextAlign.right,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
+    final content = EntryRow(
+      sectionName: sectionName,
+      badgeColor: AppPalette.primary,
+      title: courseCode.trim(),
+      detail: detailLabel,
+      time: formatTimeRange(adjusted.startTime, adjusted.endTime),
+      room: (roomNumber ?? '').trim(),
+      faculty: faculties,
+      consumed: consumedSeat == null ? '' : '($consumedSeat)',
     );
 
     if (!wrapInCard) {
@@ -164,6 +80,119 @@ class ScheduleEntryCard extends StatelessWidget {
         onTap: onTap,
         child: card,
       ),
+    );
+  }
+}
+
+class EntryRow extends StatelessWidget {
+  const EntryRow({
+    super.key,
+    required this.sectionName,
+    required this.badgeColor,
+    required this.title,
+    required this.time,
+    required this.room,
+    this.detail = '',
+    this.faculty,
+    this.consumed = '',
+  });
+
+  final String? sectionName;
+  final Color badgeColor;
+  final String title;
+  final String detail;
+  final String time;
+  final String room;
+  final String? faculty;
+  final String consumed;
+
+  @override
+  Widget build(BuildContext context) {
+    final facultyLabel = (faculty ?? '').trim();
+    return Row(
+      children: [
+        SectionBadge(label: formatSectionBadge(sectionName), color: badgeColor),
+        const Gap(12),
+        Expanded(
+          flex: 7,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: title,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (detail.isNotEmpty)
+                      TextSpan(
+                        text: ' $detail',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppPalette.textSecondary(context),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Gap(4),
+              Text(
+                time,
+                style: TextStyle(
+                  color: AppPalette.textPrimary(context),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Gap(12),
+        Expanded(
+          flex: 4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                room,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: AppPalette.textPrimary(context),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (facultyLabel.isNotEmpty || consumed.isNotEmpty) ...[
+                const Gap(2),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      if (facultyLabel.isNotEmpty)
+                        TextSpan(
+                          text: facultyLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppPalette.textPrimary(context),
+                          ),
+                        ),
+                      if (consumed.isNotEmpty)
+                        TextSpan(
+                          text: '${facultyLabel.isEmpty ? '' : ' '}$consumed',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppPalette.textSecondary(context),
+                          ),
+                        ),
+                    ],
+                  ),
+                  textAlign: TextAlign.right,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

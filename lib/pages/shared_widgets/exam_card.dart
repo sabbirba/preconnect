@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
+import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/time_utils.dart';
 
@@ -59,81 +59,14 @@ class ExamCard extends StatelessWidget {
       key: highlightKey,
       isHighlighted: isHighlighted,
       highlightColor: typeColor(isFinal: isFinal),
-      child: Row(
-        children: [
-          SectionBadge(
-            label: formatSectionBadge(sectionName),
-            color: typeColor(isFinal: isFinal),
-          ),
-          const Gap(12),
-          Expanded(
-            flex: 7,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  courseCode,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const Gap(4),
-                Text(
-                  formatExamTime(startTime, endTime),
-                  style: TextStyle(
-                    color: AppPalette.textPrimary(context),
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Gap(12),
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatExamRoom(roomNumber),
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: AppPalette.textPrimary(context),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if ((faculties ?? '').trim().isNotEmpty ||
-                    consumedSeat > 0) ...[
-                  const Gap(2),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        if ((faculties ?? '').trim().isNotEmpty)
-                          TextSpan(
-                            text: faculties!.trim(),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppPalette.textPrimary(context),
-                            ),
-                          ),
-                        if (consumedSeat > 0)
-                          TextSpan(
-                            text:
-                                '${(faculties ?? '').trim().isEmpty ? '' : ' '}($consumedSeat)',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppPalette.textSecondary(context),
-                            ),
-                          ),
-                      ],
-                    ),
-                    textAlign: TextAlign.right,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+      child: EntryRow(
+        sectionName: sectionName,
+        badgeColor: typeColor(isFinal: isFinal),
+        title: courseCode,
+        time: formatExamTime(startTime, endTime),
+        room: formatExamRoom(roomNumber),
+        faculty: faculties,
+        consumed: consumedSeat > 0 ? '($consumedSeat)' : '',
       ),
     );
   }

@@ -163,11 +163,7 @@ class _ExamScheduleState extends State<ExamSchedule>
       forceRefresh: forceRefresh,
     );
     cache.value = data;
-    if (mounted) {
-      setState(() {
-        latestData = data;
-      });
-    }
+    if (mounted) setState(() => latestData = data);
     return data;
   }
 
@@ -243,24 +239,16 @@ class _ExamScheduleState extends State<ExamSchedule>
       semesterSessionId,
       forceRefresh: forceRefresh,
     );
-    if (mounted) {
-      setState(() {
-        latestData = data;
-      });
-    }
+    if (mounted) setState(() => latestData = data);
     return data;
   }
 
   int? _selectedSemesterSessionId;
 
-  Future<void> _updateSemesterName([int? semesterSessionId]) async {
-    final item = await ScheduleService().resolveSemesterSessionItem(
-      semesterSessionId,
-    );
+  Future<void> _updateSemesterName() async {
+    final item = await ScheduleService().resolveSemesterSessionItem(null);
     if (item != null && mounted) {
-      setState(() {
-        _selectedSemesterName = item.description;
-      });
+      setState(() => _selectedSemesterName = item.description);
     }
   }
 

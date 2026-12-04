@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/pages/shared_widgets/metric_tile.dart';
+import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
@@ -975,77 +976,14 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         ? resolvedCode
         : titleLine.trim();
     final resolvedCredit = creditLine.trim().isEmpty ? '--' : creditLine.trim();
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        SectionBadge(
-          label: badgeLabel,
-          color: AppPalette.primary,
-          size: 40,
-          fontSize: 13,
-        ),
-        const Gap(12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                resolvedCode,
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Gap(3),
-              Text(
-                resolvedTitle,
-                style: TextStyle(
-                  color: AppPalette.textSecondary(context),
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Gap(12),
-        SizedBox(
-          width: 96,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '$resolvedCredit credits',
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Gap(2),
-              Text(
-                statusLabel,
-                style: TextStyle(
-                  color: statusColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (trailingNote != null && trailingNote.trim().isNotEmpty) ...[
-                const Gap(2),
-                Text(
-                  trailingNote.trim(),
-                  style: TextStyle(
-                    color: AppPalette.textSecondary(context),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
+    return CourseRow(
+      badge: badgeLabel,
+      code: resolvedCode,
+      title: resolvedTitle,
+      credit: '$resolvedCredit credits',
+      status: statusLabel,
+      statusColor: statusColor,
+      note: trailingNote?.trim() ?? '',
     );
   }
 

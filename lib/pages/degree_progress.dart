@@ -12,6 +12,7 @@ import 'package:preconnect/pages/requirement_courses.dart';
 import 'package:preconnect/pages/shared_widgets/grade_card.dart';
 import 'package:preconnect/pages/shared_widgets/metric_tile.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
+import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/tools/app_storage.dart';
@@ -679,68 +680,16 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: AppCard(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const SectionBadge(
-                              label: 'WL',
-                              color: AppPalette.primary,
-                              size: 40,
-                              fontSize: 13,
-                            ),
-                            const Gap(12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.code,
-                                    style: TextStyle(
-                                      color: AppPalette.textPrimary(context),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const Gap(3),
-                                  Text(
-                                    item.title.isEmpty ? item.code : item.title,
-                                    style: TextStyle(
-                                      color: AppPalette.textSecondary(context),
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Gap(12),
-                            SizedBox(
-                              width: 108,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    creditLabel(item.credit),
-                                    style: TextStyle(
-                                      color: AppPalette.textPrimary(context),
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const Gap(2),
-                                  Text(
-                                    item.isMandatory ? 'Required' : 'Elective',
-                                    style: TextStyle(
-                                      color: item.isMandatory
-                                          ? AppPalette.warning
-                                          : AppPalette.accent,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        child: CourseRow(
+                          badge: 'WL',
+                          code: item.code,
+                          title: item.title.isEmpty ? item.code : item.title,
+                          credit: creditLabel(item.credit),
+                          status: item.isMandatory ? 'Required' : 'Elective',
+                          statusColor: CourseRow.requirementColor(
+                            item.isMandatory,
+                          ),
+                          rightWidth: 108,
                         ),
                       ),
                     );
@@ -773,72 +722,14 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: AppCard(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            SectionBadge(
-                              label: formatSectionBadge(current.sectionName),
-                              color: AppPalette.primary,
-                              size: 40,
-                              fontSize: 13,
-                            ),
-                            const Gap(12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${current.courseCode} • ${formatSemesterFromSessionIdInt(current.semesterSessionId)}',
-                                    style: TextStyle(
-                                      color: AppPalette.textPrimary(context),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  if (showSubtitle) ...[
-                                    const Gap(3),
-                                    Text(
-                                      rawSubtitle,
-                                      style: TextStyle(
-                                        color: AppPalette.textSecondary(
-                                          context,
-                                        ),
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            const Gap(12),
-                            SizedBox(
-                              width: 96,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    creditLabel(current.courseCredit),
-                                    style: TextStyle(
-                                      color: AppPalette.textPrimary(context),
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const Gap(2),
-                                  Text(
-                                    isRequired ? 'Required' : 'Elective',
-                                    style: TextStyle(
-                                      color: isRequired
-                                          ? AppPalette.warning
-                                          : AppPalette.accent,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        child: CourseRow(
+                          badge: formatSectionBadge(current.sectionName),
+                          code:
+                              '${current.courseCode} • ${formatSemesterFromSessionIdInt(current.semesterSessionId)}',
+                          title: showSubtitle ? rawSubtitle : '',
+                          credit: creditLabel(current.courseCredit),
+                          status: isRequired ? 'Required' : 'Elective',
+                          statusColor: CourseRow.requirementColor(isRequired),
                         ),
                       ),
                     );
@@ -872,87 +763,29 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                     final titleLine = semester.isEmpty
                         ? course.code
                         : '${course.code} • $semester';
+                    final isRequired =
+                        mandatoryByCode[courseCodeKey(course.code)] ?? false;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: AppCard(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            SectionBadge(
-                              label: course.grade.isEmpty ? '--' : course.grade,
-                              color: !course.isPassed
-                                  ? AppPalette.danger
-                                  : AppPalette.primary,
-                              size: 40,
-                              fontSize: 13,
-                            ),
-                            const Gap(12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    titleLine,
-                                    style: TextStyle(
-                                      color: AppPalette.textPrimary(context),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const Gap(3),
-                                  Text(
-                                    course.title.isEmpty
-                                        ? course.code
-                                        : course.title,
-                                    style: TextStyle(
-                                      color: AppPalette.textSecondary(context),
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Gap(12),
-                            SizedBox(
-                              width: 96,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    creditLabel(course.credit),
-                                    style: TextStyle(
-                                      color: AppPalette.textPrimary(context),
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const Gap(2),
-                                  Text(
-                                    !course.isPassed
-                                        ? 'Retake needed'
-                                        : (mandatoryByCode[courseCodeKey(
-                                                course.code,
-                                              )] ??
-                                              false)
-                                        ? 'Required'
-                                        : 'Elective',
-                                    style: TextStyle(
-                                      color: !course.isPassed
-                                          ? AppPalette.danger
-                                          : (mandatoryByCode[courseCodeKey(
-                                                  course.code,
-                                                )] ??
-                                                false)
-                                          ? AppPalette.warning
-                                          : AppPalette.accent,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        child: CourseRow(
+                          badge: course.grade.isEmpty ? '--' : course.grade,
+                          badgeColor: course.isPassed
+                              ? AppPalette.primary
+                              : AppPalette.danger,
+                          code: titleLine,
+                          title: course.title.isEmpty
+                              ? course.code
+                              : course.title,
+                          credit: creditLabel(course.credit),
+                          status: !course.isPassed
+                              ? 'Retake needed'
+                              : isRequired
+                              ? 'Required'
+                              : 'Elective',
+                          statusColor: course.isPassed
+                              ? CourseRow.requirementColor(isRequired)
+                              : AppPalette.danger,
                         ),
                       ),
                     );

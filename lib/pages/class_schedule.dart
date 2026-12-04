@@ -534,24 +534,16 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       examOverrides: examOverrides,
       holidayStatus: holidayStatus,
     );
-    if (mounted) {
-      setState(() {
-        latestData = data;
-      });
-    }
+    if (mounted) setState(() => latestData = data);
     return data;
   }
 
   int? _selectedSemesterSessionId;
 
-  Future<void> _updateSemesterName([int? semesterSessionId]) async {
-    final item = await ScheduleService().resolveSemesterSessionItem(
-      semesterSessionId,
-    );
+  Future<void> _updateSemesterName() async {
+    final item = await ScheduleService().resolveSemesterSessionItem(null);
     if (item != null && mounted) {
-      setState(() {
-        _selectedSemesterName = item.description;
-      });
+      setState(() => _selectedSemesterName = item.description);
     }
   }
 
