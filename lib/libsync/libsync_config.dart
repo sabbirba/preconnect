@@ -29,8 +29,8 @@ class LibSyncConfig {
       'https://preconnect.app/api/_client/google-token';
 
   static Uri buildOAuthUrl({
+    required String state,
     String redirectUri = googleRedirectUri,
-    bool includeState = true,
   }) {
     return Uri.parse('https://accounts.google.com/o/oauth2/v2/auth').replace(
       queryParameters: {
@@ -40,7 +40,7 @@ class LibSyncConfig {
         'scope': googleScopes,
         'access_type': 'offline',
         'prompt': 'consent',
-        if (includeState) 'state': 'app',
+        'state': state,
       },
     );
   }

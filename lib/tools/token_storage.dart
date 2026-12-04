@@ -51,6 +51,7 @@ class TokenStorage {
     'libsync_cookies',
     'libsync_google_refresh_token',
     'libsync_profile',
+    'libsync_oauth_state',
     PreConnectStorageKeys.pkceVerifier,
   };
 

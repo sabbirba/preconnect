@@ -75,6 +75,19 @@ void main() {
   });
   tearDown(() async => directory.delete(recursive: true));
 
+  test('OAuth callback state must match a single issued value', () async {
+    final auth = LibSyncAuthService.testing(_Client());
+    expect(await auth.consumeOAuthState('app'), isFalse);
+    final state = await auth.createOAuthState();
+    expect(state, startsWith('app_'));
+    expect(state, isNot(await auth.createOAuthState()));
+    final current = await auth.createOAuthState();
+    expect(await auth.consumeOAuthState(null), isFalse);
+    expect(await auth.consumeOAuthState(state), isFalse);
+    expect(await auth.consumeOAuthState(current), isTrue);
+    expect(await auth.consumeOAuthState(current), isFalse);
+  });
+
   test('initial storage failure exits loading', () async {
     final client = _Client()
       ..readCookies = () async => throw StateError('Storage unavailable');

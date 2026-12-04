@@ -333,20 +333,20 @@ class _MyAppState extends State<MyApp>
   void _initDeepLinkListener() {
     final appLinks = AppLinks();
     _deepLinkSub = appLinks.uriLinkStream.listen((uri) {
-      _handleIncomingDeepLink(uri);
+      unawaited(_handleIncomingDeepLink(uri));
     }, onError: (err) {});
 
     appLinks
         .getInitialLink()
         .then((uri) {
           if (uri != null) {
-            _handleIncomingDeepLink(uri);
+            unawaited(_handleIncomingDeepLink(uri));
           }
         })
         .catchError((_) {});
   }
 
-  void _handleIncomingDeepLink(Uri uri) {
+  Future<void> _handleIncomingDeepLink(Uri uri) async {
     final isMatchingHost =
         uri.host == 'preconnect.app' || uri.host == 'callback';
     final isCallbackPath =
@@ -359,6 +359,12 @@ class _MyAppState extends State<MyApp>
         uri.scheme == 'http';
 
     if (!isValidScheme || !isMatchingHost || !isCallbackPath) return;
+    if (!await LibSyncAuthService.instance.consumeOAuthState(
+      uri.queryParameters['state'],
+    )) {
+      return;
+    }
+    if (!mounted) return;
 
     if (uri.queryParameters.containsKey('error')) {
       LibSyncAuthService.instance.failAuthentication(

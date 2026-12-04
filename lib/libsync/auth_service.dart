@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
+import 'package:preconnect/tools/pkce.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/token_storage.dart';
 import 'libsync_config.dart';
@@ -48,6 +49,21 @@ class LibSyncAuthService extends ChangeNotifier {
   final ValueNotifier<LibSyncAuthState> state = ValueNotifier<LibSyncAuthState>(
     const LibSyncAuthState(status: LibSyncAuthStatus.loading),
   );
+
+  static const String _oauthStateKey = 'libsync_oauth_state';
+
+  Future<String> createOAuthState() async {
+    final value = 'app_${generatePkceVerifier(length: 43)}';
+    await TokenStorage.instance.write(key: _oauthStateKey, value: value);
+    return value;
+  }
+
+  Future<bool> consumeOAuthState(String? received) async {
+    final expected = await TokenStorage.instance.read(key: _oauthStateKey);
+    if (expected == null || received != expected) return false;
+    await TokenStorage.instance.write(key: _oauthStateKey, value: null);
+    return true;
+  }
 
   void failAuthentication(String message) {
     ++_authRevision;

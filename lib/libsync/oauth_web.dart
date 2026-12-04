@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:web/web.dart' as web;
 import 'dart:js_interop';
+import 'package:preconnect/api/api_config.dart';
 import 'error_reporter.dart';
 
 extension type OAuthMessageData._(JSObject _) implements JSObject {
@@ -29,6 +30,10 @@ Future<String?> openWebOAuthFlow(String oauthUrl, String redirectUri) async {
   void Function(web.MessageEvent)? dartListener;
 
   dartListener = (web.MessageEvent event) {
+    if (event.origin != ApiConfig.websiteBase ||
+        !event.source.strictEquals(popup).toDart) {
+      return;
+    }
     final data = event.data;
     if (data != null && data.isA<JSObject>()) {
       try {

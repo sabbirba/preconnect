@@ -141,7 +141,7 @@ class LibSyncPage extends StatefulWidget {
           ? LibSyncConfig.loginUrl
           : LibSyncConfig.buildOAuthUrl(
               redirectUri: redirectUri,
-              includeState: isChromeRuntimeAvailable(),
+              state: await LibSyncAuthService.instance.createOAuthState(),
             ).toString();
 
       final authCode = isChromeRuntimeAvailable()
