@@ -60,16 +60,20 @@ class _StudentProfileState extends State<StudentProfile>
     bindRefreshBus(_onRefreshSignal);
   }
 
+  void _applySnapshot(_StudentProfileSnapshot snapshot) {
+    _profile = snapshot.profile;
+    _photoUrl = snapshot.photoUrl;
+    _payments = snapshot.payments;
+    _attendances = snapshot.attendances;
+    _advising = snapshot.advising;
+    _progressSummary = snapshot.progressSummary;
+    _shortCodesDisplay = snapshot.shortCodesDisplay;
+  }
+
   void _seedCachedSnapshot() {
     final snapshot = _cachedSnapshot;
     if (snapshot != null) {
-      _profile = snapshot.profile;
-      _photoUrl = snapshot.photoUrl;
-      _payments = snapshot.payments;
-      _attendances = snapshot.attendances;
-      _advising = snapshot.advising;
-      _progressSummary = snapshot.progressSummary;
-      _shortCodesDisplay = snapshot.shortCodesDisplay;
+      _applySnapshot(snapshot);
       return;
     }
     final storedProfile = ProfileService.storedProfileSync();
@@ -211,15 +215,7 @@ class _StudentProfileState extends State<StudentProfile>
   Future<void> _warmAndBind() async {
     final snapshot = await preloadData(forceRefresh: isRefreshingFrom('auth'));
     if (!mounted) return;
-    setState(() {
-      _profile = snapshot.profile;
-      _photoUrl = snapshot.photoUrl;
-      _payments = snapshot.payments;
-      _attendances = snapshot.attendances;
-      _advising = snapshot.advising;
-      _progressSummary = snapshot.progressSummary;
-      _shortCodesDisplay = snapshot.shortCodesDisplay;
-    });
+    setState(() => _applySnapshot(snapshot));
   }
 
   static Future<_StudentProfileSnapshot> _loadProfileSnapshot({
@@ -355,15 +351,7 @@ class _StudentProfileState extends State<StudentProfile>
     try {
       final snapshot = await preloadData(forceRefresh: true);
       if (!mounted) return;
-      setState(() {
-        _profile = snapshot.profile;
-        _photoUrl = snapshot.photoUrl;
-        _payments = snapshot.payments;
-        _attendances = snapshot.attendances;
-        _advising = snapshot.advising;
-        _progressSummary = snapshot.progressSummary;
-        _shortCodesDisplay = snapshot.shortCodesDisplay;
-      });
+      setState(() => _applySnapshot(snapshot));
       _cachedSnapshot = snapshot;
       RefreshBus.instance.notify(reason: 'student_profile');
     } finally {

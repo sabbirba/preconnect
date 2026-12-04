@@ -180,6 +180,17 @@ class RamadanTiming {
     );
   }
 
+  static (int start, int end)? minutesRange(
+    String startTime,
+    String endTime, {
+    required bool isRamadan,
+  }) {
+    final adjusted = adjustRange(startTime, endTime, isRamadan: isRamadan);
+    final start = AppTime.toMinutes(adjusted.startTime);
+    if (start == null) return null;
+    return (start, AppTime.toMinutes(adjusted.endTime) ?? 0);
+  }
+
   static int effectiveStartMinutes(
     String startTime,
     String endTime, {

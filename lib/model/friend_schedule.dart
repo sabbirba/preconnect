@@ -61,6 +61,17 @@ class FriendSchedule {
 
 typedef Course = Section;
 
+int uniqueCourseCount(Iterable<Course> courses) => courses
+    .map((c) {
+      final code = c.courseCode.trim().toUpperCase();
+      return code.endsWith('L') && code.length > 1
+          ? code.substring(0, code.length - 1)
+          : code;
+    })
+    .where((code) => code.isNotEmpty)
+    .toSet()
+    .length;
+
 extension SectionFriendExtension on Section {
   List<ClassSchedule> get schedule => sectionSchedule.classSchedules;
 }

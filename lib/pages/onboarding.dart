@@ -140,8 +140,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  Future<void> _startBrowserLogin({String? idp}) async {
-    if (_isStartingWebLogin || _isGoogleLoggingIn) return;
+  bool _beginWebLogin(String? idp) {
+    if (_isStartingWebLogin || _isGoogleLoggingIn) return false;
     setState(() {
       if (idp == 'google') {
         _isGoogleLoggingIn = true;
@@ -149,6 +149,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
         _isStartingWebLogin = true;
       }
     });
+    return true;
+  }
+
+  void _endWebLogin() {
+    setState(() {
+      _isStartingWebLogin = false;
+      _isGoogleLoggingIn = false;
+    });
+  }
+
+  Future<void> _startBrowserLogin({String? idp}) async {
+    if (!_beginWebLogin(idp)) return;
     try {
       MyApp.warmStartupCaches();
       await BrowserLogin.start(idp: idp);
@@ -159,12 +171,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         'Sign in failed: ${error.toString().replaceAll('Bad state: ', '')}',
       );
     } finally {
-      if (mounted) {
-        setState(() {
-          _isStartingWebLogin = false;
-          _isGoogleLoggingIn = false;
-        });
-      }
+      if (mounted) _endWebLogin();
     }
   }
 
@@ -181,23 +188,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Future<void> _startWebExtensionLogin({String? idp}) async {
-    if (_isStartingWebLogin || _isGoogleLoggingIn) return;
-    setState(() {
-      if (idp == 'google') {
-        _isGoogleLoggingIn = true;
-      } else {
-        _isStartingWebLogin = true;
-      }
-    });
+    if (!_beginWebLogin(idp)) return;
     try {
       MyApp.warmStartupCaches();
       await _webExtensionLoginFlow?.start(idp: idp);
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _isStartingWebLogin = false;
-        _isGoogleLoggingIn = false;
-      });
+      _endWebLogin();
     }
   }
 
@@ -207,10 +204,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       return;
     }
     if (state.isComplete) {
-      setState(() {
-        _isStartingWebLogin = false;
-        _isGoogleLoggingIn = false;
-      });
+      _endWebLogin();
       await MyApp.warmStartupCachesAsync();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
@@ -220,10 +214,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       return;
     }
     if (state.isFailed) {
-      setState(() {
-        _isStartingWebLogin = false;
-        _isGoogleLoggingIn = false;
-      });
+      _endWebLogin();
     }
   }
 
@@ -248,13 +239,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       value: overlayStyle,
       child: Scaffold(
         body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [AppPalette.bgTop(context), AppPalette.bgBottom(context)],
-            ),
-          ),
+          decoration: AppPalette.backdrop(context),
           child: SafeArea(
             child: Stack(
               children: [

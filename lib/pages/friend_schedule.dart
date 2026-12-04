@@ -193,8 +193,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       draggable: false,
       isScrollControlled: true,
       builder: (sheetContext) {
-        final textPrimary = AppPalette.textPrimary(sheetContext);
-        final textSecondary = AppPalette.textSecondary(sheetContext);
         return SafeArea(
           top: false,
           child: Column(
@@ -203,68 +201,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: textSecondary.withValues(alpha: 0.28),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
-                    const Gap(6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: textPrimary,
-                                    fontSize: 16.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const Gap(4),
-                                Text(
-                                  subtitle,
-                                  style: TextStyle(
-                                    color: textSecondary,
-                                    fontSize: 12,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const Gap(8),
-                        IconButton(
-                          onPressed: () =>
-                              Navigator.of(sheetContext).maybePop(),
-                          icon: const Icon(Icons.close_rounded, size: 20),
-                          style: IconButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(36, 36),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Gap(4),
-                  ],
-                ),
+                child: AppSheetHeader(title: title, subtitle: subtitle),
               ),
               builder(sheetContext),
             ],

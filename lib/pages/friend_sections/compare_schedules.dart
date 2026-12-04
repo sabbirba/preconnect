@@ -579,18 +579,10 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
     final textPrimary = AppPalette.textPrimary(context);
     final textSecondary = AppPalette.textSecondary(context);
 
-    int uniqueCount(Iterable<Course> courses) => courses
-        .map((c) {
-          final code = c.courseCode.trim().toUpperCase();
-          return code.endsWith('L') && code.length > 1
-              ? code.substring(0, code.length - 1)
-              : code;
-        })
-        .where((code) => code.isNotEmpty)
-        .toSet()
-        .length;
-    final myUniqueCount = uniqueCount(widget.personalSchedule ?? const []);
-    final friendUniqueCount = uniqueCount(widget.friendItem.courses);
+    final myUniqueCount = uniqueCourseCount(
+      widget.personalSchedule ?? const [],
+    );
+    final friendUniqueCount = uniqueCourseCount(widget.friendItem.courses);
 
     return AppCard(
       child: Row(

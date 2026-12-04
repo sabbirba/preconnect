@@ -346,21 +346,13 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     final targetWeekday = AppTime.weekdayFromName(day);
     if (targetWeekday == null) return null;
 
-    final adjusted = RamadanTiming.adjustRange(
+    final range = RamadanTiming.minutesRange(
       startTime,
       endTime,
       isRamadan: isRamadan,
     );
-
-    final startParsed = AppTime.parseHourMinute(adjusted.startTime);
-    if (startParsed == null) return null;
-    final (startHour, startMinute) = startParsed;
-    final startMinutes = startHour * 60 + startMinute;
-
-    final endParsed = AppTime.parseHourMinute(adjusted.endTime);
-    final endHour = endParsed?.$1 ?? 0;
-    final endMinute = endParsed?.$2 ?? 0;
-    final endMinutes = endHour * 60 + endMinute;
+    if (range == null) return null;
+    final (startMinutes, endMinutes) = range;
 
     var candidate = nextWeeklyOccurrence(
       weekday: targetWeekday,

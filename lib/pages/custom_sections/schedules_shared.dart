@@ -198,41 +198,25 @@ CustomSchedulesOccurrence? personalSchedulesNextOccurrenceRange({
   final targetWeekday = AppTime.weekdayFromName(day);
   if (targetWeekday == null) return null;
 
-  final adjusted = RamadanTiming.adjustRange(
+  final range = RamadanTiming.minutesRange(
     startTime,
     endTime,
     isRamadan: isRamadan,
   );
-
-  final startParsed = AppTime.parseHourMinute(adjusted.startTime);
-  if (startParsed == null) return null;
-  final (startHour, startMinute) = startParsed;
-  final startMinutes = startHour * 60 + startMinute;
-
-  final endParsed = AppTime.parseHourMinute(adjusted.endTime);
-  final endHour = endParsed?.$1 ?? 0;
-  final endMinute = endParsed?.$2 ?? 0;
+  if (range == null) return null;
+  final (startMinutes, endMinutes) = range;
 
   final dayDelta = (targetWeekday - now.weekday + 7) % 7;
   final daysAhead = dayDelta == 0 && nowMinutes > startMinutes ? 7 : dayDelta;
-  final nextDate = DateTime(now.year, now.month, now.day + daysAhead);
-
-  return (
-    startTime: DateTime(
-      nextDate.year,
-      nextDate.month,
-      nextDate.day,
-      startHour,
-      startMinute,
-    ),
-    endTime: DateTime(
-      nextDate.year,
-      nextDate.month,
-      nextDate.day,
-      endHour,
-      endMinute,
-    ),
+  DateTime at(int minutes) => DateTime(
+    now.year,
+    now.month,
+    now.day + daysAhead,
+    minutes ~/ 60,
+    minutes % 60,
   );
+
+  return (startTime: at(startMinutes), endTime: at(endMinutes));
 }
 
 CustomSchedulesOccurrence? personalSchedulesDefaultOccurrenceForOption(

@@ -323,17 +323,11 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                     children: [
                       Expanded(
                         child: AppSectionTitle(
-                          title: (() {
-                            final adjusted = RamadanTiming.adjustRange(
-                              firstSlot.startTime,
-                              firstSlot.endTime,
-                              isRamadan: _isRamadan,
-                            );
-                            return formatTimeRange(
-                              adjusted.startTime,
-                              adjusted.endTime,
-                            );
-                          })(),
+                          title: _adjustedTimeRange(
+                            firstSlot.startTime,
+                            firstSlot.endTime,
+                            _isRamadan,
+                          ),
                         ),
                       ),
                       AppSectionTitle(title: _headerDayLabel()),
@@ -854,17 +848,11 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                       children: [
                         Expanded(
                           child: Text(
-                            (() {
-                              final adjusted = RamadanTiming.adjustRange(
-                                item.startTime,
-                                item.endTime,
-                                isRamadan: _isRamadan,
-                              );
-                              return formatTimeRange(
-                                adjusted.startTime,
-                                adjusted.endTime,
-                              );
-                            })(),
+                            _adjustedTimeRange(
+                              item.startTime,
+                              item.endTime,
+                              _isRamadan,
+                            ),
                             style: TextStyle(
                               color: textPrimary,
                               fontSize: 14,
@@ -1040,17 +1028,7 @@ class _CompactRoomRow extends StatelessWidget {
                   ),
                   const Gap(4),
                   Text(
-                    (() {
-                      final adjusted = RamadanTiming.adjustRange(
-                        slot.startTime,
-                        slot.endTime,
-                        isRamadan: isRamadan,
-                      );
-                      return formatTimeRange(
-                        adjusted.startTime,
-                        adjusted.endTime,
-                      );
-                    })(),
+                    _adjustedTimeRange(slot.startTime, slot.endTime, isRamadan),
                     style: TextStyle(
                       color: AppPalette.textPrimary(context),
                       fontWeight: FontWeight.w700,
@@ -1101,4 +1079,13 @@ class _CompactRoomRow extends StatelessWidget {
       ),
     );
   }
+}
+
+String _adjustedTimeRange(String startTime, String endTime, bool isRamadan) {
+  final adjusted = RamadanTiming.adjustRange(
+    startTime,
+    endTime,
+    isRamadan: isRamadan,
+  );
+  return formatTimeRange(adjusted.startTime, adjusted.endTime);
 }

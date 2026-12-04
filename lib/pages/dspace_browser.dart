@@ -200,23 +200,50 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     try {
       final raw = AppStorage.instance.getStringSync('dspace_categories_v1');
       if (raw == null || raw.isEmpty) return;
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        final parsed = decoded
-            .whereType<Map>()
-            .map(
-              (item) => DSpaceCategory.fromJson(item.cast<String, dynamic>()),
-            )
-            .where((c) => c.category.isNotEmpty)
-            .toList();
-        parsed.sort((a, b) => b.count.compareTo(a.count));
-        if (parsed.isNotEmpty) {
-          _categories = parsed;
-          _filteredCategories = List.from(parsed);
-          _cachedCategories = parsed;
-        }
+      final parsed = _parseCategories(raw);
+      if (parsed != null && parsed.isNotEmpty) {
+        _categories = parsed;
+        _filteredCategories = List.from(parsed);
+        _cachedCategories = parsed;
       }
     } catch (_) {}
+  }
+
+  Widget _errorRetry(String message, VoidCallback onRetry) {
+    return Expanded(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppPalette.textSecondary(context),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const Gap(16),
+              AppActionButton(label: 'Retry', onPressed: onRetry),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static List<DSpaceCategory>? _parseCategories(String body) {
+    final decoded = jsonDecode(body);
+    if (decoded is! List) return null;
+    return decoded
+        .whereType<Map>()
+        .map((item) => DSpaceCategory.fromJson(item.cast<String, dynamic>()))
+        .where((c) => c.category.isNotEmpty)
+        .toList()
+      ..sort((a, b) => b.count.compareTo(a.count));
   }
 
   @override
@@ -261,31 +288,18 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
         acceptedStatusCodes: const <int>{200},
         cacheDuration: const Duration(hours: 12),
       );
-      final decoded = jsonDecode(response.body);
-      if (decoded is List) {
-        final parsed = decoded
-            .whereType<Map>()
-            .map(
-              (item) => DSpaceCategory.fromJson(item.cast<String, dynamic>()),
-            )
-            .where((c) => c.category.isNotEmpty)
-            .toList();
-
-        parsed.sort((a, b) => b.count.compareTo(a.count));
-        _cachedCategories = parsed;
-        unawaited(
-          AppStorage.instance.setString('dspace_categories_v1', response.body),
-        );
-
-        if (mounted) {
-          setState(() {
-            _categories = parsed;
-            _filterCategories();
-            _isLoadingCategories = false;
-          });
-        }
-      } else {
-        throw const FormatException('Expected JSON list');
+      final parsed = _parseCategories(response.body);
+      if (parsed == null) throw const FormatException('Expected JSON list');
+      _cachedCategories = parsed;
+      unawaited(
+        AppStorage.instance.setString('dspace_categories_v1', response.body),
+      );
+      if (mounted) {
+        setState(() {
+          _categories = parsed;
+          _filterCategories();
+          _isLoadingCategories = false;
+        });
       }
     } catch (e) {
       if (mounted && _categories == null) {
@@ -783,28 +797,9 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     }
 
     if (_categoriesError != null) {
-      return Expanded(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Unable to load repository categories. Please try again.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: textSecondary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const Gap(16),
-                AppActionButton(label: 'Retry', onPressed: _loadCategories),
-              ],
-            ),
-          ),
-        ),
+      return _errorRetry(
+        'Unable to load repository categories. Please try again.',
+        _loadCategories,
       );
     }
 
@@ -930,32 +925,9 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     }
 
     if (_itemsError != null) {
-      final textSecondary = AppPalette.textSecondary(context);
-      return Expanded(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Unable to load documents. Please try again.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: textSecondary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const Gap(16),
-                AppActionButton(
-                  label: 'Retry',
-                  onPressed: () => _loadCategoryItems(_selectedCategory!),
-                ),
-              ],
-            ),
-          ),
-        ),
+      return _errorRetry(
+        'Unable to load documents. Please try again.',
+        () => _loadCategoryItems(_selectedCategory!),
       );
     }
 

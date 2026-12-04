@@ -47,80 +47,14 @@ Future<T?> showAppBottomSheet<T>(
                   : MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (dismissible)
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: textSecondary.withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ),
-                const Gap(6),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (liveTitle == null)
-                              Text(
-                                title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: textPrimary,
-                                  fontSize: 16.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              )
-                            else
-                              ValueListenableBuilder<String>(
-                                valueListenable: liveTitle,
-                                builder: (context, value, _) {
-                                  return Text(
-                                    value,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: textPrimary,
-                                      fontSize: 16.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  );
-                                },
-                              ),
-                            if (subtitle != null) ...[
-                              const Gap(4),
-                              Text(
-                                subtitle,
-                                style: TextStyle(
-                                  color: textSecondary,
-                                  fontSize: 12,
-                                  height: 1.3,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    const Gap(8),
-                    ...actions,
-                    if (actions.isNotEmpty && showClose) const Gap(6),
-                    if (showClose)
-                      AppSheetCloseButton(
-                        onPressed: () => Navigator.of(sheetContext).maybePop(),
-                      ),
-                  ],
+                AppSheetHeader(
+                  title: title,
+                  liveTitle: liveTitle,
+                  subtitle: subtitle,
+                  actions: actions,
+                  showClose: showClose,
+                  showHandle: dismissible,
                 ),
-                const Gap(4),
                 if (isScrollControlled && !fitContent)
                   Expanded(
                     child: builder(sheetContext, textPrimary, textSecondary),
@@ -955,6 +889,109 @@ void showAppLoadingDialog(BuildContext context) {
       ),
     ),
   );
+}
+
+class AppSheetHandle extends StatelessWidget {
+  const AppSheetHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 36,
+        height: 3,
+        decoration: BoxDecoration(
+          color: AppPalette.textSecondary(context).withValues(alpha: 0.28),
+          borderRadius: BorderRadius.circular(999),
+        ),
+      ),
+    );
+  }
+}
+
+class AppSheetHeader extends StatelessWidget {
+  const AppSheetHeader({
+    super.key,
+    required this.title,
+    this.liveTitle,
+    this.subtitle,
+    this.actions = const <Widget>[],
+    this.showClose = true,
+    this.showHandle = true,
+  });
+
+  final String title;
+  final ValueListenable<String>? liveTitle;
+  final String? subtitle;
+  final List<Widget> actions;
+  final bool showClose;
+  final bool showHandle;
+
+  @override
+  Widget build(BuildContext context) {
+    final textPrimary = AppPalette.textPrimary(context);
+    final textSecondary = AppPalette.textSecondary(context);
+    final liveTitle = this.liveTitle;
+    final subtitle = this.subtitle;
+    Widget titleText(String value) => Text(
+      value,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: textPrimary,
+        fontSize: 16.5,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showHandle) const AppSheetHandle(),
+        const Gap(6),
+        Row(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (liveTitle == null)
+                      titleText(title)
+                    else
+                      ValueListenableBuilder<String>(
+                        valueListenable: liveTitle,
+                        builder: (context, value, _) => titleText(value),
+                      ),
+                    if (subtitle != null) ...[
+                      const Gap(4),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: textSecondary,
+                          fontSize: 12,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const Gap(8),
+            ...actions,
+            if (actions.isNotEmpty && showClose) const Gap(6),
+            if (showClose)
+              AppSheetCloseButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+          ],
+        ),
+        const Gap(4),
+      ],
+    );
+  }
 }
 
 class AppSheetCloseButton extends StatelessWidget {

@@ -858,18 +858,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 3,
-                    decoration: BoxDecoration(
-                      color: AppPalette.textSecondary(
-                        sheetContext,
-                      ).withValues(alpha: 0.28),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
+                const AppSheetHandle(),
                 const Gap(12),
                 Expanded(
                   child: _PrintPreviewSheet(

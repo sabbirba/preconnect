@@ -447,23 +447,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             ),
           ),
           const Gap(12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: List.generate(stats.length, (index) {
-                final item = stats[index];
-                return Padding(
-                  padding: EdgeInsets.only(
-                    right: index == stats.length - 1 ? 0 : 12,
-                  ),
-                  child: SizedBox(
-                    width: 96,
-                    child: MetricTile(title: item.title, value: item.value),
-                  ),
-                );
-              }),
-            ),
-          ),
+          MetricStrip(stats: stats),
           const Gap(12),
           Row(
             children: [

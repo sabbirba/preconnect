@@ -1143,25 +1143,14 @@ class _MyAppState extends State<MyApp>
                     return ValueListenableBuilder(
                       valueListenable: HomeCardPreferences.decorationNotifier,
                       builder: (context, decorationsEnabled, child) {
-                        final baseColor = Theme.of(
-                          context,
-                        ).scaffoldBackgroundColor;
                         return Stack(
                           children: [
                             Positioned.fill(
                               child: Container(
-                                decoration: decorationsEnabled
-                                    ? BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            AppPalette.bgTop(context),
-                                            AppPalette.bgBottom(context),
-                                          ],
-                                        ),
-                                      )
-                                    : BoxDecoration(color: baseColor),
+                                decoration: AppPalette.backdrop(
+                                  context,
+                                  decorated: decorationsEnabled,
+                                ),
                               ),
                             ),
                             Center(

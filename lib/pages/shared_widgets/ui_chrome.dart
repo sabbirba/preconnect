@@ -24,6 +24,19 @@ class AppPalette {
     return _isDark(context) ? Colors.black : bgBottomLight;
   }
 
+  static BoxDecoration backdrop(BuildContext context, {bool decorated = true}) {
+    if (!decorated) {
+      return BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor);
+    }
+    return BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [bgTop(context), bgBottom(context)],
+      ),
+    );
+  }
+
   static Color card(BuildContext context) {
     return _isDark(context) ? cardDark : cardLight;
   }
@@ -86,26 +99,16 @@ class AppPageScaffold extends StatelessWidget {
     return ValueListenableBuilder(
       valueListenable: HomeCardPreferences.decorationNotifier,
       builder: (BuildContext context, decorationsEnabled, Widget? child) {
-        final enabled = decorationsEnabled == true;
-        final baseColor = Theme.of(context).scaffoldBackgroundColor;
         return Scaffold(
           backgroundColor: Colors.transparent,
           body: Stack(
             children: [
               Positioned.fill(
                 child: Container(
-                  decoration: enabled
-                      ? BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              AppPalette.bgTop(context),
-                              AppPalette.bgBottom(context),
-                            ],
-                          ),
-                        )
-                      : BoxDecoration(color: baseColor),
+                  decoration: AppPalette.backdrop(
+                    context,
+                    decorated: decorationsEnabled,
+                  ),
                 ),
               ),
               AnnotatedRegion<SystemUiOverlayStyle>(
@@ -115,7 +118,7 @@ class AppPageScaffold extends StatelessWidget {
                   child: SafeArea(
                     child: Stack(
                       children: [
-                        if (enabled) ...pageDecorations(context),
+                        if (decorationsEnabled) ...pageDecorations(context),
                         Column(
                           children: [
                             Padding(

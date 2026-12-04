@@ -429,32 +429,10 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                         ),
                       ),
                       const Gap(12),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: List.generate(summaryStats.length, (index) {
-                            final item = summaryStats[index];
-                            return Padding(
-                              padding: EdgeInsets.only(
-                                right: index == summaryStats.length - 1
-                                    ? 0
-                                    : 12,
-                              ),
-                              child: SizedBox(
-                                width: 96,
-                                child: MetricTile(
-                                  title: item.title,
-                                  value: item.value,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 8,
-                                  ),
-                                  borderRadius: 14,
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
+                      MetricStrip(
+                        stats: summaryStats,
+                        tilePadding: const EdgeInsets.all(8),
+                        tileRadius: 14,
                       ),
                       const Gap(12),
                       Row(

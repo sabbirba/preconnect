@@ -2,13 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 
-class MetricTile extends StatelessWidget {
-  const MetricTile({
-    super.key,
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
     required this.title,
     required this.value,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    this.borderRadius = 18,
+    required this.padding,
+    required this.borderRadius,
   });
 
   final String title;
@@ -49,6 +48,43 @@ class MetricTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class MetricStrip extends StatelessWidget {
+  const MetricStrip({
+    super.key,
+    required this.stats,
+    this.tilePadding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    this.tileRadius = 18,
+  });
+
+  final List<({String title, String value})> stats;
+  final EdgeInsetsGeometry tilePadding;
+  final double tileRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: List.generate(stats.length, (index) {
+          final item = stats[index];
+          return Padding(
+            padding: EdgeInsets.only(right: index == stats.length - 1 ? 0 : 12),
+            child: SizedBox(
+              width: 96,
+              child: _MetricTile(
+                title: item.title,
+                value: item.value,
+                padding: tilePadding,
+                borderRadius: tileRadius,
+              ),
+            ),
+          );
+        }),
       ),
     );
   }
