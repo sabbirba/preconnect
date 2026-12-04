@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:preconnect/tools/network_assist.dart';
+import 'package:preconnect/tools/token_storage.dart';
+import 'package:preconnect/tools/wifi_http.dart';
 import 'package:preconnect/tools/wifi_tile.dart';
 
 void main() {
@@ -12,7 +17,11 @@ void main() {
         'http://10.0.0.1/',
         'http://192.168.1.1/',
       ]) {
-        expect(WifiTile.isTrustedPortal(Uri.parse(url)), isTrue, reason: url);
+        expect(
+          CaptiveWifiHttp.isTrustedPortal(Uri.parse(url)),
+          isTrue,
+          reason: url,
+        );
       }
     });
 
@@ -25,9 +34,57 @@ void main() {
         'http://[::1]/',
         'ftp://10.0.0.1/',
       ]) {
-        expect(WifiTile.isTrustedPortal(Uri.parse(url)), isFalse, reason: url);
+        expect(
+          CaptiveWifiHttp.isTrustedPortal(Uri.parse(url)),
+          isFalse,
+          reason: url,
+        );
       }
-      expect(WifiTile.isTrustedPortal(null), isFalse);
+      expect(CaptiveWifiHttp.isTrustedPortal(null), isFalse);
+    });
+
+    test('resolvePortalUri ignores untrusted portal urls', () {
+      AndroidNetworkStatus status(String url) => AndroidNetworkStatus(
+        connected: true,
+        validated: false,
+        captive: true,
+        transport: 'wifi',
+        androidApi: 0,
+        ssid: null,
+        captiveWifiUrl: url,
+        gatewayAddress: null,
+        canExtendSession: null,
+        sessionExpiryTimeMillis: null,
+      );
+      expect(
+        CaptiveWifiHttp.resolvePortalUri(status('https://evil.example.com/')),
+        CaptiveWifiHttp.defaultProbeUri,
+      );
+      expect(
+        CaptiveWifiHttp.resolvePortalUri(status('http://10.0.0.1/portal')),
+        Uri.parse('http://10.0.0.1/portal'),
+      );
+    });
+
+    test('credentials are never posted to an untrusted host', () async {
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      await expectLater(
+        CaptiveWifiHttp.instance.postOnce(
+          client: client,
+          uri: Uri.parse('https://evil.example.com/portalauth/login'),
+          body: 'userName=x&userPass=y',
+          cookies: {},
+        ),
+        throwsA(isA<UntrustedPortalException>()),
+      );
+    });
+
+    test('auto-connect requires the campus SSID', () {
+      expect(CaptiveLoginStore.isCampusSsid(' student-wifi '), isTrue);
+      expect(CaptiveLoginStore.isCampusSsid('Student-WiFi-Guest'), isFalse);
+      expect(CaptiveLoginStore.isCampusSsid(''), isFalse);
+      expect(CaptiveLoginStore.isCampusSsid(null), isFalse);
     });
 
     test('only the studentwifi scheme is handled by the tile', () {

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:home_widget/home_widget.dart';
 import 'package:preconnect/tools/app_log.dart';
@@ -17,22 +16,6 @@ abstract final class WifiTile {
 
   static bool handles(Uri? uri) => uri != null && uri.scheme == scheme;
 
-  static bool isTrustedPortal(Uri? uri) {
-    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-      return false;
-    }
-    final host = uri.host.toLowerCase();
-    if (host == 'bracu.ac.bd' || host.endsWith('.bracu.ac.bd')) return true;
-    final address = InternetAddress.tryParse(host);
-    if (address == null || address.type != InternetAddressType.IPv4) {
-      return false;
-    }
-    final bytes = address.rawAddress;
-    return bytes[0] == 10 ||
-        (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
-        (bytes[0] == 192 && bytes[1] == 168);
-  }
-
   static Future<void> run(Uri uri) async {
     var outcome = 'failed';
     try {
@@ -44,7 +27,7 @@ abstract final class WifiTile {
         transport: 'wifi',
         androidApi: 0,
         ssid: null,
-        captiveWifiUrl: _trustedPortalParam(uri.queryParameters['portal']),
+        captiveWifiUrl: uri.queryParameters['portal'],
         gatewayAddress: uri.queryParameters['gateway'],
         canExtendSession: null,
         sessionExpiryTimeMillis: null,
@@ -58,11 +41,6 @@ abstract final class WifiTile {
     await _publish(outcome);
   }
 
-  static String? _trustedPortalParam(String? raw) {
-    final parsed = raw == null ? null : Uri.tryParse(raw);
-    return isTrustedPortal(parsed) ? raw : null;
-  }
-
   static Future<String> _login(AndroidNetworkStatus status) async {
     final password = (await CaptiveLoginStore.instance.read())?.password ?? '';
     final studentId =
@@ -74,7 +52,9 @@ abstract final class WifiTile {
     if (portal == null || portal == CaptiveWifiHttp.defaultProbeUri) {
       portal = await CaptiveWifiHttp.detectCaptivePortal() ?? portal;
     }
-    if (portal == null || !isTrustedPortal(portal)) return 'failed';
+    if (portal == null || !CaptiveWifiHttp.isTrustedPortal(portal)) {
+      return 'failed';
+    }
 
     for (var attempt = 0; attempt < _loginAttempts; attempt++) {
       final ok = await CaptiveWifiHttp.instance

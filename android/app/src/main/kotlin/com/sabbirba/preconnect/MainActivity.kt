@@ -116,22 +116,10 @@ class MainActivity : FlutterFragmentActivity() {
         val shortcutAction = intent.getStringExtra(shortcutExtraKey)
         val launchAction = intent.action
 
-        val portalUrl = intent.getStringExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL_URL)
-        if (!portalUrl.isNullOrBlank()) {
-            captivePortalUrl = portalUrl
-        }
-        val network =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK, Network::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK) as? Network
-            }
-        if (network != null) {
-            intentNetwork = network
-        }
         val portal =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (launchAction != ConnectivityManager.ACTION_CAPTIVE_PORTAL_SIGN_IN) {
+                null
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 intent.getParcelableExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL, CaptivePortal::class.java)
             } else {
                 @Suppress("DEPRECATION")
@@ -139,6 +127,14 @@ class MainActivity : FlutterFragmentActivity() {
             }
         if (portal != null) {
             captivePortal = portal
+            captivePortalUrl = intent.getStringExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL_URL)?.takeIf { it.isNotBlank() }
+            intentNetwork =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK, Network::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK) as? Network
+                }
         }
 
         val action =

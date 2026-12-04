@@ -27,6 +27,8 @@ class CaptiveWifiPage extends StatefulWidget {
 
 class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   static const Duration _apiLoginTimeout = Duration(seconds: 45);
+  static const Duration _loginBackoff = Duration(seconds: 2);
+  static const int _maxLoginAttempts = 4;
   final TextEditingController _passwordController = TextEditingController();
   final GlobalKey<ScaffoldMessengerState> _pageMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
@@ -278,6 +280,14 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       return;
     }
 
+    if (!isManual &&
+        !CaptiveLoginStore.isCampusSsid(
+          (await AndroidNetworkAssist.getNetworkStatus())?.ssid,
+        )) {
+      return;
+    }
+    if (!mounted || _isConnecting) return;
+
     setState(() {
       _isConnecting = true;
     });
@@ -298,7 +308,11 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       await _waitForTargetWifiAssociation();
 
       var loggedIn = false;
-      while (_isConnecting && !loggedIn && mounted) {
+      for (var attempt = 0; attempt < _maxLoginAttempts; attempt++) {
+        if (attempt > 0) {
+          await Future<void>.delayed(_loginBackoff * (1 << (attempt - 1)));
+        }
+        if (!_isConnecting || !mounted) break;
         loggedIn =
             await _loginViaCaptiveApi(
               studentId: studentId,
@@ -312,14 +326,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
               },
             );
 
-        if (loggedIn) break;
-
-        if (CaptiveWifiHttp.instance.isLastFatal) {
-          break;
-        }
-
-        if (!_isConnecting || !mounted) break;
-        await Future<void>.delayed(const Duration(seconds: 1));
+        if (loggedIn || CaptiveWifiHttp.instance.isLastFatal) break;
       }
 
       if (!mounted) return;

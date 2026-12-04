@@ -19,6 +19,15 @@ class CaptiveWifiHttpResult {
   final Uri? location;
 }
 
+class UntrustedPortalException implements Exception {
+  const UntrustedPortalException(this.uri);
+
+  final Uri uri;
+
+  @override
+  String toString() => 'Untrusted Wi-Fi portal: ${uri.host}';
+}
+
 class CaptiveWifiHttp {
   CaptiveWifiHttp._();
 
@@ -66,17 +75,25 @@ class CaptiveWifiHttp {
   String? lastErrorCode;
   bool isLastFatal = false;
 
-  static Uri? resolvePortalUri(AndroidNetworkStatus? status) {
-    if (status == null) return defaultProbeUri;
-    final captiveWifiUrl = (status.captiveWifiUrl ?? '').trim();
-    final parsedUrl = Uri.tryParse(captiveWifiUrl);
-    if (parsedUrl != null &&
-        parsedUrl.hasScheme &&
-        parsedUrl.hasAuthority &&
-        (parsedUrl.scheme == 'http' || parsedUrl.scheme == 'https')) {
-      return parsedUrl;
+  static bool isTrustedPortal(Uri? uri) {
+    if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return false;
     }
-    return defaultProbeUri;
+    final host = uri.host.toLowerCase();
+    if (host == 'bracu.ac.bd' || host.endsWith('.bracu.ac.bd')) return true;
+    final address = InternetAddress.tryParse(host);
+    if (address == null || address.type != InternetAddressType.IPv4) {
+      return false;
+    }
+    final bytes = address.rawAddress;
+    return bytes[0] == 10 ||
+        (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+        (bytes[0] == 192 && bytes[1] == 168);
+  }
+
+  static Uri? resolvePortalUri(AndroidNetworkStatus? status) {
+    final parsedUrl = Uri.tryParse((status?.captiveWifiUrl ?? '').trim());
+    return isTrustedPortal(parsedUrl) ? parsedUrl : defaultProbeUri;
   }
 
   static final List<Uri> kProbeUrls = [
@@ -372,7 +389,7 @@ class CaptiveWifiHttp {
       final request = await client.getUrl(current);
       request.followRedirects = false;
       final cookieHeader = _cookieHeader(cookies);
-      if (cookieHeader != null) {
+      if (cookieHeader != null && isTrustedPortal(current)) {
         request.headers.set('Cookie', cookieHeader);
       }
       final response = await request.close();
@@ -468,6 +485,7 @@ class CaptiveWifiHttp {
     required Map<String, Cookie> cookies,
     Uri? referer,
   }) async {
+    if (!isTrustedPortal(uri)) throw UntrustedPortalException(uri);
     final request = await client.postUrl(uri);
     request.followRedirects = false;
     request.headers.set('User-Agent', kPreConnectUserAgent);
@@ -897,6 +915,10 @@ class CaptiveWifiHttp {
       }
       lastError =
           'Gateway authentication POST completed but probe to generate_204 failed (still captive)';
+      return false;
+    } on UntrustedPortalException catch (e) {
+      lastError = e.toString();
+      isLastFatal = true;
       return false;
     } catch (e) {
       lastError =

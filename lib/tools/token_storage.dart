@@ -198,6 +198,9 @@ class CaptiveLoginStore {
   static const String _passwordKey = 'wifi_captive_password';
   static const String _autoExtendEnabledKey = 'wifi_captive_auto_extend';
 
+  static bool isCampusSsid(String? ssid) =>
+      ssid?.trim().toLowerCase() == defaultCampusSsid.toLowerCase();
+
   final TokenStorage _storage = TokenStorage.instance;
 
   Future<bool> readAutoExtendEnabled() async {

@@ -77,8 +77,7 @@ internal object WifiTileController {
         val cm = connectivity(context) ?: return false
         val wifi = wifiNetwork(cm) ?: return false
         val caps = cm.getNetworkCapabilities(wifi) ?: return false
-        val ssid = ssidOf(caps)
-        if (ssid != null && !ssid.equals(CAMPUS_SSID, ignoreCase = true)) return false
+        if (!ssidOf(caps).equals(CAMPUS_SSID, ignoreCase = true)) return false
         if (isOnline(caps)) return false
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(READY_KEY, false)) return false
