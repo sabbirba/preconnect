@@ -150,6 +150,33 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
     _controller.start();
   }
 
+  Widget _cameraUnavailable() {
+    return Container(
+      color: Colors.black,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.error_outline, color: Colors.white, size: 34),
+          const Gap(12),
+          const Text(
+            'Camera unavailable',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white, fontSize: 16),
+          ),
+          const Gap(12),
+          AppActionButton(
+            onPressed: () => _ensureCameraPermission(openSettingsOnDeny: true),
+            label: 'Retry Camera',
+            outlined: true,
+            foregroundColor: Colors.white,
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_cameraGranted == null) {
@@ -197,78 +224,12 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
                 aspectRatio: 1,
                 child: _cameraGranted == true
                     ? _cameraFailed
-                          ? Container(
-                              color: Colors.black,
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.error_outline,
-                                    color: Colors.white,
-                                    size: 34,
-                                  ),
-                                  const Gap(12),
-                                  const Text(
-                                    'Camera unavailable',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                  const Gap(12),
-                                  AppActionButton(
-                                    onPressed: () => _ensureCameraPermission(
-                                      openSettingsOnDeny: true,
-                                    ),
-                                    label: 'Retry Camera',
-                                    outlined: true,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                ],
-                              ),
-                            )
+                          ? _cameraUnavailable()
                           : MobileScanner(
                               controller: _controller,
                               fit: BoxFit.cover,
-                              errorBuilder: (context, error) {
-                                return Container(
-                                  color: Colors.black,
-                                  alignment: Alignment.center,
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.error_outline,
-                                        color: Colors.white,
-                                        size: 34,
-                                      ),
-                                      const Gap(12),
-                                      const Text(
-                                        'Camera unavailable',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                      const Gap(12),
-                                      AppActionButton(
-                                        onPressed: () =>
-                                            _ensureCameraPermission(
-                                              openSettingsOnDeny: true,
-                                            ),
-                                        label: 'Retry Camera',
-                                        outlined: true,
-                                        foregroundColor: Colors.white,
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
+                              errorBuilder: (context, error) =>
+                                  _cameraUnavailable(),
                               onDetect: (capture) async {
                                 if (scannedValue != null || _isSaving) return;
                                 final barcode = capture.barcodes.firstOrNull;

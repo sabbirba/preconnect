@@ -264,8 +264,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
               snapshot.data == null) {
             return buildRefreshLoadingState(onRefresh: _refresh);
           }
-          final visibleSlots = slots;
-          if (visibleSlots.isEmpty) {
+          if (slots.isEmpty) {
             if (_shouldOfferNextDayLabs()) {
               return _buildAfterHoursPromptState();
             }
@@ -275,7 +274,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
             );
           }
 
-          final filteredSlots = _filterSlotsBySearch(visibleSlots);
+          final filteredSlots = _filterSlotsBySearch(slots);
           if (filteredSlots.isEmpty) {
             return Column(
               children: [

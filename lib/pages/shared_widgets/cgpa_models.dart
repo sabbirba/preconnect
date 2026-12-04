@@ -1,36 +1,27 @@
 part of 'package:preconnect/pages/cgpa_calculator.dart';
 
-class _CurrentCourseDraft {
-  _CurrentCourseDraft({
-    String code = '',
-    String title = '',
-    String credit = '',
-    required this.isRequired,
-  }) : codeController = TextEditingController(text: code),
-       titleController = TextEditingController(text: title),
-       creditController = TextEditingController(text: credit),
-       grade = 'A';
+abstract class _CourseDraft {
+  _CourseDraft(String code, String title, String credit, this.isRequired)
+    : codeController = TextEditingController(text: code),
+      titleController = TextEditingController(text: title),
+      creditController = TextEditingController(text: credit);
 
   final TextEditingController codeController;
   final TextEditingController titleController;
   final TextEditingController creditController;
   final bool isRequired;
-  String grade;
 
   String get codeValue => codeController.text.trim().toUpperCase();
   String get titleValue => titleController.text.trim();
   String get creditValue => creditController.text.trim();
 
-  _CourseSnapshot toSnapshot() {
-    final code = codeController.text.trim().toUpperCase();
-    final credit = double.tryParse(creditController.text.trim()) ?? 0.0;
+  _CourseSnapshot _snapshot(String grade, [double? gradePoint]) {
     final gradeValue = _normalizeGrade(grade);
-    final gradePoint = _gradePointFor(gradeValue);
     return _CourseSnapshot(
-      code: code,
-      credit: credit,
+      code: codeValue,
+      credit: double.tryParse(creditValue) ?? 0.0,
       grade: gradeValue,
-      gradePoint: gradePoint,
+      gradePoint: gradePoint ?? _gradePointFor(gradeValue),
     );
   }
 
@@ -39,6 +30,20 @@ class _CurrentCourseDraft {
     titleController.dispose();
     creditController.dispose();
   }
+}
+
+class _CurrentCourseDraft extends _CourseDraft {
+  _CurrentCourseDraft({
+    String code = '',
+    String title = '',
+    String credit = '',
+    required bool isRequired,
+    this.grade = 'A',
+  }) : super(code, title, credit, isRequired);
+
+  String grade;
+
+  _CourseSnapshot toSnapshot() => _snapshot(grade);
 }
 
 class _PlannedCourseDraft extends _CurrentCourseDraft {
@@ -46,28 +51,12 @@ class _PlannedCourseDraft extends _CurrentCourseDraft {
     super.code,
     super.title,
     super.credit = '3',
-    String grade = 'A',
-  }) : super(isRequired: false) {
-    this.grade = grade;
-  }
+    super.grade,
+  }) : super(isRequired: false);
 }
 
-class _CompletedCourseDraft {
-  _CompletedCourseDraft._({
-    required String code,
-    required String title,
-    required String credit,
-    required this.completedGrade,
-    this.completedGradePoint,
-    required String semester,
-    required this.isRequired,
-  }) : codeController = TextEditingController(text: code),
-       titleController = TextEditingController(text: title),
-       creditController = TextEditingController(text: credit),
-       semesterController = TextEditingController(text: semester),
-       selectedRetakeGrade = null;
-
-  factory _CompletedCourseDraft.auto({
+class _CompletedCourseDraft extends _CourseDraft {
+  _CompletedCourseDraft({
     required String code,
     required String title,
     required String credit,
@@ -75,65 +64,30 @@ class _CompletedCourseDraft {
     double? gradePoint,
     required String semester,
     required bool isRequired,
-  }) {
-    return _CompletedCourseDraft._(
-      code: code,
-      title: title,
-      credit: credit,
-      completedGrade: grade,
-      completedGradePoint: gradePoint,
-      semester: semester,
-      isRequired: isRequired,
-    );
-  }
+  }) : completedGrade = grade,
+       completedGradePoint = gradePoint,
+       semesterController = TextEditingController(text: semester),
+       super(code, title, credit, isRequired);
 
-  final TextEditingController codeController;
-  final TextEditingController titleController;
-  final TextEditingController creditController;
   final TextEditingController semesterController;
   final String completedGrade;
   final double? completedGradePoint;
   String? selectedRetakeGrade;
-  final bool isRequired;
 
-  String get codeValue => codeController.text.trim().toUpperCase();
-  String get titleValue => titleController.text.trim();
-  String get creditValue => creditController.text.trim();
   String get semesterValue => semesterController.text.trim();
   bool get hasRetakeSelection =>
       selectedRetakeGrade != null && selectedRetakeGrade != completedGrade;
 
-  _CourseSnapshot toCompletedSnapshot() {
-    final code = codeController.text.trim().toUpperCase();
-    final credit = double.tryParse(creditController.text.trim()) ?? 0.0;
-    final gradeValue = _normalizeGrade(completedGrade);
-    final gradePoint = completedGradePoint ?? _gradePointFor(gradeValue);
-    return _CourseSnapshot(
-      code: code,
-      credit: credit,
-      grade: gradeValue,
-      gradePoint: gradePoint,
-    );
-  }
+  _CourseSnapshot toCompletedSnapshot() =>
+      _snapshot(completedGrade, completedGradePoint);
 
-  _CourseSnapshot toRetakeSnapshot() {
-    final code = codeController.text.trim().toUpperCase();
-    final credit = double.tryParse(creditController.text.trim()) ?? 0.0;
-    final gradeValue = _normalizeGrade(selectedRetakeGrade ?? completedGrade);
-    final gradePoint = _gradePointFor(gradeValue);
-    return _CourseSnapshot(
-      code: code,
-      credit: credit,
-      grade: gradeValue,
-      gradePoint: gradePoint,
-    );
-  }
+  _CourseSnapshot toRetakeSnapshot() =>
+      _snapshot(selectedRetakeGrade ?? completedGrade);
 
+  @override
   void dispose() {
-    codeController.dispose();
-    titleController.dispose();
-    creditController.dispose();
     semesterController.dispose();
+    super.dispose();
   }
 }
 

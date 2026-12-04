@@ -82,6 +82,23 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
     }
   }
 
+  Future<void> _showBookingError(
+    Object error, {
+    bool closeDialog = false,
+  }) async {
+    final message = error.toString().replaceAll('Exception: ', '');
+    if (!isLibSyncSessionError(message)) {
+      showAppSnackBar(context, message);
+      return;
+    }
+    showAppSnackBar(context, libSyncSessionExpired);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (closeDialog && navigator.canPop()) navigator.pop();
+    if (await LibSyncPage.startSignIn(context) && mounted) {
+      _fetchAvailability();
+    }
+  }
+
   Future<void> _fetchAvailability() async {
     final dateStr =
         "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
@@ -153,13 +170,9 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          final isExpired =
-              (e is AvailabilityException &&
-                  e.message.contains('session expired')) ||
-              e.toString().contains('credentials were not provided');
-          if (isExpired) {
+          if (isLibSyncSessionError(e)) {
             _availabilityData = null;
-            _errorMessage = 'Your session expired. Please sign in again.';
+            _errorMessage = libSyncSessionExpired;
           } else if (_availabilityData == null) {
             _errorMessage = e is AvailabilityException
                 ? e.message
@@ -291,38 +304,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
             memberCount: _capacity,
           );
         } catch (e) {
-          if (mounted) {
-            final msg = e.toString().replaceAll('Exception: ', '');
-            final isExpired =
-                msg.contains('session expired') ||
-                msg.contains('credentials were not provided');
-            showAppSnackBar(
-              context,
-              isExpired ? 'Your session expired. Please sign in again.' : msg,
-              actionLabel: isExpired ? 'Sign In' : 'Close',
-              duration: isExpired
-                  ? const Duration(seconds: 8)
-                  : const Duration(seconds: 2),
-              onAction: isExpired
-                  ? () async {
-                      final signedIn = await LibSyncPage.startSignIn(context);
-                      if (signedIn && mounted) {
-                        _fetchAvailability();
-                      }
-                    }
-                  : null,
-            );
-            if (isExpired) {
-              final navigator = Navigator.of(context, rootNavigator: true);
-              if (navigator.canPop()) {
-                navigator.pop();
-              }
-              final signedIn = await LibSyncPage.startSignIn(context);
-              if (signedIn && mounted) {
-                _fetchAvailability();
-              }
-            }
-          }
+          if (mounted) await _showBookingError(e, closeDialog: true);
           rethrow;
         }
       },
@@ -355,33 +337,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
         } catch (e) {
           if (mounted) {
             Navigator.of(context).pop();
-            final msg = e.toString().replaceAll('Exception: ', '');
-            final isExpired =
-                msg.contains('session expired') ||
-                msg.contains('credentials entertaining') ||
-                msg.contains('credentials were not provided');
-            showAppSnackBar(
-              context,
-              isExpired ? 'Your session expired. Please sign in again.' : msg,
-              actionLabel: isExpired ? 'Sign In' : 'Close',
-              duration: isExpired
-                  ? const Duration(seconds: 8)
-                  : const Duration(seconds: 2),
-              onAction: isExpired
-                  ? () async {
-                      final signedIn = await LibSyncPage.startSignIn(context);
-                      if (signedIn && mounted) {
-                        _fetchAvailability();
-                      }
-                    }
-                  : null,
-            );
-            if (isExpired) {
-              final signedIn = await LibSyncPage.startSignIn(context);
-              if (signedIn && mounted) {
-                _fetchAvailability();
-              }
-            }
+            await _showBookingError(e);
           }
         }
       } else {
@@ -603,8 +559,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 AppEmptyState(message: errorMessage),
-                if (errorMessage.contains('session expired') ||
-                    errorMessage.contains('credentials were not provided')) ...[
+                if (isLibSyncSessionError(errorMessage)) ...[
                   const Gap(16),
                   AppActionButton(
                     onPressed: () async {
@@ -1080,8 +1035,7 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          if (_generalError!.contains('session expired') ||
-              _generalError!.contains('credentials were not provided')) ...[
+          if (isLibSyncSessionError(_generalError!)) ...[
             const Gap(8),
             AppActionButton(
               onPressed: () async {
@@ -1139,8 +1093,7 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                             _generalError = msg;
                             _isSubmitting = false;
                           });
-                          if (msg.contains('session expired') ||
-                              msg.contains('credentials were not provided')) {
+                          if (isLibSyncSessionError(msg)) {
                             if (!context.mounted) return;
                             final signedIn = await LibSyncPage.startSignIn(
                               context,

@@ -266,6 +266,19 @@ class LibSyncApiClient extends http.BaseClient {
     return cookies.entries.map((e) => '${e.key}=${e.value}').join('; ');
   }
 
+  static Map<String, String> tokensFrom(String body) {
+    final decoded = jsonDecode(body);
+    if (decoded is! Map) return const {};
+    return {
+      for (final (name, alias) in const [
+        ('access', 'access_token'),
+        ('refresh', 'refresh_token'),
+      ])
+        if ((decoded[name] ?? decoded[alias]) != null)
+          name: '${decoded[name] ?? decoded[alias]}',
+    };
+  }
+
   Map<String, String> parseResponseCookies(Map<String, String> headers) {
     final Map<String, String> cookies = {};
     final setCookieHeader = headers['set-cookie'] ?? headers['Set-Cookie'];
@@ -315,17 +328,7 @@ class LibSyncApiClient extends http.BaseClient {
           final responseCookies = parseResponseCookies(refreshResponse.headers);
           final Map<String, String> cookiesToSave = Map.from(responseCookies);
           try {
-            final body = jsonDecode(refreshResponse.body);
-            if (body is Map) {
-              final accessVal = body['access'] ?? body['access_token'];
-              final refreshVal = body['refresh'] ?? body['refresh_token'];
-              if (accessVal != null) {
-                cookiesToSave['access'] = accessVal.toString();
-              }
-              if (refreshVal != null) {
-                cookiesToSave['refresh'] = refreshVal.toString();
-              }
-            }
+            cookiesToSave.addAll(tokensFrom(refreshResponse.body));
           } catch (error, stackTrace) {
             reportLibSyncError(
               'Refreshing a LibSync request',
@@ -370,17 +373,7 @@ class LibSyncApiClient extends http.BaseClient {
           final responseCookies = parseResponseCookies(loginResponse.headers);
           final Map<String, String> cookiesToSave = Map.from(responseCookies);
           try {
-            final body = jsonDecode(loginResponse.body);
-            if (body is Map) {
-              final accessVal = body['access'] ?? body['access_token'];
-              final refreshVal = body['refresh'] ?? body['refresh_token'];
-              if (accessVal != null) {
-                cookiesToSave['access'] = accessVal.toString();
-              }
-              if (refreshVal != null) {
-                cookiesToSave['refresh'] = refreshVal.toString();
-              }
-            }
+            cookiesToSave.addAll(tokensFrom(loginResponse.body));
           } catch (error, stackTrace) {
             reportLibSyncError('Retrying a LibSync request', error, stackTrace);
           }

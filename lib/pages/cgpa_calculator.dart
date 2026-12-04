@@ -216,7 +216,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       );
     for (final course in completed) {
       _completedCourses.add(
-        _CompletedCourseDraft.auto(
+        _CompletedCourseDraft(
           code: course.code,
           title: course.title,
           credit: formatCredit(course.credit),

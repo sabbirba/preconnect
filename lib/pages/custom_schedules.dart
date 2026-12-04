@@ -336,17 +336,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
                 : entry,
           )
           .toList();
-      optimistic.sort((a, b) {
-        final doneCompare = a.isDone == b.isDone
-            ? 0
-            : a.isDone
-            ? 1
-            : -1;
-        if (doneCompare != 0) return doneCompare;
-        final dueCompare = a.startTime.compareTo(b.startTime);
-        if (dueCompare != 0) return dueCompare;
-        return b.createdAt.compareTo(a.createdAt);
-      });
+      optimistic.sort(CustomSchedule.compare);
       setState(() {
         _latestItems = optimistic;
       });
@@ -363,17 +353,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
         final merged = _latestItems!
             .map((entry) => entry.itemId == updated.itemId ? updated : entry)
             .toList();
-        merged.sort((a, b) {
-          final doneCompare = a.isDone == b.isDone
-              ? 0
-              : a.isDone
-              ? 1
-              : -1;
-          if (doneCompare != 0) return doneCompare;
-          final dueCompare = a.startTime.compareTo(b.startTime);
-          if (dueCompare != 0) return dueCompare;
-          return b.createdAt.compareTo(a.createdAt);
-        });
+        merged.sort(CustomSchedule.compare);
         setState(() {
           _latestItems = merged;
         });

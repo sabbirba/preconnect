@@ -1,14 +1,8 @@
 class CustomSchedule {
   static int compare(CustomSchedule a, CustomSchedule b) {
-    final doneCompare = a.isDone == b.isDone
-        ? 0
-        : a.isDone
-        ? 1
-        : -1;
-    if (doneCompare != 0) return doneCompare;
-    final dueCompare = a.startTime.compareTo(b.startTime);
-    if (dueCompare != 0) return dueCompare;
-    return b.createdAt.compareTo(a.createdAt);
+    if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
+    final byStart = a.startTime.compareTo(b.startTime);
+    return byStart != 0 ? byStart : b.createdAt.compareTo(a.createdAt);
   }
 
   const CustomSchedule({

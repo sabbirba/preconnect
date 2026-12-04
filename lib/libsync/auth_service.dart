@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/tools/pkce.dart';
@@ -26,6 +27,12 @@ class LibSyncAuthState {
   final Map<String, dynamic>? profile;
   final String? errorMessage;
 }
+
+const libSyncSessionExpired = 'Your session expired. Please sign in again.';
+
+bool isLibSyncSessionError(Object error) =>
+    '$error'.contains('credentials were not provided') ||
+    '$error'.contains('session expired');
 
 class LibSyncAuthService extends ChangeNotifier {
   LibSyncAuthService._()
@@ -232,17 +239,7 @@ class LibSyncAuthService extends ChangeNotifier {
 
     final Map<String, String> cookiesToSave = {};
     try {
-      final body = jsonDecode(response.body);
-      if (body is Map) {
-        final accessVal = body['access'] ?? body['access_token'];
-        final refreshVal = body['refresh'] ?? body['refresh_token'];
-        if (accessVal != null) {
-          cookiesToSave['access'] = accessVal.toString();
-        }
-        if (refreshVal != null) {
-          cookiesToSave['refresh'] = refreshVal.toString();
-        }
-      }
+      cookiesToSave.addAll(LibSyncApiClient.tokensFrom(response.body));
     } catch (error, stackTrace) {
       reportLibSyncError('Loading the LibSync profile', error, stackTrace);
     }
@@ -277,7 +274,7 @@ class LibSyncAuthService extends ChangeNotifier {
     await LibSyncPage.clearReservationCache();
     state.value = const LibSyncAuthState(
       status: LibSyncAuthStatus.unauthenticated,
-      errorMessage: 'Your session expired. Please sign in again.',
+      errorMessage: libSyncSessionExpired,
     );
   }
 
@@ -295,105 +292,47 @@ class LibSyncAuthService extends ChangeNotifier {
     return decoded;
   }
 
-  Future<List<dynamic>?> fetchReservationByYear(int year) async {
+  Future<T?> _getJson<T>(String path, String label) async {
     try {
       final response = await _apiClient.get(
-        Uri.parse(
-          '${LibSyncConfig.apiBaseUrl}/api/reservation/reservation-by-year/$year/Cancelled%2CConfirmed%2CPresented/',
-        ),
+        Uri.parse('${LibSyncConfig.apiBaseUrl}/api/reservation/$path'),
       );
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        await handleSessionExpired();
+        return null;
+      }
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
-        if (decoded is List) return decoded;
-        if (decoded is Map && decoded.containsKey('message')) {
+        if (decoded is T) return decoded;
+        if (decoded is Map && decoded['message'] != null) {
           reportLibSyncError(
-            'LibSync reservation message',
-            decoded['message'].toString(),
+            label,
+            '${decoded['message']}',
             StackTrace.current,
           );
         }
       }
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        await handleSessionExpired();
-        return null;
-      }
     } catch (error, stackTrace) {
-      reportLibSyncError('Loading LibSync reservations', error, stackTrace);
+      reportLibSyncError(label, error, stackTrace);
     }
     return null;
   }
 
-  Future<Map<String, dynamic>?> fetchRecentReservations({int limit = 5}) async {
-    try {
-      final response = await _apiClient.get(
-        Uri.parse('${LibSyncConfig.apiBaseUrl}/api/reservation/?limit=$limit'),
-      );
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map) return decoded.cast<String, dynamic>();
-      }
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        await handleSessionExpired();
-        return null;
-      }
-    } catch (error, stackTrace) {
-      reportLibSyncError('Loading LibSync room data', error, stackTrace);
-    }
-    return null;
-  }
+  Future<List<dynamic>?> fetchReservationByYear(int year) => _getJson(
+    'reservation-by-year/$year/Cancelled%2CConfirmed%2CPresented/',
+    'Loading LibSync reservations',
+  );
 
-  Future<List<dynamic>?> fetchCheckQuota(String dateStr) async {
-    try {
-      final response = await _apiClient.get(
-        Uri.parse(
-          '${LibSyncConfig.apiBaseUrl}/api/reservation/check-quota/$dateStr/',
-        ),
-      );
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is List) return decoded;
-        if (decoded is Map && decoded.containsKey('message')) {
-          reportLibSyncError(
-            'LibSync check-quota message',
-            decoded['message'].toString(),
-            StackTrace.current,
-          );
-        }
-      }
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        await handleSessionExpired();
-        return null;
-      }
-    } catch (error, stackTrace) {
-      reportLibSyncError('Loading LibSync statistics', error, stackTrace);
-    }
-    return null;
-  }
+  Future<Map<String, dynamic>?> fetchRecentReservations({int limit = 5}) =>
+      _getJson('?limit=$limit', 'Loading LibSync room data');
 
-  Future<Map<String, dynamic>?> fetchTotalReservationCount() async {
-    try {
-      final response = await _apiClient.get(
-        Uri.parse(
-          '${LibSyncConfig.apiBaseUrl}/api/reservation/total-reservation-count/',
-        ),
-      );
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map) return decoded.cast<String, dynamic>();
-      }
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        await handleSessionExpired();
-        return null;
-      }
-    } catch (error, stackTrace) {
-      reportLibSyncError(
-        'Loading the total LibSync reservation count',
-        error,
-        stackTrace,
-      );
-    }
-    return null;
-  }
+  Future<List<dynamic>?> fetchCheckQuota(String dateStr) =>
+      _getJson('check-quota/$dateStr/', 'Loading LibSync statistics');
+
+  Future<Map<String, dynamic>?> fetchTotalReservationCount() => _getJson(
+    'total-reservation-count/',
+    'Loading the total LibSync reservation count',
+  );
 
   Future<List<dynamic>?> fetchCheckAvailability({
     required String startDate,
@@ -425,26 +364,43 @@ class LibSyncAuthService extends ChangeNotifier {
         },
       ),
     );
-
-    if (response.statusCode == 401 || response.statusCode == 403) {
-      await handleSessionExpired();
-      throw const AvailabilityException(
-        'Your session expired. Please sign in again.',
-      );
-    }
-
     try {
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        throw const AvailabilityException(libSyncSessionExpired);
+      }
       return parseAvailabilityResponse(response.statusCode, response.body);
     } on AvailabilityException catch (e) {
-      if (e.message.contains('credentials were not provided') ||
-          e.message.contains('session expired')) {
-        await handleSessionExpired();
-        throw const AvailabilityException(
-          'Your session expired. Please sign in again.',
-        );
-      }
-      rethrow;
+      if (!isLibSyncSessionError(e.message)) rethrow;
+      await handleSessionExpired();
+      throw const AvailabilityException(libSyncSessionExpired);
     }
+  }
+
+  Future<Never> _fail(http.Response response, String fallback) async {
+    if (response.statusCode != 401 && response.statusCode != 403) {
+      final decoded = jsonDecode(response.body);
+      final target = decoded is List && decoded.isNotEmpty
+          ? decoded.first
+          : decoded;
+      final message = target is Map
+          ? '${target['message'] ?? target['detail'] ?? target['error'] ?? fallback}'
+          : fallback;
+      if (!isLibSyncSessionError(message)) throw Exception(message);
+    }
+    await handleSessionExpired();
+    throw Exception(libSyncSessionExpired);
+  }
+
+  Future<Map<String, dynamic>> _sendJson(
+    Future<http.Response> request,
+    String fallback,
+  ) async {
+    final response = await request;
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) return decoded;
+    }
+    return _fail(response, fallback);
   }
 
   Future<Map<String, dynamic>?> holdSlot({
@@ -452,8 +408,8 @@ class LibSyncAuthService extends ChangeNotifier {
     required String date,
     required List<int> slotIds,
     int memberCount = 1,
-  }) async {
-    final response = await _apiClient.post(
+  }) => _sendJson(
+    _apiClient.post(
       Uri.parse('${LibSyncConfig.apiBaseUrl}/api/reservation/holdslot/create'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
@@ -463,27 +419,9 @@ class LibSyncAuthService extends ChangeNotifier {
         'reserve_end_date': date,
         'slot_ids': slotIds,
       }),
-    );
-    if (response.statusCode == 401 || response.statusCode == 403) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    final decoded = jsonDecode(response.body);
-    if ((response.statusCode == 200 || response.statusCode == 201) &&
-        decoded is Map) {
-      return decoded.cast<String, dynamic>();
-    }
-    final errorMsg = _extractErrorMessage(
-      decoded,
-      'Failed to hold slot. Please try again.',
-    );
-    if (errorMsg.contains('credentials were not provided') ||
-        errorMsg.contains('session expired')) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    throw Exception(errorMsg);
-  }
+    ),
+    'Failed to hold slot. Please try again.',
+  );
 
   Future<Map<String, dynamic>?> checkMember(String studentId) async {
     final response = await _apiClient.get(
@@ -491,90 +429,38 @@ class LibSyncAuthService extends ChangeNotifier {
         '${LibSyncConfig.apiBaseUrl}/api/reservation/check-member/$studentId/',
       ),
     );
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final body = response.body.trim();
-      if (body.isEmpty) {
-        return null;
-      }
-      try {
-        final decoded = jsonDecode(body);
-        if (decoded is Map<String, dynamic>) {
-          return decoded;
-        }
-      } catch (error, stackTrace) {
-        reportLibSyncError('Refreshing the LibSync session', error, stackTrace);
-      }
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      return _fail(response, 'Failed to check member ID.');
+    }
+    if (response.body.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(response.body);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (error, stackTrace) {
+      reportLibSyncError('Checking a LibSync member', error, stackTrace);
       return null;
     }
-    if (response.statusCode == 401 || response.statusCode == 403) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    final decoded = jsonDecode(response.body);
-    final errorMsg = _extractErrorMessage(
-      decoded,
-      'Failed to check member ID.',
-    );
-    if (errorMsg.contains('credentials were not provided') ||
-        errorMsg.contains('session expired')) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    throw Exception(errorMsg);
   }
 
   Future<Map<String, dynamic>?> confirmReservation({
     required List<String> studentIds,
     String note = '',
-  }) async {
-    final response = await _apiClient.post(
+  }) => _sendJson(
+    _apiClient.post(
       Uri.parse('${LibSyncConfig.apiBaseUrl}/api/reservation/'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'student_ids': studentIds, 'note': note}),
-    );
-    if (response.statusCode == 401 || response.statusCode == 403) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    final decoded = jsonDecode(response.body);
-    if ((response.statusCode == 200 || response.statusCode == 201) &&
-        decoded is Map) {
-      return decoded.cast<String, dynamic>();
-    }
-    final errorMsg = _extractErrorMessage(
-      decoded,
-      'Failed to confirm reservation. Please try again.',
-    );
-    if (errorMsg.contains('credentials were not provided') ||
-        errorMsg.contains('session expired')) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    throw Exception(errorMsg);
-  }
+    ),
+    'Failed to confirm reservation. Please try again.',
+  );
 
   Future<void> cancelReservation(String uniqueToken) async {
     final response = await _apiClient.delete(
       Uri.parse('${LibSyncConfig.apiBaseUrl}/api/reservation/$uniqueToken/'),
     );
-    if (response.statusCode == 200 || response.statusCode == 204) {
-      return;
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      await _fail(response, 'Failed to cancel reservation. Please try again.');
     }
-    if (response.statusCode == 401 || response.statusCode == 403) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    final decoded = jsonDecode(response.body);
-    final errorMsg = _extractErrorMessage(
-      decoded,
-      'Failed to cancel reservation. Please try again.',
-    );
-    if (errorMsg.contains('credentials were not provided') ||
-        errorMsg.contains('session expired')) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    throw Exception(errorMsg);
   }
 
   Future<String> checkInAttendance(int reservationCode) async {
@@ -584,45 +470,13 @@ class LibSyncAuthService extends ChangeNotifier {
       ),
       headers: {'Content-Type': 'application/json'},
     );
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      return _fail(response, 'Failed to check in. Please try again.');
+    }
     final decoded = jsonDecode(response.body);
-
-    String? serverMessage;
-    if (decoded is Map) {
-      if (decoded.containsKey('message')) {
-        serverMessage = decoded['message'].toString();
-      } else if (decoded.containsKey('detail')) {
-        serverMessage = decoded['detail'].toString();
-      }
-    }
-
-    if (response.statusCode == 200 || response.statusCode == 204) {
-      return serverMessage ?? 'Attendance checked in successfully!';
-    }
-    if (response.statusCode == 401 || response.statusCode == 403) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    final errorMsg = _extractErrorMessage(
-      decoded,
-      'Failed to check in. Please try again.',
-    );
-    if (errorMsg.contains('credentials were not provided') ||
-        errorMsg.contains('session expired')) {
-      await handleSessionExpired();
-      throw Exception('Your session expired. Please sign in again.');
-    }
-    throw Exception(errorMsg);
-  }
-
-  String _extractErrorMessage(dynamic decoded, String defaultMessage) {
-    final target = decoded is List && decoded.isNotEmpty
-        ? decoded.first
-        : decoded;
-    if (target is Map) {
-      final msg = target['message'] ?? target['detail'] ?? target['error'];
-      if (msg != null) return msg.toString();
-    }
-    return defaultMessage;
+    return decoded is Map && (decoded['message'] ?? decoded['detail']) != null
+        ? '${decoded['message'] ?? decoded['detail']}'
+        : 'Attendance checked in successfully!';
   }
 
   Future<void> _syncProfileToCloudflare(Map<String, dynamic> profile) async {
