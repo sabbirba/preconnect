@@ -168,10 +168,7 @@ class LibSyncPage extends StatefulWidget {
             );
           }
         } else {
-          await LibSyncAuthService.instance.authenticateWithCode(
-            authCode,
-            redirectUri: redirectUri,
-          );
+          await LibSyncAuthService.instance.authenticateWithCode(authCode);
         }
       }
     } catch (_) {

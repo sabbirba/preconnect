@@ -137,14 +137,11 @@ class LibSyncAuthService extends ChangeNotifier {
     }
   });
 
-  Future<void> authenticateWithCode(String code, {String? redirectUri}) async {
+  Future<void> authenticateWithCode(String code) async {
     if (code == _lastProcessedCode) return;
     _lastProcessedCode = code;
     await _runAuth(() async {
-      final tokens = await GoogleAuthHelper.exchangeCodeForTokens(
-        code,
-        redirectUri: redirectUri,
-      );
+      final tokens = await GoogleAuthHelper.exchangeCodeForTokens(code);
       return _authenticateWithTokens(
         googleAccessToken: tokens['access_token'] as String? ?? '',
         googleRefreshToken: tokens['refresh_token'] as String?,

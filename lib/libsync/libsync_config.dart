@@ -22,18 +22,11 @@ class LibSyncConfig {
           .join(),
     ),
   );
-  static final String googleClientSecret = utf8.decode(
-    base64.decode(
-      '=s0TwVnaTJ1Znt2bplmczp0X4YmRChVVNRGaZFWLYB1UD90R'
-          .split('')
-          .reversed
-          .join(),
-    ),
-  );
   static const String googleRedirectUri =
       'https://preconnect.app/api/auth/callback';
   static const String googleScopes = 'openid email profile';
-  static const String googleTokenUrl = 'https://oauth2.googleapis.com/token';
+  static const String googleTokenUrl =
+      'https://preconnect.app/api/_client/google-token';
 
   static Uri buildOAuthUrl({
     String redirectUri = googleRedirectUri,
