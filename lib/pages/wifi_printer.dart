@@ -2181,70 +2181,72 @@ class _PrinterLayoutPreferencesPanel extends StatelessWidget {
   final ValueChanged<String> onSlipSheetChanged;
   final ValueChanged<String> onBookletChanged;
 
+  static const _fittingModes = [
+    'Fit on Paper',
+    'Fit on Printable Area',
+    'Edge-to-Edge',
+  ];
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 420;
         final gap = compact ? 6.0 : 8.0;
-        final toggleFont = compact ? 12.0 : 13.0;
         final buttonPadding = EdgeInsets.symmetric(
           horizontal: compact ? 4 : 6,
           vertical: compact ? 8 : 9,
         );
+        final jobOffsetOn = jobOffset == 'On';
+        final slipSheetOn = slipSheet == 'On';
+
+        Widget toggle(String label, bool active, VoidCallback onPressed) =>
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: gap / 2),
+                child: _printerToggle(
+                  context,
+                  active: active,
+                  onPressed: onPressed,
+                  padding: buttonPadding,
+                  label: label,
+                  fontSize: compact ? 12.0 : 13.0,
+                ),
+              ),
+            );
 
         return Column(
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: gap / 2),
-                    child: _printerToggle(
-                      context,
-                      active: pagesPerSheet != '1-in-1' || booklet == 'On',
-                      onPressed: () {
-                        if (booklet == 'On') {
-                          onBookletChanged('Off');
-                          onPagesPerSheetChanged('1-in-1');
-                        } else if (pagesPerSheet == '4-in-1') {
-                          onPagesPerSheetChanged('1-in-1');
-                          onBookletChanged('On');
-                        } else {
-                          onPagesPerSheetChanged(
-                            pagesPerSheet == '1-in-1' ? '2-in-1' : '4-in-1',
-                          );
-                        }
-                      },
-                      padding: buttonPadding,
-                      label: booklet == 'On' ? 'Booklet' : pagesPerSheet,
-                      fontSize: toggleFont,
-                    ),
-                  ),
+                toggle(
+                  booklet == 'On' ? 'Booklet' : pagesPerSheet,
+                  pagesPerSheet != '1-in-1' || booklet == 'On',
+                  () {
+                    if (booklet == 'On') {
+                      onBookletChanged('Off');
+                      onPagesPerSheetChanged('1-in-1');
+                    } else if (pagesPerSheet == '4-in-1') {
+                      onPagesPerSheetChanged('1-in-1');
+                      onBookletChanged('On');
+                    } else {
+                      onPagesPerSheetChanged(
+                        pagesPerSheet == '1-in-1' ? '2-in-1' : '4-in-1',
+                      );
+                    }
+                  },
                 ),
                 Gap(gap),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: gap / 2),
-                    child: _printerToggle(
-                      context,
-                      active: fittingMode != 'Fit on Paper',
-                      onPressed: () {
-                        final nextVal = fittingMode == 'Fit on Paper'
-                            ? 'Fit on Printable Area'
-                            : (fittingMode == 'Fit on Printable Area'
-                                  ? 'Edge-to-Edge'
-                                  : 'Fit on Paper');
-                        onFittingModeChanged(nextVal);
-                      },
-                      padding: buttonPadding,
-                      label: fittingMode == 'Fit on Paper'
-                          ? 'Fit Paper'
-                          : (fittingMode == 'Fit on Printable Area'
-                                ? 'Fit Printable'
-                                : 'Edge-to-Edge'),
-                      fontSize: toggleFont,
-                    ),
+                toggle(
+                  switch (fittingMode) {
+                    'Fit on Paper' => 'Fit Paper',
+                    'Fit on Printable Area' => 'Fit Printable',
+                    _ => 'Edge-to-Edge',
+                  },
+                  fittingMode != 'Fit on Paper',
+                  () => onFittingModeChanged(
+                    _fittingModes[(_fittingModes.indexOf(fittingMode) + 1) %
+                        _fittingModes.length],
                   ),
                 ),
               ],
@@ -2252,68 +2254,41 @@ class _PrinterLayoutPreferencesPanel extends StatelessWidget {
             Gap(gap),
             Row(
               children: [
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: gap / 2),
-                    child: _printerToggle(
-                      context,
-                      active: staple != 'Off' || punch != 'Off',
-                      onPressed: () {
-                        final next = PrintFinishing.after(staple, punch);
-                        onStapleChanged(next.staple);
-                        onPunchChanged(next.punch);
-                      },
-                      padding: buttonPadding,
-                      label: PrintFinishing.label(staple, punch),
-                      fontSize: toggleFont,
-                    ),
-                  ),
+                toggle(
+                  PrintFinishing.label(staple, punch),
+                  staple != 'Off' || punch != 'Off',
+                  () {
+                    final next = PrintFinishing.after(staple, punch);
+                    onStapleChanged(next.staple);
+                    onPunchChanged(next.punch);
+                  },
                 ),
                 Gap(gap),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: gap / 2),
-                    child: _printerToggle(
-                      context,
-                      active: jobOffset == 'On' || slipSheet == 'On',
-                      onPressed: () {
-                        final next = PrintSeparation.after(
-                          jobOffset == 'On',
-                          slipSheet == 'On',
-                        );
-                        onJobOffsetChanged(next.offset ? 'On' : 'Off');
-                        onSlipSheetChanged(next.slip ? 'On' : 'Off');
-                      },
-                      padding: buttonPadding,
-                      label: PrintSeparation.label(
-                        jobOffset == 'On',
-                        slipSheet == 'On',
-                      ),
-                      fontSize: toggleFont,
-                    ),
-                  ),
+                toggle(
+                  PrintSeparation.label(jobOffsetOn, slipSheetOn),
+                  jobOffsetOn || slipSheetOn,
+                  () {
+                    final next = PrintSeparation.after(
+                      jobOffsetOn,
+                      slipSheetOn,
+                    );
+                    onJobOffsetChanged(next.offset ? 'On' : 'Off');
+                    onSlipSheetChanged(next.slip ? 'On' : 'Off');
+                  },
                 ),
               ],
             ),
             Gap(gap),
             Row(
               children: [
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: gap / 2),
-                    child: _printerToggle(
-                      context,
-                      active: pageRange.isNotEmpty,
-                      onPressed: onPageRangeTap,
-                      padding: buttonPadding,
-                      label: pageRange.isEmpty
-                          ? 'Pages'
-                          : (pageRange.length > 16
-                                ? '${pageRange.substring(0, 15)}…'
-                                : pageRange),
-                      fontSize: toggleFont,
-                    ),
-                  ),
+                toggle(
+                  pageRange.isEmpty
+                      ? 'Pages'
+                      : (pageRange.length > 16
+                            ? '${pageRange.substring(0, 15)}…'
+                            : pageRange),
+                  pageRange.isNotEmpty,
+                  onPageRangeTap,
                 ),
               ],
             ),

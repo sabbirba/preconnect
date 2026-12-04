@@ -556,6 +556,27 @@ class CaptiveWifiHttp {
     return cookies.values.map((c) => '${c.name}=${c.value}').join('; ');
   }
 
+  static const _paramAliases = {
+    'acip': ['wlanacip', 'ac-ip', 'ac_ip'],
+    'apmac': ['wlanapmac', 'ap-mac', 'ap_mac'],
+    'uaddress': ['wlanuserip', 'user-ip', 'user_ip'],
+    'umac': ['wlanusermac', 'user-mac', 'user_mac'],
+    'accessMac': ['wlanacmac', 'ac-mac', 'ac_mac'],
+  };
+
+  static String _mac(String value) =>
+      value.replaceAll(':', '').replaceAll('-', '').toLowerCase();
+
+  static String _firstNonEmpty(Iterable<String?> values) =>
+      values.firstWhere((v) => v != null && v.isNotEmpty, orElse: () => '') ??
+      '';
+
+  void _rememberPortal(Uri uri) {
+    if (uri.path.contains('/portalpage/')) {
+      unawaited(CaptiveLoginStore.instance.saveLastPortalUrl(uri.toString()));
+    }
+  }
+
   Future<bool> loginViaCaptiveApi({
     required String studentId,
     required String password,
@@ -569,16 +590,14 @@ class CaptiveWifiHttp {
     final client = newClient();
     final cookies = sessionCookies;
     cookies.clear();
+    final store = CaptiveLoginStore.instance;
 
-    var targetUrl = captiveWifiUrl;
-    if (targetUrl == defaultProbeUri) {
-      final detected = await detectCaptivePortal();
-      if (detected != null) {
-        targetUrl = detected;
-      } else {
-        targetUrl = await _savedPortalUrlOr(targetUrl);
-      }
-    }
+    final targetUrl = captiveWifiUrl == defaultProbeUri
+        ? await detectCaptivePortal() ?? await _savedPortalUrlOr(captiveWifiUrl)
+        : captiveWifiUrl;
+
+    Future<bool> probe() =>
+        isValidatedViaProbe(client: client, cookies: cookies);
 
     try {
       final first = await getWithRedirects(
@@ -593,19 +612,11 @@ class CaptiveWifiHttp {
       if (first.statusCode == 204 ||
           loginUri.path.contains('authSuccess') ||
           loginPageBody.contains('authSuccess.html')) {
-        final validated = await isValidatedViaProbe(
-          client: client,
-          cookies: cookies,
-        );
-        if (validated || loginUri.path.contains('authSuccess')) {
+        if (await probe() || loginUri.path.contains('authSuccess')) {
           return true;
         }
       }
-      if (loginUri.path.contains('/portalpage/')) {
-        unawaited(
-          CaptiveLoginStore.instance.saveLastPortalUrl(loginUri.toString()),
-        );
-      }
+      _rememberPortal(loginUri);
       try {
         final dynamic decoded = jsonDecode(first.body);
         if (decoded is Map) {
@@ -613,14 +624,7 @@ class CaptiveWifiHttp {
               decoded['user-portal-url'] ?? decoded['userPortalUrl'];
           if (userPortalUrl is String && userPortalUrl.isNotEmpty) {
             loginUri = Uri.parse(userPortalUrl);
-
-            if (loginUri.path.contains('/portalpage/')) {
-              unawaited(
-                CaptiveLoginStore.instance.saveLastPortalUrl(
-                  loginUri.toString(),
-                ),
-              );
-            }
+            _rememberPortal(loginUri);
             final second = await getWithRedirects(
               client: client,
               uri: loginUri,
@@ -628,19 +632,10 @@ class CaptiveWifiHttp {
             );
             loginUri = second.uri;
             loginPageBody = second.body;
-
-            if (loginUri.path.contains('/portalpage/')) {
-              unawaited(
-                CaptiveLoginStore.instance.saveLastPortalUrl(
-                  loginUri.toString(),
-                ),
-              );
-            }
+            _rememberPortal(loginUri);
           }
         }
-      } catch (_) {
-        assert(true);
-      }
+      } catch (_) {}
 
       final apiLoginUri = loginUri.replace(
         path: '/portalauth/login',
@@ -648,115 +643,51 @@ class CaptiveWifiHttp {
       );
 
       final status = await AndroidNetworkAssist.getNetworkStatus();
-      var deviceUmac = status?.clientMac;
-      if (deviceUmac != null) {
-        deviceUmac = deviceUmac
-            .replaceAll(':', '')
-            .replaceAll('-', '')
-            .toLowerCase();
-      }
-
       final params = loginUri.queryParameters;
-
-      String getParam(String key, [String defaultValue = '']) {
-        var val = params[key];
-        if (val == null || val.isEmpty) {
-          if (key == 'acip') {
-            val = params['wlanacip'] ?? params['ac-ip'] ?? params['ac_ip'];
-          } else if (key == 'apmac') {
-            val = params['wlanapmac'] ?? params['ap-mac'] ?? params['ap_mac'];
-          } else if (key == 'uaddress') {
-            val =
-                params['wlanuserip'] ?? params['user-ip'] ?? params['user_ip'];
-          } else if (key == 'umac') {
-            val =
-                params['wlanusermac'] ??
-                params['user-mac'] ??
-                params['user_mac'];
-          } else if (key == 'accessMac') {
-            val = params['wlanacmac'] ?? params['ac-mac'] ?? params['ac_mac'];
-          }
-        }
-        return (val != null && val.isNotEmpty) ? val : defaultValue;
-      }
-
-      var acip = getParam('acip');
-      if (acip.isEmpty && status?.gatewayAddress != null) {
-        acip = status!.gatewayAddress!;
-      }
-
-      var apmac = getParam('apmac');
-      if (apmac.isEmpty && status?.apMac != null) {
-        apmac = status!.apMac!;
-      }
-
-      if (apmac.isNotEmpty) {
-        apmac = apmac.replaceAll(':', '').replaceAll('-', '').toLowerCase();
-      }
-
       final formInputs = parseFormInputs(loginPageBody);
-      final resolvedPushPageId = getParam('pushPageId').isNotEmpty
-          ? getParam('pushPageId')
-          : (formInputs['pushPageId'] ?? '');
 
-      final resolvedBase64Ssid = getParam('ssid').isNotEmpty
-          ? getParam('ssid')
-          : (formInputs['ssid'] ??
-                base64.encode(
-                  utf8.encode(CaptiveLoginStore.defaultCampusSsid),
-                ));
-
-      var resolvedUaddress = getParam('uaddress');
-      if (resolvedUaddress.isEmpty && status?.ipAddress != null) {
-        resolvedUaddress = status!.ipAddress!;
-      }
-      if (resolvedUaddress.isEmpty) {
-        resolvedUaddress = formInputs['uaddress'] ?? '';
-      }
-
-      var resolvedUmac = getParam('umac');
-      if (resolvedUmac.isEmpty) {
-        resolvedUmac = deviceUmac ?? '';
-      }
-      if (resolvedUmac.isEmpty) {
-        resolvedUmac = formInputs['umac'] ?? '';
-      }
-      if (resolvedUmac.isNotEmpty) {
-        resolvedUmac = resolvedUmac
-            .replaceAll(':', '')
-            .replaceAll('-', '')
-            .toLowerCase();
-      }
+      String param(String key, [List<String?> fallbacks = const []]) =>
+          _firstNonEmpty([
+            for (final k in [key, ...?_paramAliases[key]]) params[k],
+            ...fallbacks,
+          ]);
 
       final payload = <String, String>{
-        'pushPageId': resolvedPushPageId,
+        'pushPageId': param('pushPageId', [formInputs['pushPageId']]),
         'userPass': password,
-        'esn': getParam('esn'),
-        'apmac': apmac,
-        'armac': getParam('armac'),
-        'authType': getParam('authType', '1'),
-        'ssid': resolvedBase64Ssid,
-        'uaddress': resolvedUaddress,
-        'umac': resolvedUmac,
-        'accessMac': getParam('accessMac'),
-        'businessType': getParam('businessType'),
-        'acip': acip,
-        'agreed': getParam('agreed', '1'),
-        'registerCode': getParam('registerCode'),
-        'questions': getParam('questions'),
-        'dynamicValidCode': getParam('dynamicValidCode'),
-        'dynamicRSAToken': getParam('dynamicRSAToken'),
-        'validCode': getParam('validCode'),
+        'esn': param('esn'),
+        'apmac': _mac(param('apmac', [status?.apMac])),
+        'armac': param('armac'),
+        'authType': param('authType', ['1']),
+        'ssid': param('ssid', [
+          formInputs['ssid'],
+          base64.encode(utf8.encode(CaptiveLoginStore.defaultCampusSsid)),
+        ]),
+        'uaddress': param('uaddress', [
+          status?.ipAddress,
+          formInputs['uaddress'],
+        ]),
+        'umac': _mac(
+          param('umac', [_mac(status?.clientMac ?? ''), formInputs['umac']]),
+        ),
+        'accessMac': param('accessMac'),
+        'businessType': param('businessType'),
+        'acip': param('acip', [status?.gatewayAddress]),
+        'agreed': param('agreed', ['1']),
+        'registerCode': param('registerCode'),
+        'questions': param('questions'),
+        'dynamicValidCode': param('dynamicValidCode'),
+        'dynamicRSAToken': param('dynamicRSAToken'),
+        'validCode': param('validCode'),
         'userName': studentId,
       };
 
-      final encoded = Uri(queryParameters: payload).query;
       lastRequestUrl = _buildDisplayUrl(apiLoginUri, payload);
 
       final response = await postOnce(
         client: client,
         uri: apiLoginUri,
-        body: encoded,
+        body: Uri(queryParameters: payload).query,
         cookies: cookies,
         referer: loginUri,
       );
@@ -768,7 +699,6 @@ class CaptiveWifiHttp {
 
       if (response.statusCode >= 400) {
         lastError = 'POST login failed with HTTP status ${response.statusCode}';
-
         return false;
       }
 
@@ -779,59 +709,54 @@ class CaptiveWifiHttp {
           if (decoded['success'] == false) {
             return await _isLoggedInAfterPortalError(decoded, client, cookies);
           }
-          final token = decoded['token']?.toString();
-          if (token != null && token.isNotEmpty) {
-            cookies['XSRF-TOKEN'] = Cookie('XSRF-TOKEN', token);
-            unawaited(CaptiveLoginStore.instance.saveSessionToken(token));
-          }
-          final psessionid = decoded['psessionid']?.toString();
-          if (psessionid != null && psessionid.isNotEmpty) {
-            cookies['PSESSIONID'] = Cookie('PSESSIONID', psessionid);
-            unawaited(CaptiveLoginStore.instance.savePSessionId(psessionid));
+          for (final (key, cookie, save) in [
+            ('token', 'XSRF-TOKEN', store.saveSessionToken),
+            ('psessionid', 'PSESSIONID', store.savePSessionId),
+          ]) {
+            final value = decoded[key]?.toString();
+            if (value != null && value.isNotEmpty) {
+              cookies[cookie] = Cookie(cookie, value);
+              unawaited(save(value));
+            }
           }
           successUrl = (decoded['successUrl'] ?? decoded['successurl'])
               ?.toString();
-          if (successUrl != null && successUrl.isNotEmpty) {
-            unawaited(CaptiveLoginStore.instance.saveSuccessUrl(successUrl));
-          } else {
-            final authSuccessUri = loginUri.replace(
-              path: loginUri.path.replaceAll('/auth.html', '/authSuccess.html'),
-              queryParameters: {
-                ...loginUri.queryParameters,
-                'chanFir': 'n',
-                'userInfo': studentId,
-                'remainTime': '',
-                'remainFlow': '',
-                'validPeriod': '',
-                'isEscape': '',
-              },
-            );
-            unawaited(
-              CaptiveLoginStore.instance.saveSuccessUrl(
-                authSuccessUri.toString(),
-              ),
-            );
-          }
+          unawaited(
+            store.saveSuccessUrl(
+              successUrl != null && successUrl.isNotEmpty
+                  ? successUrl
+                  : loginUri
+                        .replace(
+                          path: loginUri.path.replaceAll(
+                            '/auth.html',
+                            '/authSuccess.html',
+                          ),
+                          queryParameters: {
+                            ...loginUri.queryParameters,
+                            'chanFir': 'n',
+                            'userInfo': studentId,
+                            'remainTime': '',
+                            'remainFlow': '',
+                            'validPeriod': '',
+                            'isEscape': '',
+                          },
+                        )
+                        .toString(),
+            ),
+          );
         }
-      } catch (_) {
-        assert(true);
-      }
+      } catch (_) {}
 
+      String? syncError;
       try {
-        final apiSyncUri = loginUri.replace(
-          path: '/portalauth/syncPortalResult',
-          queryParameters: {},
-        );
-
-        if (!cookies.containsKey('countdown')) {
-          cookies['countdown'] = Cookie('countdown', '0');
-        }
-        final syncVal = successUrl ?? 'null';
-
+        cookies.putIfAbsent('countdown', () => Cookie('countdown', '0'));
         final syncResponse = await postOnce(
           client: client,
-          uri: apiSyncUri,
-          body: 'successUrl=${Uri.encodeComponent(syncVal)}',
+          uri: loginUri.replace(
+            path: '/portalauth/syncPortalResult',
+            queryParameters: {},
+          ),
+          body: 'successUrl=${Uri.encodeComponent(successUrl ?? 'null')}',
           cookies: cookies,
           referer: loginUri,
         );
@@ -854,24 +779,15 @@ class CaptiveWifiHttp {
             _saveSyncData(syncDecoded['data']);
           }
         } else {
-          final probeOk = await isValidatedViaProbe(
-            client: client,
-            cookies: cookies,
-          );
-          if (probeOk) return true;
-          lastError =
+          syncError =
               'POST syncPortalResult failed with HTTP status ${syncResponse.statusCode}';
-
-          return false;
         }
-      } catch (e) {
-        final probeOk = await isValidatedViaProbe(
-          client: client,
-          cookies: cookies,
-        );
-        if (probeOk) return true;
-        lastError = 'Network error during session sync.';
-
+      } catch (_) {
+        syncError = 'Network error during session sync.';
+      }
+      if (syncError != null) {
+        if (await probe()) return true;
+        lastError = syncError;
         return false;
       }
 
@@ -882,32 +798,18 @@ class CaptiveWifiHttp {
         final redirected = redirectTarget.isAbsolute
             ? redirectTarget
             : apiLoginUri.resolveUri(redirectTarget);
-
-        final successRedirectResult = await getWithRedirects(
+        final result = await getWithRedirects(
           client: client,
           uri: redirected,
           cookies: cookies,
         );
-        if (successRedirectResult.uri != redirected) {
-          unawaited(
-            CaptiveLoginStore.instance.saveSuccessUrl(
-              successRedirectResult.uri.toString(),
-            ),
-          );
+        if (result.uri != redirected) {
+          unawaited(store.saveSuccessUrl(result.uri.toString()));
         }
       }
 
-      final probeSuccess = await isValidatedViaProbe(
-        client: client,
-        cookies: cookies,
-      );
-
-      if (probeSuccess || response.statusCode == 200) {
-        unawaited(
-          CaptiveLoginStore.instance.saveLastLoginAt(
-            DateTime.now().millisecondsSinceEpoch,
-          ),
-        );
+      if (await probe() || response.statusCode == 200) {
+        unawaited(store.saveLastLoginAt(DateTime.now().millisecondsSinceEpoch));
         if (AndroidNetworkAssist.isSupported) {
           unawaited(AndroidNetworkAssist.reportCaptivePortalDismissed());
         }
@@ -923,7 +825,6 @@ class CaptiveWifiHttp {
     } catch (e) {
       lastError =
           'Connection error. Make sure you are on ${CaptiveLoginStore.defaultCampusSsid}.';
-
       return false;
     } finally {
       client.close(force: true);
@@ -1116,466 +1017,162 @@ class CaptiveWifiHttp {
     return '$baseUri?$query';
   }
 
-  String _mapPortalErrorCode(String errorCode) {
-    switch (errorCode) {
-      case '0':
-        return 'Success';
-      case '1006':
-        return 'Deregistration failed because the session has timed out.';
-      case '1009':
-        return 'Access error.';
-      case '1110':
-        return 'Failed to get password policy.';
-      case '1113':
-        return 'The password will expire.';
-      case '2001':
-      case '3001':
-      case '10100':
-        return 'Invalid parameter.';
-      case '2002':
-        return 'Invalid password length.';
-      case '2003':
-        return 'Password cannot start or end with a space.';
-      case '2004':
-        return 'Passwords do not match.';
-      case '2005':
-        return 'Password must contain digits.';
-      case '2006':
-        return 'Password does not contain special characters.';
-      case '2007':
-        return 'Password cannot match the username.';
-      case '2008':
-        return 'Identical characters in password exceed limit.';
-      case '2009':
-        return 'Password must contain uppercase letters.';
-      case '2010':
-        return 'Password must contain lowercase letters.';
-      case '2011':
-      case '2012':
-        return 'Password repetition does not meet requirements.';
-      case '2013':
-        return 'Password can only contain digits, letters, and special characters.';
-      case '3000':
-        return 'The parameter is empty.';
-      case '3002':
-      case '3011':
-      case '3012':
-        return 'User group does not exist or is not configured.';
-      case '3003':
-      case '3020':
-      case '3021':
-        return 'Username or mobile number is already registered.';
-      case '3004':
-      case '13027':
-        return 'Invalid email format.';
-      case '3006':
-        return 'Invalid phone number format.';
-      case '3008':
-        return 'Username contains invalid special characters.';
-      case '3009':
-        return 'Username field is too long.';
-      case '3010':
-      case '4002':
-      case '0308000076':
-        return 'Invalid verification code.';
-      case '3014':
-        return 'The total number of users has reached the upper limit.';
-      case '3016':
-        return 'Registration is not allowed at this time.';
-      case '3017':
-      case '4013':
-      case '10201':
-        return 'The authentication device does not exist.';
-      case '3018':
-        return 'Registration failed.';
-      case '3019':
-      case '10900':
-      case '10901':
-      case '20100':
-      case '20101':
-        return 'An internal server exception occurred.';
-      case '3024':
-        return 'Registration frequency exceeded limit. Try again later.';
-      case '3025':
-        return 'Invalid registration information.';
-      case '4000':
-        return 'Enter your Student ID and password.';
-      case '4001':
-        return 'Enter the verification code.';
-      case '4003':
-        return 'Password cannot be reset for this account.';
-      case '4008':
-        return 'Enter the dynamic verification code.';
-      case '4009':
-      case '4017':
-        return 'Incorrect or expired verification code.';
-      case '4010':
-      case '4011':
-      case '4012':
-        return 'Passwords do not match.';
-      case '4014':
-        return 'Failed to reset password.';
-      case '4015':
-      case '10505':
-      case '10514':
-      case '0308000095':
-        return 'The user account has been locked. Try again later.';
-      case '4018':
-        return 'Password cannot match recent historical passwords.';
-      case '4019':
-        return 'Invalid username.';
-      case '4020':
-        return 'Account does not exist or function not supported.';
-      case '4022':
-        return 'RSA dynamic password is incorrect.';
-      case '10101':
-        return 'User notice must be accepted.';
-      case '10102':
-        return 'Authentication type is illegal.';
-      case '10103':
-        return 'User IP address is illegal.';
-      case '10104':
-        return 'User MAC address is illegal.';
-      case '10105':
-        return 'Already on the current network.';
-      case '10106':
-      case '10107':
-      case '10541':
-        return 'Network switchover failed.';
-      case '10200':
-        return 'Device information verification failed.';
-      case '10202':
-      case '10206':
-        return 'Abnormal license status on portal.';
-      case '10203':
-        return 'SSID does not exist.';
-      case '10216':
-        return 'Device IP address does not exist.';
-      case '10217':
-        return 'Portal 2.0 shared key does not exist.';
-      case '10300':
-        return 'Authentication type verification failed.';
-      case '10301':
-        return 'Authentication is disabled.';
-      case '10302':
-      case '10303':
-        return 'Username password authentication is not enabled.';
-      case '10400':
-        return 'MAC-free authentication failed.';
-      case '10401':
-      case '10402':
-      case '10403':
-        return 'MAC-free authentication expired or not found.';
-      case '10500':
-        return 'User information verification failed.';
-      case '10501':
-        return 'User does not exist.';
-      case '10502':
-        return 'Directory server connection abnormal.';
-      case '10503':
-        return 'Incorrect Student ID or password.';
-      case '10504':
-      case '0308000094':
-        return 'User account has expired.';
-      case '10506':
-        return 'Invalid passcode.';
-      case '10508':
-      case '0308000096':
-        return 'Authentication failed: account disabled or incorrect password.';
-      case '10509':
-      case '10510':
-      case '10511':
-        return 'Self-registered account pending approval or rejected.';
-      case '10512':
-        return 'Change your password upon first login.';
-      case '10513':
-        return 'Authentication failed: password has expired.';
-      case '10515':
-      case '10715':
-        return 'Authentication failed: access denied by network rules.';
-      case '10516':
-        return 'Authentication failed: maximum terminal limit exceeded.';
-      case '10517':
-        return 'Authentication failed: account is not configured with access parameters.';
-      case '10518':
-        return 'Authentication failed: terminal MAC does not match.';
-      case '10519':
-        return 'Authentication failed: terminal IP does not match.';
-      case '10520':
-        return 'Authentication failed: terminal device IP does not match.';
-      case '10528':
-        return 'Authentication failed: MAC account has expired.';
-      case '10540':
-        return 'Account is not allowed to log in during this time.';
-      case '10542':
-        return 'Authentication is too frequent. Please try again later.';
-      case '10543':
-        return 'Failed to verify subscriber information.';
-      case '10545':
-        return 'The portal page does not exist.';
-      case '10605':
-      case '10713':
-        return 'Authentication failed: no remaining traffic or online duration.';
-      case '10700':
-        return 'Authorization failed.';
-      case '10705':
-        return 'Online rejection, cover users failed.';
-      case '10706':
-        return 'Users have reached access restrictions.';
-      case '10711':
-        return 'Authentication failed: maximum online users reached.';
-      case '10712':
-        return 'Authentication failed: maximum access users exceeded.';
-      case '10716':
-        return 'No available license. Contact administrator.';
-      case '10907':
-      case '20400':
-      case '20401':
-      case '20402':
-      case '20404':
-        return 'RADIUS server authentication failed.';
-      case '10909':
-        return 'The user is not online.';
-      case '20000':
-      case '20001':
-      case '20207':
-        return 'Device response is invalid.';
-      case '20002':
-      case '20208':
-      case '20406':
-        return 'Device response timed out.';
-      case '20102':
-      case '20203':
-      case '20403':
-        return 'The system is busy. Please try again later.';
-      case '20103':
-        return 'Authentication packet failed to send.';
-      case '20104':
-        return 'Authentication request timed out.';
-      case '20200':
-      case '20202':
-      case '20204':
-        return 'Device response to challenge packet failed.';
-      case '20201':
-        return 'Device refuses to respond to challenge packet.';
-      case '20205':
-      case '20405':
-        return 'Device has reached the maximum access limit.';
-      case '20206':
-        return 'Device prohibits user access.';
-      case '0308000002':
-        return 'Invalid input parameter.';
-      default:
-        return 'Incorrect Student ID or password.';
-    }
-  }
+  String _mapPortalErrorCode(String errorCode) => switch (errorCode) {
+    '0' => 'Success',
+    '1006' => 'Deregistration failed because the session has timed out.',
+    '1009' => 'Access error.',
+    '1110' => 'Failed to get password policy.',
+    '1113' => 'The password will expire.',
+    '2001' || '3001' || '10100' => 'Invalid parameter.',
+    '2002' => 'Invalid password length.',
+    '2003' => 'Password cannot start or end with a space.',
+    '2004' => 'Passwords do not match.',
+    '2005' => 'Password must contain digits.',
+    '2006' => 'Password does not contain special characters.',
+    '2007' => 'Password cannot match the username.',
+    '2008' => 'Identical characters in password exceed limit.',
+    '2009' => 'Password must contain uppercase letters.',
+    '2010' => 'Password must contain lowercase letters.',
+    '2011' || '2012' => 'Password repetition does not meet requirements.',
+    '2013' =>
+      'Password can only contain digits, letters, and special characters.',
+    '3000' => 'The parameter is empty.',
+    '3002' ||
+    '3011' ||
+    '3012' => 'User group does not exist or is not configured.',
+    '3003' ||
+    '3020' ||
+    '3021' => 'Username or mobile number is already registered.',
+    '3004' || '13027' => 'Invalid email format.',
+    '3006' => 'Invalid phone number format.',
+    '3008' => 'Username contains invalid special characters.',
+    '3009' => 'Username field is too long.',
+    '3010' || '4002' || '0308000076' => 'Invalid verification code.',
+    '3014' => 'The total number of users has reached the upper limit.',
+    '3016' => 'Registration is not allowed at this time.',
+    '3017' || '4013' || '10201' => 'The authentication device does not exist.',
+    '3018' => 'Registration failed.',
+    '3019' ||
+    '10900' ||
+    '10901' ||
+    '20100' ||
+    '20101' => 'An internal server exception occurred.',
+    '3024' => 'Registration frequency exceeded limit. Try again later.',
+    '3025' => 'Invalid registration information.',
+    '4000' => 'Enter your Student ID and password.',
+    '4001' => 'Enter the verification code.',
+    '4003' => 'Password cannot be reset for this account.',
+    '4008' => 'Enter the dynamic verification code.',
+    '4009' || '4017' => 'Incorrect or expired verification code.',
+    '4010' || '4011' || '4012' => 'Passwords do not match.',
+    '4014' => 'Failed to reset password.',
+    '4015' ||
+    '10505' ||
+    '10514' ||
+    '0308000095' => 'The user account has been locked. Try again later.',
+    '4018' => 'Password cannot match recent historical passwords.',
+    '4019' => 'Invalid username.',
+    '4020' => 'Account does not exist or function not supported.',
+    '4022' => 'RSA dynamic password is incorrect.',
+    '10101' => 'User notice must be accepted.',
+    '10102' => 'Authentication type is illegal.',
+    '10103' => 'User IP address is illegal.',
+    '10104' => 'User MAC address is illegal.',
+    '10105' => 'Already on the current network.',
+    '10106' || '10107' || '10541' => 'Network switchover failed.',
+    '10200' => 'Device information verification failed.',
+    '10202' || '10206' => 'Abnormal license status on portal.',
+    '10203' => 'SSID does not exist.',
+    '10216' => 'Device IP address does not exist.',
+    '10217' => 'Portal 2.0 shared key does not exist.',
+    '10300' => 'Authentication type verification failed.',
+    '10301' => 'Authentication is disabled.',
+    '10302' || '10303' => 'Username password authentication is not enabled.',
+    '10400' => 'MAC-free authentication failed.',
+    '10401' ||
+    '10402' ||
+    '10403' => 'MAC-free authentication expired or not found.',
+    '10500' => 'User information verification failed.',
+    '10501' => 'User does not exist.',
+    '10502' => 'Directory server connection abnormal.',
+    '10503' => 'Incorrect Student ID or password.',
+    '10504' || '0308000094' => 'User account has expired.',
+    '10506' => 'Invalid passcode.',
+    '10508' || '0308000096' =>
+      'Authentication failed: account disabled or incorrect password.',
+    '10509' ||
+    '10510' ||
+    '10511' => 'Self-registered account pending approval or rejected.',
+    '10512' => 'Change your password upon first login.',
+    '10513' => 'Authentication failed: password has expired.',
+    '10515' ||
+    '10715' => 'Authentication failed: access denied by network rules.',
+    '10516' => 'Authentication failed: maximum terminal limit exceeded.',
+    '10517' =>
+      'Authentication failed: account is not configured with access parameters.',
+    '10518' => 'Authentication failed: terminal MAC does not match.',
+    '10519' => 'Authentication failed: terminal IP does not match.',
+    '10520' => 'Authentication failed: terminal device IP does not match.',
+    '10528' => 'Authentication failed: MAC account has expired.',
+    '10540' => 'Account is not allowed to log in during this time.',
+    '10542' => 'Authentication is too frequent. Please try again later.',
+    '10543' => 'Failed to verify subscriber information.',
+    '10545' => 'The portal page does not exist.',
+    '10605' || '10713' =>
+      'Authentication failed: no remaining traffic or online duration.',
+    '10700' => 'Authorization failed.',
+    '10705' => 'Online rejection, cover users failed.',
+    '10706' => 'Users have reached access restrictions.',
+    '10711' => 'Authentication failed: maximum online users reached.',
+    '10712' => 'Authentication failed: maximum access users exceeded.',
+    '10716' => 'No available license. Contact administrator.',
+    '10907' ||
+    '20400' ||
+    '20401' ||
+    '20402' ||
+    '20404' => 'RADIUS server authentication failed.',
+    '10909' => 'The user is not online.',
+    '20000' || '20001' || '20207' => 'Device response is invalid.',
+    '20002' || '20208' || '20406' => 'Device response timed out.',
+    '20102' ||
+    '20203' ||
+    '20403' => 'The system is busy. Please try again later.',
+    '20103' => 'Authentication packet failed to send.',
+    '20104' => 'Authentication request timed out.',
+    '20200' ||
+    '20202' ||
+    '20204' => 'Device response to challenge packet failed.',
+    '20201' => 'Device refuses to respond to challenge packet.',
+    '20205' || '20405' => 'Device has reached the maximum access limit.',
+    '20206' => 'Device prohibits user access.',
+    '0308000002' => 'Invalid input parameter.',
+    _ => 'Incorrect Student ID or password.',
+  };
 
-  static bool isFatalErrorCode(String errorCode) {
-    switch (errorCode) {
-      case '10503':
-      case '10501':
-      case '10508':
-      case '4000':
-      case '10504':
-      case '10505':
-      case '10512':
-      case '10513':
-      case '10514':
-      case '10515':
-      case '10516':
-      case '10517':
-      case '10518':
-      case '10519':
-      case '10520':
-      case '10528':
-      case '10540':
-      case '10605':
-      case '10700':
-      case '10705':
-      case '10706':
-      case '10711':
-      case '10712':
-      case '10713':
-      case '10715':
-      case '10716':
-      case '10201':
-      case '10202':
-      case '10203':
-      case '10300':
-      case '10301':
-      case '10303':
-      case '2001':
-      case '2002':
-      case '2003':
-      case '2004':
-      case '2005':
-      case '2006':
-      case '2007':
-      case '2008':
-      case '2009':
-      case '2010':
-      case '2011':
-      case '2012':
-      case '2013':
-      case '3000':
-      case '3001':
-      case '3002':
-      case '3003':
-      case '3004':
-      case '3006':
-      case '3008':
-      case '3009':
-      case '3010':
-      case '3011':
-      case '3012':
-      case '3014':
-      case '3016':
-      case '3017':
-      case '3018':
-      case '3020':
-      case '3021':
-      case '3023':
-      case '3025':
-      case '3034':
-      case '3038':
-      case '4001':
-      case '4002':
-      case '4003':
-      case '4008':
-      case '4009':
-      case '4010':
-      case '4011':
-      case '4012':
-      case '4013':
-      case '4014':
-      case '4015':
-      case '4017':
-      case '4018':
-      case '4019':
-      case '4020':
-      case '4022':
-      case '10100':
-      case '10101':
-      case '10102':
-      case '10103':
-      case '10104':
-      case '10106':
-      case '10107':
-      case '10200':
-      case '10206':
-      case '10216':
-      case '10217':
-      case '10302':
-      case '10304':
-      case '10305':
-      case '10306':
-      case '10307':
-      case '10308':
-      case '10309':
-      case '10310':
-      case '10311':
-      case '10312':
-      case '10313':
-      case '10314':
-      case '10315':
-      case '10316':
-      case '10318':
-      case '10319':
-      case '10320':
-      case '10321':
-      case '10322':
-      case '10323':
-      case '10400':
-      case '10401':
-      case '10402':
-      case '10403':
-      case '10404':
-      case '10405':
-      case '10406':
-      case '10407':
-      case '10408':
-      case '10409':
-      case '10410':
-      case '10414':
-      case '10416':
-      case '10417':
-      case '10418':
-      case '10419':
-      case '10420':
-      case '10421':
-      case '10422':
-      case '10500':
-      case '10502':
-      case '10506':
-      case '10509':
-      case '10510':
-      case '10511':
-      case '10526':
-      case '10527':
-      case '10529':
-      case '10530':
-      case '10531':
-      case '10539':
-      case '10541':
-      case '10543':
-      case '10545':
-      case '10550':
-      case '10551':
-      case '10552':
-      case '10553':
-      case '10554':
-      case '10555':
-      case '10556':
-      case '15555':
-      case '10708':
-      case '10709':
-      case '10710':
-      case '10800':
-      case '10801':
-      case '10802':
-      case '10803':
-      case '10804':
-      case '10805':
-      case '10806':
-      case '10807':
-      case '10809':
-      case '10811':
-      case '10812':
-      case '10813':
-      case '10814':
-      case '10815':
-      case '10816':
-      case '10817':
-      case '10818':
-      case '10819':
-      case '10820':
-      case '10821':
-      case '10903':
-      case '10904':
-      case '10905':
-      case '10906':
-      case '10907':
-      case '10908':
-      case '13027':
-      case '13028':
-      case '9':
-      case '10':
-      case '20205':
-      case '20206':
-      case '20405':
-      case '20407':
-      case '20408':
-      case '0308000002':
-      case '0308000094':
-      case '0308000095':
-      case '0308000096':
-      case '0308000012':
-      case '0308000076':
-      case '0308000014':
-      case '030802003':
-        return true;
-      default:
-        return false;
-    }
-  }
+  static final _fatalErrorCodes =
+      ('10503 10501 10508 4000 10504 10505 10512 10513 10514 10515 '
+              '10516 10517 10518 10519 10520 10528 10540 10605 10700 10705 '
+              '10706 10711 10712 10713 10715 10716 10201 10202 10203 10300 '
+              '10301 10303 2001 2002 2003 2004 2005 2006 2007 2008 2009 '
+              '2010 2011 2012 2013 3000 3001 3002 3003 3004 3006 3008 3009 '
+              '3010 3011 3012 3014 3016 3017 3018 3020 3021 3023 3025 3034 '
+              '3038 4001 4002 4003 4008 4009 4010 4011 4012 4013 4014 4015 '
+              '4017 4018 4019 4020 4022 10100 10101 10102 10103 10104 10106 '
+              '10107 10200 10206 10216 10217 10302 10304 10305 10306 10307 '
+              '10308 10309 10310 10311 10312 10313 10314 10315 10316 10318 '
+              '10319 10320 10321 10322 10323 10400 10401 10402 10403 10404 '
+              '10405 10406 10407 10408 10409 10410 10414 10416 10417 10418 '
+              '10419 10420 10421 10422 10500 10502 10506 10509 10510 10511 '
+              '10526 10527 10529 10530 10531 10539 10541 10543 10545 10550 '
+              '10551 10552 10553 10554 10555 10556 15555 10708 10709 10710 '
+              '10800 10801 10802 10803 10804 10805 10806 10807 10809 10811 '
+              '10812 10813 10814 10815 10816 10817 10818 10819 10820 10821 '
+              '10903 10904 10905 10906 10907 10908 13027 13028 9 10 20205 '
+              '20206 20405 20407 20408 0308000002 0308000094 0308000095 '
+              '0308000096 0308000012 0308000076 0308000014 030802003')
+          .split(' ')
+          .toSet();
+
+  static bool isFatalErrorCode(String errorCode) =>
+      _fatalErrorCodes.contains(errorCode);
 }

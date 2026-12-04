@@ -83,10 +83,9 @@ class WebExtensionSessionEvent {
 
 enum WebExtensionSessionEventKind { logoutComplete }
 
-Future<bool> ensureFreshWebExtensionSession({bool forceRefresh = false}) async {
-  final _ = forceRefresh;
-  return false;
-}
+Future<bool> ensureFreshWebExtensionSession({
+  bool forceRefresh = false,
+}) async => false;
 
 class WebLogoutFlow {
   static Future<bool> openConnectLogoutPage() async => false;

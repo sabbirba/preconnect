@@ -41,25 +41,13 @@ class WebSafeNetworkImage extends StatelessWidget {
     );
   }
 
-  String _cssObjectFit(BoxFit? value) {
-    switch (value) {
-      case BoxFit.cover:
-        return 'cover';
-      case BoxFit.fill:
-        return 'fill';
-      case BoxFit.fitHeight:
-        return 'contain';
-      case BoxFit.fitWidth:
-        return 'contain';
-      case BoxFit.none:
-        return 'none';
-      case BoxFit.scaleDown:
-        return 'scale-down';
-      case null:
-      case BoxFit.contain:
-        return 'contain';
-    }
-  }
+  String _cssObjectFit(BoxFit? value) => switch (value) {
+    BoxFit.cover => 'cover',
+    BoxFit.fill => 'fill',
+    BoxFit.none => 'none',
+    BoxFit.scaleDown => 'scale-down',
+    _ => 'contain',
+  };
 
   String _cssObjectPosition(AlignmentGeometry value) {
     final alignment = value.resolve(TextDirection.ltr);

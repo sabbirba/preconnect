@@ -36,7 +36,7 @@ class DegreeProgressPage extends StatefulWidget {
 }
 
 class _DegreeProgressPageState extends State<DegreeProgressPage>
-    with RefreshBusState {
+    with RefreshBusState, CachedPageState<DegreeProgressPage, ProgressInfo?> {
   static const int _coursesChunkSize = 7;
   static final CachedPageController<ProgressInfo?> cache =
       CachedPageController<ProgressInfo?>(
@@ -48,8 +48,9 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
             : ProgressService().getProgress(),
       );
 
-  late Future<ProgressInfo?> _future;
-  ProgressInfo? _latestInfo;
+  @override
+  CachedPageController<ProgressInfo?> get pageCache => cache;
+
   bool _isRefreshing = false;
   String _cgpa = '--';
   String _fullProgramName = '';
@@ -64,9 +65,9 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
     super.initState();
     final forceRefresh = isRefreshingFrom('auth');
     if (!forceRefresh) {
-      _latestInfo = cache.value ?? ProgressService().getProgressSync();
-      if (_latestInfo != null) {
-        cache.value = _latestInfo;
+      latestData = cache.value ?? ProgressService().getProgressSync();
+      if (latestData != null) {
+        cache.value = latestData;
       }
     }
     final syncCgpa = (AppStorage.instance.getStringSync(StorageKeys.cgpa) ?? '')
@@ -79,16 +80,16 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
     if (syncProg.isNotEmpty) {
       _fullProgramName = syncProg;
     }
-    cache.addListener(_onCacheUpdated);
-    _future = forceRefresh || _latestInfo == null
+    cache.addListener(onCacheUpdated);
+    pageFuture = forceRefresh || latestData == null
         ? preloadData(forceRefresh: forceRefresh).then((info) {
-            _latestInfo = info;
+            latestData = info;
             if (info != null) {
               unawaited(_refreshFromNetworkSilent());
             }
             return info;
           })
-        : Future<ProgressInfo?>.value(_latestInfo);
+        : Future<ProgressInfo?>.value(latestData);
     unawaited(_warmAndBind());
     unawaited(_loadCgpa());
     unawaited(_loadSummary());
@@ -111,30 +112,19 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
 
   Future<void> _warmAndBind() async {
     final info = await preloadData(forceRefresh: isRefreshingFrom('auth'));
-    if (!mounted || info == null) return;
-    setState(() {
-      _latestInfo = info;
-      _future = Future<ProgressInfo?>.value(info);
-    });
+    if (info != null) showData(info);
   }
 
   @override
   void dispose() {
-    cache.removeListener(_onCacheUpdated);
     unbindRefreshBus(_onRefreshSignal);
     super.dispose();
   }
 
-  void _onCacheUpdated() {
-    if (!mounted) return;
-    final val = cache.value;
-    if (val != null) {
-      setState(() {
-        _latestInfo = val;
-        _future = Future<ProgressInfo?>.value(val);
-      });
-      unawaited(_loadSummary());
-    }
+  @override
+  void onCacheUpdated() {
+    super.onCacheUpdated();
+    if (mounted && cache.value != null) unawaited(_loadSummary());
   }
 
   void _onRefreshSignal() {
@@ -151,9 +141,9 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
     if (reason == 'auth' || reason == 'cache_cleared') {
       cache.clear();
       setState(() {
-        _latestInfo = null;
-        _future = preloadData(forceRefresh: true).then((info) {
-          _latestInfo = info;
+        latestData = null;
+        pageFuture = preloadData(forceRefresh: true).then((info) {
+          latestData = info;
           return info;
         });
       });
@@ -197,7 +187,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
     if (!shouldUpdateInfo && !shouldUpdateSummary) return;
     setState(() {
       if (shouldUpdateInfo) {
-        _latestInfo = freshInfo;
+        latestData = freshInfo;
         cache.value = freshInfo;
       }
       if (shouldUpdateSummary) {
@@ -256,7 +246,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
       if (shouldUpdateInfo || shouldUpdateSummary || shouldUpdateSections) {
         setState(() {
           if (shouldUpdateInfo) {
-            _latestInfo = freshInfo;
+            latestData = freshInfo;
             cache.value = freshInfo;
           }
           if (shouldUpdateSummary) {
@@ -289,9 +279,9 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],
       body: FutureBuilder<ProgressInfo?>(
-        future: _future,
+        future: pageFuture,
         builder: (context, snapshot) {
-          final info = _latestInfo ?? snapshot.data;
+          final info = latestData ?? snapshot.data;
           if (snapshot.hasError && info == null) {
             return buildRefreshErrorState(
               onRefresh: _refresh,

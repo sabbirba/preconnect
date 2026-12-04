@@ -46,15 +46,17 @@ class AlarmPage extends StatefulWidget {
   State<AlarmPage> createState() => _AlarmPageState();
 }
 
-class _AlarmPageState extends State<AlarmPage> with RefreshBusState {
+class _AlarmPageState extends State<AlarmPage>
+    with RefreshBusState, CachedPageState<AlarmPage, _AlarmData> {
   static final CachedPageController<_AlarmData> cache =
       CachedPageController<_AlarmData>(
         ({bool forceRefresh = false}) =>
             _loadAlarmData(forceRefresh: forceRefresh),
       );
 
-  late Future<_AlarmData> _futureData;
-  _AlarmData? _latestData;
+  @override
+  CachedPageController<_AlarmData> get pageCache => cache;
+
   final ScrollController _scrollController = ScrollController();
   late final HighlightScrollCoordinator _highlightScroll =
       HighlightScrollCoordinator(scrollController: _scrollController);
@@ -91,14 +93,14 @@ class _AlarmPageState extends State<AlarmPage> with RefreshBusState {
   @override
   void initState() {
     super.initState();
-    _latestData = cache.value ?? _loadAlarmDataSync();
-    if (_latestData != null) {
-      cache.value = _latestData;
+    latestData = cache.value ?? _loadAlarmDataSync();
+    if (latestData != null) {
+      cache.value = latestData;
     }
-    _futureData = _latestData == null
+    pageFuture = latestData == null
         ? _fetchSchedule()
-        : Future<_AlarmData>.value(_latestData!);
-    cache.addListener(_onCacheUpdated);
+        : Future<_AlarmData>.value(latestData!);
+    cache.addListener(onCacheUpdated);
     bindRefreshBus(_onRefreshSignal);
     unawaited(_warmAndBind());
     unawaited(_loadExtras());
@@ -106,21 +108,9 @@ class _AlarmPageState extends State<AlarmPage> with RefreshBusState {
 
   @override
   void dispose() {
-    cache.removeListener(_onCacheUpdated);
     unbindRefreshBus(_onRefreshSignal);
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _onCacheUpdated() {
-    if (!mounted) return;
-    final val = cache.value;
-    if (val != null) {
-      setState(() {
-        _latestData = val;
-        _futureData = Future<_AlarmData>.value(val);
-      });
-    }
   }
 
   void _onRefreshSignal() {
@@ -134,11 +124,7 @@ class _AlarmPageState extends State<AlarmPage> with RefreshBusState {
 
   Future<void> _warmAndBind() async {
     final data = await preloadData();
-    if (!mounted) return;
-    setState(() {
-      _latestData = data;
-      _futureData = Future<_AlarmData>.value(data);
-    });
+    showData(data);
   }
 
   static Future<_AlarmData> preloadData({bool forceRefresh = false}) async {
@@ -369,13 +355,13 @@ class _AlarmPageState extends State<AlarmPage> with RefreshBusState {
     }
     if (!mounted) return;
     setState(() {
-      _latestData = _latestData ?? cache.value;
-      _futureData = preloadData(forceRefresh: true);
+      latestData = latestData ?? cache.value;
+      pageFuture = preloadData(forceRefresh: true);
     });
-    final data = await _futureData;
+    final data = await pageFuture;
     if (mounted) {
       setState(() {
-        _latestData = data;
+        latestData = data;
       });
     }
   }
@@ -762,16 +748,16 @@ class _AlarmPageState extends State<AlarmPage> with RefreshBusState {
         ),
       ],
       body: FutureBuilder<_AlarmData>(
-        future: _futureData,
+        future: pageFuture,
         builder: (context, snapshot) {
-          if (snapshot.hasError && _latestData == null) {
+          if (snapshot.hasError && latestData == null) {
             return buildRefreshErrorState(
               onRefresh: _handleRefresh,
               error: snapshot.error,
             );
           }
 
-          final data = _latestData ?? snapshot.data;
+          final data = latestData ?? snapshot.data;
           if (snapshot.connectionState == ConnectionState.waiting &&
               data == null) {
             return buildRefreshLoadingState(onRefresh: _handleRefresh);

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 class PreloadCache<T> {
   T? value;
@@ -93,5 +93,30 @@ class CachedPageController<T> extends ChangeNotifier {
     _cache.value = null;
     _cache.inFlight = null;
     notifyListeners();
+  }
+}
+
+mixin CachedPageState<W extends StatefulWidget, T> on State<W> {
+  CachedPageController<T> get pageCache;
+  late Future<T> pageFuture;
+  T? latestData;
+
+  @override
+  void dispose() {
+    pageCache.removeListener(onCacheUpdated);
+    super.dispose();
+  }
+
+  void showData(T data) {
+    if (!mounted) return;
+    setState(() {
+      latestData = data;
+      pageFuture = Future<T>.value(data);
+    });
+  }
+
+  void onCacheUpdated() {
+    final value = pageCache.value;
+    if (value != null) showData(value);
   }
 }

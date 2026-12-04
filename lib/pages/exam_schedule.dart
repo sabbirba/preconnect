@@ -37,15 +37,17 @@ class ExamSchedule extends StatefulWidget {
   State<ExamSchedule> createState() => _ExamScheduleState();
 }
 
-class _ExamScheduleState extends State<ExamSchedule> with RefreshBusState {
+class _ExamScheduleState extends State<ExamSchedule>
+    with RefreshBusState, CachedPageState<ExamSchedule, _ExamScheduleData> {
   static final CachedPageController<_ExamScheduleData> cache =
       CachedPageController<_ExamScheduleData>(
         ({bool forceRefresh = false}) =>
             _ExamScheduleState._loadExamData(forceRefresh: forceRefresh),
       );
 
-  late Future<_ExamScheduleData> _future;
-  _ExamScheduleData? _latestData;
+  @override
+  CachedPageController<_ExamScheduleData> get pageCache => cache;
+
   final ScrollController _scrollController = ScrollController();
   late final HighlightScrollCoordinator _highlightScroll =
       HighlightScrollCoordinator(scrollController: _scrollController);
@@ -61,8 +63,8 @@ class _ExamScheduleState extends State<ExamSchedule> with RefreshBusState {
   void initState() {
     super.initState();
     final initialSyncData = cache.value ?? _loadExamScheduleDataSync();
-    _latestData = initialSyncData;
-    _future = initialSyncData != null
+    latestData = initialSyncData;
+    pageFuture = initialSyncData != null
         ? Future<_ExamScheduleData>.value(initialSyncData)
         : _initializeExamSchedule();
     unawaited(_loadCurrentSessionSemesterId());
@@ -70,18 +72,14 @@ class _ExamScheduleState extends State<ExamSchedule> with RefreshBusState {
     unawaited(_warmAndBind());
     unawaited(_updateSemesterName());
     ExamSchedule.jumpSignal.addListener(_onJumpRequested);
-    cache.addListener(_onCacheUpdated);
+    cache.addListener(onCacheUpdated);
     bindRefreshBus(_onRefreshSignal);
   }
 
   Future<void> _warmAndBind() async {
-    if (_latestData != null) return;
+    if (latestData != null) return;
     final data = await _fetchExamData(forceRefresh: false);
-    if (!mounted) return;
-    setState(() {
-      _latestData = data;
-      _future = Future<_ExamScheduleData>.value(data);
-    });
+    showData(data);
   }
 
   static Future<_ExamScheduleData> preloadData({
@@ -118,21 +116,9 @@ class _ExamScheduleState extends State<ExamSchedule> with RefreshBusState {
   @override
   void dispose() {
     ExamSchedule.jumpSignal.removeListener(_onJumpRequested);
-    cache.removeListener(_onCacheUpdated);
     _scrollController.dispose();
     unbindRefreshBus(_onRefreshSignal);
     super.dispose();
-  }
-
-  void _onCacheUpdated() {
-    if (!mounted) return;
-    final val = cache.value;
-    if (val != null) {
-      setState(() {
-        _latestData = val;
-        _future = Future<_ExamScheduleData>.value(val);
-      });
-    }
   }
 
   void _onRefreshSignal() {
@@ -179,7 +165,7 @@ class _ExamScheduleState extends State<ExamSchedule> with RefreshBusState {
     cache.value = data;
     if (mounted) {
       setState(() {
-        _latestData = data;
+        latestData = data;
       });
     }
     return data;
@@ -206,12 +192,12 @@ class _ExamScheduleState extends State<ExamSchedule> with RefreshBusState {
     final targetSemesterId =
         _selectedSemesterSessionId ?? _currentSessionSemesterId;
     setState(() {
-      _future = targetSemesterId != null
+      pageFuture = targetSemesterId != null
           ? _loadSemesterExamSchedule(targetSemesterId, forceRefresh: true)
           : preloadData(forceRefresh: true);
     });
     await Future.wait<void>([
-      _future.then<void>((_) {}),
+      pageFuture.then<void>((_) {}),
       _loadHolidayStatus(forceRefresh: true),
     ]);
     if (notify) {
@@ -243,8 +229,8 @@ class _ExamScheduleState extends State<ExamSchedule> with RefreshBusState {
         _selectedSemesterSessionId = item.semesterSessionId;
         _selectedSemesterName = item.description;
         _resolvedListsCache = null;
-        _latestData = syncData;
-        _future = _loadSemesterExamSchedule(item.semesterSessionId);
+        latestData = syncData;
+        pageFuture = _loadSemesterExamSchedule(item.semesterSessionId);
       });
     }
   }
@@ -259,7 +245,7 @@ class _ExamScheduleState extends State<ExamSchedule> with RefreshBusState {
     );
     if (mounted) {
       setState(() {
-        _latestData = data;
+        latestData = data;
       });
     }
     return data;
@@ -309,16 +295,16 @@ class _ExamScheduleState extends State<ExamSchedule> with RefreshBusState {
         ),
       ],
       body: FutureBuilder<_ExamScheduleData>(
-        future: _future,
+        future: pageFuture,
         builder: (context, snapshot) {
-          if (snapshot.hasError && _latestData == null) {
+          if (snapshot.hasError && latestData == null) {
             return buildRefreshErrorState(
               onRefresh: _handleRefresh,
               error: snapshot.error,
             );
           }
 
-          final examData = _latestData ?? snapshot.data;
+          final examData = latestData ?? snapshot.data;
           if (snapshot.connectionState == ConnectionState.waiting &&
               examData == null) {
             return buildRefreshLoadingState(onRefresh: _handleRefresh);

@@ -40,7 +40,7 @@ class ClassSchedulePage extends StatefulWidget {
 }
 
 class _ClassScheduleState extends State<ClassSchedulePage>
-    with RefreshBusState {
+    with RefreshBusState, CachedPageState<ClassSchedulePage, _ScheduleData> {
   static const int _initialVisibleWeekCount = 1;
   static final CachedPageController<_ScheduleData> cache =
       CachedPageController<_ScheduleData>(
@@ -48,8 +48,9 @@ class _ClassScheduleState extends State<ClassSchedulePage>
             _ClassScheduleState._loadScheduleData(forceRefresh: forceRefresh),
       );
 
-  late Future<_ScheduleData> _future;
-  _ScheduleData? _latestData;
+  @override
+  CachedPageController<_ScheduleData> get pageCache => cache;
+
   final ScrollController _scrollController = ScrollController();
   late final HighlightScrollCoordinator _highlightScroll =
       HighlightScrollCoordinator(scrollController: _scrollController);
@@ -93,8 +94,8 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       MaterialPageRoute<void>(
         builder: (_) => ExtraClassesPage(
           semesterSessionId: semesterId,
-          officialSections: _latestData?.sections ?? const [],
-          isRamadan: _latestData?.isRamadan ?? false,
+          officialSections: latestData?.sections ?? const [],
+          isRamadan: latestData?.isRamadan ?? false,
         ),
       ),
     );
@@ -105,8 +106,8 @@ class _ClassScheduleState extends State<ClassSchedulePage>
   void initState() {
     super.initState();
     final initialSyncData = cache.value ?? _loadScheduleDataSync();
-    _latestData = initialSyncData;
-    _future = initialSyncData != null
+    latestData = initialSyncData;
+    pageFuture = initialSyncData != null
         ? Future<_ScheduleData>.value(initialSyncData)
         : preloadData();
     unawaited(_warmAndBind());
@@ -114,12 +115,12 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     unawaited(_loadHolidayStatus());
     unawaited(_updateSemesterName());
     ClassSchedulePage.jumpSignal.addListener(_onJumpRequested);
-    cache.addListener(_onCacheUpdated);
+    cache.addListener(onCacheUpdated);
     bindRefreshBus(_onRefreshSignal);
   }
 
   Future<void> _warmAndBind() async {
-    if (_latestData != null) return;
+    if (latestData != null) return;
     final currentSessionId = await resolveCurrentSessionSemesterId();
     final targetSessionId = _selectedSemesterSessionId ?? currentSessionId;
     if (targetSessionId == null) return;
@@ -127,11 +128,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       targetSessionId,
       forceRefresh: false,
     );
-    if (!mounted) return;
-    setState(() {
-      _latestData = data;
-      _future = Future<_ScheduleData>.value(data);
-    });
+    showData(data);
   }
 
   static _ScheduleData? _loadScheduleDataSync([int? semesterSessionId]) {
@@ -192,21 +189,9 @@ class _ClassScheduleState extends State<ClassSchedulePage>
   @override
   void dispose() {
     ClassSchedulePage.jumpSignal.removeListener(_onJumpRequested);
-    cache.removeListener(_onCacheUpdated);
     _scrollController.dispose();
     unbindRefreshBus(_onRefreshSignal);
     super.dispose();
-  }
-
-  void _onCacheUpdated() {
-    if (!mounted) return;
-    final val = cache.value;
-    if (val != null) {
-      setState(() {
-        _latestData = val;
-        _future = Future<_ScheduleData>.value(val);
-      });
-    }
   }
 
   void _onRefreshSignal() {
@@ -417,12 +402,12 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     setState(() {
       _highlightScroll.resetScrollState();
       _visibleWeekCount = _initialVisibleWeekCount;
-      _future = targetSemesterId != null
+      pageFuture = targetSemesterId != null
           ? _loadSemesterSchedule(targetSemesterId, forceRefresh: true)
           : preloadData(forceRefresh: true);
     });
     await Future.wait<void>([
-      _future.then<void>((_) {}),
+      pageFuture.then<void>((_) {}),
       _loadHolidayStatus(forceRefresh: true),
     ]);
     if (notify) {
@@ -521,8 +506,8 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       setState(() {
         _selectedSemesterSessionId = item.semesterSessionId;
         _selectedSemesterName = item.description;
-        _latestData = syncData;
-        _future = _loadSemesterSchedule(item.semesterSessionId);
+        latestData = syncData;
+        pageFuture = _loadSemesterSchedule(item.semesterSessionId);
       });
     }
   }
@@ -551,7 +536,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     );
     if (mounted) {
       setState(() {
-        _latestData = data;
+        latestData = data;
       });
     }
     return data;
@@ -608,16 +593,16 @@ class _ClassScheduleState extends State<ClassSchedulePage>
         ),
       ],
       body: FutureBuilder<_ScheduleData>(
-        future: _future,
+        future: pageFuture,
         builder: (context, snapshot) {
-          if (snapshot.hasError && _latestData == null) {
+          if (snapshot.hasError && latestData == null) {
             return buildRefreshErrorState(
               onRefresh: _handleRefresh,
               error: snapshot.error,
             );
           }
 
-          final officialData = _latestData ?? snapshot.data;
+          final officialData = latestData ?? snapshot.data;
           final semesterId = _selectedSemesterSessionId ?? currentSessionId;
           final officialIds =
               (officialData?.sections ?? const <section.Section>[])
