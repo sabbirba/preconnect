@@ -56,6 +56,7 @@ class TokenStorage {
   };
 
   static const _secureStorage = FlutterSecureStorage(
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
     mOptions: MacOsOptions(usesDataProtectionKeychain: kReleaseMode),
   );
 

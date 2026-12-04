@@ -27,6 +27,7 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
   ) -> Bool {
     purgeLargeUserDefaultsEntries()
     registerTodayWidgetRefresh()
+    CampusHotspotHelper.register()
     if #available(iOS 17, *) {
       HomeWidgetBackgroundWorker.setPluginRegistrantCallback { registry in
         GeneratedPluginRegistrant.register(with: registry)
