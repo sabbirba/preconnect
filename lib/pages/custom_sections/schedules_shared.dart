@@ -507,6 +507,15 @@ String personalSchedulesFormatKind(String kind) {
   return personalSchedulesKindLabel(kind);
 }
 
+String _customSchedulesKindTitle(List<String> parts, String rawTitle) {
+  if (parts.length < 2) return rawTitle.trim();
+  final kind = parts.last.toLowerCase();
+  if (kind != 'quiz' && kind != 'assignment' && kind != 'reminder') {
+    return rawTitle.trim();
+  }
+  return '${parts.first}$customScheduleTitleSeparator${parts.last}';
+}
+
 String personalSchedulesCardTitle(String rawTitle) {
   final parts = _splitCustomSchedulesTitleParts(rawTitle);
   if (parts.length >= 3) {
@@ -515,12 +524,7 @@ String personalSchedulesCardTitle(String rawTitle) {
       parts.sublist(2).join(customScheduleTitleSeparator),
     ]);
   }
-  if (parts.length < 2) return rawTitle.trim();
-  final kind = parts.last.toLowerCase();
-  if (kind != 'quiz' && kind != 'assignment' && kind != 'reminder') {
-    return rawTitle.trim();
-  }
-  return '${parts.first}$customScheduleTitleSeparator${parts.last}';
+  return _customSchedulesKindTitle(parts, rawTitle);
 }
 
 String personalSchedulesNormalizeTitleForSave(String rawTitle) {
@@ -532,12 +536,7 @@ String personalSchedulesNormalizeTitleForSave(String rawTitle) {
       parts.sublist(2).join(customScheduleTitleSeparator),
     ]);
   }
-  if (parts.length < 2) return rawTitle.trim();
-  final kind = parts.last.toLowerCase();
-  if (kind != 'quiz' && kind != 'assignment' && kind != 'reminder') {
-    return rawTitle.trim();
-  }
-  return '${parts.first}$customScheduleTitleSeparator${parts.last}';
+  return _customSchedulesKindTitle(parts, rawTitle);
 }
 
 String personalSchedulesSectionBadgeLabel(

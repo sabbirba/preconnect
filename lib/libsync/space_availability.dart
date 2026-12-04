@@ -29,13 +29,36 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
   late final TextEditingController _capacityController;
   late final FocusNode _capacityFocusNode;
 
+  String get _dateStr =>
+      "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
+
+  String _cacheKey(int capacity, String dateStr) =>
+      'libsync_space_avail_${_selectedLibrary}_${capacity}_$dateStr';
+
+  Future<List<dynamic>?> _fetch(String dateStr, int capacity) =>
+      LibSyncAuthService.instance.fetchCheckAvailability(
+        startDate: dateStr,
+        endDate: dateStr,
+        startTime: '00:00:00',
+        endTime: '23:50:00',
+        capacity: capacity,
+        library: _selectedLibrary,
+      );
+
+  Future<void> _writeCache(String key, List<dynamic> data) =>
+      AppStorage.instance.setString(
+        key,
+        jsonEncode({
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+          'data': data,
+        }),
+      );
+
   int _loadCachedAvailability() {
     try {
-      final dateStr =
-          "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
-      final key =
-          'libsync_space_avail_${_selectedLibrary}_${_capacity}_$dateStr';
-      final cached = AppStorage.instance.getStringSync(key);
+      final cached = AppStorage.instance.getStringSync(
+        _cacheKey(_capacity, _dateStr),
+      );
       if (cached != null) {
         final decoded = jsonDecode(cached);
         if (decoded is Map) {
@@ -100,9 +123,8 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
   }
 
   Future<void> _fetchAvailability() async {
-    final dateStr =
-        "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
-    final key = 'libsync_space_avail_${_selectedLibrary}_${_capacity}_$dateStr';
+    final dateStr = _dateStr;
+    final key = _cacheKey(_capacity, dateStr);
 
     final cacheTimestamp = _loadCachedAvailability();
     final nowMs = DateTime.now().millisecondsSinceEpoch;
@@ -128,14 +150,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
     }
 
     try {
-      final data = await LibSyncAuthService.instance.fetchCheckAvailability(
-        startDate: dateStr,
-        endDate: dateStr,
-        startTime: '00:00:00',
-        endTime: '23:50:00',
-        capacity: _capacity,
-        library: _selectedLibrary,
-      );
+      final data = await _fetch(dateStr, _capacity);
 
       if (data != null && data.isNotEmpty) {
         final first = data.first;
@@ -153,11 +168,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
       }
 
       if (data != null) {
-        final cacheObj = {
-          'timestamp': DateTime.now().millisecondsSinceEpoch,
-          'data': data,
-        };
-        await AppStorage.instance.setString(key, jsonEncode(cacheObj));
+        await _writeCache(key, data);
       }
 
       if (mounted) {
@@ -194,7 +205,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
         break;
       }
 
-      final key = 'libsync_space_avail_${_selectedLibrary}_${cap}_$dateStr';
+      final key = _cacheKey(cap, dateStr);
       try {
         final cached = AppStorage.instance.getStringSync(key);
         if (cached != null) {
@@ -216,14 +227,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
       }
 
       try {
-        final data = await LibSyncAuthService.instance.fetchCheckAvailability(
-          startDate: dateStr,
-          endDate: dateStr,
-          startTime: '00:00:00',
-          endTime: '23:50:00',
-          capacity: cap,
-          library: _selectedLibrary,
-        );
+        final data = await _fetch(dateStr, cap);
 
         if (data != null && data.isNotEmpty) {
           final first = data.first;
@@ -232,11 +236,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
               !first.containsKey('room')) {
             continue;
           }
-          final cacheObj = {
-            'timestamp': DateTime.now().millisecondsSinceEpoch,
-            'data': data,
-          };
-          await AppStorage.instance.setString(key, jsonEncode(cacheObj));
+          await _writeCache(key, data);
         }
       } catch (error, stackTrace) {
         reportLibSyncError(
@@ -295,11 +295,9 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
       confirmColor: AppPalette.primary,
       onConfirm: () async {
         try {
-          final dateStr =
-              "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
           await LibSyncAuthService.instance.holdSlot(
             roomId: spaceId,
-            date: dateStr,
+            date: _dateStr,
             slotIds: [slotId],
             memberCount: _capacity,
           );
@@ -324,11 +322,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
             studentIds: [selfStudentId],
           );
 
-          final dateStr =
-              "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
-          final key =
-              'libsync_space_avail_${_selectedLibrary}_${_capacity}_$dateStr';
-          await AppStorage.instance.remove(key);
+          await AppStorage.instance.remove(_cacheKey(_capacity, _dateStr));
 
           if (mounted) {
             Navigator.of(context).pop();
@@ -355,11 +349,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
         );
 
         if (ids != null && ids.isNotEmpty && mounted) {
-          final dateStr =
-              "${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
-          final key =
-              'libsync_space_avail_${_selectedLibrary}_${_capacity}_$dateStr';
-          await AppStorage.instance.remove(key);
+          await AppStorage.instance.remove(_cacheKey(_capacity, _dateStr));
           if (!mounted) return;
           Navigator.of(context).pop(true);
         }

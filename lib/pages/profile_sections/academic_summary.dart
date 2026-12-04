@@ -47,6 +47,27 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
       widget.profile['enrolledSemester'],
       widget.profile['enrolledSessionSemesterId'],
     );
+    final labelStyle = TextStyle(
+      color: textSecondary,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+    );
+    final valueStyle = TextStyle(
+      color: textPrimary,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+    );
+    Widget stat(String label, CrossAxisAlignment align, Widget value) =>
+        Expanded(
+          child: Column(
+            crossAxisAlignment: align,
+            children: [
+              Text(label, style: labelStyle),
+              const Gap(6),
+              value,
+            ],
+          ),
+        );
     return ProfileCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,97 +75,43 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'From',
-                      style: TextStyle(
-                        color: textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Gap(6),
-                    Text(
-                      enrolledSemester,
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+              stat(
+                'From',
+                CrossAxisAlignment.start,
+                Text(enrolledSemester, style: valueStyle),
+              ),
+              stat(
+                'Completed',
+                CrossAxisAlignment.center,
+                Text(
+                  semesterCountDisplay,
+                  textAlign: TextAlign.center,
+                  style: valueStyle,
                 ),
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Completed',
-                      style: TextStyle(
+              stat(
+                'CGPA',
+                CrossAxisAlignment.end,
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _isCgpaRevealed = !_isCgpaRevealed;
+                    });
+                  },
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_isCgpaRevealed ? cgpa : '', style: valueStyle),
+                      const Gap(4),
+                      Icon(
+                        _isCgpaRevealed
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 16,
                         color: textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
                       ),
-                    ),
-                    const Gap(6),
-                    Text(
-                      semesterCountDisplay,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'CGPA',
-                      style: TextStyle(
-                        color: textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Gap(6),
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _isCgpaRevealed = !_isCgpaRevealed;
-                        });
-                      },
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _isCgpaRevealed ? cgpa : '',
-                            style: TextStyle(
-                              color: textPrimary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const Gap(4),
-                          Icon(
-                            _isCgpaRevealed
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                            size: 16,
-                            color: textSecondary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -152,25 +119,12 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
           const Gap(8),
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'Credits completed',
-                  style: TextStyle(
-                    color: textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+              Expanded(child: Text('Credits completed', style: labelStyle)),
               Text(
                 totalNum == 0
                     ? ''
                     : '${earnedNum.toStringAsFixed(0)} out of ${totalNum.toStringAsFixed(0)} • ${(completionRatio * 100).toStringAsFixed(0)}%',
-                style: TextStyle(
-                  color: textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: labelStyle,
               ),
             ],
           ),

@@ -68,28 +68,18 @@ class HolidayStatus {
     return null;
   }
 
+  static Map<String, String> _itemJson(HolidayItem item) => {
+    'startDate': item.startDate,
+    'endDate': item.endDate,
+    'label': item.label,
+  };
+
   Map<String, dynamic> toCacheJson() {
     return <String, dynamic>{
       'isTodayHoliday': isTodayHoliday,
       'todayHolidayNames': todayHolidayNames,
-      'nextHolidaysThisYear': nextHolidaysThisYear
-          .map(
-            (item) => {
-              'startDate': item.startDate,
-              'endDate': item.endDate,
-              'label': item.label,
-            },
-          )
-          .toList(),
-      'allHolidays': allHolidays
-          .map(
-            (item) => {
-              'startDate': item.startDate,
-              'endDate': item.endDate,
-              'label': item.label,
-            },
-          )
-          .toList(),
+      'nextHolidaysThisYear': nextHolidaysThisYear.map(_itemJson).toList(),
+      'allHolidays': allHolidays.map(_itemJson).toList(),
     };
   }
 
