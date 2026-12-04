@@ -106,6 +106,43 @@ void copyToClipboard(BuildContext context, String text) {
   showAppSnackBar(context, 'Copied to clipboard');
 }
 
+class CopyableCode extends StatelessWidget {
+  const CopyableCode(this.code, {super.key});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    void copy() => copyToClipboard(context, code);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          onTap: copy,
+          child: Text(
+            code,
+            style: TextStyle(
+              color: AppPalette.textPrimary(context),
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ),
+        const Gap(4),
+        GestureDetector(
+          onTap: copy,
+          child: Icon(
+            Icons.copy_rounded,
+            size: 15,
+            color: AppPalette.textSecondary(context),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class ImageCarousel extends StatefulWidget {
   const ImageCarousel({
     super.key,

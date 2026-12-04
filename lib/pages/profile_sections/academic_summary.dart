@@ -4,7 +4,7 @@ import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/pages/profile_sections/personal_card.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 
-class AcademicSummaryCard extends StatelessWidget {
+class AcademicSummaryCard extends StatefulWidget {
   const AcademicSummaryCard({
     super.key,
     required this.profile,
@@ -17,33 +17,10 @@ class AcademicSummaryCard extends StatelessWidget {
   final ProgressSummary? progressSummary;
 
   @override
-  Widget build(BuildContext context) {
-    return ProfileCard(
-      child: _AcademicSummary(
-        profile: profile,
-        advising: advising,
-        progressSummary: progressSummary,
-      ),
-    );
-  }
+  State<AcademicSummaryCard> createState() => _AcademicSummaryCardState();
 }
 
-class _AcademicSummary extends StatefulWidget {
-  const _AcademicSummary({
-    required this.profile,
-    required this.advising,
-    this.progressSummary,
-  });
-
-  final Map<String, String?> profile;
-  final Map<String, String?> advising;
-  final ProgressSummary? progressSummary;
-
-  @override
-  State<_AcademicSummary> createState() => _AcademicSummaryState();
-}
-
-class _AcademicSummaryState extends State<_AcademicSummary> {
+class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
   bool _isCgpaRevealed = false;
   @override
   Widget build(BuildContext context) {
@@ -70,140 +47,142 @@ class _AcademicSummaryState extends State<_AcademicSummary> {
       widget.profile['enrolledSemester'],
       widget.profile['enrolledSessionSemesterId'],
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'From',
-                    style: TextStyle(
-                      color: textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+    return ProfileCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'From',
+                      style: TextStyle(
+                        color: textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const Gap(6),
-                  Text(
-                    enrolledSemester,
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                    const Gap(6),
+                    Text(
+                      enrolledSemester,
+                      style: TextStyle(
+                        color: textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    'Completed',
-                    style: TextStyle(
-                      color: textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Completed',
+                      style: TextStyle(
+                        color: textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const Gap(6),
-                  Text(
-                    semesterCountDisplay,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                    const Gap(6),
+                    Text(
+                      semesterCountDisplay,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'CGPA',
-                    style: TextStyle(
-                      color: textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'CGPA',
+                      style: TextStyle(
+                        color: textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const Gap(6),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _isCgpaRevealed = !_isCgpaRevealed;
-                      });
-                    },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _isCgpaRevealed ? cgpa : '',
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                    const Gap(6),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _isCgpaRevealed = !_isCgpaRevealed;
+                        });
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _isCgpaRevealed ? cgpa : '',
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        const Gap(4),
-                        Icon(
-                          _isCgpaRevealed
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: 16,
-                          color: textSecondary,
-                        ),
-                      ],
+                          const Gap(4),
+                          Icon(
+                            _isCgpaRevealed
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 16,
+                            color: textSecondary,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-        const Gap(8),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Credits completed',
+            ],
+          ),
+          const Gap(8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Credits completed',
+                  style: TextStyle(
+                    color: textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                totalNum == 0
+                    ? ''
+                    : '${earnedNum.toStringAsFixed(0)} out of ${totalNum.toStringAsFixed(0)} • ${(completionRatio * 100).toStringAsFixed(0)}%',
                 style: TextStyle(
                   color: textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-            Text(
-              totalNum == 0
-                  ? ''
-                  : '${earnedNum.toStringAsFixed(0)} out of ${totalNum.toStringAsFixed(0)} • ${(completionRatio * 100).toStringAsFixed(0)}%',
-              style: TextStyle(
-                color: textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        const Gap(8),
-        SimpleProgressBar(
-          value: completionRatio,
-          color: AppPalette.primary,
-          height: 8,
-          backgroundAlpha: isDark ? 0.18 : 0.12,
-        ),
-      ],
+            ],
+          ),
+          const Gap(8),
+          SimpleProgressBar(
+            value: completionRatio,
+            color: AppPalette.primary,
+            height: 8,
+            backgroundAlpha: isDark ? 0.18 : 0.12,
+          ),
+        ],
+      ),
     );
   }
 }

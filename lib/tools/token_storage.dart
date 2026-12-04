@@ -536,17 +536,19 @@ class InAppReviewPrompt {
     await _openStoreListing();
   }
 
+  static Future<bool> _launchExternal(Uri uri) async {
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> _openStoreListing({String? iosAppStoreId}) async {
     try {
       if (kIsWeb) {
         final playStoreUri = Uri.parse(ApiConfig.playStoreUrl);
-        try {
-          final launched = await launchUrl(
-            playStoreUri,
-            mode: LaunchMode.externalApplication,
-          );
-          if (launched) return true;
-        } catch (_) {}
+        if (await _launchExternal(playStoreUri)) return true;
         return await launchUrl(playStoreUri, mode: LaunchMode.platformDefault);
       }
 
@@ -563,34 +565,16 @@ class InAppReviewPrompt {
           final nativeUri = Uri.parse(
             'itms-apps://itunes.apple.com/app/id$appStoreId?action=write-review',
           );
-          try {
-            final launched = await launchUrl(
-              nativeUri,
-              mode: LaunchMode.externalApplication,
-            );
-            if (launched) return true;
-          } catch (_) {}
+          if (await _launchExternal(nativeUri)) return true;
 
           final webUri = Uri.parse(
             'https://apps.apple.com/app/id$appStoreId?action=write-review',
           );
-          try {
-            final launched = await launchUrl(
-              webUri,
-              mode: LaunchMode.externalApplication,
-            );
-            if (launched) return true;
-          } catch (_) {}
+          if (await _launchExternal(webUri)) return true;
         }
 
         final fallbackUri = Uri.parse(ApiConfig.appStoreUrl);
-        try {
-          final launched = await launchUrl(
-            fallbackUri,
-            mode: LaunchMode.externalApplication,
-          );
-          if (launched) return true;
-        } catch (_) {}
+        if (await _launchExternal(fallbackUri)) return true;
         return await launchUrl(fallbackUri, mode: LaunchMode.platformDefault);
       }
 
@@ -603,24 +587,12 @@ class InAppReviewPrompt {
       } catch (_) {}
 
       final marketUri = Uri.parse('market://details?id=$packageName');
-      try {
-        final launched = await launchUrl(
-          marketUri,
-          mode: LaunchMode.externalApplication,
-        );
-        if (launched) return true;
-      } catch (_) {}
+      if (await _launchExternal(marketUri)) return true;
 
       final playStoreUri = Uri.parse(
         '${ApiConfig.playStoreBaseUrl}$packageName',
       );
-      try {
-        final launched = await launchUrl(
-          playStoreUri,
-          mode: LaunchMode.externalApplication,
-        );
-        if (launched) return true;
-      } catch (_) {}
+      if (await _launchExternal(playStoreUri)) return true;
       return await launchUrl(playStoreUri, mode: LaunchMode.platformDefault);
     } catch (_) {
       return false;

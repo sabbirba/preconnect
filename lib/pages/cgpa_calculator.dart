@@ -981,13 +981,11 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       for (final draft in _selectedRetakeCourses) draft.codeValue: draft,
     };
     final autoRetakeByCode = <String, _CourseSnapshot>{};
-    for (final draft in _currentCourses) {
-      final snapshot = draft.toSnapshot();
-      if (!snapshot.countsToGpa || snapshot.code.isEmpty) continue;
-      if (!baseline.effectiveByCode.containsKey(snapshot.code)) continue;
-      autoRetakeByCode[snapshot.code] = snapshot;
-    }
-    for (final draft in _plannedCourses) {
+    final drafts = <_CurrentCourseDraft>[
+      ..._currentCourses,
+      ..._plannedCourses,
+    ];
+    for (final draft in drafts) {
       final snapshot = draft.toSnapshot();
       if (!snapshot.countsToGpa || snapshot.code.isEmpty) continue;
       if (!baseline.effectiveByCode.containsKey(snapshot.code)) continue;
@@ -1014,17 +1012,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           retakeSnapshot.qualityPoints - completedSnapshot.qualityPoints;
     }
 
-    for (final draft in _currentCourses) {
-      final snapshot = draft.toSnapshot();
-      if (!snapshot.countsToGpa) continue;
-      if (retakeCodes.contains(snapshot.code)) continue;
-      selectedCredits += snapshot.credit;
-      selectedQualityPoints += snapshot.qualityPoints;
-      totalCredits += snapshot.credit;
-      totalQualityPoints += snapshot.qualityPoints;
-    }
-
-    for (final draft in _plannedCourses) {
+    for (final draft in drafts) {
       final snapshot = draft.toSnapshot();
       if (!snapshot.countsToGpa) continue;
       if (retakeCodes.contains(snapshot.code)) continue;

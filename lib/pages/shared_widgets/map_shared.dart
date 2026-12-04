@@ -286,6 +286,23 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
             );
           }
 
+          final detailStyle = TextStyle(
+            color: textSecondary,
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          );
+
+          Widget emailRow(String email) => Row(
+            children: [
+              Expanded(child: Text(email, style: detailStyle)),
+              IconButton(
+                onPressed: () => openMailComposer(sheetContext, email),
+                icon: const Icon(Icons.email_rounded, size: 16),
+                tooltip: 'Email',
+              ),
+            ],
+          );
+
           final resolvedTransportUrl = transportScheduleUrl?.trim() ?? '';
           return ListView(
             controller: sheetScroll,
@@ -417,14 +434,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                                 ),
                                 if (item.services.isNotEmpty) ...[
                                   const Gap(2),
-                                  Text(
-                                    item.services,
-                                    style: TextStyle(
-                                      color: textSecondary,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
+                                  Text(item.services, style: detailStyle),
                                 ],
                                 if (item.hours.isNotEmpty) ...[
                                   const Gap(4),
@@ -436,44 +446,13 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                                         color: textSecondary,
                                       ),
                                       const Gap(4),
-                                      Text(
-                                        item.hours,
-                                        style: TextStyle(
-                                          color: textSecondary,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
+                                      Text(item.hours, style: detailStyle),
                                     ],
                                   ),
                                 ],
                                 if (item.email.isNotEmpty) ...[
                                   const Gap(4),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          item.email,
-                                          style: TextStyle(
-                                            color: textSecondary,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
-                                      IconButton(
-                                        onPressed: () => openMailComposer(
-                                          sheetContext,
-                                          item.email,
-                                        ),
-                                        icon: const Icon(
-                                          Icons.email_rounded,
-                                          size: 16,
-                                        ),
-                                        tooltip: 'Email',
-                                      ),
-                                    ],
-                                  ),
+                                  emailRow(item.email),
                                 ],
                                 if (item.phones.isNotEmpty) ...[
                                   const Gap(4),
@@ -483,11 +462,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                                         Expanded(
                                           child: Text(
                                             phone,
-                                            style: TextStyle(
-                                              color: textSecondary,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                            style: detailStyle,
                                           ),
                                         ),
                                         IconButton(
@@ -547,31 +522,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                                 if (office.emails.isNotEmpty) ...[
                                   const Gap(6),
                                   ...office.emails.map(
-                                    (email) => Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            email,
-                                            style: TextStyle(
-                                              color: textSecondary,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ),
-                                        IconButton(
-                                          onPressed: () => openMailComposer(
-                                            sheetContext,
-                                            email,
-                                          ),
-                                          icon: const Icon(
-                                            Icons.email_rounded,
-                                            size: 16,
-                                          ),
-                                          tooltip: 'Email',
-                                        ),
-                                      ],
-                                    ),
+                                    (email) => emailRow(email),
                                   ),
                                 ],
                               ],

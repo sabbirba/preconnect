@@ -32,7 +32,6 @@ class _PaymentListState extends State<PaymentList> {
     return Column(
       children: [
         ...visiblePayments.map((payment) {
-          final textSecondary = AppPalette.textSecondary(context);
           final textPrimary = AppPalette.textPrimary(context);
           final dueDate = AppTime.formatCampusTime(
             payment.dueDate.toIso8601String(),
@@ -109,40 +108,7 @@ class _PaymentListState extends State<PaymentList> {
                                   ),
                                   const Gap(12),
                                   Flexible(
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        GestureDetector(
-                                          onTap: () => copyToClipboard(
-                                            context,
-                                            payment.payslipNumber,
-                                          ),
-                                          child: Text(
-                                            payment.payslipNumber,
-                                            style: TextStyle(
-                                              color: textPrimary,
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 15,
-                                              letterSpacing: 0.2,
-                                            ),
-                                          ),
-                                        ),
-                                        const Gap(4),
-                                        GestureDetector(
-                                          onTap: () {
-                                            copyToClipboard(
-                                              context,
-                                              payment.payslipNumber,
-                                            );
-                                          },
-                                          child: Icon(
-                                            Icons.copy_rounded,
-                                            size: 15,
-                                            color: textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                    child: CopyableCode(payment.payslipNumber),
                                   ),
                                 ],
                               ),

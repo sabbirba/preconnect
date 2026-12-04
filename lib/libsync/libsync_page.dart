@@ -1020,7 +1020,6 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
       );
     }
 
-    final textSecondary = AppPalette.textSecondary(context);
     final textPrimary = AppPalette.textPrimary(context);
 
     final visibleReservations = widget.reservations
@@ -1080,34 +1079,7 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                             color: statusColor,
                           ),
                           const Gap(12),
-                          Flexible(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                GestureDetector(
-                                  onTap: () => copyToClipboard(context, code),
-                                  child: Text(
-                                    code,
-                                    style: TextStyle(
-                                      color: textPrimary,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15,
-                                      letterSpacing: 0.2,
-                                    ),
-                                  ),
-                                ),
-                                const Gap(4),
-                                GestureDetector(
-                                  onTap: () => copyToClipboard(context, code),
-                                  child: Icon(
-                                    Icons.copy_rounded,
-                                    size: 15,
-                                    color: textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          Flexible(child: CopyableCode(code)),
                         ],
                       ),
                     ),

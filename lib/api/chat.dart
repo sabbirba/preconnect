@@ -829,8 +829,12 @@ class ChatService {
     return oldestFirst ? messages : messages.reversed.toList();
   }
 
-  Future<List<ChatReaction>> loadReactions(List<String> messageIds) async {
-    if (messageIds.isEmpty) return const <ChatReaction>[];
+  Future<List<T>> _loadForMessages<T>(
+    String collection,
+    List<String> messageIds,
+    T Function(Map<String, dynamic> json) fromJson,
+  ) async {
+    if (messageIds.isEmpty) return <T>[];
     final pb = await _client();
     final params = <String, dynamic>{};
     final parts = <String>[];
@@ -839,10 +843,13 @@ class ChatService {
       parts.add('message = {:m$i}');
     }
     final records = await pb
-        .collection('chat_reactions')
+        .collection(collection)
         .getFullList(filter: pb.filter(parts.join(' || '), params));
-    return records.map((r) => ChatReaction.fromJson(r.toJson())).toList();
+    return records.map((r) => fromJson(r.toJson())).toList();
   }
+
+  Future<List<ChatReaction>> loadReactions(List<String> messageIds) =>
+      _loadForMessages('chat_reactions', messageIds, ChatReaction.fromJson);
 
   Future<ChatMessage> send(
     ChatRoom room, {
@@ -903,20 +910,8 @@ class ChatService {
     }
   }
 
-  Future<List<ChatVote>> loadVotes(List<String> messageIds) async {
-    if (messageIds.isEmpty) return const <ChatVote>[];
-    final pb = await _client();
-    final params = <String, dynamic>{};
-    final parts = <String>[];
-    for (var i = 0; i < messageIds.length; i++) {
-      params['m$i'] = messageIds[i];
-      parts.add('message = {:m$i}');
-    }
-    final records = await pb
-        .collection('chat_votes')
-        .getFullList(filter: pb.filter(parts.join(' || '), params));
-    return records.map((r) => ChatVote.fromJson(r.toJson())).toList();
-  }
+  Future<List<ChatVote>> loadVotes(List<String> messageIds) =>
+      _loadForMessages('chat_votes', messageIds, ChatVote.fromJson);
 
   Future<void> vote(
     String messageId,
