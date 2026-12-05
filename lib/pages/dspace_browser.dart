@@ -57,7 +57,6 @@ class DSpaceFile {
 
 class DSpaceItem {
   const DSpaceItem({
-    required this.uuid,
     required this.name,
     required this.handle,
     required this.author,
@@ -69,12 +68,10 @@ class DSpaceItem {
     required this.department,
     required this.supervisor,
     required this.subject,
-    required this.keywords,
     required this.language,
     required this.locked,
   });
 
-  final String uuid;
   final String name;
   final String handle;
   final String author;
@@ -86,7 +83,6 @@ class DSpaceItem {
   final String department;
   final String supervisor;
   final List<String> subject;
-  final List<String> keywords;
   final String language;
   final bool locked;
 
@@ -105,7 +101,6 @@ class DSpaceItem {
     }
 
     return DSpaceItem(
-      uuid: json['uuid']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       handle: json['handle']?.toString() ?? '',
       author: json['author']?.toString() ?? '',
@@ -117,7 +112,6 @@ class DSpaceItem {
       department: json['department']?.toString() ?? '',
       supervisor: json['supervisor']?.toString() ?? '',
       subject: parseStringList(json['subject']),
-      keywords: parseStringList(json['keywords']),
       language: json['language']?.toString() ?? '',
       locked: const {
         'embargo',
@@ -415,8 +409,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
             item.department.toLowerCase().contains(query) ||
             item.supervisor.toLowerCase().contains(query) ||
             item.language.toLowerCase().contains(query) ||
-            item.subject.any((s) => s.toLowerCase().contains(query)) ||
-            item.keywords.any((k) => k.toLowerCase().contains(query));
+            item.subject.any((s) => s.toLowerCase().contains(query));
         if (!matches) return false;
       }
       final year = _parseYear(item.date);
@@ -721,8 +714,6 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
             if (item.language.isNotEmpty) metaRow('Language', item.language),
             if (item.subject.isNotEmpty)
               metaRow('Subject', item.subject.join(', ')),
-            if (item.keywords.isNotEmpty)
-              metaRow('Keywords', item.keywords.join(', ')),
             if (displayLastModified.isNotEmpty)
               metaRow('Last Modified', displayLastModified),
             if (item.abstractText.trim().isNotEmpty) ...[
@@ -1017,7 +1008,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
               icon: Icons.search_rounded,
               title: 'Search & Filter',
               body:
-                  'Use the search bar to filter categories or locate documents by title, author, department, subject, or keywords.',
+                  'Use the search bar to filter categories or locate documents by title, author, department, or subject.',
             ),
             const Gap(12),
             _buildHelpItem(
