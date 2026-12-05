@@ -145,10 +145,17 @@ FileKind? fileKindOf(List<int> bytes) {
   if (at(0, const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) {
     return FileKind.png;
   }
-  for (var offset = 0; offset < 1021; offset++) {
-    if (at(offset, const [0x25, 0x50, 0x44, 0x46])) return FileKind.pdf;
+  bool within(String text, int from, int to) {
+    for (var offset = from.clamp(0, to); offset + text.length <= to; offset++) {
+      if (at(offset, text.codeUnits)) return true;
+    }
+    return false;
   }
-  return null;
+
+  return within('%PDF-', 0, 1024) &&
+          within('%%EOF', bytes.length - 1024, bytes.length)
+      ? FileKind.pdf
+      : null;
 }
 
 String formatFileSize(int bytes) {

@@ -16,13 +16,22 @@ void main() {
   });
 
   group('fileKindOf', () {
-    test('finds the PDF header at the start or within the first kilobyte', () {
-      expect(fileKindOf(utf8.encode('%PDF-1.7\nrest')), FileKind.pdf);
-      expect(
-        fileKindOf([...List.filled(500, 0x20), ...utf8.encode('%PDF')]),
-        FileKind.pdf,
-      );
-    });
+    test(
+      'finds the PDF header in the first kilobyte and its end marker in the last',
+      () {
+        expect(
+          fileKindOf(utf8.encode('%PDF-1.7\nrest\n%%EOF\n')),
+          FileKind.pdf,
+        );
+        expect(
+          fileKindOf([
+            ...List.filled(500, 0x20),
+            ...utf8.encode('%PDF-1.4\n%%EOF'),
+          ]),
+          FileKind.pdf,
+        );
+      },
+    );
 
     test('reads PostScript, JPEG and PNG from their first bytes', () {
       expect(fileKindOf(utf8.encode('%!PS-Adobe-3.0')), FileKind.postScript);
@@ -36,6 +45,7 @@ void main() {
     test('ignores the file name and rejects unrelated data', () {
       expect(fileKindOf(utf8.encode('PDF')), isNull);
       expect(fileKindOf(utf8.encode('hello world')), isNull);
+      expect(fileKindOf(utf8.encode('notes on %PDF-1.7 headers')), isNull);
       expect(fileKindOf([0x50, 0x4B, 0x03, 0x04]), isNull);
       expect(
         fileKindOf([...List.filled(2000, 0x20), ...utf8.encode('%PDF')]),
