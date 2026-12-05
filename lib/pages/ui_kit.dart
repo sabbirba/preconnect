@@ -612,27 +612,8 @@ String normalizeWeekday(String? day) {
 }
 
 String formatWeekdayTitle(String? day) {
-  final normalized = normalizeWeekday(day);
-  switch (normalized) {
-    case 'MONDAY':
-      return 'Monday';
-    case 'TUESDAY':
-      return 'Tuesday';
-    case 'WEDNESDAY':
-      return 'Wednesday';
-    case 'THURSDAY':
-      return 'Thursday';
-    case 'FRIDAY':
-      return 'Friday';
-    case 'SATURDAY':
-      return 'Saturday';
-    case 'SUNDAY':
-      return 'Sunday';
-    default:
-      if (day == null || day.trim().isEmpty) return '';
-      final lower = day.trim().toLowerCase();
-      return lower[0].toUpperCase() + lower.substring(1);
-  }
+  final lower = day?.trim().toLowerCase() ?? '';
+  return lower.isEmpty ? '' : lower[0].toUpperCase() + lower.substring(1);
 }
 
 String formatSemesterTitle(String? raw) {

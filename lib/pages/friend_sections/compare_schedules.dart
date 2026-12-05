@@ -447,22 +447,11 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
   }
 
   String _getWeekdayDateLabel(String day) {
-    final weekdayNames = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    if (!weekdayNames.contains(day)) return '';
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     for (var dayOffset = 0; dayOffset < 7; dayOffset++) {
       final date = today.add(Duration(days: dayOffset));
-      final dayName = weekdayNames[date.weekday - 1];
-      if (dayName == day) {
+      if (formatWeekdayTitle(AppTime.weekdayNames[date.weekday - 1]) == day) {
         return formatLongDate(date);
       }
     }

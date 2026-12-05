@@ -392,22 +392,12 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
       }
     }
 
-    final weekdayNames = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final renderedSections = <(String, DateTime)>[];
     for (var dayOffset = 0; dayOffset < 7; dayOffset++) {
       final date = today.add(Duration(days: dayOffset));
-      final day = weekdayNames[date.weekday - 1];
+      final day = formatWeekdayTitle(AppTime.weekdayNames[date.weekday - 1]);
       if (!grouped.containsKey(day)) continue;
       renderedSections.add((day, date));
     }
