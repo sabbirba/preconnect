@@ -962,6 +962,30 @@ Future<void> _completeMercureLogout(int? appTabId, {int? closeTabId}) async {
   unawaited(_broadcastRuntimeMessage({'type': _logoutCompleteType}));
 }
 
+Future<String?> _finishLibsyncOauth() async {
+  final reqId = _pendingLibsyncOauthRequestId;
+  final tabToRemove = _pendingLibsyncOauthTabId;
+  _pendingLibsyncOauthTabId = null;
+  _pendingLibsyncOauthRequestId = null;
+  try {
+    await chrome.storage.local.remove([
+      'libsync.pendingTabId',
+      'libsync.pendingRedirectUri',
+      'libsync.pendingRequestId',
+    ]);
+  } catch (error, stackTrace) {
+    _reportBackgroundError(error, stackTrace);
+  }
+  if (tabToRemove != null) {
+    try {
+      await chrome.tabs.remove(tabToRemove);
+    } catch (error, stackTrace) {
+      _reportBackgroundError(error, stackTrace);
+    }
+  }
+  return reqId;
+}
+
 void _registerWebNavigationListeners() {
   try {
     final chromeObj = _getExtensionApi();
@@ -971,54 +995,26 @@ void _registerWebNavigationListeners() {
     if (webNavigationVal.isUndefinedOrNull) return;
     final webNavigationObj = webNavigationVal as JSObject;
 
-    final onCommittedVal = webNavigationObj.getProperty('onCommitted'.toJS);
-    if (!onCommittedVal.isUndefinedOrNull) {
-      final onCommittedObj = onCommittedVal as JSObject;
-      final addListenerVal = onCommittedObj.getProperty('addListener'.toJS);
-      if (!addListenerVal.isUndefinedOrNull) {
-        final addListener = addListenerVal as JSFunction;
-        addListener.callAsFunction(
-          onCommittedObj,
-          ((JSAny? details) {
-            if (details.isUndefinedOrNull) return;
-            final detailsObj = details as JSObject;
-            final tabIdVal = detailsObj.getProperty('tabId'.toJS)?.dartify();
-            final urlVal = detailsObj.getProperty('url'.toJS)?.dartify();
-            if (tabIdVal is num && urlVal is String) {
-              unawaited(
-                _guarded(() => _processNavigation(tabIdVal.toInt(), urlVal)),
-              );
-            }
-          }).toJS,
-        );
-      }
-    }
-
-    final onHistoryStateUpdatedVal = webNavigationObj.getProperty(
-      'onHistoryStateUpdated'.toJS,
-    );
-    if (!onHistoryStateUpdatedVal.isUndefinedOrNull) {
-      final onHistoryStateUpdatedObj = onHistoryStateUpdatedVal as JSObject;
-      final addListenerVal = onHistoryStateUpdatedObj.getProperty(
-        'addListener'.toJS,
+    for (final event in const ['onCommitted', 'onHistoryStateUpdated']) {
+      final eventVal = webNavigationObj.getProperty(event.toJS);
+      if (eventVal.isUndefinedOrNull) continue;
+      final eventObj = eventVal as JSObject;
+      final addListenerVal = eventObj.getProperty('addListener'.toJS);
+      if (addListenerVal.isUndefinedOrNull) continue;
+      (addListenerVal as JSFunction).callAsFunction(
+        eventObj,
+        ((JSAny? details) {
+          if (details.isUndefinedOrNull) return;
+          final detailsObj = details as JSObject;
+          final tabIdVal = detailsObj.getProperty('tabId'.toJS)?.dartify();
+          final urlVal = detailsObj.getProperty('url'.toJS)?.dartify();
+          if (tabIdVal is num && urlVal is String) {
+            unawaited(
+              _guarded(() => _processNavigation(tabIdVal.toInt(), urlVal)),
+            );
+          }
+        }).toJS,
       );
-      if (!addListenerVal.isUndefinedOrNull) {
-        final addListener = addListenerVal as JSFunction;
-        addListener.callAsFunction(
-          onHistoryStateUpdatedObj,
-          ((JSAny? details) {
-            if (details.isUndefinedOrNull) return;
-            final detailsObj = details as JSObject;
-            final tabIdVal = detailsObj.getProperty('tabId'.toJS)?.dartify();
-            final urlVal = detailsObj.getProperty('url'.toJS)?.dartify();
-            if (tabIdVal is num && urlVal is String) {
-              unawaited(
-                _guarded(() => _processNavigation(tabIdVal.toInt(), urlVal)),
-              );
-            }
-          }).toJS,
-        );
-      }
     }
   } catch (error, stackTrace) {
     _reportBackgroundError(error, stackTrace);
@@ -1111,27 +1107,7 @@ Future<void> _processNavigation(int tabId, String url) async {
       }
     }
     if (isLibSyncMatch && parsedUrl != null) {
-      final reqId = _pendingLibsyncOauthRequestId;
-      final tabToRemove = _pendingLibsyncOauthTabId;
-      _pendingLibsyncOauthTabId = null;
-      _pendingLibsyncOauthRequestId = null;
-      try {
-        await chrome.storage.local.remove([
-          'libsync.pendingTabId',
-          'libsync.pendingRedirectUri',
-          'libsync.pendingRequestId',
-        ]);
-      } catch (error, stackTrace) {
-        _reportBackgroundError(error, stackTrace);
-      }
-
-      if (tabToRemove != null) {
-        try {
-          await chrome.tabs.remove(tabToRemove);
-        } catch (error, stackTrace) {
-          _reportBackgroundError(error, stackTrace);
-        }
-      }
+      final reqId = await _finishLibsyncOauth();
 
       Map<String, String>? currentCookies;
       if (chrome.cookies.isAvailable) {
@@ -1158,27 +1134,7 @@ Future<void> _processNavigation(int tabId, String url) async {
       final googleRefreshToken =
           parsedUrl.queryParameters['google_refresh_token'];
 
-      final reqId = _pendingLibsyncOauthRequestId;
-      final tabToRemove = _pendingLibsyncOauthTabId;
-      _pendingLibsyncOauthTabId = null;
-      _pendingLibsyncOauthRequestId = null;
-      try {
-        await chrome.storage.local.remove([
-          'libsync.pendingTabId',
-          'libsync.pendingRedirectUri',
-          'libsync.pendingRequestId',
-        ]);
-      } catch (error, stackTrace) {
-        _reportBackgroundError(error, stackTrace);
-      }
-
-      if (tabToRemove != null) {
-        try {
-          await chrome.tabs.remove(tabToRemove);
-        } catch (error, stackTrace) {
-          _reportBackgroundError(error, stackTrace);
-        }
-      }
+      final reqId = await _finishLibsyncOauth();
 
       if (googleAccessToken != null && googleAccessToken.isNotEmpty) {
         unawaited(
