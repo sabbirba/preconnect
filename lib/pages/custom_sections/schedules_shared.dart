@@ -148,11 +148,11 @@ CustomSchedulesCourseOption? personalSchedulesSelectDefaultCourseOption(
   DateTime? bestOccurrence;
 
   for (final option in pool) {
-    final occurrence = personalSchedulesBestOccurrenceForOption(
+    final occurrence = personalSchedulesDefaultOccurrenceForOption(
       option,
-      now: now,
       isRamadan: isRamadan,
-    );
+      now: now,
+    )?.startTime;
     if (occurrence == null) continue;
     if (bestOccurrence == null || occurrence.isBefore(bestOccurrence)) {
       bestOccurrence = occurrence;
@@ -163,37 +163,12 @@ CustomSchedulesCourseOption? personalSchedulesSelectDefaultCourseOption(
   return bestOption ?? pool.first;
 }
 
-DateTime? personalSchedulesBestOccurrenceForOption(
-  CustomSchedulesCourseOption option, {
-  required DateTime now,
-  required bool isRamadan,
-}) {
-  DateTime? best;
-  final nowMinutes = now.hour * 60 + now.minute;
-  for (final schedule in option.classSchedules) {
-    final occurrence = personalSchedulesNextOccurrence(
-      day: schedule.day,
-      startTime: schedule.startTime,
-      endTime: schedule.endTime,
-      isRamadan: isRamadan,
-      now: now,
-      nowMinutes: nowMinutes,
-    );
-    if (occurrence == null) continue;
-    if (best == null || occurrence.isBefore(best)) {
-      best = occurrence;
-    }
-  }
-  return best;
-}
-
 CustomSchedulesOccurrence? personalSchedulesNextOccurrenceRange({
   required String day,
   required String startTime,
   required String endTime,
   required bool isRamadan,
   required DateTime now,
-  required int nowMinutes,
 }) {
   final targetWeekday = AppTime.weekdayFromName(day);
   if (targetWeekday == null) return null;
@@ -206,6 +181,7 @@ CustomSchedulesOccurrence? personalSchedulesNextOccurrenceRange({
   if (range == null) return null;
   final (startMinutes, endMinutes) = range;
 
+  final nowMinutes = now.hour * 60 + now.minute;
   final dayDelta = (targetWeekday - now.weekday + 7) % 7;
   final daysAhead = dayDelta == 0 && nowMinutes > startMinutes ? 7 : dayDelta;
   DateTime at(int minutes) => DateTime(
@@ -225,7 +201,6 @@ CustomSchedulesOccurrence? personalSchedulesDefaultOccurrenceForOption(
   DateTime? now,
 }) {
   final currentTime = now ?? DateTime.now();
-  final nowMinutes = currentTime.hour * 60 + currentTime.minute;
   CustomSchedulesOccurrence? best;
   for (final schedule in option.classSchedules) {
     final occurrence = personalSchedulesNextOccurrenceRange(
@@ -234,7 +209,6 @@ CustomSchedulesOccurrence? personalSchedulesDefaultOccurrenceForOption(
       endTime: schedule.endTime,
       isRamadan: isRamadan,
       now: currentTime,
-      nowMinutes: nowMinutes,
     );
     if (occurrence == null) continue;
     if (best == null || occurrence.startTime.isBefore(best.startTime)) {
@@ -262,25 +236,6 @@ DateTime? personalSchedulesNextClassStart(
     option,
     isRamadan: isRamadan,
   )?.startTime;
-}
-
-DateTime? personalSchedulesNextOccurrence({
-  required String day,
-  required String startTime,
-  required String endTime,
-  required bool isRamadan,
-  required DateTime now,
-  required int nowMinutes,
-}) {
-  final range = personalSchedulesNextOccurrenceRange(
-    day: day,
-    startTime: startTime,
-    endTime: endTime,
-    isRamadan: isRamadan,
-    now: now,
-    nowMinutes: nowMinutes,
-  );
-  return range?.startTime;
 }
 
 bool personalSchedulesHasUsableSectionLabel(String value) {

@@ -90,7 +90,6 @@ void main() {
         endTime: '23:00:00',
         isRamadan: false,
         now: wednesday,
-        nowMinutes: wednesday.hour * 60 + wednesday.minute,
       );
     }
 
