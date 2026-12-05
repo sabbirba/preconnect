@@ -24,6 +24,21 @@ class AppPalette {
     return _isDark(context) ? Colors.black : bgBottomLight;
   }
 
+  static SystemUiOverlayStyle overlayStyle(BuildContext context) {
+    final isDark = _isDark(context);
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemStatusBarContrastEnforced: false,
+      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+      systemNavigationBarIconBrightness: isDark
+          ? Brightness.light
+          : Brightness.dark,
+    );
+  }
+
   static BoxDecoration backdrop(BuildContext context, {bool decorated = true}) {
     if (!decorated) {
       return BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor);
@@ -84,18 +99,7 @@ class AppPageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final overlayStyle = SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      systemStatusBarContrastEnforced: false,
-      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-      statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarContrastEnforced: false,
-      systemNavigationBarIconBrightness: isDark
-          ? Brightness.light
-          : Brightness.dark,
-    );
+    final overlayStyle = AppPalette.overlayStyle(context);
     return ValueListenableBuilder(
       valueListenable: HomeCardPreferences.decorationNotifier,
       builder: (BuildContext context, decorationsEnabled, Widget? child) {

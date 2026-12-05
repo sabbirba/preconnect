@@ -1050,25 +1050,8 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
   }
 
   String? _nextRamadanTarget({String? sehri, String? iftar}) {
-    DateTime? nextOccurrence(String? time) {
-      final parsed = AppTime.parseTime(time);
-      if (parsed == null) return null;
-      final now = DateTime.now();
-      var target = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        parsed.hour,
-        parsed.minute,
-      );
-      if (!target.isAfter(now)) {
-        target = target.add(const Duration(days: 1));
-      }
-      return target;
-    }
-
-    final sehriAt = nextOccurrence(sehri);
-    final iftarAt = nextOccurrence(iftar);
+    final sehriAt = _nextDailyAt(sehri, DateTime.now());
+    final iftarAt = _nextDailyAt(iftar, DateTime.now());
     if (sehriAt == null && iftarAt == null) return null;
     if (sehriAt == null) return 'Iftar';
     if (iftarAt == null) return 'Sehri';

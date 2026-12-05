@@ -440,7 +440,7 @@ class _RamadanTopCountdownState extends State<_RamadanTopCountdown> {
         stream: _ticker,
         builder: (context, snapshot) {
           final now = DateTime.now();
-          final remaining = _durationTo(targetTime, now);
+          final remaining = _nextDailyAt(targetTime, now)?.difference(now);
           if (remaining == null) return const SizedBox.shrink();
           return Row(
             children: [
@@ -478,22 +478,19 @@ class _RamadanTopCountdownState extends State<_RamadanTopCountdown> {
       ),
     );
   }
+}
 
-  Duration? _durationTo(String targetTime, DateTime now) {
-    final parsed = AppTime.parseTime(targetTime);
-    if (parsed == null) return null;
-    var target = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      parsed.hour,
-      parsed.minute,
-    );
-    if (!target.isAfter(now)) {
-      target = target.add(const Duration(days: 1));
-    }
-    return target.difference(now);
-  }
+DateTime? _nextDailyAt(String? time, DateTime now) {
+  final parsed = AppTime.parseTime(time);
+  if (parsed == null) return null;
+  final target = DateTime(
+    now.year,
+    now.month,
+    now.day,
+    parsed.hour,
+    parsed.minute,
+  );
+  return target.isAfter(now) ? target : target.add(const Duration(days: 1));
 }
 
 class _HomeData {

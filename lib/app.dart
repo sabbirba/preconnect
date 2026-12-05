@@ -1104,23 +1104,8 @@ class _MyAppState extends State<MyApp>
             navigatorKey: AppNavigator.key,
             navigatorObservers: [_routeObserver],
             builder: (context, child) {
-              final isDark = Theme.of(context).brightness == Brightness.dark;
               final mediaQuery = MediaQuery.of(context);
-              final overlayStyle = SystemUiOverlayStyle(
-                statusBarColor: Colors.transparent,
-                systemStatusBarContrastEnforced: false,
-                statusBarIconBrightness: isDark
-                    ? Brightness.light
-                    : Brightness.dark,
-                statusBarBrightness: isDark
-                    ? Brightness.dark
-                    : Brightness.light,
-                systemNavigationBarColor: Colors.transparent,
-                systemNavigationBarContrastEnforced: false,
-                systemNavigationBarIconBrightness: isDark
-                    ? Brightness.light
-                    : Brightness.dark,
-              );
+              final overlayStyle = AppPalette.overlayStyle(context);
               final content = Stack(
                 children: [
                   child ?? const SizedBox.shrink(),
