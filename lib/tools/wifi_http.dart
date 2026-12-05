@@ -275,59 +275,41 @@ class CaptiveWifiHttp {
     return (checkIfOnCampusNetwork(), detectCaptivePortal()).wait;
   }
 
+  static final _inputTag = RegExp(r'''<input\b[^>]*>''', caseSensitive: false);
+  static final _nameAttr = RegExp(
+    r'''\bname\s*=\s*(?:["']([^"']*)["']|([^\s>]+))''',
+    caseSensitive: false,
+  );
+  static final _valueAttr = RegExp(
+    r'''\bvalue\s*=\s*(?:["']([^"']*)["']|([^\s>]+))''',
+    caseSensitive: false,
+  );
+  static final _jsVar = RegExp(
+    r'''\b(?:var|let|const|window\.)\s*([a-zA-Z0-9_]+)\s*=\s*["']([^"']*)["']''',
+    caseSensitive: false,
+  );
+  static final _jsObj = RegExp(
+    r'''["']?([a-zA-Z0-9_]+)["']?\s*:\s*["']([^"']*)["']''',
+  );
+
   static Map<String, String> parseFormInputs(String html) {
     final inputs = <String, String>{};
-    final inputReg = RegExp(
-      r'''<input\b[^>]*>''',
-      caseSensitive: false,
-      multiLine: true,
-      dotAll: true,
-    );
-    final matches = inputReg.allMatches(html);
-    for (final match in matches) {
-      final attrs = match.group(0) ?? '';
-      final nameReg = RegExp(
-        r'''\bname\s*=\s*(?:["']([^"']*)["']|([^\s>]+))''',
-        caseSensitive: false,
-      );
-      final nameMatch = nameReg.firstMatch(attrs);
-      if (nameMatch == null) continue;
-      final name = (nameMatch.group(1) ?? nameMatch.group(2) ?? '').trim();
+    for (final match in _inputTag.allMatches(html)) {
+      final attrs = match.group(0)!;
+      final nameMatch = _nameAttr.firstMatch(attrs);
+      final name = (nameMatch?.group(1) ?? nameMatch?.group(2) ?? '').trim();
       if (name.isEmpty) continue;
-
-      final valueReg = RegExp(
-        r'''\bvalue\s*=\s*(?:["']([^"']*)["']|([^\s>]+))''',
-        caseSensitive: false,
-      );
-      final valueMatch = valueReg.firstMatch(attrs);
-      final value = (valueMatch?.group(1) ?? valueMatch?.group(2) ?? '').trim();
-
-      inputs[name] = value;
+      final valueMatch = _valueAttr.firstMatch(attrs);
+      inputs[name] = (valueMatch?.group(1) ?? valueMatch?.group(2) ?? '')
+          .trim();
     }
-
-    final jsVarReg = RegExp(
-      r'''\b(?:var|let|const|window\.)\s*([a-zA-Z0-9_]+)\s*=\s*["']([^"']*)["']''',
-      caseSensitive: false,
-    );
-    for (final match in jsVarReg.allMatches(html)) {
-      final key = (match.group(1) ?? '').trim();
-      final val = (match.group(2) ?? '').trim();
-      if (key.isNotEmpty && !inputs.containsKey(key)) {
-        inputs[key] = val;
-      }
+    for (final match in [
+      ..._jsVar.allMatches(html),
+      ..._jsObj.allMatches(html),
+    ]) {
+      final key = match.group(1)!.trim();
+      if (key.isNotEmpty) inputs.putIfAbsent(key, () => match.group(2)!.trim());
     }
-
-    final jsObjReg = RegExp(
-      r'''["']?([a-zA-Z0-9_]+)["']?\s*:\s*["']([^"']*)["']''',
-    );
-    for (final match in jsObjReg.allMatches(html)) {
-      final key = (match.group(1) ?? '').trim();
-      final val = (match.group(2) ?? '').trim();
-      if (key.isNotEmpty && !inputs.containsKey(key)) {
-        inputs[key] = val;
-      }
-    }
-
     return inputs;
   }
 
@@ -388,23 +370,18 @@ class CaptiveWifiHttp {
     for (var i = 0; i < 8; i++) {
       final request = await client.getUrl(current);
       request.followRedirects = false;
-      final cookieHeader = _cookieHeader(cookies);
-      if (cookieHeader != null && isTrustedPortal(current)) {
-        request.headers.set('Cookie', cookieHeader);
+      if (cookies.isNotEmpty && isTrustedPortal(current)) {
+        request.headers.set('Cookie', _cookieHeader(cookies));
       }
       final response = await request.close();
       _captureCookies(response, cookies);
 
       final status = response.statusCode;
-      final location =
-          response.headers.value('location') ??
-          response.headers.value('Location');
+      final location = response.headers.value('location');
       final body = await response.transform(utf8.decoder).join();
 
       if (status >= 300 && status < 400 && location != null) {
-        current = Uri.parse(location).isAbsolute
-            ? Uri.parse(location)
-            : current.resolve(location);
+        current = current.resolve(location);
         continue;
       }
 
@@ -502,39 +479,20 @@ class CaptiveWifiHttp {
 
     if (referer != null) {
       request.headers.set('Referer', referer.toString());
-      final portStr =
-          (referer.hasPort && referer.port != 80 && referer.port != 443)
-          ? ':${referer.port}'
-          : '';
-      request.headers.set(
-        'Origin',
-        '${referer.scheme}://${referer.host}$portStr',
-      );
+      request.headers.set('Origin', referer.origin);
     }
 
-    String? xsrfToken;
-    for (final cookie in cookies.values) {
-      if (cookie.name.toUpperCase() == 'XSRF-TOKEN') {
-        xsrfToken = cookie.value;
-        break;
-      }
-    }
+    final xsrfToken = cookies.values
+        .where((cookie) => cookie.name.toUpperCase() == 'XSRF-TOKEN')
+        .firstOrNull
+        ?.value;
     request.headers.set('X-XSRF-TOKEN', xsrfToken ?? 'null');
-
-    if (!cookies.containsKey('countdown')) {
-      cookies['countdown'] = Cookie('countdown', '0');
-    }
-
-    final cookieHeader = _cookieHeader(cookies);
-    if (cookieHeader != null) {
-      request.headers.set('Cookie', cookieHeader);
-    }
+    cookies.putIfAbsent('countdown', () => Cookie('countdown', '0'));
+    request.headers.set('Cookie', _cookieHeader(cookies));
     request.write(body);
     final response = await request.close();
     _captureCookies(response, cookies);
-    final location =
-        response.headers.value('location') ??
-        response.headers.value('Location');
+    final location = response.headers.value('location');
     final text = await response.transform(utf8.decoder).join();
 
     return CaptiveWifiHttpResult(
@@ -551,10 +509,8 @@ class CaptiveWifiHttp {
     }
   }
 
-  String? _cookieHeader(Map<String, Cookie> cookies) {
-    if (cookies.isEmpty) return null;
-    return cookies.values.map((c) => '${c.name}=${c.value}').join('; ');
-  }
+  String _cookieHeader(Map<String, Cookie> cookies) =>
+      cookies.values.map((c) => '${c.name}=${c.value}').join('; ');
 
   static const _paramAliases = {
     'acip': ['wlanacip', 'ac-ip', 'ac_ip'],
@@ -857,9 +813,7 @@ class CaptiveWifiHttp {
     if (savedPSessionId != null && savedPSessionId.isNotEmpty) {
       cookies['PSESSIONID'] = Cookie('PSESSIONID', savedPSessionId);
     }
-    if (!cookies.containsKey('countdown')) {
-      cookies['countdown'] = Cookie('countdown', '0');
-    }
+    cookies.putIfAbsent('countdown', () => Cookie('countdown', '0'));
   }
 
   void _saveSyncData(Object? data) {
