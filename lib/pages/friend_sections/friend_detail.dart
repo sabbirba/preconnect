@@ -498,14 +498,18 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
     exams.sort((a, b) {
       if (a.$2.isFinal != b.$2.isFinal) return a.$2.isFinal ? 1 : -1;
       return ExamSorting.compareExamEntries(
-        typeA: a.$2.type,
-        typeB: b.$2.type,
-        dateTimeA: AppTime.parseDateTime(a.$2.date, a.$2.startTime),
-        dateTimeB: AppTime.parseDateTime(b.$2.date, b.$2.startTime),
-        courseCodeA: a.$1.courseCode,
-        courseCodeB: b.$1.courseCode,
-        sectionNameA: a.$1.sectionName,
-        sectionNameB: b.$1.sectionName,
+        (
+          a.$2.type,
+          AppTime.parseDateTime(a.$2.date, a.$2.startTime),
+          a.$1.courseCode,
+          a.$1.sectionName,
+        ),
+        (
+          b.$2.type,
+          AppTime.parseDateTime(b.$2.date, b.$2.startTime),
+          b.$1.courseCode,
+          b.$1.sectionName,
+        ),
       );
     });
 

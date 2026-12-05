@@ -587,14 +587,18 @@ class _ExamScheduleState extends State<ExamSchedule>
         final x = slot(a, isMid: isMid);
         final y = slot(b, isMid: isMid);
         final cmp = ExamSorting.compareExamEntries(
-          typeA: x.type,
-          typeB: y.type,
-          dateTimeA: AppTime.parseDateTime(x.date, x.startTime),
-          dateTimeB: AppTime.parseDateTime(y.date, y.startTime),
-          courseCodeA: a.courseCode,
-          courseCodeB: b.courseCode,
-          sectionNameA: a.sectionName,
-          sectionNameB: b.sectionName,
+          (
+            x.type,
+            AppTime.parseDateTime(x.date, x.startTime),
+            a.courseCode,
+            a.sectionName,
+          ),
+          (
+            y.type,
+            AppTime.parseDateTime(y.date, y.startTime),
+            b.courseCode,
+            b.sectionName,
+          ),
         );
         return showPast ? -cmp : cmp;
       });

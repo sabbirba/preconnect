@@ -288,14 +288,8 @@ class _AlarmPageState extends State<AlarmPage>
     }
     items.sort((a, b) {
       return ExamSorting.compareExamEntries(
-        typeA: a.type,
-        typeB: b.type,
-        dateTimeA: a.dateTime,
-        dateTimeB: b.dateTime,
-        courseCodeA: a.courseCode,
-        courseCodeB: b.courseCode,
-        sectionNameA: a.sectionName,
-        sectionNameB: b.sectionName,
+        (a.type, a.dateTime, a.courseCode, a.sectionName),
+        (b.type, b.dateTime, b.courseCode, b.sectionName),
       );
     });
     return items;

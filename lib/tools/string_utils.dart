@@ -49,28 +49,17 @@ class ExamSorting {
     return 2;
   }
 
-  static int compareExamEntries({
-    required String typeA,
-    required String typeB,
-    required DateTime? dateTimeA,
-    required DateTime? dateTimeB,
-    required String courseCodeA,
-    required String courseCodeB,
-    required String sectionNameA,
-    required String sectionNameB,
-  }) {
-    final typeCmp = typeRank(typeA).compareTo(typeRank(typeB));
+  static int compareExamEntries(
+    (String, DateTime?, String, String) a,
+    (String, DateTime?, String, String) b,
+  ) {
+    final typeCmp = typeRank(a.$1).compareTo(typeRank(b.$1));
     if (typeCmp != 0) return typeCmp;
-
-    final dateTimeCmp = _compareNullableDateTimesByDateThenTime(
-      dateTimeA,
-      dateTimeB,
-    );
+    final dateTimeCmp = _compareNullableDateTimesByDateThenTime(a.$2, b.$2);
     if (dateTimeCmp != 0) return dateTimeCmp;
-
-    final courseCmp = compareNaturalText(courseCodeA, courseCodeB);
+    final courseCmp = compareNaturalText(a.$3, b.$3);
     if (courseCmp != 0) return courseCmp;
-    return compareNaturalText(sectionNameA, sectionNameB);
+    return compareNaturalText(a.$4, b.$4);
   }
 
   static int _compareNullableDateTimesByDateThenTime(DateTime? a, DateTime? b) {
