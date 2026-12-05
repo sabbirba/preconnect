@@ -12,18 +12,13 @@ Future<void> shareTextOrFile({
   required String text,
   required String subject,
   required String fileName,
-}) async {
-  try {
-    await web.window.navigator.clipboard.writeText(text).toDart;
-  } catch (_) {}
-  await _shareOrDownload(
-    text.toJS,
-    'text/plain',
-    fileName,
-    title: subject,
-    text: text,
-  );
-}
+}) => _shareOrDownload(
+  text.toJS,
+  'text/plain',
+  fileName,
+  title: subject,
+  text: text,
+);
 
 Future<void> _shareOrDownload(
   JSAny part,
@@ -44,6 +39,11 @@ Future<void> _shareOrDownload(
     try {
       await navigator.share(shareData).toDart;
       return;
+    } catch (_) {}
+  }
+  if (text != null) {
+    try {
+      await navigator.clipboard.writeText(text).toDart;
     } catch (_) {}
   }
   final objectUrl = web.URL.createObjectURL(
