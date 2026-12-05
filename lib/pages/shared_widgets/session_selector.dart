@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/schedule.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/holiday.dart';
 
 class SemesterSessionSelector extends StatefulWidget {
   const SemesterSessionSelector({
@@ -95,5 +96,25 @@ class _SemesterSessionSelectorState extends State<SemesterSessionSelector> {
         widget.onSessionChanged(found);
       },
     );
+  }
+}
+
+mixin SemesterPageState<T extends StatefulWidget> on State<T> {
+  HolidayStatus currentHolidayStatus = HolidayTiming.cachedStatus;
+  String? selectedSemesterName;
+  int? selectedSemesterSessionId;
+
+  Future<void> loadHolidayStatus({bool forceRefresh = false}) async {
+    final status = await HolidayTiming.getTodayStatus(
+      forceRefresh: forceRefresh,
+    );
+    if (mounted) setState(() => currentHolidayStatus = status);
+  }
+
+  Future<void> updateSemesterName() async {
+    final item = await ScheduleService().resolveSemesterSessionItem(null);
+    if (item != null && mounted) {
+      setState(() => selectedSemesterName = item.description);
+    }
   }
 }

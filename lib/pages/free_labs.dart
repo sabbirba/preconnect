@@ -275,17 +275,18 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
           }
 
           final filteredSlots = _filterSlotsBySearch(slots);
+          final searchField = Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+            child: AppSearchField(
+              controller: _searchController,
+              query: _searchQuery,
+              keySuffix: 'free-labs',
+            ),
+          );
           if (filteredSlots.isEmpty) {
             return Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-                  child: AppSearchField(
-                    controller: _searchController,
-                    query: _searchQuery,
-                    keySuffix: 'free-labs',
-                  ),
-                ),
+                searchField,
                 Expanded(
                   child: buildRefreshEmptyState(
                     onRefresh: _refresh,
@@ -382,14 +383,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
 
           return Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-                child: AppSearchField(
-                  controller: _searchController,
-                  query: _searchQuery,
-                  keySuffix: 'free-labs',
-                ),
-              ),
+              searchField,
               Expanded(
                 child: AppRefreshList(
                   onRefresh: _refresh,

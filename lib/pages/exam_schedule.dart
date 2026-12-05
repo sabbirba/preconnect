@@ -38,7 +38,10 @@ class ExamSchedule extends StatefulWidget {
 }
 
 class _ExamScheduleState extends State<ExamSchedule>
-    with RefreshBusState, CachedPageState<ExamSchedule, _ExamScheduleData> {
+    with
+        SemesterPageState,
+        RefreshBusState,
+        CachedPageState<ExamSchedule, _ExamScheduleData> {
   static final CachedPageController<_ExamScheduleData> cache =
       CachedPageController<_ExamScheduleData>(
         ({bool forceRefresh = false}) =>
@@ -57,7 +60,6 @@ class _ExamScheduleState extends State<ExamSchedule>
   bool? _resolvedForShowDone;
   bool? _resolvedForIsPastSemester;
   _ResolvedExamLists? _resolvedListsCache;
-  HolidayStatus _holidayStatus = HolidayTiming.cachedStatus;
 
   @override
   void initState() {
@@ -68,9 +70,9 @@ class _ExamScheduleState extends State<ExamSchedule>
         ? Future<_ExamScheduleData>.value(initialSyncData)
         : _initializeExamSchedule();
     unawaited(_loadCurrentSessionSemesterId());
-    unawaited(_loadHolidayStatus());
+    unawaited(loadHolidayStatus());
     unawaited(_warmAndBind());
-    unawaited(_updateSemesterName());
+    unawaited(updateSemesterName());
     ExamSchedule.jumpSignal.addListener(_onJumpRequested);
     cache.addListener(onCacheUpdated);
     bindRefreshBus(_onRefreshSignal);
@@ -143,19 +145,9 @@ class _ExamScheduleState extends State<ExamSchedule>
     });
   }
 
-  Future<void> _loadHolidayStatus({bool forceRefresh = false}) async {
-    final status = await HolidayTiming.getTodayStatus(
-      forceRefresh: forceRefresh,
-    );
-    if (!mounted) return;
-    setState(() {
-      _holidayStatus = status;
-    });
-  }
-
   Future<_ExamScheduleData> _fetchExamData({bool forceRefresh = false}) async {
     final targetSemesterSessionId =
-        _selectedSemesterSessionId ??
+        selectedSemesterSessionId ??
         _currentSessionSemesterId ??
         await resolveCurrentSessionSemesterIdWithRetry();
     final data = await _loadExamDataFor(
@@ -175,7 +167,7 @@ class _ExamScheduleState extends State<ExamSchedule>
     setState(() {
       _currentSessionSemesterId = currentSessionSemesterId;
     });
-    if (_selectedSemesterSessionId == null) {
+    if (selectedSemesterSessionId == null) {
       unawaited(_handleRefresh(notify: false));
     }
   }
@@ -186,7 +178,7 @@ class _ExamScheduleState extends State<ExamSchedule>
     }
     if (!mounted) return;
     final targetSemesterId =
-        _selectedSemesterSessionId ?? _currentSessionSemesterId;
+        selectedSemesterSessionId ?? _currentSessionSemesterId;
     setState(() {
       pageFuture = targetSemesterId != null
           ? _loadSemesterExamSchedule(targetSemesterId, forceRefresh: true)
@@ -194,7 +186,7 @@ class _ExamScheduleState extends State<ExamSchedule>
     });
     await Future.wait<void>([
       pageFuture.then<void>((_) {}),
-      _loadHolidayStatus(forceRefresh: true),
+      loadHolidayStatus(forceRefresh: true),
     ]);
     if (notify) {
       RefreshBus.instance.notify(reason: 'exam_schedule');
@@ -215,15 +207,13 @@ class _ExamScheduleState extends State<ExamSchedule>
     return _ExamScheduleData(sections: sections, overrides: overrides);
   }
 
-  String? _selectedSemesterName;
-
   void _onSemesterSessionChanged(SemesterSessionItem item) {
-    final changed = _selectedSemesterSessionId != item.semesterSessionId;
-    if (_selectedSemesterName != item.description || changed) {
+    final changed = selectedSemesterSessionId != item.semesterSessionId;
+    if (selectedSemesterName != item.description || changed) {
       final syncData = _loadExamScheduleDataSync(item.semesterSessionId);
       setState(() {
-        _selectedSemesterSessionId = item.semesterSessionId;
-        _selectedSemesterName = item.description;
+        selectedSemesterSessionId = item.semesterSessionId;
+        selectedSemesterName = item.description;
         _resolvedListsCache = null;
         latestData = syncData;
         pageFuture = _loadSemesterExamSchedule(item.semesterSessionId);
@@ -243,23 +233,14 @@ class _ExamScheduleState extends State<ExamSchedule>
     return data;
   }
 
-  int? _selectedSemesterSessionId;
-
-  Future<void> _updateSemesterName() async {
-    final item = await ScheduleService().resolveSemesterSessionItem(null);
-    if (item != null && mounted) {
-      setState(() => _selectedSemesterName = item.description);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final subtitleText = _selectedSemesterName ?? '';
+    final subtitleText = selectedSemesterName ?? '';
 
     final isCurrentSemester =
-        _selectedSemesterSessionId == null ||
+        selectedSemesterSessionId == null ||
         _currentSessionSemesterId == null ||
-        _selectedSemesterSessionId == _currentSessionSemesterId;
+        selectedSemesterSessionId == _currentSessionSemesterId;
 
     return AppPageScaffold(
       title: 'Schedules',
@@ -277,7 +258,7 @@ class _ExamScheduleState extends State<ExamSchedule>
           ),
         SemesterSessionSelector(
           selectedSemesterSessionId:
-              _selectedSemesterSessionId ?? _currentSessionSemesterId,
+              selectedSemesterSessionId ?? _currentSessionSemesterId,
           onSessionChanged: _onSemesterSessionChanged,
           iconOnly: true,
         ),
@@ -314,9 +295,9 @@ class _ExamScheduleState extends State<ExamSchedule>
 
           final sections = examData.sections;
           final isPastSemester =
-              _selectedSemesterSessionId != null &&
+              selectedSemesterSessionId != null &&
               _currentSessionSemesterId != null &&
-              _selectedSemesterSessionId != _currentSessionSemesterId;
+              selectedSemesterSessionId != _currentSessionSemesterId;
           final resolvedLists = _resolvedExamListsFor(
             examData,
             _showDoneExams,
@@ -330,7 +311,7 @@ class _ExamScheduleState extends State<ExamSchedule>
           final showPast = _showDoneExams;
           final now = DateTime.now();
           final holidayStatus = isCurrentSemester
-              ? _holidayStatus
+              ? currentHolidayStatus
               : HolidayStatus.empty;
           final isTodayHoliday = holidayStatus.isHolidayOn(now);
 

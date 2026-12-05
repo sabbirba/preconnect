@@ -40,7 +40,10 @@ class ClassSchedulePage extends StatefulWidget {
 }
 
 class _ClassScheduleState extends State<ClassSchedulePage>
-    with RefreshBusState, CachedPageState<ClassSchedulePage, _ScheduleData> {
+    with
+        SemesterPageState,
+        RefreshBusState,
+        CachedPageState<ClassSchedulePage, _ScheduleData> {
   static const int _initialVisibleWeekCount = 1;
   static final CachedPageController<_ScheduleData> cache =
       CachedPageController<_ScheduleData>(
@@ -56,7 +59,6 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       HighlightScrollCoordinator(scrollController: _scrollController);
   int _visibleWeekCount = _initialVisibleWeekCount;
   bool _showDoneSections = false;
-  HolidayStatus _holidayStatus = HolidayTiming.cachedStatus;
   List<ExtraClass> _extras = [];
   String? _extraError;
 
@@ -81,7 +83,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
 
   Future<void> _openExtras() async {
     final semesterId =
-        _selectedSemesterSessionId ?? await resolveCurrentSessionSemesterId();
+        selectedSemesterSessionId ?? await resolveCurrentSessionSemesterId();
     if (!mounted) return;
     if (semesterId == null) {
       showAppSnackBar(
@@ -112,8 +114,8 @@ class _ClassScheduleState extends State<ClassSchedulePage>
         : preloadData();
     unawaited(_warmAndBind());
     unawaited(_loadExtras());
-    unawaited(_loadHolidayStatus());
-    unawaited(_updateSemesterName());
+    unawaited(loadHolidayStatus());
+    unawaited(updateSemesterName());
     ClassSchedulePage.jumpSignal.addListener(_onJumpRequested);
     cache.addListener(onCacheUpdated);
     bindRefreshBus(_onRefreshSignal);
@@ -122,7 +124,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
   Future<void> _warmAndBind() async {
     if (latestData != null) return;
     final currentSessionId = await resolveCurrentSessionSemesterId();
-    final targetSessionId = _selectedSemesterSessionId ?? currentSessionId;
+    final targetSessionId = selectedSemesterSessionId ?? currentSessionId;
     if (targetSessionId == null) return;
     final data = await _loadSemesterSchedule(
       targetSessionId,
@@ -220,16 +222,6 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       _showDoneSections = !_showDoneSections;
       _highlightScroll.resetScrollState();
       _visibleWeekCount = _initialVisibleWeekCount;
-    });
-  }
-
-  Future<void> _loadHolidayStatus({bool forceRefresh = false}) async {
-    final status = await HolidayTiming.getTodayStatus(
-      forceRefresh: forceRefresh,
-    );
-    if (!mounted) return;
-    setState(() {
-      _holidayStatus = status;
     });
   }
 
@@ -388,9 +380,9 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     }
     if (!mounted) return;
     final currentSessionId = await resolveCurrentSessionSemesterId(
-      forceRefresh: _selectedSemesterSessionId == null,
+      forceRefresh: selectedSemesterSessionId == null,
     );
-    final targetSemesterId = _selectedSemesterSessionId ?? currentSessionId;
+    final targetSemesterId = selectedSemesterSessionId ?? currentSessionId;
     setState(() {
       _highlightScroll.resetScrollState();
       _visibleWeekCount = _initialVisibleWeekCount;
@@ -400,14 +392,14 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     });
     await Future.wait<void>([
       pageFuture.then<void>((_) {}),
-      _loadHolidayStatus(forceRefresh: true),
+      loadHolidayStatus(forceRefresh: true),
     ]);
     if (notify) {
       RefreshBus.instance.notify(reason: 'class_schedule');
     }
   }
 
-  DateTime? _findMaxFinalExamDate(
+  DateTime? _findSemesterCutoff(
     List<section.Section> studentSections,
     Map<String, ExamScheduleOverride> overrides,
   ) {
@@ -427,24 +419,19 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       }
       final endDate = AppTime.parseDate(s.sectionSchedule.classEndDate);
       if (endDate != null) {
-        final dt = DateTime(
-          endDate.year,
-          endDate.month,
-          endDate.day,
-          23,
-          59,
-          59,
-        );
-        if (maxDate == null || dt.isAfter(maxDate)) maxDate = dt;
+        final day = DateTime(endDate.year, endDate.month, endDate.day);
+        if (maxDate == null || day.isAfter(maxDate)) maxDate = day;
       }
     }
-    return maxDate;
+    return maxDate == null
+        ? null
+        : DateTime(maxDate.year, maxDate.month, maxDate.day, 23, 59, 59);
   }
 
   List<_RenderedScheduleSection> _buildRenderedSections(
     Map<String, List<_ScheduleRow>> grouped, {
     required bool shouldHighlightCurrentSemester,
-    DateTime? maxFinalExamDate,
+    DateTime? cutoff,
   }) {
     if (!shouldHighlightCurrentSemester) {
       return AppTime.weekdayNames
@@ -460,16 +447,6 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     final today = DateTime(now.year, now.month, now.day);
     final totalDays = _visibleWeekCount * 7;
     final sections = <_RenderedScheduleSection>[];
-    final cutoff = maxFinalExamDate != null
-        ? DateTime(
-            maxFinalExamDate.year,
-            maxFinalExamDate.month,
-            maxFinalExamDate.day,
-            23,
-            59,
-            59,
-          )
-        : null;
 
     for (var dayOffset = 0; dayOffset < totalDays; dayOffset++) {
       final date = today.add(Duration(days: dayOffset));
@@ -489,15 +466,13 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     return sections;
   }
 
-  String? _selectedSemesterName;
-
   void _onSemesterSessionChanged(SemesterSessionItem item) {
-    final changed = _selectedSemesterSessionId != item.semesterSessionId;
-    if (_selectedSemesterName != item.description || changed) {
+    final changed = selectedSemesterSessionId != item.semesterSessionId;
+    if (selectedSemesterName != item.description || changed) {
       final syncData = _loadScheduleDataSync(item.semesterSessionId);
       setState(() {
-        _selectedSemesterSessionId = item.semesterSessionId;
-        _selectedSemesterName = item.description;
+        selectedSemesterSessionId = item.semesterSessionId;
+        selectedSemesterName = item.description;
         latestData = syncData;
         pageFuture = _loadSemesterSchedule(item.semesterSessionId);
       });
@@ -530,26 +505,17 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     return data;
   }
 
-  int? _selectedSemesterSessionId;
-
-  Future<void> _updateSemesterName() async {
-    final item = await ScheduleService().resolveSemesterSessionItem(null);
-    if (item != null && mounted) {
-      setState(() => _selectedSemesterName = item.description);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final subtitleText = _selectedSemesterName ?? '';
+    final subtitleText = selectedSemesterName ?? '';
 
     final currentSessionId = AppStorage.instance.getIntSync(
       StorageKeys.currentSessionSemesterId,
     );
     final isCurrentSemester =
-        _selectedSemesterSessionId == null ||
+        selectedSemesterSessionId == null ||
         currentSessionId == null ||
-        _selectedSemesterSessionId == currentSessionId;
+        selectedSemesterSessionId == currentSessionId;
 
     return AppPageScaffold(
       title: 'Schedules',
@@ -571,7 +537,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
             onTap: _toggleDoneView,
           ),
         SemesterSessionSelector(
-          selectedSemesterSessionId: _selectedSemesterSessionId,
+          selectedSemesterSessionId: selectedSemesterSessionId,
           onSessionChanged: _onSemesterSessionChanged,
           iconOnly: true,
         ),
@@ -587,7 +553,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
           }
 
           final officialData = latestData ?? snapshot.data;
-          final semesterId = _selectedSemesterSessionId ?? currentSessionId;
+          final semesterId = selectedSemesterSessionId ?? currentSessionId;
           final officialIds =
               (officialData?.sections ?? const <section.Section>[])
                   .map((item) => item.sectionId)
@@ -607,7 +573,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                   shouldHighlightCurrentSemester: isCurrentSemester,
                   isRamadan: officialData?.isRamadan ?? false,
                   examOverrides: officialData?.examOverrides ?? const {},
-                  holidayStatus: _holidayStatus,
+                  holidayStatus: currentHolidayStatus,
                   extraSectionKeys: extraSections
                       .map((item) => item.identityKey)
                       .toSet(),
@@ -654,14 +620,11 @@ class _ClassScheduleState extends State<ClassSchedulePage>
             );
           }
 
-          final maxFinalExamDate = _findMaxFinalExamDate(
-            studentSections,
-            overrides,
-          );
+          final cutoff = _findSemesterCutoff(studentSections, overrides);
           var renderedSections = _buildRenderedSections(
             visibleGrouped,
             shouldHighlightCurrentSemester: shouldHighlightCurrentSemester,
-            maxFinalExamDate: maxFinalExamDate,
+            cutoff: cutoff,
           );
 
           if (visibleGrouped.isEmpty ||
@@ -686,7 +649,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
           final todayWeekday = AppTime.weekdayNames[now.weekday - 1];
           final hasClassesToday = visibleGrouped.containsKey(todayWeekday);
           final holidayStatus = isCurrentSemester
-              ? _holidayStatus
+              ? currentHolidayStatus
               : HolidayStatus.empty;
           final isTodayHoliday = holidayStatus.isHolidayOn(now);
           final todayScheduleStatus = AppTodayScheduleStatus.resolve(
@@ -842,16 +805,6 @@ class _ClassScheduleState extends State<ClassSchedulePage>
             );
           }
 
-          final cutoff = maxFinalExamDate != null
-              ? DateTime(
-                  maxFinalExamDate.year,
-                  maxFinalExamDate.month,
-                  maxFinalExamDate.day,
-                  23,
-                  59,
-                  59,
-                )
-              : null;
           final lastDate = renderedSections.isNotEmpty
               ? renderedSections.last.date
               : null;
