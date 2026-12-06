@@ -945,6 +945,7 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                           child: TextField(
                             controller: controller,
                             keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.done,
                             enabled: !isSelf && !isLoading,
                             style: TextStyle(
                               color: textPrimary,

@@ -387,6 +387,8 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                 ),
                 initialValue: titleValue,
                 minLines: 1,
+                textCapitalization: TextCapitalization.sentences,
+                spellCheckConfiguration: appSpellCheck,
                 textAlignVertical: TextAlignVertical.center,
                 style: TextStyle(
                   fontSize: 16,
@@ -584,6 +586,8 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                 onChanged: (value) => notesValue = value,
                 minLines: 2,
                 maxLines: 2,
+                textCapitalization: TextCapitalization.sentences,
+                spellCheckConfiguration: appSpellCheck,
                 maxLength: 500,
                 style: TextStyle(
                   color: AppPalette.textPrimary(context),

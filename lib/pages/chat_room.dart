@@ -1382,6 +1382,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                     maxLines: 5,
                     maxLength: _chat.settings.value.maxTextLength,
                     textCapitalization: TextCapitalization.sentences,
+                    spellCheckConfiguration: appSpellCheck,
                     decoration: appInputDecoration(
                       context,
                       hintText: 'Message',
@@ -1476,6 +1477,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                     maxLines: 8,
                     maxLength: 500,
                     textCapitalization: TextCapitalization.sentences,
+                    spellCheckConfiguration: appSpellCheck,
                     decoration: appInputDecoration(
                       context,
                       hintText: 'Reason',
@@ -2730,6 +2732,7 @@ class _EventSheetState extends State<_EventSheet> {
                 controller: _title,
                 maxLength: 120,
                 textCapitalization: TextCapitalization.sentences,
+                spellCheckConfiguration: appSpellCheck,
                 decoration: appInputDecoration(
                   context,
                   hintText: '$label title',
@@ -2743,6 +2746,7 @@ class _EventSheetState extends State<_EventSheet> {
                 maxLines: 4,
                 maxLength: 500,
                 textCapitalization: TextCapitalization.sentences,
+                spellCheckConfiguration: appSpellCheck,
                 decoration: appInputDecoration(
                   context,
                   hintText: 'Notes (optional)',
@@ -3413,6 +3417,7 @@ class _PollSheetState extends State<_PollSheet> {
               controller: _question,
               maxLength: 200,
               textCapitalization: TextCapitalization.sentences,
+              spellCheckConfiguration: appSpellCheck,
               decoration: appInputDecoration(
                 context,
                 hintText: 'Question',
@@ -3426,6 +3431,7 @@ class _PollSheetState extends State<_PollSheet> {
                 controller: _options[index],
                 maxLength: 80,
                 textCapitalization: TextCapitalization.sentences,
+                spellCheckConfiguration: appSpellCheck,
                 decoration: appInputDecoration(
                   context,
                   hintText: 'Option ${index + 1}',

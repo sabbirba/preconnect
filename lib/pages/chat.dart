@@ -5,6 +5,7 @@ import 'package:gap/gap.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/pages/chat_room.dart';
+import 'package:preconnect/pages/lost_found.dart';
 import 'package:preconnect/model/custom_schedule.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
@@ -91,6 +92,13 @@ class _ChatPageState extends State<ChatPage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _openLostFound() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const LostFoundPage()));
+    if (mounted) setState(() {});
   }
 
   Future<void> _openRoom(ChatRoom room) {
@@ -200,12 +208,21 @@ class _ChatPageState extends State<ChatPage> {
                 byActivity((r) => r.active && r.kind == ChatRoomKind.section),
               ),
               (
+                'Messages',
+                byActivity((r) => r.active && r.kind == ChatRoomKind.direct),
+              ),
+              (
                 'Swaps',
                 byActivity((r) => r.active && r.kind == ChatRoomKind.swap),
               ),
               (
                 'Past Semesters',
-                byActivity((r) => !r.active && r.kind != ChatRoomKind.lounge),
+                byActivity(
+                  (r) =>
+                      !r.active &&
+                      r.kind != ChatRoomKind.lounge &&
+                      r.kind != ChatRoomKind.direct,
+                ),
               ),
             ];
             return AppRefreshList(
@@ -226,6 +243,10 @@ class _ChatPageState extends State<ChatPage> {
                         unread: unread[room.id] ?? 0,
                         onTap: () => _openRoom(room),
                       ),
+                      const Gap(8),
+                    ],
+                    if (label.isEmpty) ...[
+                      _LostFoundTile(onTap: _openLostFound),
                       const Gap(8),
                     ],
                   ],
@@ -300,8 +321,6 @@ class _RoomTile extends StatelessWidget {
     required this.onTap,
   });
 
-  static const double _leadingSize = 32;
-
   final ChatRoom room;
   final String subtitle;
   final bool muted;
@@ -310,13 +329,90 @@ class _RoomTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textSecondary = AppPalette.textSecondary(context);
     final isSection = room.kind == ChatRoomKind.section;
     final dash = room.title.lastIndexOf('-');
-    final title = isSection && dash > 0
-        ? room.title.substring(0, dash)
-        : room.title;
-    final time = _roomTime(room.lastMessageAt);
+    return _ChatRow(
+      leading: isSection
+          ? SectionBadge(
+              label: dash > 0 ? room.title.substring(dash + 1) : '',
+              color: AppPalette.primary,
+              size: _ChatRow.leadingSize,
+              fontSize: 13,
+            )
+          : Icon(
+              switch (room.kind) {
+                ChatRoomKind.lounge => Icons.forum_outlined,
+                ChatRoomKind.swap => Icons.swap_horiz_rounded,
+                ChatRoomKind.direct => Icons.person_outline_rounded,
+                _ => Icons.tag_rounded,
+              },
+              size: 20,
+              color: AppPalette.primary,
+            ),
+      title: isSection && dash > 0 ? room.title.substring(0, dash) : room.title,
+      time: _roomTime(room.lastMessageAt),
+      subtitle: subtitle,
+      muted: muted && isSection,
+      unread: unread,
+      onTap: onTap,
+    );
+  }
+}
+
+class _LostFoundTile extends StatelessWidget {
+  const _LostFoundTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = ChatService.instance
+        .cachedLostFound()
+        .where((post) => !post.resolved)
+        .toList();
+    final latest = open.firstOrNull;
+    return _ChatRow(
+      leading: const Icon(
+        Icons.travel_explore_rounded,
+        size: 20,
+        color: AppPalette.primary,
+      ),
+      title: 'Lost & Found',
+      time: latest == null
+          ? ''
+          : _roomTime(latest.created.millisecondsSinceEpoch),
+      subtitle: latest == null ? 'Post or find a lost item' : latest.heading,
+      muted: false,
+      unread: 0,
+      onTap: onTap,
+    );
+  }
+}
+
+class _ChatRow extends StatelessWidget {
+  const _ChatRow({
+    required this.leading,
+    required this.title,
+    required this.time,
+    required this.subtitle,
+    required this.muted,
+    required this.unread,
+    required this.onTap,
+  });
+
+  static const double leadingSize = 32;
+
+  final Widget leading;
+  final String title;
+  final String time;
+  final String subtitle;
+  final bool muted;
+  final int unread;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textSecondary = AppPalette.textSecondary(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -326,26 +422,10 @@ class _RoomTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              if (isSection)
-                SectionBadge(
-                  label: dash > 0 ? room.title.substring(dash + 1) : '',
-                  color: AppPalette.primary,
-                  size: _leadingSize,
-                  fontSize: 13,
-                )
-              else
-                SizedBox.square(
-                  dimension: _leadingSize,
-                  child: Icon(
-                    switch (room.kind) {
-                      ChatRoomKind.lounge => Icons.forum_outlined,
-                      ChatRoomKind.swap => Icons.swap_horiz_rounded,
-                      _ => Icons.tag_rounded,
-                    },
-                    size: 20,
-                    color: AppPalette.primary,
-                  ),
-                ),
+              SizedBox.square(
+                dimension: leadingSize,
+                child: Center(child: leading),
+              ),
               const Gap(10),
               Expanded(
                 child: Column(
@@ -365,7 +445,7 @@ class _RoomTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (muted && isSection)
+                        if (muted)
                           Padding(
                             padding: const EdgeInsets.only(left: 6),
                             child: Icon(

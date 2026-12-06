@@ -55,7 +55,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>PreConnect requires camera access to scan QR codes for importing student class schedules and sharing timetables with friends.</string>
+	<string>PreConnect uses the camera to scan class schedule QR codes and to take photos for Lost &amp; Found posts and chat.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>PreConnect uses Face ID to securely authenticate you and unlock your saved student profile.</string>
 	<key>NSLocalNetworkUsageDescription</key>
@@ -67,7 +67,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>PreConnect requires permission to save your generated student schedule QR code images to your photo gallery.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>PreConnect requires photo library access to select and scan QR code images from your gallery to import student class schedules.</string>
+	<string>PreConnect uses your photo library to pick schedule QR code images and photos for Lost &amp; Found posts and chat.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

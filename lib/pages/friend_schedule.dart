@@ -338,6 +338,8 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
             TextField(
               controller: controller,
               autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
               style: TextStyle(color: textPrimary),
               decoration: appInputDecoration(
                 context,

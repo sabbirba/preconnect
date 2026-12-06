@@ -41,17 +41,20 @@ class FCMService {
   Future<void> Function(String url)? _openUrl;
   void Function()? _openNotifications;
   void Function(String roomId)? _openChat;
+  void Function(String postId)? _openLostFound;
 
   void configureNavigation({
     required void Function() openCaptiveWifi,
     required Future<void> Function(String url) openUrl,
     void Function()? openNotifications,
     void Function(String roomId)? openChat,
+    void Function(String postId)? openLostFound,
   }) {
     _openCaptiveWifi = openCaptiveWifi;
     _openUrl = openUrl;
     _openNotifications = openNotifications;
     _openChat = openChat;
+    _openLostFound = openLostFound;
   }
 
   bool get isSupported {
@@ -236,6 +239,7 @@ class FCMService {
 
   static Future<bool> _handleIncomingMessage(Map<String, dynamic> data) async {
     final isChat = data['type'] == 'chat_message';
+    final isLostFound = data['type'] == 'lost_found';
     if (!isChat) RefreshBus.instance.notify(reason: 'push_notification');
     final isChatForActiveRoom =
         isChat && ChatService.instance.isViewing('${data['roomId'] ?? ''}');
@@ -244,7 +248,7 @@ class FCMService {
         !isChatForActiveRoom && (title.isNotEmpty || body.isNotEmpty);
     final systemShows =
         visible &&
-        isChat &&
+        (isChat || isLostFound) &&
         !kIsWeb &&
         defaultTargetPlatform == TargetPlatform.iOS;
     if (visible && !systemShows) {
@@ -256,7 +260,11 @@ class FCMService {
         body: body,
         imageUrl: (imageUrl != null && imageUrl.isNotEmpty) ? imageUrl : null,
         data: data,
-        tag: isChat ? 'chat_${data['roomId'] ?? ''}' : null,
+        tag: isChat
+            ? 'chat_${data['roomId'] ?? ''}'
+            : isLostFound
+            ? 'lostfound_${data['postId'] ?? ''}'
+            : null,
       );
     }
     await DatasetSync.instance.applyPush(data);
@@ -648,6 +656,10 @@ class FCMService {
   void _handleNotificationTapAction(Map<String, dynamic> data) {
     if (data['type'] == 'chat_message') {
       _openChat?.call('${data['roomId'] ?? ''}');
+      return;
+    }
+    if (data['type'] == 'lost_found') {
+      _openLostFound?.call('${data['postId'] ?? ''}');
       return;
     }
     final action = data['payload'] ?? data['action'];

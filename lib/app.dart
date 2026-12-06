@@ -28,6 +28,7 @@ import 'package:preconnect/api/mercure_service.dart';
 import 'package:preconnect/pages/home.dart';
 import 'package:preconnect/pages/notifications.dart';
 import 'package:preconnect/pages/chat.dart';
+import 'package:preconnect/pages/lost_found.dart';
 import 'package:preconnect/pages/login.dart';
 import 'package:preconnect/pages/wifi_printer.dart';
 import 'package:preconnect/pages/home_tab.dart';
@@ -320,6 +321,8 @@ class _MyAppState extends State<MyApp>
         if (ChatService.instance.isViewing(roomId)) return;
         _pushPage(ChatPage(openRoomId: roomId));
       },
+      openLostFound: (postId) =>
+          _pushPage(LostFoundPage(focusPostId: postId.isEmpty ? null : postId)),
     );
   }
 
@@ -1246,4 +1249,9 @@ class ThemeController extends InheritedWidget {
 
 class _SmoothScrollBehavior extends ScrollBehavior {
   const _SmoothScrollBehavior();
+
+  @override
+  ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
+    BuildContext context,
+  ) => ScrollViewKeyboardDismissBehavior.onDrag;
 }

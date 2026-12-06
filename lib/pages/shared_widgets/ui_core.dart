@@ -326,6 +326,11 @@ class AppRefreshButton extends StatelessWidget {
   }
 }
 
+SpellCheckConfiguration get appSpellCheck =>
+    ui.PlatformDispatcher.instance.nativeSpellCheckServiceDefined
+    ? const SpellCheckConfiguration()
+    : const SpellCheckConfiguration.disabled();
+
 InputDecoration appInputDecoration(
   BuildContext context, {
   String? labelText,

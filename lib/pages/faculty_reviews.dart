@@ -249,6 +249,7 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
             maxLines: 5,
             maxLength: 1000,
             textCapitalization: TextCapitalization.sentences,
+            spellCheckConfiguration: appSpellCheck,
             decoration: appInputDecoration(
               context,
               hintText:

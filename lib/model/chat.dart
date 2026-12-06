@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-enum ChatRoomKind { lounge, course, section, swap }
+enum ChatRoomKind { lounge, course, section, swap, direct }
 
 enum ChatMessageStatus { sending, sent, failed }
 
@@ -8,6 +8,7 @@ ChatRoomKind _roomKind(String value) => switch (value) {
   'course' => ChatRoomKind.course,
   'section' => ChatRoomKind.section,
   'swap' => ChatRoomKind.swap,
+  'direct' => ChatRoomKind.direct,
   _ => ChatRoomKind.lounge,
 };
 
@@ -695,4 +696,87 @@ class SwapPost {
   final DateTime updated;
 
   String get roomKeyPrefix => 'swap:$id:';
+}
+
+const List<String> lostFoundCategories = <String>[
+  'ID Card',
+  'Phone',
+  'Wallet',
+  'Keys',
+  'Earbuds',
+  'Charger',
+  'Bottle',
+  'Umbrella',
+  'Bag',
+  'Book',
+  'Calculator',
+  'Laptop',
+  'Glasses',
+  'Other',
+];
+
+class LostFoundPost {
+  const LostFoundPost({
+    required this.id,
+    required this.studentId,
+    required this.found,
+    required this.category,
+    required this.title,
+    required this.details,
+    required this.place,
+    required this.nowAt,
+    required this.isPrivate,
+    required this.when,
+    required this.photos,
+    required this.resolved,
+    required this.created,
+  });
+
+  factory LostFoundPost.fromJson(Map<String, dynamic> json) => LostFoundPost(
+    id: _string(json['id']),
+    studentId: _string(json['student']),
+    found: json['type'] == 'found',
+    category: _string(json['category']),
+    title: _string(json['title']),
+    details: _string(json['details']),
+    place: _string(json['place']),
+    nowAt: _string(json['nowAt']),
+    isPrivate: json['private'] == true,
+    when: _date(json['when']) ?? DateTime.now(),
+    photos: _strings(json['photos']),
+    resolved: json['status'] == 'resolved',
+    created: _date(json['created']) ?? DateTime.now(),
+  );
+
+  final String id;
+  final String studentId;
+  final bool found;
+  final String category;
+  final String title;
+  final String details;
+  final String place;
+  final String nowAt;
+  final bool isPrivate;
+  final DateTime when;
+  final List<String> photos;
+  final bool resolved;
+  final DateTime created;
+
+  String get heading => '${found ? 'Found' : 'Lost'}: $title';
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'id': id,
+    'student': studentId,
+    'type': found ? 'found' : 'lost',
+    'category': category,
+    'title': title,
+    'details': details,
+    'place': place,
+    'nowAt': nowAt,
+    'private': isPrivate,
+    'when': when.toUtc().toIso8601String(),
+    'photos': photos,
+    'status': resolved ? 'resolved' : 'open',
+    'created': created.toUtc().toIso8601String(),
+  };
 }

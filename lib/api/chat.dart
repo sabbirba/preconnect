@@ -63,11 +63,12 @@ class ChatService {
     '🙏',
   ];
   static const int pageSize = 50;
+  static const int recentLimit = 100;
   static const int pinMaxLength = 500;
   static const int _unreadCap = 10;
   static const int _scheduledLimit = 500;
   static const Duration scheduleReminderLead = Duration(hours: 1);
-  static const Duration _sessionLifetime = Duration(hours: 5);
+  static const Duration _sessionLifetime = Duration(days: 30);
   static const Duration _preloadInterval = Duration(minutes: 5);
   static const Duration _fileTokenLifetime = Duration(minutes: 2);
   static const Duration _retryMin = Duration(seconds: 30);
@@ -117,6 +118,9 @@ class ChatService {
   Duration _retryDelay = _retryMin;
   DateTime? _roomsLoadedAt;
   Timer? _persistTimer;
+  Timer? _prefetchTimer;
+  Future<void>? _prefetching;
+  final Map<String, int> _prefetchedAt = <String, int>{};
   Future<void> _scheduling = Future<void>.value();
   int _generation = 0;
   int _liveEpoch = 0;
@@ -181,7 +185,27 @@ class ChatService {
     _me = ChatAuthor.fromJson(record);
     _personalTopic = '${saved?['pushTopic'] ?? ''}';
     _sessionAt = at;
+    unawaited(_syncEnrollment('${saved?['enrollment'] ?? ''}', generation));
     return true;
+  }
+
+  String _enrollmentKey(Map<String, Object?> enrollment) => sha256
+      .convert(
+        utf8.encode(
+          jsonEncode([enrollment['semesterId'], enrollment['sections']]),
+        ),
+      )
+      .toString();
+
+  Future<void> _syncEnrollment(String savedKey, int generation) async {
+    try {
+      final enrollment = await _enrollment();
+      if (generation != _generation || _enrollmentKey(enrollment) == savedKey) {
+        return;
+      }
+      await (_starting ??= _start().whenComplete(() => _starting = null));
+      await loadRooms(force: true);
+    } catch (_) {}
   }
 
   PocketBase _newClient() =>
@@ -293,6 +317,7 @@ class ChatService {
     }
     final idToken = await _idToken();
     final enrollment = await _enrollment();
+    final enrollmentKey = _enrollmentKey(enrollment);
     var response = await _requestSession(idToken, enrollment);
     if (response.statusCode == 401) {
       await _refreshTokens();
@@ -329,6 +354,7 @@ class ChatService {
         'student': student,
         'pushTopic': _personalTopic,
         'at': startedAt.millisecondsSinceEpoch,
+        'enrollment': enrollmentKey,
       }),
     );
     unawaited(AppAttest.instance.syncDevice());
@@ -364,8 +390,8 @@ class ChatService {
     List<ChatMessage> messages,
     List<ChatReaction> reactions,
   ) {
-    final kept = messages.length > pageSize
-        ? messages.sublist(messages.length - pageSize)
+    final kept = messages.length > recentLimit
+        ? messages.sublist(messages.length - recentLimit)
         : messages;
     final ids = kept.map((message) => message.id).toSet();
     _previews.remove(roomId);
@@ -554,9 +580,63 @@ class ChatService {
       await keepRoomsLive();
       _retryAt = null;
       _retryDelay = _retryMin;
+      unawaited(prefetchMessages());
     } catch (_) {
       _retryAt = DateTime.now().add(_retryDelay);
       _retryDelay = _retryDelay * 2 > _retryMax ? _retryMax : _retryDelay * 2;
+    }
+  }
+
+  Future<void> prefetchMessages() => _prefetching ??= _prefetchMessages()
+      .whenComplete(() => _prefetching = null);
+
+  void _prefetchSoon() {
+    _prefetchTimer?.cancel();
+    _prefetchTimer = Timer(
+      const Duration(seconds: 2),
+      () => unawaited(prefetchMessages()),
+    );
+  }
+
+  Future<void> _prefetchMessages() async {
+    final generation = _generation;
+    for (final room in [...rooms.value]) {
+      if (generation != _generation) return;
+      if (room.lastMessageAt <= 0 ||
+          isViewing(room.id) ||
+          _prefetchedAt[room.id] == room.lastMessageAt) {
+        continue;
+      }
+      final cached = recent(room.id);
+      final short = cached.messages.length == pageSize;
+      final newest = cached.messages.isEmpty || short
+          ? null
+          : cached.messages.last;
+      if (newest != null &&
+          newest.created.millisecondsSinceEpoch >= room.lastMessageAt) {
+        _prefetchedAt[room.id] = room.lastMessageAt;
+        continue;
+      }
+      try {
+        final newer = newest == null
+            ? const <ChatMessage>[]
+            : await loadNewer(room.id, newest.created, afterId: newest.id);
+        final fresh = newest == null || newer.length >= pageSize;
+        final fetched = fresh
+            ? await _page(room.id, '', const {}, perPage: recentLimit)
+            : newer;
+        final reactions = await loadReactions([
+          for (final message in fetched) message.id,
+        ]);
+        if (generation != _generation || isViewing(room.id)) continue;
+        final current = recent(room.id);
+        remember(
+          room.id,
+          fresh ? fetched : [...current.messages, ...fetched],
+          fresh ? reactions : [...current.reactions, ...reactions],
+        );
+        _prefetchedAt[room.id] = room.lastMessageAt;
+      } catch (_) {}
     }
   }
 
@@ -779,6 +859,7 @@ class ChatService {
         ..[index] = ChatRoom.fromJson({...room.toJson(), 'lastMessageAt': at});
     }
     if (isViewing(roomId) || blocked.value.contains(author)) return;
+    _prefetchSoon();
     _previews[roomId] = (
       author: author,
       name: '${data['name'] ?? ''}',
@@ -1300,6 +1381,157 @@ class ChatService {
     return list.where((room) => room.id == roomId).firstOrNull;
   }
 
+  List<LostFoundPost> cachedLostFound() {
+    try {
+      final decoded = jsonDecode(
+        AppStorage.instance.getStringSync(StorageKeys.lostFoundPosts) ?? '[]',
+      );
+      return decoded is List
+          ? decoded
+                .whereType<Map>()
+                .map((e) => LostFoundPost.fromJson(e.cast<String, dynamic>()))
+                .toList()
+          : const <LostFoundPost>[];
+    } catch (_) {
+      return const <LostFoundPost>[];
+    }
+  }
+
+  Future<List<LostFoundPost>> loadLostFound() async {
+    final pb = await _client();
+    final records = await pb
+        .collection('lostfound_posts')
+        .getFullList(
+          filter: pb.filter('status = "open" || student = {:me}', {
+            'me': _me?.id ?? '',
+          }),
+          sort: '-created',
+        );
+    final posts = records
+        .map((r) => LostFoundPost.fromJson(r.toJson()))
+        .toList();
+    unawaited(
+      AppStorage.instance.setString(
+        StorageKeys.lostFoundPosts,
+        jsonEncode([for (final post in posts) post.toJson()]),
+      ),
+    );
+    return posts;
+  }
+
+  Future<LostFoundPost> postLostFound({
+    required bool found,
+    required String category,
+    required String title,
+    required DateTime when,
+    String details = '',
+    String place = '',
+    String nowAt = '',
+    bool isPrivate = false,
+    List<Uint8List> photos = const <Uint8List>[],
+    String cardId = '',
+  }) async {
+    final pb = await _client();
+    final compressed = await Future.wait(photos.map(compressChatImage));
+    try {
+      final record = await pb
+          .collection('lostfound_posts')
+          .create(
+            body: <String, dynamic>{
+              'student': _me?.id ?? '',
+              'type': found ? 'found' : 'lost',
+              'category': category,
+              'title': title,
+              'detailsText': details,
+              'place': place,
+              'nowAt': nowAt,
+              'private': isPrivate,
+              'when': when.toUtc().toIso8601String(),
+              'status': 'open',
+              if (cardId.isNotEmpty) 'cardId': cardId,
+            },
+            files: [
+              for (final photo in compressed)
+                http.MultipartFile.fromBytes(
+                  'photos',
+                  photo,
+                  filename: 'photo.jpg',
+                ),
+            ],
+          );
+      return LostFoundPost.fromJson(record.toJson());
+    } on ClientException catch (error) {
+      throw ChatException(
+        _serverMessage(error.response['message'], 'Please try again.'),
+      );
+    }
+  }
+
+  Future<void> resolveLostFound(String postId) async {
+    final pb = await _client();
+    try {
+      await pb
+          .collection('lostfound_posts')
+          .update(postId, body: <String, dynamic>{'status': 'resolved'});
+    } on ClientException catch (error) {
+      throw ChatException(
+        _serverMessage(error.response['message'], 'Please try again.'),
+      );
+    }
+  }
+
+  Future<void> deleteLostFound(String postId) async {
+    final pb = await _client();
+    try {
+      await pb.collection('lostfound_posts').delete(postId);
+    } on ClientException catch (error) {
+      throw ChatException(
+        _serverMessage(error.response['message'], 'Please try again.'),
+      );
+    }
+  }
+
+  Future<ChatRoom?> messageLostFound(String postId) async {
+    final pb = await _client();
+    final Object? result;
+    try {
+      result = await pb.send(
+        '/api/lostfound/message',
+        method: 'POST',
+        headers: await _attestHeaders(pb, '/api/lostfound/message'),
+        body: <String, dynamic>{'post': postId},
+      );
+    } on ClientException catch (error) {
+      throw ChatException(
+        _serverMessage(error.response['message'], 'Please try again.'),
+      );
+    }
+    final roomId = result is Map ? '${result['room'] ?? ''}' : '';
+    final list = await loadRooms(force: true);
+    unawaited(keepRoomsLive());
+    return list.where((room) => room.id == roomId).firstOrNull;
+  }
+
+  String lostFoundPhotoKey(
+    LostFoundPost post,
+    String name, {
+    bool thumb = true,
+  }) {
+    final base =
+        '${ApiConfig.pocketBaseUrl}/api/files/lostfound_posts/'
+        '${post.id}/${Uri.encodeComponent(name)}';
+    return thumb ? '$base?thumb=320x0' : base;
+  }
+
+  Future<String> lostFoundPhotoUrl(
+    LostFoundPost post,
+    String name, {
+    bool thumb = true,
+  }) async => _withFileToken(
+    await _client(),
+    lostFoundPhotoKey(post, name, thumb: thumb),
+  );
+
   Future<void> unsend(String messageId) =>
       _postAction('/api/chat/unsend', <String, dynamic>{'message': messageId});
 
@@ -1433,6 +1665,8 @@ class ChatService {
       closing,
     ]);
     _persistTimer?.cancel();
+    _prefetchTimer?.cancel();
+    _prefetchedAt.clear();
     await Future.wait(<Future<void>>[
       for (final key in <String>[
         StorageKeys.chatPushTopics,
@@ -1442,6 +1676,7 @@ class ChatService {
         StorageKeys.chatScheduled,
         StorageKeys.chatUsed,
         StorageKeys.chatSession,
+        StorageKeys.lostFoundPosts,
       ])
         AppStorage.instance.remove(key),
     ]);

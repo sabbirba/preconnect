@@ -149,6 +149,8 @@ dependencies {
     implementation("com.google.android.play:review:2.0.2")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("com.google.firebase:firebase-messaging:26.0.2")
+    implementation("com.google.android.gms:play-services-mlkit-image-labeling:16.0.8")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 }
 
 tasks.matching { it.name.contains("AarMetadata") }.configureEach {
