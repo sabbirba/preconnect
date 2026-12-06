@@ -677,23 +677,41 @@ class ChatService {
     );
   }
 
+  Future<List<ChatRoom>> _dropResumed() async {
+    _resumed = false;
+    _pb?.authStore.clear();
+    _sessionAt = null;
+    await AppStorage.instance.remove(StorageKeys.chatSession);
+    return _loadRooms();
+  }
+
   Future<List<ChatRoom>> _loadRooms() async {
     final pb = await _client();
-    final (roomRecords, memberRecords, blockRecords, configRecords) = await (
-      pb
-          .collection('chat_rooms')
-          .getFullList(sort: '-active,-lastMessageAt,title'),
-      pb.collection('chat_members').getFullList(),
-      pb.collection('chat_blocks').getFullList(),
-      pb.collection('chat_config').getList(perPage: 1, skipTotal: true),
-    ).wait;
-    if (roomRecords.isEmpty && _resumed) {
-      _resumed = false;
-      _pb?.authStore.clear();
-      _sessionAt = null;
-      await AppStorage.instance.remove(StorageKeys.chatSession);
-      return _loadRooms();
+    final List<RecordModel> roomRecords;
+    final List<RecordModel> memberRecords;
+    final List<RecordModel> blockRecords;
+    final ResultList<RecordModel> configRecords;
+    try {
+      (roomRecords, memberRecords, blockRecords, configRecords) = await (
+        pb
+            .collection('chat_rooms')
+            .getFullList(sort: '-active,-lastMessageAt,title'),
+        pb.collection('chat_members').getFullList(),
+        pb.collection('chat_blocks').getFullList(),
+        pb.collection('chat_config').getList(perPage: 1, skipTotal: true),
+      ).wait;
+    } on ParallelWaitError catch (error) {
+      final (rooms, members, blocks, config) =
+          error.errors as (AsyncError?, AsyncError?, AsyncError?, AsyncError?);
+      final rejected = [rooms, members, blocks, config].any(
+        (e) =>
+            e?.error is ClientException &&
+            (e!.error as ClientException).statusCode == 401,
+      );
+      if (rejected && _resumed) return _dropResumed();
+      rethrow;
     }
+    if (roomRecords.isEmpty && _resumed) return _dropResumed();
     final config = configRecords.items.firstOrNull;
     if (config != null) {
       settings.value = ChatSettings.fromJson(config.toJson());
