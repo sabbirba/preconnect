@@ -41,9 +41,14 @@ class _ChatPageState extends State<ChatPage> {
       _error = null;
     });
     try {
-      final rooms = await _chat.loadRooms(force: force);
-      if (mounted) setState(() => _loading = false);
       final target = widget.openRoomId;
+      var rooms = await _chat.loadRooms(force: force);
+      if (target != null &&
+          target.isNotEmpty &&
+          !rooms.any((room) => room.id == target)) {
+        rooms = await _chat.loadRooms(force: true);
+      }
+      if (mounted) setState(() => _loading = false);
       if (target != null && target.isNotEmpty && mounted) {
         final match = rooms.where((room) => room.id == target);
         if (match.isNotEmpty) unawaited(_openRoom(match.first));
@@ -165,6 +170,10 @@ class _ChatPageState extends State<ChatPage> {
               (
                 'Sections',
                 byActivity((r) => r.active && r.kind == ChatRoomKind.section),
+              ),
+              (
+                'Swaps',
+                byActivity((r) => r.active && r.kind == ChatRoomKind.swap),
               ),
               (
                 'Past Semesters',
@@ -300,9 +309,11 @@ class _RoomTile extends StatelessWidget {
                 SizedBox.square(
                   dimension: _leadingSize,
                   child: Icon(
-                    room.kind == ChatRoomKind.lounge
-                        ? Icons.forum_outlined
-                        : Icons.tag_rounded,
+                    switch (room.kind) {
+                      ChatRoomKind.lounge => Icons.forum_outlined,
+                      ChatRoomKind.swap => Icons.swap_horiz_rounded,
+                      _ => Icons.tag_rounded,
+                    },
                     size: 20,
                     color: AppPalette.primary,
                   ),

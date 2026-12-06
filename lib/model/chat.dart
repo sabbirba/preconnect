@@ -1,12 +1,13 @@
 import 'dart:typed_data';
 
-enum ChatRoomKind { lounge, course, section }
+enum ChatRoomKind { lounge, course, section, swap }
 
 enum ChatMessageStatus { sending, sent, failed }
 
 ChatRoomKind _roomKind(String value) => switch (value) {
   'course' => ChatRoomKind.course,
   'section' => ChatRoomKind.section,
+  'swap' => ChatRoomKind.swap,
   _ => ChatRoomKind.lounge,
 };
 
@@ -67,6 +68,7 @@ class ChatRoom {
     required this.semesterSessionId,
     required this.memberCount,
     required this.slowSeconds,
+    this.key = '',
     this.moderatedAt = 0,
     this.pinned = '',
     this.facultyInitial = '',
@@ -83,6 +85,7 @@ class ChatRoom {
     semesterSessionId: _int(json['semesterSessionId']),
     memberCount: _int(json['memberCount']),
     slowSeconds: _int(json['slowSeconds']),
+    key: _string(json['key']),
     moderatedAt: _int(json['moderatedAt']),
     pinned: _string(json['pinned']),
     facultyInitial: _string(json['facultyInitial']),
@@ -98,6 +101,7 @@ class ChatRoom {
   final int semesterSessionId;
   final int memberCount;
   final int slowSeconds;
+  final String key;
   final int moderatedAt;
   final String pinned;
   final String facultyInitial;
@@ -113,6 +117,7 @@ class ChatRoom {
     'semesterSessionId': semesterSessionId,
     'memberCount': memberCount,
     'slowSeconds': slowSeconds,
+    'key': key,
     'moderatedAt': moderatedAt,
     'pinned': pinned,
     'facultyInitial': facultyInitial,
@@ -648,3 +653,46 @@ String chatFileTitle(String stored) {
 
 double _double(Object? value) =>
     value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
+
+class SwapPost {
+  const SwapPost({
+    required this.id,
+    required this.studentId,
+    required this.semesterSessionId,
+    required this.sectionId,
+    required this.courseCode,
+    required this.sectionName,
+    required this.facultyInitial,
+    required this.wants,
+    required this.done,
+    required this.updated,
+  });
+
+  factory SwapPost.fromJson(Map<String, dynamic> json) => SwapPost(
+    id: _string(json['id']),
+    studentId: _string(json['student']),
+    semesterSessionId: _int(json['semesterSessionId']),
+    sectionId: _int(json['sectionId']),
+    courseCode: _string(json['courseCode']),
+    sectionName: _string(json['sectionName']),
+    facultyInitial: _string(json['facultyInitial']),
+    wants: json['wants'] is List
+        ? (json['wants'] as List).map(_int).where((id) => id > 0).toList()
+        : const <int>[],
+    done: json['status'] == 'done',
+    updated: _date(json['updated']) ?? DateTime.now(),
+  );
+
+  final String id;
+  final String studentId;
+  final int semesterSessionId;
+  final int sectionId;
+  final String courseCode;
+  final String sectionName;
+  final String facultyInitial;
+  final List<int> wants;
+  final bool done;
+  final DateTime updated;
+
+  String get roomKeyPrefix => 'swap:$id:';
+}

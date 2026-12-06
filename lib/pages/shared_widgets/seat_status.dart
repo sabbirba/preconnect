@@ -44,6 +44,14 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
             if (mounted) _selectArchive(value);
           },
         ),
+        if (_selectedArchive.isEmpty)
+          HeaderActionButton(
+            icon: Icons.swap_horiz_rounded,
+            tooltip: 'Course Swap',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const CourseSwapPage()),
+            ),
+          ),
         AppRefreshButton(
           onPressed: () => unawaited(_refreshFromButton()),
           isLoading: _isDetailsRefreshing,

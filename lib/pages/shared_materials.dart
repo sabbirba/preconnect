@@ -104,7 +104,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
 
   Set<String> get _myCourses => <String>{
     for (final room in _chat.rooms.value)
-      if (room.kind != ChatRoomKind.lounge)
+      if (room.kind == ChatRoomKind.course || room.kind == ChatRoomKind.section)
         room.title.split('-').first.toUpperCase(),
   };
 

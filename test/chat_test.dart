@@ -308,6 +308,46 @@ void main() {
     expect(restored.memberCount, 42);
   });
 
+  test('swap rooms keep their kind and key through a snapshot', () {
+    final room = ChatRoom.fromJson({
+      'id': 'r9',
+      'kind': 'swap',
+      'key': 'swap:p1:s2',
+      'title': 'CSE230-11 Swap',
+      'active': true,
+      'pushTopic': 'chatr_x',
+    });
+    final restored = ChatRoom.fromJson(room.toJson());
+    expect(restored.kind, ChatRoomKind.swap);
+    expect(restored.key, 'swap:p1:s2');
+    expect(
+      restored.key.startsWith(SwapPost.fromJson({'id': 'p1'}).roomKeyPrefix),
+      isTrue,
+    );
+  });
+
+  test('swap posts read the offer, wanted sections and status', () {
+    final post = SwapPost.fromJson({
+      'id': 'p1',
+      'student': 's1',
+      'semesterSessionId': 627,
+      'sectionId': 101,
+      'courseCode': 'CSE230',
+      'sectionName': '11',
+      'facultyInitial': 'KBS',
+      'wants': [102, '103', 0, 'x'],
+      'status': 'open',
+      'updated': '2026-12-06 10:00:00.000Z',
+    });
+    expect(post.studentId, 's1');
+    expect(post.sectionId, 101);
+    expect(post.wants, [102, 103]);
+    expect(post.done, isFalse);
+    expect(post.updated.toUtc(), DateTime.utc(2026, 12, 6, 10));
+    expect(SwapPost.fromJson({'status': 'done', 'wants': null}).done, isTrue);
+    expect(SwapPost.fromJson({'wants': 'bad'}).wants, isEmpty);
+  });
+
   test('cached room messages and reactions survive a disk round-trip', () {
     final original = ChatMessage.fromJson({
       'id': 'm2',

@@ -6,6 +6,7 @@ import 'package:preconnect/api/seat_pins.dart';
 import 'package:preconnect/api/planner_state.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/api/seat_stream.dart';
+import 'package:preconnect/pages/course_swap.dart';
 import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/ramadan.dart';

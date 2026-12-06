@@ -14,7 +14,7 @@ import 'package:preconnect/api/schedule.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/model/custom_schedule.dart';
 import 'package:preconnect/model/section_info.dart'
-    show parseSectionsFromScheduleJson;
+    show Section, parseSectionsFromScheduleJson;
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/tools/image_compress.dart';
@@ -191,7 +191,7 @@ class ChatService {
     return sha256.convert(utf8.encode(refreshToken ?? '')).toString();
   }
 
-  Future<Map<String, Object?>> _enrollment() async {
+  Future<(int, List<Section>)> enrolledSections() async {
     final schedules = ScheduleService();
     final sessions = await schedules.fetchSemesterSessions();
     final semesterId = sessions.isEmpty ? 0 : sessions.first.semesterSessionId;
@@ -202,22 +202,32 @@ class ChatService {
             )
           : null,
     );
+    return (
+      semesterId,
+      [
+        for (final section in sections)
+          if ((section.parentSectionId ?? 0) == 0) section,
+      ],
+    );
+  }
+
+  Future<Map<String, Object?>> _enrollment() async {
+    final (semesterId, sections) = await enrolledSections();
     return <String, Object?>{
       'semesterId': semesterId,
       'sections': [
         for (final section in sections)
-          if ((section.parentSectionId ?? 0) == 0)
-            {
-              'courseCode': section.courseCode,
-              'sectionId': section.sectionId,
-              'sectionName': section.sectionName,
-              if (section.faculty case final faculty?)
-                'faculty': <String, String>{
-                  'initial': faculty.shortName,
-                  'name': faculty.staffName,
-                  'photo': faculty.imgUrl ?? '',
-                },
-            },
+          {
+            'courseCode': section.courseCode,
+            'sectionId': section.sectionId,
+            'sectionName': section.sectionName,
+            if (section.faculty case final faculty?)
+              'faculty': <String, String>{
+                'initial': faculty.shortName,
+                'name': faculty.staffName,
+                'photo': faculty.imgUrl ?? '',
+              },
+          },
       ],
       'photo': AppStorage.instance.getStringSync(StorageKeys.photoFilePath),
     };
@@ -589,7 +599,7 @@ class ChatService {
             'filter': pb.filter('student = {:me}', {'me': _me?.id ?? ''}),
           },
         ),
-        ('chat_rooms/*', _records(_onRoom), const {}),
+        ('chat_room', (message) => _onRoom(message.jsonData()), const {}),
         (
           'chat_activity',
           (message) => _onActivity(message.jsonData()),
@@ -668,17 +678,16 @@ class ChatService {
     }
   }
 
-  void _onRoom(RecordSubscriptionEvent event) {
-    final record = event.record;
-    if (event.action != 'update' || record == null) return;
+  void _onRoom(Map<String, dynamic> data) {
     final list = rooms.value;
-    final index = list.indexWhere((room) => room.id == record.id);
+    final index = list.indexWhere((room) => room.id == data['id']);
     if (index < 0) return;
+    final at = data['lastMessageAt'];
     final updated = ChatRoom.fromJson({
-      ...record.toJson(),
+      ...data,
       'lastMessageAt': math.max(
         list[index].lastMessageAt,
-        record.getIntValue('lastMessageAt'),
+        at is num ? at.toInt() : 0,
       ),
     });
     _dropModerated([updated]);
@@ -691,7 +700,10 @@ class ChatService {
     final at = data['at'] is num ? (data['at'] as num).toInt() : 0;
     final list = rooms.value;
     final index = list.indexWhere((room) => room.id == roomId);
-    if (index < 0) return;
+    if (index < 0) {
+      unawaited(loadRooms(force: true).then((_) {}, onError: (_) {}));
+      return;
+    }
     final room = list[index];
     if (at > room.lastMessageAt) {
       rooms.value = [...list]
@@ -1173,6 +1185,49 @@ class ChatService {
   );
 
   static String draftKey(String roomId) => 'chat:$roomId';
+
+  Future<List<SwapPost>> loadSwaps() async {
+    final pb = await _client();
+    final records = await pb
+        .collection('swap_posts')
+        .getFullList(
+          filter: pb.filter('status = "open" || student = {:me}', {
+            'me': _me?.id ?? '',
+          }),
+          sort: '-updated',
+        );
+    return records.map((r) => SwapPost.fromJson(r.toJson())).toList();
+  }
+
+  Future<void> postSwap(int sectionId, List<int> wants) => _postAction(
+    '/api/swap/post',
+    <String, dynamic>{'sectionId': sectionId, 'wants': wants},
+  );
+
+  Future<void> closeSwap(String postId, {required bool done}) => _postAction(
+    '/api/swap/close',
+    <String, dynamic>{'post': postId, 'done': done},
+  );
+
+  Future<ChatRoom?> requestSwap(String postId) async {
+    final pb = await _client();
+    final Object? result;
+    try {
+      result = await pb.send(
+        '/api/swap/request',
+        method: 'POST',
+        body: <String, dynamic>{'post': postId},
+      );
+    } on ClientException catch (error) {
+      throw ChatException(
+        _serverMessage(error.response['message'], 'Please try again.'),
+      );
+    }
+    final roomId = result is Map ? '${result['room'] ?? ''}' : '';
+    final list = await loadRooms(force: true);
+    unawaited(keepRoomsLive());
+    return list.where((room) => room.id == roomId).firstOrNull;
+  }
 
   Future<void> unsend(String messageId) =>
       _postAction('/api/chat/unsend', <String, dynamic>{'message': messageId});
