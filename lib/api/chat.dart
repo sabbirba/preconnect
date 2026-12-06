@@ -583,11 +583,11 @@ class ChatService {
     try {
       final resuming = _roomsWatch == null;
       await loadRooms();
+      unawaited(prefetchMessages());
       if (resuming) await refreshUnread();
       await keepRoomsLive();
       _retryAt = null;
       _retryDelay = _retryMin;
-      unawaited(prefetchMessages());
     } catch (_) {
       _retryAt = DateTime.now().add(_retryDelay);
       _retryDelay = _retryDelay * 2 > _retryMax ? _retryMax : _retryDelay * 2;
@@ -607,44 +607,53 @@ class ChatService {
 
   Future<void> _prefetchMessages() async {
     final generation = _generation;
-    for (final room in [...rooms.value]) {
-      if (generation != _generation) return;
-      if (room.lastMessageAt <= 0 ||
-          isViewing(room.id) ||
-          _prefetchedAt[room.id] == room.lastMessageAt) {
-        continue;
+    final queue = [
+      for (final room in rooms.value)
+        if (room.lastMessageAt > 0 && !isCleared(room)) room,
+    ];
+    Future<void> worker() async {
+      while (queue.isNotEmpty && generation == _generation) {
+        await _prefetchRoom(queue.removeAt(0), generation);
       }
-      final cached = recent(room.id);
-      final short = cached.messages.length == pageSize;
-      final newest = cached.messages.isEmpty || short
-          ? null
-          : cached.messages.last;
-      if (newest != null &&
-          newest.created.millisecondsSinceEpoch >= room.lastMessageAt) {
-        _prefetchedAt[room.id] = room.lastMessageAt;
-        continue;
-      }
-      try {
-        final newer = newest == null
-            ? const <ChatMessage>[]
-            : await loadNewer(room.id, newest.created, afterId: newest.id);
-        final fresh = newest == null || newer.length >= pageSize;
-        final fetched = fresh
-            ? await _page(room.id, '', const {}, perPage: recentLimit)
-            : newer;
-        final reactions = await loadReactions([
-          for (final message in fetched) message.id,
-        ]);
-        if (generation != _generation || isViewing(room.id)) continue;
-        final current = recent(room.id);
-        remember(
-          room.id,
-          fresh ? fetched : [...current.messages, ...fetched],
-          fresh ? reactions : [...current.reactions, ...reactions],
-        );
-        _prefetchedAt[room.id] = room.lastMessageAt;
-      } catch (_) {}
     }
+
+    await Future.wait([for (var i = 0; i < 6; i++) worker()]);
+  }
+
+  Future<void> _prefetchRoom(ChatRoom room, int generation) async {
+    if (isViewing(room.id) || _prefetchedAt[room.id] == room.lastMessageAt) {
+      return;
+    }
+    final cached = recent(room.id);
+    final short = cached.messages.length == pageSize;
+    final newest = cached.messages.isEmpty || short
+        ? null
+        : cached.messages.last;
+    if (newest != null &&
+        newest.created.millisecondsSinceEpoch >= room.lastMessageAt) {
+      _prefetchedAt[room.id] = room.lastMessageAt;
+      return;
+    }
+    try {
+      final newer = newest == null
+          ? const <ChatMessage>[]
+          : await loadNewer(room.id, newest.created, afterId: newest.id);
+      final fresh = newest == null || newer.length >= pageSize;
+      final fetched = fresh
+          ? await _page(room.id, '', const {}, perPage: recentLimit)
+          : newer;
+      final reactions = await loadReactions([
+        for (final message in fetched) message.id,
+      ]);
+      if (generation != _generation || isViewing(room.id)) return;
+      final current = recent(room.id);
+      remember(
+        room.id,
+        fresh ? fetched : [...current.messages, ...fetched],
+        fresh ? reactions : [...current.reactions, ...reactions],
+      );
+      _prefetchedAt[room.id] = room.lastMessageAt;
+    } catch (_) {}
   }
 
   Future<void> pause() async {
@@ -833,6 +842,10 @@ class ChatService {
 
   void _onMember(RecordSubscriptionEvent event) {
     final record = event.record;
+    if (event.action == 'create') {
+      unawaited(loadRooms(force: true).then((_) {}, onError: (_) {}));
+      return;
+    }
     if (event.action != 'update' || record == null) return;
     _applyMember(record);
     final roomId = record.getStringValue('room');

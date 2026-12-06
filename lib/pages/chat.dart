@@ -80,6 +80,7 @@ class _ChatPageState extends State<ChatPage> {
       }
       if (mounted) setState(() => _loading = false);
       _openPending(rooms);
+      unawaited(_chat.prefetchMessages());
       await _chat.keepRoomsLive();
     } on ChatException catch (error) {
       _loadFailed(error.message);
@@ -222,14 +223,6 @@ class _ChatPageState extends State<ChatPage> {
             final groups = <(String, List<ChatRoom>)>[
               ('', byActivity((r) => r.kind == ChatRoomKind.lounge)),
               (
-                'Courses',
-                byActivity((r) => r.active && r.kind == ChatRoomKind.course),
-              ),
-              (
-                'Sections',
-                byActivity((r) => r.active && r.kind == ChatRoomKind.section),
-              ),
-              (
                 'Messages',
                 byActivity(
                   (r) =>
@@ -246,6 +239,14 @@ class _ChatPageState extends State<ChatPage> {
                       r.kind == ChatRoomKind.swap &&
                       !_chat.isCleared(r),
                 ),
+              ),
+              (
+                'Courses',
+                byActivity((r) => r.active && r.kind == ChatRoomKind.course),
+              ),
+              (
+                'Sections',
+                byActivity((r) => r.active && r.kind == ChatRoomKind.section),
               ),
               (
                 'Past Semesters',
@@ -411,7 +412,11 @@ class _RoomTile extends StatelessWidget {
               size: 20,
               color: AppPalette.primary,
             ),
-      title: isSection && dash > 0 ? room.title.substring(0, dash) : room.title,
+      title: isSection && dash > 0
+          ? room.title.substring(0, dash)
+          : room.kind == ChatRoomKind.swap
+          ? room.title.replaceFirst(RegExp(r'\s*Swap$'), '')
+          : room.title,
       time: _roomTime(room.lastMessageAt),
       subtitle: subtitle,
       muted: muted && isSection,
