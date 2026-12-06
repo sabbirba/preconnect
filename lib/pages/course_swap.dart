@@ -108,7 +108,7 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
         _semesterId = semesterId;
         _mine = mine;
         _error = null;
-        _filter ??= _board().any(_isMatch)
+        _filter ??= _board().any(_matcher())
             ? _SwapFilter.matches
             : _SwapFilter.all;
       });
@@ -137,14 +137,14 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
 
   Set<int> get _mySectionIds => {for (final s in _mine) s.sectionId};
 
-  Set<int> get _myWants => {
-    for (final post in _myPosts)
-      if (!post.done) ...post.wants,
-  };
-
-  bool _isMatch(SwapPost post) {
-    final wants = _myWants;
-    return post.wants.any(_mySectionIds.contains) &&
+  bool Function(SwapPost) _matcher() {
+    final mine = _mySectionIds;
+    final wants = {
+      for (final post in _myPosts)
+        if (!post.done) ...post.wants,
+    };
+    return (post) =>
+        post.wants.any(mine.contains) &&
         (wants.isEmpty || wants.contains(post.sectionId));
   }
 
@@ -173,13 +173,13 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
     return text.contains(_query);
   }
 
-  List<SwapPost> _visible() {
+  List<SwapPost> _visible(bool Function(SwapPost) isMatch) {
     final myCourses = {for (final s in _mine) s.courseCode.toUpperCase()};
     final list = [
       for (final post in _board())
         if (_matchesQuery(post) &&
             switch (_filter ?? _SwapFilter.all) {
-              _SwapFilter.matches => _isMatch(post),
+              _SwapFilter.matches => isMatch(post),
               _SwapFilter.courses => myCourses.contains(
                 post.courseCode.toUpperCase(),
               ),
@@ -188,7 +188,7 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
           post,
     ];
     list.sort((a, b) {
-      final byMatch = (_isMatch(b) ? 1 : 0) - (_isMatch(a) ? 1 : 0);
+      final byMatch = (isMatch(b) ? 1 : 0) - (isMatch(a) ? 1 : 0);
       return byMatch != 0 ? byMatch : b.updated.compareTo(a.updated);
     });
     return list;
@@ -341,7 +341,9 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
         ],
       );
     }
-    final visible = _visible();
+    final isMatch = _matcher();
+    final mine = _mySectionIds;
+    final visible = _visible(isMatch);
     final filter = _filter ?? _SwapFilter.all;
     return ValueListenableBuilder<List<ChatRoom>>(
       valueListenable: _chat.rooms,
@@ -390,11 +392,11 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: _SwapCard(
                   post: post,
-                  match: _isMatch(post),
+                  match: isMatch(post),
                   seat: _seats[post.sectionId],
                   wants: [
                     for (final id in post.wants)
-                      (_sectionLabel(id), _mySectionIds.contains(id)),
+                      (_sectionLabel(id), mine.contains(id)),
                   ],
                   hasChat: _roomFor(post) != null,
                   busy: _requesting.contains(post.id),
@@ -410,9 +412,8 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
 
 String _when(DateTime date) {
   final local = date.toLocal();
-  final now = DateTime.now();
   final days = DateUtils.dateOnly(
-    now,
+    DateTime.now(),
   ).difference(DateUtils.dateOnly(local)).inDays;
   if (days <= 0) return 'Today';
   if (days == 1) return 'Yesterday';
