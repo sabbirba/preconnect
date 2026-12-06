@@ -305,7 +305,7 @@ class _AppPermissionBottomSheetContentState
           return Padding(
             padding: const EdgeInsets.only(top: 4),
             child: AppActionButton(
-              label: 'Skip',
+              label: 'Close',
               onPressed: () => Navigator.of(context).pop(),
             ),
           );

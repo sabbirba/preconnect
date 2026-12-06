@@ -357,7 +357,11 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       name: "preconnect/store",
       binaryMessenger: binaryMessenger
     )
-    channel.setMethodCallHandler { call, result in
+    channel.setMethodCallHandler { [weak self] call, result in
+      if call.method == "openProductPage" {
+        guard let self else { return result(false) }
+        return self.openProductPage(call.arguments, result: result)
+      }
       guard
         let scene = UIApplication.shared.connectedScenes
           .compactMap({ $0 as? UIWindowScene })
@@ -387,6 +391,25 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
         }
       default:
         result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func openProductPage(_ arguments: Any?, result: @escaping FlutterResult) {
+    guard let id = (arguments as? [String: Any])?["id"] as? String, let number = Int(id) else {
+      return result(false)
+    }
+    let store = SKStoreProductViewController()
+    store.delegate = self
+    store.loadProduct(withParameters: [
+      SKStoreProductParameterITunesItemIdentifier: NSNumber(value: number)
+    ]) { loaded, _ in
+      DispatchQueue.main.async {
+        guard loaded, let top = UIApplication.preConnectTopViewController() else {
+          return result(false)
+        }
+        top.present(store, animated: true)
+        result(true)
       }
     }
   }
@@ -645,6 +668,12 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+}
+
+extension AppDelegate: SKStoreProductViewControllerDelegate {
+  func productViewControllerDidFinish(_ viewController: SKStoreProductViewController) {
+    viewController.dismiss(animated: true)
   }
 }
 

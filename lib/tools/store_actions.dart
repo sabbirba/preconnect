@@ -24,6 +24,18 @@ class StoreActions {
     return await _storeChannel.invokeMethod<bool>('requestReview') ?? false;
   }
 
+  static Future<bool> openProductPage(String id) async {
+    try {
+      return await _storeChannel.invokeMethod<bool>(
+            'openProductPage',
+            <String, Object?>{'id': id},
+          ) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<Map<String, dynamic>> checkForUpdate() async {
     final value = await _updateChannel.invokeMapMethod<String, dynamic>(
       'checkForUpdate',

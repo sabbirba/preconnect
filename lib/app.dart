@@ -12,6 +12,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:preconnect/tools/version_compare.dart';
 import 'package:http/http.dart' as http;
 import 'package:preconnect/api/dataset_sync.dart';
 import 'package:preconnect/api/fcm.dart';
@@ -302,10 +304,10 @@ class _MyAppState extends State<MyApp>
       openUrl: (url) async {
         final uri = Uri.tryParse(url);
         if (uri != null) {
-          for (final mode in [
-            LaunchMode.externalApplication,
-            LaunchMode.inAppBrowserView,
-          ]) {
+          final modes = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+              ? [LaunchMode.inAppBrowserView, LaunchMode.externalApplication]
+              : [LaunchMode.externalApplication, LaunchMode.inAppBrowserView];
+          for (final mode in modes) {
             try {
               if (await launchUrl(uri, mode: mode)) return;
             } catch (_) {}
@@ -481,37 +483,32 @@ class _MyAppState extends State<MyApp>
     try {
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         final packageInfo = await PackageInfo.fromPlatform();
-        final localVersion = packageInfo.version;
-        final bundleId = packageInfo.packageName;
-
+        final hour = DateTime.now().millisecondsSinceEpoch ~/ 3600000;
         final response = await http
             .get(
-              Uri.parse('https://itunes.apple.com/lookup?bundleId=$bundleId'),
+              Uri.parse(
+                'https://itunes.apple.com/lookup?bundleId=${packageInfo.packageName}&t=$hour',
+              ),
             )
             .timeout(const Duration(seconds: 10));
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          if (data != null &&
-              data['resultCount'] != null &&
-              data['resultCount'] > 0) {
-            final results = data['results'] as List<dynamic>;
-            if (results.isNotEmpty) {
-              final storeVersion = results[0]['version']?.toString() ?? '';
-              final appStoreId = results[0]['trackId']?.toString() ?? '';
-              if (storeVersion.compareTo(localVersion) > 0) {
-                final targetId = appStoreId.isEmpty
-                    ? ApiConfig.appStoreId
-                    : appStoreId;
-                await launchUrl(
-                  Uri.parse('${ApiConfig.appStoreBaseUrl}$targetId'),
-                  mode: LaunchMode.externalApplication,
-                );
-                return true;
-              }
-            }
-          }
+        if (response.statusCode != 200) return false;
+        final results = (jsonDecode(response.body) as Map)['results'];
+        if (results is! List || results.isEmpty) return false;
+        final store = results.first as Map;
+        if (!isNewerVersion('${store['version'] ?? ''}', packageInfo.version)) {
+          return false;
         }
-        return false;
+        final system = (await DeviceInfoPlugin().iosInfo).systemVersion;
+        if (isNewerVersion('${store['minimumOsVersion'] ?? ''}', system)) {
+          return false;
+        }
+        final trackId = '${store['trackId'] ?? ''}';
+        final appId = trackId.isEmpty ? ApiConfig.appStoreId : trackId;
+        if (await StoreActions.openProductPage(appId)) return true;
+        return await launchUrl(
+          Uri.parse('${ApiConfig.appStoreBaseUrl}$appId'),
+          mode: LaunchMode.externalApplication,
+        );
       }
 
       final info = await StoreActions.checkForUpdate();

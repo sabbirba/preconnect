@@ -1,4 +1,5 @@
 import Flutter
+import SafariServices
 import UIKit
 import UserNotifications
 
@@ -67,6 +68,31 @@ final class PushBridge: NSObject, FlutterPlugin {
     return url
   }
 
+  private static func topController() -> UIViewController? {
+    let windows = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+    var top = (windows.first(where: \.isKeyWindow) ?? windows.first)?.rootViewController
+    while let presented = top?.presentedViewController, !presented.isBeingDismissed {
+      top = presented
+    }
+    return top
+  }
+
+  private static func show(_ url: URL, attempt: Int = 0) {
+    guard let top = topController(), top.view.window != nil else {
+      if attempt < 40 {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { show(url, attempt: attempt + 1) }
+      } else {
+        UIApplication.shared.open(url)
+      }
+      return
+    }
+    let safari = SFSafariViewController(url: url)
+    safari.modalPresentationStyle = .fullScreen
+    top.present(safari, animated: false)
+  }
+
   private func finishWaiting(_ value: String?) {
     let results = waiting
     waiting = []
@@ -133,7 +159,7 @@ final class PushBridge: NSObject, FlutterPlugin {
     guard response.notification.request.trigger is UNPushNotificationTrigger else { return }
     let data = Self.data(response.notification.request.content.userInfo)
     if let url = Self.link(data) {
-      UIApplication.shared.open(url)
+      Self.show(url)
       return completionHandler()
     }
     if listening {
