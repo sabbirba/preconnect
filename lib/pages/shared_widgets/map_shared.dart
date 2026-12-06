@@ -39,7 +39,6 @@ class CampusMapData {
     required this.mapImageUrl,
     required this.googleMapsUrl,
     required this.sourceUrl,
-    required this.primaryEmail,
     required this.images,
     required this.offices,
     required this.emergencyContacts,
@@ -50,7 +49,6 @@ class CampusMapData {
   final String mapImageUrl;
   final String googleMapsUrl;
   final String sourceUrl;
-  final String primaryEmail;
   final List<String> images;
   final List<CampusOfficeContact> offices;
   final List<CampusEmergencyContact> emergencyContacts;
@@ -81,8 +79,6 @@ class CampusMapData {
               .toList(growable: false)
         : const <String>[];
 
-    const primaryEmail = 'info@bracu.ac.bd';
-
     return CampusMapData(
       campusName: '${json['campus_name'] ?? ''}'.trim(),
       address: '${json['address'] ?? ''}'.trim(),
@@ -93,8 +89,7 @@ class CampusMapData {
           ) ??
           '',
       googleMapsUrl: '${json['google_maps_url'] ?? ''}'.trim(),
-      sourceUrl: '${json['source_url'] ?? ''}'.trim(),
-      primaryEmail: primaryEmail,
+      sourceUrl: sourceUrl,
       images: images,
       offices: offices,
       emergencyContacts: emergencies,
@@ -383,12 +378,10 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                         child: AppActionButton(
                           icon: Icons.email_rounded,
                           label: 'Email',
-                          onPressed: mapData.primaryEmail.isEmpty
-                              ? null
-                              : () => openMailComposer(
-                                  sheetContext,
-                                  mapData.primaryEmail,
-                                ),
+                          onPressed: () => openMailComposer(
+                            sheetContext,
+                            'info@bracu.ac.bd',
+                          ),
                         ),
                       ),
                       SizedBox(
