@@ -49,7 +49,9 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
             icon: Icons.swap_horiz_rounded,
             tooltip: 'Section Swap',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SectionSwapPage()),
+              MaterialPageRoute<void>(
+                builder: (_) => const SectionSwapPageLoader(),
+              ),
             ),
           ),
         AppRefreshButton(

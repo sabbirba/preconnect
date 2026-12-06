@@ -119,6 +119,9 @@ rm -f "${COMMON_DIR}/flutter_service_worker.js"
 perl -0pi -e 's#https://www\.gstatic\.com/flutter-canvaskit#canvaskit#g' \
   "${COMMON_DIR}"/*.js
 
+perl -pi -e 's#new Function\((\w+)\)\(\)#throw Error("Unsupported")#g' \
+  "${COMMON_DIR}/main.dart.js"
+
 dart compile js \
   "${ROOT_DIR}/web/background.dart" \
   -O4 \

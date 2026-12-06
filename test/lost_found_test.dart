@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/model/chat.dart';
-import 'package:preconnect/pages/chat.dart';
+import 'package:preconnect/pages/chat_pages.dart';
 import 'package:preconnect/pages/lost_found.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
@@ -168,7 +168,7 @@ void main() {
     });
     ChatService.instance.rooms.value = const [];
 
-    await tester.pumpWidget(const MaterialApp(home: ChatPage()));
+    await tester.pumpWidget(const MaterialApp(home: ChatPageLoader()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 

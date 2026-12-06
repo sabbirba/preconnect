@@ -27,8 +27,7 @@ import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/mercure_service.dart';
 import 'package:preconnect/pages/home.dart';
 import 'package:preconnect/pages/notifications.dart';
-import 'package:preconnect/pages/chat.dart';
-import 'package:preconnect/pages/lost_found.dart';
+import 'package:preconnect/pages/chat_pages.dart';
 import 'package:preconnect/pages/login.dart';
 import 'package:preconnect/pages/wifi_printer.dart';
 import 'package:preconnect/pages/home_tab.dart';
@@ -278,6 +277,7 @@ class _MyAppState extends State<MyApp>
         unawaited(_maybeCheckForUpdates());
       }
       unawaited(_runDeferredStartupWork());
+      unawaited(loadChatPages().catchError((Object _) {}));
     });
     unawaited(FCMService.instance.init());
     _connectivitySub = Connectivity().onConnectivityChanged.listen(
@@ -319,10 +319,11 @@ class _MyAppState extends State<MyApp>
       openNotifications: () => _pushPage(const NotificationsPage()),
       openChat: (roomId) {
         if (ChatService.instance.isViewing(roomId)) return;
-        _pushPage(ChatPage(openRoomId: roomId));
+        _pushPage(ChatPageLoader(openRoomId: roomId));
       },
-      openLostFound: (postId) =>
-          _pushPage(LostFoundPage(focusPostId: postId.isEmpty ? null : postId)),
+      openLostFound: (postId) => _pushPage(
+        LostFoundPageLoader(focusPostId: postId.isEmpty ? null : postId),
+      ),
     );
   }
 
