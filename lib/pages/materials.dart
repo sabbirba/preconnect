@@ -314,7 +314,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
                 }
               },
               icon: const PreConnectGitHubIcon(
-                size: 22,
+                size: HeaderActionButton.iconSize,
                 color: AppPalette.primary,
               ),
             ),

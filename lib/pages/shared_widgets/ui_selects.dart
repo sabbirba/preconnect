@@ -39,6 +39,22 @@ class AppSelectChip extends StatelessWidget {
       fontWeight: FontWeight.w700,
     );
 
+    final chipIcon = icon;
+    if (chipIcon != null && label == null && !showArrow && !showBorder) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(HeaderActionButton.size / 2),
+        child: SizedBox.square(
+          dimension: HeaderActionButton.size,
+          child: Icon(
+            chipIcon,
+            size: HeaderActionButton.iconSize,
+            color: primaryColor,
+          ),
+        ),
+      );
+    }
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(resolvedRadius),

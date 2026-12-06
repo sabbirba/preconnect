@@ -312,7 +312,15 @@ class AppRefreshButton extends StatelessWidget {
       tooltip: 'Refresh',
       onPressed: isLoading ? null : onPressed,
       icon: isLoading
-          ? AppSpinner(size: 24, color: themeColor, icon: icon)
+          ? AppSpinner(
+              size:
+                  IconButtonTheme.of(
+                    context,
+                  ).style?.iconSize?.resolve(const <WidgetState>{}) ??
+                  24,
+              color: themeColor,
+              icon: icon,
+            )
           : Icon(icon, color: themeColor),
     );
   }
