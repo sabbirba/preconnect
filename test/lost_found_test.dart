@@ -10,7 +10,6 @@ import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/pages/chat.dart';
 import 'package:preconnect/pages/lost_found.dart';
 import 'package:preconnect/tools/app_storage.dart';
-import 'package:preconnect/tools/item_scan.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,24 +34,21 @@ LostFoundPost post({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a photo label picks the category', () {
-    expect(categoryForLabels(['Furniture', 'Wallet']), 'Wallet');
-    expect(categoryForLabels(['Water Bottle']), 'Bottle');
-    expect(categoryForLabels(['sky', 'tree']), isNull);
-    final scan = itemScanFrom(['headphones'], '');
-    expect(scan.category, 'Earbuds');
-    expect(scan.cardId, isEmpty);
+  test('a found ID card reads the student ID from the typed text', () {
+    expect(cardIdFrom('BRAC ID card, ID 20101234'), '20101234');
+    expect(cardIdFrom('Name Rafi\nStudent ID: 20105678'), '20105678');
+    expect(cardIdFrom('Phone 017123456789'), isEmpty);
+    expect(cardIdFrom('Blue bottle'), isEmpty);
   });
 
-  test('an ID card photo reads the student ID only for ID cards', () {
-    expect(cardIdFrom('ID 20101234 BRAC'), '20101234');
-    expect(cardIdFrom('Phone 017123456789'), isEmpty);
-    final card = itemScanFrom(['paper'], 'BRAC UNIVERSITY\nID: 20101234');
-    expect(card.category, 'ID Card');
-    expect(card.cardId, '20101234');
-    final receipt = itemScanFrom(['bottle'], 'Invoice 20101234');
-    expect(receipt.category, 'Bottle');
-    expect(receipt.cardId, isEmpty);
+  test('cards show the poster name and mark your own posts', () {
+    expect(
+      posterLabel('MD. SABBIR BIN ABBAS', mine: true),
+      'Md. Sabbir Bin Abbas (You)',
+    );
+    expect(posterLabel('Rafi Ahmed', mine: false), 'Rafi Ahmed');
+    expect(posterLabel('', mine: true), 'You');
+    expect(posterLabel(' ', mine: false), 'Student');
   });
 
   test('posts read type, privacy and status from the server', () {
@@ -67,7 +63,11 @@ void main() {
       'nowAt': 'With me',
       'when': '2026-12-07 04:00:00.000Z',
       'status': 'open',
+      'expand': {
+        'student': {'id': 'student2', 'name': 'Rafi Ahmed'},
+      },
     });
+    expect(found.studentName, 'Rafi Ahmed');
     expect(found.found, isTrue);
     expect(found.isPrivate, isTrue);
     expect(found.photos, ['a.jpg']);
@@ -76,6 +76,7 @@ void main() {
     final again = LostFoundPost.fromJson(found.toJson());
     expect(again.heading, found.heading);
     expect(again.when, found.when);
+    expect(again.studentName, 'Rafi Ahmed');
     expect(post(resolved: true).resolved, isTrue);
   });
 
@@ -154,6 +155,7 @@ void main() {
             'student': 'student2',
             'type': 'found',
             'category': 'Keys',
+            'studentName': 'Rafi Ahmed',
             'title': 'Key ring',
             'place': 'UB10101',
             'when': '2026-12-07 04:00:00.000Z',
@@ -176,12 +178,22 @@ void main() {
     expect(find.text('Messages'), findsOneWidget);
     expect(find.text('Lost: Black wallet'), findsOneWidget);
 
+    await tester.longPress(find.text('Lost: Black wallet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Chat'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Chat'), findsNothing);
+    expect(find.text('Lost: Black wallet'), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-r2')), findsOneWidget);
+
     await tester.tap(find.text('Lost & Found'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(LostFoundPage), findsOneWidget);
     expect(find.text('Key ring'), findsOneWidget);
-    expect(find.text('Message'), findsOneWidget);
+    expect(find.text('Rafi Ahmed'), findsOneWidget);
+    expect(find.byTooltip('Message'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

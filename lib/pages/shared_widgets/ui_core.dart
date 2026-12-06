@@ -342,7 +342,6 @@ InputDecoration appInputDecoration(
   BoxConstraints? suffixIconConstraints,
   bool isDense = true,
   EdgeInsetsGeometry? contentPadding,
-  String? counterText,
   double borderRadius = 12,
 }) {
   return InputDecoration(
@@ -383,7 +382,7 @@ InputDecoration appInputDecoration(
     contentPadding:
         contentPadding ??
         const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    counterText: counterText,
+    counterText: '',
   );
 }
 

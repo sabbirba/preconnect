@@ -109,6 +109,28 @@ class _ChatPageState extends State<ChatPage> {
 
   Future<void> _reload() => _load(force: true);
 
+  Future<bool> _deleteChat(ChatRoom room) async {
+    await showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.delete_outline_rounded,
+      title: 'Delete Chat',
+      message:
+          'Delete "${room.title}" and its messages for you? '
+          'It comes back only if a new message arrives.',
+      confirmLabel: 'Delete',
+      confirmColor: AppPalette.danger,
+      onConfirm: () async {
+        try {
+          await _chat.clearChat(room.id);
+        } catch (_) {
+          if (mounted) showAppSnackBar(context, 'Could not delete. Try again.');
+          rethrow;
+        }
+      },
+    );
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final semester = titleCaseWords(
@@ -209,11 +231,21 @@ class _ChatPageState extends State<ChatPage> {
               ),
               (
                 'Messages',
-                byActivity((r) => r.active && r.kind == ChatRoomKind.direct),
+                byActivity(
+                  (r) =>
+                      r.active &&
+                      r.kind == ChatRoomKind.direct &&
+                      !_chat.isCleared(r),
+                ),
               ),
               (
                 'Swaps',
-                byActivity((r) => r.active && r.kind == ChatRoomKind.swap),
+                byActivity(
+                  (r) =>
+                      r.active &&
+                      r.kind == ChatRoomKind.swap &&
+                      !_chat.isCleared(r),
+                ),
               ),
               (
                 'Past Semesters',
@@ -236,13 +268,41 @@ class _ChatPageState extends State<ChatPage> {
                         child: AppSectionTitle(title: label),
                       ),
                     for (final room in list) ...[
-                      _RoomTile(
-                        room: room,
-                        subtitle: _roomSubtitle(room),
-                        muted: muted.contains(room.id),
-                        unread: unread[room.id] ?? 0,
-                        onTap: () => _openRoom(room),
-                      ),
+                      if (room.kind == ChatRoomKind.direct ||
+                          room.kind == ChatRoomKind.swap)
+                        Dismissible(
+                          key: ValueKey('chat-${room.id}'),
+                          direction: DismissDirection.endToStart,
+                          confirmDismiss: (_) => _deleteChat(room),
+                          background: Container(
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 20),
+                            decoration: BoxDecoration(
+                              color: AppPalette.danger,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                          child: _RoomTile(
+                            room: room,
+                            subtitle: _roomSubtitle(room),
+                            muted: muted.contains(room.id),
+                            unread: unread[room.id] ?? 0,
+                            onTap: () => _openRoom(room),
+                            onLongPress: () => _deleteChat(room),
+                          ),
+                        )
+                      else
+                        _RoomTile(
+                          room: room,
+                          subtitle: _roomSubtitle(room),
+                          muted: muted.contains(room.id),
+                          unread: unread[room.id] ?? 0,
+                          onTap: () => _openRoom(room),
+                        ),
                       const Gap(8),
                     ],
                     if (label.isEmpty) ...[
@@ -319,6 +379,7 @@ class _RoomTile extends StatelessWidget {
     required this.muted,
     required this.unread,
     required this.onTap,
+    this.onLongPress,
   });
 
   final ChatRoom room;
@@ -326,6 +387,7 @@ class _RoomTile extends StatelessWidget {
   final bool muted;
   final int unread;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -355,6 +417,7 @@ class _RoomTile extends StatelessWidget {
       muted: muted && isSection,
       unread: unread,
       onTap: onTap,
+      onLongPress: onLongPress,
     );
   }
 }
@@ -398,6 +461,7 @@ class _ChatRow extends StatelessWidget {
     required this.muted,
     required this.unread,
     required this.onTap,
+    this.onLongPress,
   });
 
   static const double leadingSize = 32;
@@ -409,6 +473,7 @@ class _ChatRow extends StatelessWidget {
   final bool muted;
   final int unread;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -418,6 +483,7 @@ class _ChatRow extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(

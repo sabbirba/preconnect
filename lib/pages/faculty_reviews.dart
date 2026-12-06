@@ -255,7 +255,6 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
               hintText:
                   'What is this faculty like? At least $_commentMin '
                   'characters, shared anonymously.',
-              counterText: '',
             ),
           ),
           const Gap(12),

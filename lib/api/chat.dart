@@ -103,6 +103,7 @@ class ChatService {
   ChatAuthor? _me;
   String _personalTopic = '';
   DateTime? _sessionAt;
+  bool _resumed = false;
   Future<void>? _starting;
   Future<String>? _fileToken;
   DateTime? _fileTokenAt;
@@ -110,6 +111,7 @@ class ChatService {
   final Map<String, DateTime> _lastRead = <String, DateTime>{};
   final Map<String, ChatRecent> _recent = <String, ChatRecent>{};
   final Map<String, ChatPreview> _previews = <String, ChatPreview>{};
+  final Map<String, DateTime> _cleared = <String, DateTime>{};
   final Map<String, int> _topicRefs = <String, int>{};
   Future<List<ChatRoom>>? _roomsLoading;
   Future<void>? _unreadLoading;
@@ -185,6 +187,7 @@ class ChatService {
     _me = ChatAuthor.fromJson(record);
     _personalTopic = '${saved?['pushTopic'] ?? ''}';
     _sessionAt = at;
+    _resumed = true;
     unawaited(_syncEnrollment('${saved?['enrollment'] ?? ''}', generation));
     return true;
   }
@@ -343,6 +346,7 @@ class ChatService {
     _personalTopic = '${body['pushTopic'] ?? ''}';
     final startedAt = DateTime.now();
     _sessionAt = startedAt;
+    _resumed = false;
     _fileTokenAt = null;
     await TokenStorage.instance.write(
       key: PreConnectStorageKeys.chatToken,
@@ -536,7 +540,10 @@ class ChatService {
     unawaited(
       AppStorage.instance.setString(
         StorageKeys.chatRoomsSnapshot,
-        jsonEncode([for (final room in list) room.toJson()]),
+        jsonEncode([
+          for (final room in list)
+            if (!isCleared(room)) room.toJson(),
+        ]),
       ),
     );
   }
@@ -671,6 +678,13 @@ class ChatService {
       pb.collection('chat_blocks').getFullList(),
       pb.collection('chat_config').getList(perPage: 1, skipTotal: true),
     ).wait;
+    if (roomRecords.isEmpty && _resumed) {
+      _resumed = false;
+      _pb?.authStore.clear();
+      _sessionAt = null;
+      await AppStorage.instance.remove(StorageKeys.chatSession);
+      return _loadRooms();
+    }
     final config = configRecords.items.firstOrNull;
     if (config != null) {
       settings.value = ChatSettings.fromJson(config.toJson());
@@ -684,6 +698,7 @@ class ChatService {
     final list = roomRecords.map((r) => ChatRoom.fromJson(r.toJson())).toList();
     _memberIds.clear();
     _lastRead.clear();
+    _cleared.clear();
     for (final member in memberRecords) {
       _applyMember(member);
     }
@@ -881,6 +896,91 @@ class ChatService {
         chatDate(member.getStringValue('lastReadAt')) ??
         chatDate(member.getStringValue('created'));
     if (read != null) _lastRead[roomId] = read;
+    final cleared = chatDate(member.getStringValue('clearedAt'));
+    if (cleared != null) _cleared[roomId] = cleared;
+  }
+
+  bool isCleared(ChatRoom room) {
+    final cleared = _cleared[room.id];
+    return cleared != null &&
+        room.lastMessageAt <= cleared.millisecondsSinceEpoch;
+  }
+
+  final Map<String, String> _peerNames = <String, String>{};
+
+  final Map<String, String> _roomTopics = <String, String>{};
+
+  String cachedPeerName(String roomId) => _peerNames[roomId] ?? '';
+
+  String cachedTopic(String roomId) => _roomTopics[roomId] ?? '';
+
+  Future<String> peerName(ChatRoom room) async {
+    final cached = _peerNames[room.id];
+    if (cached != null && _roomTopics.containsKey(room.id)) return cached;
+    final parts = room.key.split(':');
+    if (parts.length != 3) return '';
+    final pb = await _client();
+    var id = parts[2];
+    final lostFound = parts[0] == 'lostfound';
+    if (id == _me?.id || lostFound) {
+      RecordModel? post;
+      try {
+        post = await pb
+            .collection(lostFound ? 'lostfound_posts' : 'swap_posts')
+            .getOne(parts[1], fields: 'student,type,category');
+      } on ClientException catch (error) {
+        if (error.statusCode != 404) rethrow;
+      }
+      if (id == _me?.id) id = post?.getStringValue('student') ?? '';
+      if (lostFound) {
+        final type = post?.getStringValue('type') ?? '';
+        _roomTopics[room.id] = [
+          if (type.isNotEmpty) '${type[0].toUpperCase()}${type.substring(1)}',
+          post?.getStringValue('category').trim() ?? '',
+        ].where((v) => v.isNotEmpty).join(' · ');
+      }
+    }
+    if (cached != null) return cached;
+    if (id.isEmpty) return '';
+    final student = await pb
+        .collection('chat_students')
+        .getOne(id, fields: 'name');
+    final name = student.getStringValue('name').trim();
+    if (name.isNotEmpty) _peerNames[room.id] = name;
+    return name;
+  }
+
+  Future<void> clearChat(String roomId) async {
+    if (_memberIds[roomId] == null) await loadRooms(force: true);
+    final memberId = _memberIds[roomId];
+    if (memberId == null) throw const ChatException('Please try again.');
+    final pb = await _client();
+    final room = await pb.collection('chat_rooms').getOne(roomId);
+    final last = room.getIntValue('lastMessageAt');
+    final at = DateTime.fromMillisecondsSinceEpoch(math.max(last, 1));
+    await pb
+        .collection('chat_members')
+        .update(
+          memberId,
+          body: <String, dynamic>{
+            'clearedAt': at.toUtc().toIso8601String(),
+            'lastReadAt': at.toUtc().toIso8601String(),
+          },
+        );
+    _cleared[roomId] = at;
+    _lastRead[roomId] = at;
+    _recent.remove(roomId);
+    _previews.remove(roomId);
+    _persistRecentSoon();
+    unread.value = <String, int>{...unread.value, roomId: 0};
+    rooms.value = [
+      for (final item in rooms.value)
+        item.id == roomId
+            ? ChatRoom.fromJson({...item.toJson(), 'lastMessageAt': last})
+            : item,
+    ];
+    _persistRooms(rooms.value);
+    recentVersion.value++;
   }
 
   Future<void> setMuted(String roomId, bool value) async {
@@ -971,15 +1071,22 @@ class ChatService {
     int perPage = pageSize,
   }) async {
     final pb = await _client();
+    final cleared = _cleared[roomId];
     final result = await pb
         .collection('chat_messages')
         .getList(
           perPage: perPage,
           filter: pb.filter(
-            condition.isEmpty
-                ? 'room = {:room}'
-                : 'room = {:room} && $condition',
-            {...params, 'room': roomId},
+            [
+              'room = {:room}',
+              if (cleared != null) 'created > {:cleared}',
+              if (condition.isNotEmpty) condition,
+            ].join(' && '),
+            {
+              ...params,
+              'room': roomId,
+              if (cleared != null) 'cleared': cleared.toUtc(),
+            },
           ),
           sort: oldestFirst ? 'created,id' : '-created,-id',
           expand: _messageExpand,
@@ -1406,6 +1513,7 @@ class ChatService {
             'me': _me?.id ?? '',
           }),
           sort: '-created',
+          expand: 'student',
         );
     final posts = records
         .map((r) => LostFoundPost.fromJson(r.toJson()))
@@ -1658,6 +1766,7 @@ class ChatService {
     final closing = pause();
     final pb = _pb;
     _pb = null;
+    _resumed = false;
     final saved = await savedPushTopics();
     await Future.wait(<Future<Object?>>[
       for (final topic in saved)
@@ -1689,6 +1798,9 @@ class ChatService {
     _fileTokenAt = null;
     _memberIds.clear();
     _lastRead.clear();
+    _cleared.clear();
+    _peerNames.clear();
+    _roomTopics.clear();
     _recent.clear();
     _previews.clear();
     _retryAt = null;

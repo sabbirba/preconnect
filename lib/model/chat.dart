@@ -730,6 +730,7 @@ class LostFoundPost {
     required this.photos,
     required this.resolved,
     required this.created,
+    this.studentName = '',
   });
 
   factory LostFoundPost.fromJson(Map<String, dynamic> json) => LostFoundPost(
@@ -746,10 +747,14 @@ class LostFoundPost {
     photos: _strings(json['photos']),
     resolved: json['status'] == 'resolved',
     created: _date(json['created']) ?? DateTime.now(),
+    studentName: _string(json['studentName']).isNotEmpty
+        ? _string(json['studentName'])
+        : _string(_expanded(json, 'student')['name']),
   );
 
   final String id;
   final String studentId;
+  final String studentName;
   final bool found;
   final String category;
   final String title;
@@ -767,6 +772,7 @@ class LostFoundPost {
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
     'student': studentId,
+    'studentName': studentName,
     'type': found ? 'found' : 'lost',
     'category': category,
     'title': title,

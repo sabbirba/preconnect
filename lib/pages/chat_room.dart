@@ -16,6 +16,7 @@ import 'package:preconnect/model/custom_schedule.dart';
 import 'package:preconnect/pages/custom_sections/schedules_shared.dart';
 import 'package:preconnect/pages/faculty_reviews.dart';
 import 'package:preconnect/pages/friend_sections/friend_header.dart';
+import 'package:preconnect/pages/lost_found.dart';
 import 'package:preconnect/pages/shared_materials.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
@@ -77,7 +78,59 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
 
   ChatRoom get _room => widget.room;
 
+  bool get _isPair =>
+      _room.kind == ChatRoomKind.direct || _room.kind == ChatRoomKind.swap;
+
+  late String _peer = _chat.cachedPeerName(_room.id);
+
+  String get _peerLabel {
+    if (!_isPair) return '';
+    var name = _peer;
+    if (name.isEmpty) {
+      final me = _chat.me?.id;
+      name =
+          _messages
+              .where(
+                (m) =>
+                    m.author.id.isNotEmpty &&
+                    m.author.id != me &&
+                    m.author.name.trim().isNotEmpty,
+              )
+              .firstOrNull
+              ?.author
+              .name ??
+          '';
+    }
+    return name.trim().isEmpty ? '' : posterLabel(name, mine: false);
+  }
+
+  Future<void> _loadPeer() async {
+    try {
+      final name = await _chat.peerName(_room);
+      if (mounted) setState(() => _peer = name.isEmpty ? _peer : name);
+    } catch (_) {}
+  }
+
   String _headerSubtitle() {
+    if (_room.kind == ChatRoomKind.swap) {
+      final course = _room.title.replaceFirst(RegExp(r'\s*Swap$'), '');
+      return course.isEmpty ? 'Course Swap' : 'Course Swap · $course';
+    }
+    if (_room.kind == ChatRoomKind.direct) {
+      var topic = _chat.cachedTopic(_room.id);
+      if (topic.isEmpty) {
+        final parts = _room.key.split(':');
+        final post = parts.length == 3
+            ? _chat.cachedLostFound().where((p) => p.id == parts[1]).firstOrNull
+            : null;
+        final type = _room.title.split(':').first.trim();
+        topic = [
+          if (type == 'Lost' || type == 'Found') type,
+          ?post?.category.trim(),
+        ].where((v) => v.isNotEmpty).join(' · ');
+      }
+      return topic;
+    }
     final count =
         _chat.rooms.value
             .where((room) => room.id == _room.id)
@@ -90,8 +143,12 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   int get _sectionDash =>
       _room.kind == ChatRoomKind.section ? _room.title.lastIndexOf('-') : -1;
 
-  String get _headerTitle =>
-      _sectionDash > 0 ? _room.title.substring(0, _sectionDash) : _room.title;
+  String get _headerTitle {
+    if (_isPair && _peerLabel.isNotEmpty) return _peerLabel;
+    return _sectionDash > 0
+        ? _room.title.substring(0, _sectionDash)
+        : _room.title;
+  }
 
   @override
   void initState() {
@@ -103,6 +160,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     _chat.live.addListener(_onLiveChanged);
     Drafts.instance.bind(_input, ChatService.draftKey(_room.id));
     unawaited(_load());
+    if (_isPair) unawaited(_loadPeer());
   }
 
   @override
@@ -879,6 +937,28 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     );
   }
 
+  Future<void> _deleteChat() async {
+    final deleted = await showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.delete_outline_rounded,
+      title: 'Delete Chat',
+      message:
+          'Delete "${_room.title}" and its messages for you? '
+          'It comes back only if a new message arrives.',
+      confirmLabel: 'Delete',
+      confirmColor: AppPalette.danger,
+      onConfirm: () async {
+        try {
+          await _chat.clearChat(_room.id);
+        } catch (_) {
+          if (mounted) showAppSnackBar(context, 'Could not delete. Try again.');
+          rethrow;
+        }
+      },
+    );
+    if (deleted && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppPageScaffold(
@@ -891,6 +971,12 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
           icon: Icons.search_rounded,
           onTap: _openSearch,
         ),
+        if (_isPair)
+          HeaderActionButton(
+            tooltip: 'Delete Chat',
+            icon: Icons.delete_outline_rounded,
+            onTap: _deleteChat,
+          ),
         if (_room.kind == ChatRoomKind.section &&
             _chat.settings.value.reviewsEnabled)
           ValueListenableBuilder<List<ChatRoom>>(
@@ -955,6 +1041,11 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   }
 
   bool get _canPin => _room.kind == ChatRoomKind.section && _room.active;
+
+  bool get _canPoll =>
+      _room.kind != ChatRoomKind.direct &&
+      _room.kind != ChatRoomKind.swap &&
+      _room.memberCount > 2;
 
   bool get _canShareEvents => _canPin;
 
@@ -1056,7 +1147,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                   ? () => pick(_pickPdf)
                   : null,
             ),
-          if (settings.pollsEnabled)
+          if (settings.pollsEnabled && _canPoll)
             _AttachOption(
               icon: Icons.poll_outlined,
               label: 'Poll',
@@ -1386,7 +1477,6 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                     decoration: appInputDecoration(
                       context,
                       hintText: 'Message',
-                      counterText: '',
                       borderRadius: 22,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -1478,11 +1568,7 @@ class _ReportSheetState extends State<_ReportSheet> {
                     maxLength: 500,
                     textCapitalization: TextCapitalization.sentences,
                     spellCheckConfiguration: appSpellCheck,
-                    decoration: appInputDecoration(
-                      context,
-                      hintText: 'Reason',
-                      counterText: '',
-                    ),
+                    decoration: appInputDecoration(context, hintText: 'Reason'),
                   ),
                   const Gap(12),
                   AppActionButton(
@@ -2736,7 +2822,6 @@ class _EventSheetState extends State<_EventSheet> {
                 decoration: appInputDecoration(
                   context,
                   hintText: '$label title',
-                  counterText: '',
                 ),
               ),
               const Gap(10),
@@ -2750,7 +2835,6 @@ class _EventSheetState extends State<_EventSheet> {
                 decoration: appInputDecoration(
                   context,
                   hintText: 'Notes (optional)',
-                  counterText: '',
                 ),
               ),
               const Gap(10),
@@ -3418,11 +3502,7 @@ class _PollSheetState extends State<_PollSheet> {
               maxLength: 200,
               textCapitalization: TextCapitalization.sentences,
               spellCheckConfiguration: appSpellCheck,
-              decoration: appInputDecoration(
-                context,
-                hintText: 'Question',
-                counterText: '',
-              ),
+              decoration: appInputDecoration(context, hintText: 'Question'),
             ),
             const Gap(10),
             for (var index = 0; index < _options.length; index++) ...[
@@ -3435,7 +3515,6 @@ class _PollSheetState extends State<_PollSheet> {
                 decoration: appInputDecoration(
                   context,
                   hintText: 'Option ${index + 1}',
-                  counterText: '',
                   suffixIcon: _options.length > _minOptions
                       ? IconButton(
                           tooltip: 'Remove Option',

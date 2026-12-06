@@ -600,7 +600,6 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                     horizontal: 12,
                     vertical: 12,
                   ),
-                  counterText: '',
                 ),
               ),
               const Gap(16),

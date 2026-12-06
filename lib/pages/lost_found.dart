@@ -7,12 +7,12 @@ import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/chat.dart';
+import 'package:preconnect/api/profile.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/pages/chat_room.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/cached_image.dart';
-import 'package:preconnect/tools/item_scan.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/time_utils.dart';
 
@@ -45,6 +45,21 @@ IconData lostFoundIcon(String category) => switch (category) {
   'Glasses' => Icons.visibility_outlined,
   _ => Icons.category_outlined,
 };
+
+String posterLabel(String name, {required bool mine}) {
+  final trimmed = name.trim();
+  final shown = trimmed == trimmed.toUpperCase()
+      ? trimmed.toLowerCase().replaceAllMapped(
+          RegExp(r'(^|[\s.\-])([a-z])'),
+          (m) => '${m[1]}${m[2]!.toUpperCase()}',
+        )
+      : trimmed;
+  if (!mine) return shown.isEmpty ? 'Student' : shown;
+  return shown.isEmpty ? 'You' : '$shown (You)';
+}
+
+String cardIdFrom(String text) =>
+    RegExp(r'(?<!\d)(\d{8})(?!\d)').firstMatch(text)?.group(1) ?? '';
 
 String _whenLabel(DateTime when) {
   final days = DateUtils.dateOnly(
@@ -233,7 +248,6 @@ class _LostFoundPageState extends State<LostFoundPage> {
     final posted = await showAppBottomSheet<LostFoundPost>(
       context,
       title: 'New Post',
-      subtitle: 'Lost something or found something?',
       initialChildSize: 0.92,
       builder: (sheetContext, textPrimary, textSecondary) => const _PostSheet(),
     );
@@ -315,7 +329,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
                 ),
             ],
           ),
-          const Gap(16),
+          const Gap(12),
           if (visible.isEmpty)
             AppEmptyState(
               icon: Icons.travel_explore_rounded,
@@ -330,7 +344,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
           else
             for (final post in visible)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: 10),
                 child: _PostCard(
                   post: post,
                   mine: post.studentId == _meId,
@@ -383,137 +397,163 @@ class _PostCard extends StatelessWidget {
     return AppCard(
       isHighlighted: match || focused,
       highlightColor: match ? AppPalette.accent : AppPalette.primary,
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                match
-                    ? 'Possible Match'
-                    : post.resolved
-                    ? 'Resolved'
-                    : post.found
-                    ? 'Found'
-                    : 'Lost',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: post.resolved ? textSecondary : accent,
-                ),
+          if (post.photos.isNotEmpty && !hidden)
+            _PostPhoto(post: post, name: post.photos.first)
+          else
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
               ),
-              const Spacer(),
-              Text(_whenLabel(post.when), style: small),
-            ],
-          ),
-          const Gap(8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (post.photos.isNotEmpty && !hidden)
-                _PostPhoto(post: post, name: post.photos.first)
-              else
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(lostFoundIcon(post.category), color: accent),
-                ),
-              const Gap(12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      post.title,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: textPrimary,
+              child: Icon(lostFoundIcon(post.category), color: accent),
+            ),
+          const Gap(10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: match
+                            ? 'Possible Match'
+                            : post.resolved
+                            ? 'Resolved'
+                            : post.found
+                            ? 'Found'
+                            : 'Lost',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: post.resolved ? textSecondary : accent,
+                        ),
                       ),
-                    ),
-                    const Gap(2),
-                    Text(post.category, style: small),
-                    if (post.place.isNotEmpty) ...[
-                      const Gap(4),
-                      _InfoLine(icon: Icons.place_outlined, text: post.place),
-                    ],
-                    if (post.found && post.nowAt.isNotEmpty) ...[
-                      const Gap(2),
-                      _InfoLine(
-                        icon: Icons.inventory_2_outlined,
-                        text: 'Now at ${post.nowAt}',
+                      TextSpan(
+                        text: ' · ${post.category} · ${_whenLabel(post.when)}',
                       ),
                     ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (hidden) ...[
-            const Gap(10),
-            Text(
-              'Details hidden. Message to describe it and prove it is yours.',
-              style: small,
-            ),
-          ] else if (post.details.isNotEmpty) ...[
-            const Gap(10),
-            Text(
-              post.details,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, color: textPrimary),
-            ),
-          ],
-          if (!post.resolved) ...[
-            const Gap(12),
-            if (mine)
-              Row(
-                children: [
-                  Expanded(
-                    child: AppActionButton(
-                      label: 'Resolved',
-                      icon: Icons.check_rounded,
-                      isLoading: busy,
-                      onPressed: onResolve,
-                    ),
                   ),
-                  const Gap(8),
-                  AppActionButton(
-                    label: 'Delete',
-                    icon: Icons.delete_outline_rounded,
-                    foregroundColor: AppPalette.danger,
-                    onPressed: busy ? null : onDelete,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: small,
+                ),
+                const Gap(2),
+                Text(
+                  post.title,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
+                  ),
+                ),
+                const Gap(3),
+                _InfoLine(
+                  icon: Icons.person_outline,
+                  text: posterLabel(post.studentName, mine: mine),
+                ),
+                if (post.place.isNotEmpty) ...[
+                  const Gap(2),
+                  _InfoLine(icon: Icons.place_outlined, text: post.place),
+                ],
+                if (post.found && post.nowAt.isNotEmpty) ...[
+                  const Gap(2),
+                  _InfoLine(
+                    icon: Icons.inventory_2_outlined,
+                    text: 'Now at ${post.nowAt}',
                   ),
                 ],
-              )
-            else
-              SizedBox(
-                width: double.infinity,
-                child: AppActionButton(
-                  label: hasChat ? 'Open Chat' : 'Message',
-                  icon: Icons.chat_bubble_outline_rounded,
-                  outlined: false,
-                  backgroundColor: AppPalette.primary,
-                  foregroundColor: Colors.white,
-                  isLoading: busy,
-                  onPressed: onMessage,
-                ),
-              ),
-          ] else if (mine) ...[
-            const Gap(12),
-            AppActionButton(
-              label: 'Delete',
-              icon: Icons.delete_outline_rounded,
-              foregroundColor: AppPalette.danger,
-              onPressed: busy ? null : onDelete,
+                if (hidden) ...[
+                  const Gap(6),
+                  Text(
+                    'Details hidden. Prove it is yours in chat.',
+                    style: small,
+                  ),
+                ] else if (post.details.isNotEmpty) ...[
+                  const Gap(6),
+                  Text(
+                    post.details,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: textPrimary),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
+          const Gap(2),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!mine && !post.resolved)
+                _CardAction(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  tooltip: hasChat ? 'Open Chat' : 'Message',
+                  color: Colors.white,
+                  background: AppPalette.primary,
+                  busy: busy,
+                  onTap: onMessage,
+                ),
+              if (mine && !post.resolved)
+                _CardAction(
+                  icon: Icons.check_circle_outline_rounded,
+                  tooltip: post.found ? 'Returned' : 'Got It Back',
+                  color: AppPalette.accent,
+                  busy: busy,
+                  onTap: onResolve,
+                ),
+              if (mine)
+                _CardAction(
+                  icon: Icons.delete_outline_rounded,
+                  tooltip: 'Delete',
+                  color: AppPalette.danger,
+                  onTap: busy ? null : onDelete,
+                ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _CardAction extends StatelessWidget {
+  const _CardAction({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onTap,
+    this.background,
+    this.busy = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final Color? background;
+  final bool busy;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: busy ? null : onTap,
+      tooltip: tooltip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: background,
+        disabledBackgroundColor: background,
+      ),
+      icon: busy
+          ? AppSpinner(size: 16, color: color)
+          : Icon(icon, size: 21, color: color),
     );
   }
 }
@@ -556,21 +596,49 @@ class _PostPhoto extends StatelessWidget {
     return GestureDetector(
       onTap: () => unawaited(_openFull(context)),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: SizedBox.square(
-          dimension: 64,
-          child: FutureBuilder<String>(
-            future: chat.lostFoundPhotoUrl(post, name),
-            builder: (context, snapshot) {
-              final url = snapshot.data;
-              return url == null
-                  ? const Center(child: AppSpinner(size: 18))
-                  : CachedImage(
-                      url: url,
-                      cacheKey: chat.lostFoundPhotoKey(post, name),
-                      fit: BoxFit.cover,
-                    );
-            },
+          dimension: 56,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              FutureBuilder<String>(
+                future: chat.lostFoundPhotoUrl(post, name),
+                builder: (context, snapshot) {
+                  final url = snapshot.data;
+                  return url == null
+                      ? const Center(child: AppSpinner(size: 18))
+                      : CachedImage(
+                          url: url,
+                          cacheKey: chat.lostFoundPhotoKey(post, name),
+                          fit: BoxFit.cover,
+                        );
+                },
+              ),
+              if (post.photos.length > 1)
+                Positioned(
+                  right: 3,
+                  bottom: 3,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${post.photos.length}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -592,26 +660,71 @@ class _PostPhoto extends StatelessWidget {
         controller: bottomSheetScrollController(sheetContext),
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          for (var i = 0; i < urls.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+          SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.62,
+            child: _PhotoPager(
+              urls: urls,
+              keys: [
+                for (final photo in post.photos)
+                  chat.lostFoundPhotoKey(post, photo, thumb: false),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoPager extends StatefulWidget {
+  const _PhotoPager({required this.urls, required this.keys});
+
+  final List<String> urls;
+  final List<String> keys;
+
+  @override
+  State<_PhotoPager> createState() => _PhotoPagerState();
+}
+
+class _PhotoPagerState extends State<_PhotoPager> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.urls.length;
+    return Column(
+      children: [
+        Expanded(
+          child: PageView.builder(
+            itemCount: count,
+            onPageChanged: (value) => setState(() => _index = value),
+            itemBuilder: (context, i) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: InteractiveViewer(
                   child: CachedImage(
-                    url: urls[i],
-                    cacheKey: chat.lostFoundPhotoKey(
-                      post,
-                      post.photos[i],
-                      thumb: false,
-                    ),
+                    url: widget.urls[i],
+                    cacheKey: widget.keys[i],
                     fit: BoxFit.contain,
                   ),
                 ),
               ),
             ),
+          ),
+        ),
+        if (count > 1) ...[
+          const Gap(10),
+          Text(
+            '${_index + 1} / $count',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppPalette.textSecondary(context),
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -639,15 +752,46 @@ class _PostSheetState extends State<_PostSheet> {
   );
   DateTime _when = DateTime.now();
   bool _private = false;
-  bool _scanning = false;
   bool _busy = false;
-  String _cardId = '';
   String? _error;
 
   @override
   void initState() {
     super.initState();
     if (!lostFoundCategories.contains(_category)) _category = null;
+    _fillOwnCard();
+  }
+
+  String _autoTitle = '';
+  String _autoDetails = '';
+
+  void _fillOwnCard() {
+    if (_found || _category != 'ID Card') {
+      if (_autoTitle.isNotEmpty && _title.text == _autoTitle) _title.clear();
+      if (_autoDetails.isNotEmpty && _details.text == _autoDetails) {
+        _details.clear();
+      }
+      _autoTitle = '';
+      _autoDetails = '';
+      return;
+    }
+    final profile = ProfileService.storedProfileSync();
+    final lines = [
+      for (final (label, key) in const [
+        ('Name', 'fullName'),
+        ('Student ID', 'studentId'),
+        ('Department', 'departmentName'),
+      ])
+        if ((profile[key] ?? '').trim().isNotEmpty)
+          '$label: ${profile[key]!.trim()}',
+    ];
+    if (lines.isEmpty) return;
+    if (_title.text.trim().isEmpty) {
+      _title.text = _autoTitle = 'Student ID card';
+    }
+    if (_details.text.trim().isEmpty) {
+      _details.text = _autoDetails = lines.join('\n');
+    }
   }
 
   @override
@@ -670,22 +814,10 @@ class _PostSheetState extends State<_PostSheet> {
       files.take(left).map((file) => file.readAsBytes()),
     );
     if (!mounted || bytes.isEmpty) return;
-    final first = _photos.isEmpty;
     setState(() => _photos.addAll(bytes));
-    if (first) await _scan(bytes.first);
   }
 
-  Future<void> _scan(Uint8List bytes) async {
-    setState(() => _scanning = true);
-    final scan = await scanItemPhoto(bytes);
-    if (!mounted) return;
-    setState(() {
-      _scanning = false;
-      final category = scan.category;
-      if (category != null) _category = category;
-      _cardId = scan.cardId;
-    });
-  }
+  String get _cardId => cardIdFrom('${_title.text} ${_details.text}');
 
   Future<void> _pickWhen() async {
     final now = DateTime.now();
@@ -809,6 +941,7 @@ class _PostSheetState extends State<_PostSheet> {
     final note = TextStyle(fontSize: 12, color: textSecondary);
     final category = _category;
     final error = _error;
+    final idCard = _found && category == 'ID Card';
     return ListView(
       controller: bottomSheetScrollController(context),
       physics: const ClampingScrollPhysics(),
@@ -827,96 +960,78 @@ class _PostSheetState extends State<_PostSheet> {
                     label: label,
                     selected: _found == found,
                     showArrow: false,
-                    onTap: () => setState(() => _found = found),
+                    onTap: () => setState(() {
+                      _found = found;
+                      _fillOwnCard();
+                    }),
                   ),
                 ),
               ),
           ],
         ),
-        const Gap(16),
-        const AppSectionTitle(title: 'Photos'),
-        const Gap(4),
-        Text(
-          _scanning
-              ? 'Reading the photo on your phone...'
-              : 'Optional. The first photo fills in the category for you.',
-          style: note,
-        ),
-        const Gap(10),
-        SizedBox(
-          height: 72,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (var i = 0; i < _photos.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Image.memory(
-                          _photos[i],
-                          width: 72,
-                          height: 72,
-                          fit: BoxFit.cover,
-                        ),
+        const Gap(12),
+        Row(
+          children: [
+            for (var i = 0; i < _photos.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        _photos[i],
+                        width: 64,
+                        height: 64,
+                        fit: BoxFit.cover,
                       ),
-                      Positioned(
-                        top: 2,
-                        right: 2,
-                        child: GestureDetector(
-                          onTap: () => setState(() {
-                            _photos.removeAt(i);
-                            if (_photos.isEmpty) _cardId = '';
-                          }),
-                          child: const CircleAvatar(
-                            radius: 11,
-                            backgroundColor: Colors.black54,
-                            child: Icon(
-                              Icons.close_rounded,
-                              size: 14,
-                              color: Colors.white,
-                            ),
+                    ),
+                    Positioned(
+                      top: 2,
+                      right: 2,
+                      child: GestureDetector(
+                        onTap: () => setState(() => _photos.removeAt(i)),
+                        child: const CircleAvatar(
+                          radius: 11,
+                          backgroundColor: Colors.black54,
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 14,
+                            color: Colors.white,
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              if (_photos.length < _maxPhotos) ...[
-                _AddPhoto(
-                  icon: Icons.photo_camera_outlined,
-                  onTap: () => _addPhotos(ImageSource.camera),
-                ),
-                const Gap(8),
-                _AddPhoto(
-                  icon: Icons.photo_library_outlined,
-                  onTap: () => _addPhotos(ImageSource.gallery),
-                ),
-              ],
+              ),
+            if (_photos.length < _maxPhotos) ...[
+              _AddPhoto(
+                icon: Icons.photo_camera_outlined,
+                onTap: () => _addPhotos(ImageSource.camera),
+              ),
+              const Gap(8),
+              _AddPhoto(
+                icon: Icons.photo_library_outlined,
+                onTap: () => _addPhotos(ImageSource.gallery),
+              ),
             ],
-          ),
+            if (_photos.length < 2) ...[
+              const Gap(10),
+              Expanded(child: Text('Optional. Up to 3 photos.', style: note)),
+            ],
+          ],
         ),
-        const Gap(16),
-        const AppSectionTitle(title: 'Category'),
-        const Gap(10),
+        const Gap(12),
         _chips(
           lostFoundCategories,
           category ?? '',
-          (value) => setState(() => _category = value),
+          (value) => setState(() {
+            _category = value;
+            _fillOwnCard();
+          }),
         ),
-        if (_found && category == 'ID Card' && _cardId.isNotEmpty) ...[
-          const Gap(10),
-          Text(
-            'ID card read on your phone. If the owner uses PreConnect, '
-            'they get a notification. The ID is never shown on the post.',
-            style: note,
-          ),
-        ],
-        const Gap(16),
-        const AppSectionTitle(title: 'Title'),
-        const Gap(10),
+        const Gap(12),
         TextField(
           controller: _title,
           maxLength: 80,
@@ -925,23 +1040,16 @@ class _PostSheetState extends State<_PostSheet> {
           textInputAction: TextInputAction.next,
           decoration: appInputDecoration(
             context,
-            hintText: 'e.g. Black leather wallet',
-            counterText: '',
+            hintText: 'Title, e.g. Black leather wallet',
             borderRadius: 14,
           ),
         ),
-        const Gap(16),
-        AppSectionTitle(
-          title: _found ? 'When You Found It' : 'When You Lost It',
-        ),
         const Gap(10),
         AppActionButton(
-          label: _whenLabel(_when),
+          label: '${_found ? 'Found' : 'Lost'} ${_whenLabel(_when)}',
           icon: Icons.schedule_rounded,
           onPressed: _pickWhen,
         ),
-        const Gap(16),
-        const AppSectionTitle(title: 'Place'),
         const Gap(10),
         TextField(
           controller: _place,
@@ -950,14 +1058,11 @@ class _PostSheetState extends State<_PostSheet> {
           textInputAction: TextInputAction.next,
           decoration: appInputDecoration(
             context,
-            hintText: 'Room or area, e.g. Library 4th floor',
-            counterText: '',
+            hintText: 'Place, e.g. Library 4th floor',
             borderRadius: 14,
           ),
         ),
         if (_found) ...[
-          const Gap(16),
-          const AppSectionTitle(title: 'Where It Is Now'),
           const Gap(10),
           TextField(
             controller: _nowAt,
@@ -965,41 +1070,50 @@ class _PostSheetState extends State<_PostSheet> {
             textCapitalization: TextCapitalization.sentences,
             decoration: appInputDecoration(
               context,
-              hintText: 'e.g. With me, Security desk',
-              counterText: '',
+              hintText: 'Now at, e.g. With me, Security desk',
               borderRadius: 14,
             ),
           ),
-          const Gap(12),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            value: _private,
-            onChanged: (value) => setState(() => _private = value),
-            title: const Text('Hide details for proof'),
-            subtitle: Text(
-              'Only the category and place are shown. The owner '
-              'describes it in chat to prove it is theirs.',
-              style: note,
-            ),
-          ),
         ],
-        const Gap(16),
-        const AppSectionTitle(title: 'Details'),
         const Gap(10),
         TextField(
           controller: _details,
-          minLines: 2,
+          minLines: 1,
           maxLines: 5,
           maxLength: 500,
           textCapitalization: TextCapitalization.sentences,
           spellCheckConfiguration: appSpellCheck,
           decoration: appInputDecoration(
             context,
-            hintText: 'Optional: color, brand, stickers, what is inside',
+            hintText: idCard
+                ? 'Details: name and student ID on the card'
+                : 'Details (optional): color, brand, what is inside',
             borderRadius: 14,
           ),
         ),
-        const Gap(16),
+        if (idCard) ...[
+          const Gap(6),
+          ListenableBuilder(
+            listenable: Listenable.merge([_title, _details]),
+            builder: (context, _) => Text(
+              _cardId.isEmpty
+                  ? 'Add the student ID from the card to notify the owner.'
+                  : 'The owner gets a notification if they use PreConnect.',
+              style: note,
+            ),
+          ),
+        ],
+        if (_found)
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: _private,
+            onChanged: (value) => setState(() => _private = value),
+            title: const Text('Hide details for proof'),
+            subtitle: Text('The owner describes it in chat.', style: note),
+          )
+        else
+          const Gap(12),
         AppActionButton(
           label: 'Post',
           icon: Icons.send_rounded,
@@ -1033,12 +1147,12 @@ class _AddPhoto extends StatelessWidget {
     final color = AppPalette.primary;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
-        width: 72,
-        height: 72,
+        width: 64,
+        height: 64,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color.withValues(alpha: 0.4)),
         ),
         child: Icon(icon, color: color),

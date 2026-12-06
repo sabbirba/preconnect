@@ -169,7 +169,6 @@ class MainActivity : FlutterFragmentActivity() {
         configureNetworkAssistChannels(flutterEngine)
         QuietChannel(this).configure(flutterEngine.dartExecutor.binaryMessenger)
         PermissionChannel(this).configure(flutterEngine.dartExecutor.binaryMessenger)
-        ItemScanChannel().configure(flutterEngine.dartExecutor.binaryMessenger)
         updateChannel =
             UpdateChannel(
                 this,

@@ -104,9 +104,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectAttest") {
       AttestBridge.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectItemScan") {
-      ItemScanBridge.register(with: registrar)
-    }
 
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
