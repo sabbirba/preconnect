@@ -66,19 +66,7 @@ class PreConnectPushConfig {
   static const String chromeExtensionPlatform = 'chrome_extension';
   static const String syncPushTokenMessageType = 'preconnect.syncPushToken';
   static const String seatStatusPinScope = 'seat_status';
-  static const List<String> defaultTopics = <String>[
-    'all',
-    'announcements',
-    'news',
-    'wifi',
-    'notice',
-    'printer',
-    'general',
-    'exam',
-    'holiday',
-    'materials',
-    'prerequisites',
-  ];
+  static const List<String> defaultTopics = <String>['all'];
 
   static const String registerDevicePath = '/push/device/register';
   static const String unregisterDevicePath = '/push/device/unregister';

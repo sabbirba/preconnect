@@ -1388,6 +1388,15 @@ Future<void> _registerGcmAndSyncToken() async {
         'topic': topic,
       });
     }
+    final saved = '${synced[_gcmSyncedKey] ?? ''}'.split('\n');
+    if (saved.first == token) {
+      for (final topic in saved.skip(1).toSet().difference(topics.toSet())) {
+        await _postPushJson(PreConnectPushConfig.unsubscribeTopicPath, {
+          'token': token,
+          'topic': topic,
+        });
+      }
+    }
     await chrome.storage.local.set({
       _gcmSyncedKey: signature,
       _gcmLastRegisteredAtKey: DateTime.now().toIso8601String(),
