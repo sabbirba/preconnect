@@ -1,0 +1,99 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/api/seat_status.dart';
+import 'package:preconnect/model/section_info.dart' show ClassSchedule;
+import 'package:preconnect/pages/section_swap.dart';
+import 'package:preconnect/pages/shared_widgets/entry_card.dart';
+import 'package:preconnect/pages/shared_widgets/seat_card.dart';
+
+SeatCardData seat(int id, String course, String section, String faculty) =>
+    SeatCardData.fromDetails(
+      SeatStatusDetailsResponse.fromJson({
+        'sectionId': id,
+        'courseCode': course,
+        'sectionName': section,
+        'faculties': faculty,
+        'roomNumber': '09A-0${id}L',
+        'capacity': 40,
+        'consumedSeat': 30,
+        'sectionSchedule': {
+          'classSchedules': [
+            {'day': 'SUNDAY', 'startTime': '08:00:00', 'endTime': '09:20:00'},
+            {'day': 'TUESDAY', 'startTime': '08:00:00', 'endTime': '09:20:00'},
+          ],
+        },
+      }),
+    );
+
+void main() {
+  final seats = [
+    seat(1, 'CSE230', '01', 'ABC'),
+    seat(2, 'CSE230', '02', 'XYZ'),
+    seat(3, 'CSE230', '03', 'ABC'),
+    seat(4, 'CSE220', '01', 'QRS'),
+    seat(5, 'MAT120', '05', 'ABC'),
+  ];
+
+  List<int> ids(String query, {Set<int> excluded = const {1}}) => [
+    for (final card in swapWantCandidates(
+      seats: seats,
+      offerCourse: 'cse230',
+      excluded: excluded,
+      query: query,
+    ))
+      card.sectionId,
+  ];
+
+  test('an empty search lists the other sections of the offered course', () {
+    expect(ids(''), [2, 3]);
+    expect(ids('', excluded: {1, 3}), [2]);
+  });
+
+  test('a search reaches every current section, offered course first', () {
+    expect(ids('cse220'), [4]);
+    expect(ids('abc'), [3, 5]);
+    expect(ids('cse230-02'), [2]);
+    expect(ids('cse230 03'), [3]);
+    expect(ids('nothing'), isEmpty);
+  });
+
+  test('a semester maps to its archive key', () {
+    expect(SeatStatusService.archiveKeyFor(20263), 'fall-26');
+    expect(SeatStatusService.archiveKeyFor(20271), 'spring-27');
+    expect(SeatStatusService.archiveKeyFor(20252), 'summer-25');
+    expect(SeatStatusService.archiveKeyFor(0), isNull);
+    expect(SeatStatusService.archiveKeyFor(20264), isNull);
+  });
+
+  testWidgets('the schedule card shows seats out of capacity and a tick', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ScheduleEntryCard(
+            sectionName: '02',
+            courseCode: 'CSE230',
+            schedule: const ClassSchedule(
+              day: 'SUNDAY',
+              startTime: '08:00:00',
+              endTime: '09:20:00',
+            ),
+            isRamadan: false,
+            consumedSeat: 37,
+            capacity: 38,
+            weekdays: const ['SUN', 'TUE'],
+            highlighted: true,
+            onTap: () => taps++,
+            trailing: const Icon(Icons.check_circle_rounded),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('(37/38)'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.check_circle_rounded));
+    expect(taps, 1);
+  });
+}

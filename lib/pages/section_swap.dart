@@ -6,31 +6,58 @@ import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/api/seat_stream.dart';
 import 'package:preconnect/model/chat.dart';
-import 'package:preconnect/model/section_info.dart' show Section;
+import 'package:preconnect/model/section_info.dart' show ClassSchedule, Section;
 import 'package:preconnect/pages/chat.dart';
 import 'package:preconnect/pages/chat_room.dart';
 import 'package:preconnect/pages/shared_widgets/seat_blocks.dart';
+import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/pages/shared_widgets/seat_card.dart';
+import 'package:preconnect/pages/shared_widgets/seat_filters.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
+import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/time_utils.dart';
 
 enum _SwapFilter { matches, courses, all }
 
-class CourseSwapPage extends StatefulWidget {
-  const CourseSwapPage({super.key});
-
-  @override
-  State<CourseSwapPage> createState() => _CourseSwapPageState();
+List<SeatCardData> swapWantCandidates({
+  required Iterable<SeatCardData> seats,
+  required String offerCourse,
+  required Set<int> excluded,
+  required String query,
+}) {
+  final code = offerCourse.toUpperCase();
+  final byId = {for (final seat in seats) seat.sectionId: seat};
+  final list = query.trim().isEmpty
+      ? [
+          for (final seat in byId.values)
+            if (!excluded.contains(seat.sectionId) &&
+                seat.courseCode.toUpperCase() == code)
+              seat,
+        ]
+      : SeatFilters(query: query).apply(byId.values, excludedIds: excluded);
+  sortSeatCardsByCourse(
+    list,
+    isPinned: (id) => byId[id]?.courseCode.toUpperCase() == code,
+  );
+  return list;
 }
 
-class _CourseSwapPageState extends State<CourseSwapPage> {
+class SectionSwapPage extends StatefulWidget {
+  const SectionSwapPage({super.key});
+
+  @override
+  State<SectionSwapPage> createState() => _SectionSwapPageState();
+}
+
+class _SectionSwapPageState extends State<SectionSwapPage> {
   final ChatService _chat = ChatService.instance;
   final SeatStatusService _seatService = SeatStatusService();
   final TextEditingController _search = TextEditingController();
   final Map<int, SeatCardData> _seats = <int, SeatCardData>{};
+  final ValueNotifier<int> _seatsChanged = ValueNotifier<int>(0);
   final Set<String> _requesting = <String>{};
   StreamSubscription<List<SeatCount>>? _seatStream;
   List<SwapPost> _swaps = const <SwapPost>[];
@@ -49,7 +76,6 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
       final next = _search.text.trim().toLowerCase();
       if (next != _query) setState(() => _query = next);
     });
-    unawaited(_loadSeats());
     _seatStream = SeatStream.instance.updates.listen(_applySeatCounts);
     unawaited(_load());
   }
@@ -58,24 +84,38 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
   void dispose() {
     unawaited(_seatStream?.cancel());
     _search.dispose();
+    _seatsChanged.dispose();
     super.dispose();
   }
 
-  Future<void> _loadSeats() async {
+  Future<void> _loadSeats(int semesterId) async {
     final cached = await _seatService.loadCachedDetails();
-    if (cached != null) _applySeats(cached);
+    if (cached != null) _applySeats(cached, semesterId);
     try {
-      _applySeats(await _seatService.fetchRealtimeSections());
+      _applySeats(await _seatService.fetchRealtimeSections(), semesterId);
+    } catch (_) {}
+    final archive = SeatStatusService.archiveKeyFor(semesterId);
+    if (archive == null || _seats.isNotEmpty || !mounted) return;
+    try {
+      _applySeats(await _seatService.archiveSections(archive), semesterId);
     } catch (_) {}
   }
 
-  void _applySeats(Map<int, SeatStatusDetailsResponse> details) {
+  void _applySeats(
+    Map<int, SeatStatusDetailsResponse> details,
+    int semesterId,
+  ) {
     if (!mounted) return;
     setState(() {
-      for (final card in seatCardsFromDetails(details.values)) {
+      for (final card in seatCardsFromDetails(
+        details.values.where(
+          (detail) => semesterId <= 0 || detail.semesterSessionId == semesterId,
+        ),
+      )) {
         _seats[card.sectionId] = card;
       }
     });
+    _seatsChanged.value++;
   }
 
   void _applySeatCounts(List<SeatCount> counts) {
@@ -93,7 +133,9 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
       );
       changed = true;
     }
-    if (changed) setState(() {});
+    if (!changed) return;
+    setState(() {});
+    _seatsChanged.value++;
   }
 
   Future<void> _load() async {
@@ -105,6 +147,9 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
       if (!mounted) return;
       setState(() {
         _swaps = swaps;
+        if (_semesterId != semesterId || _seats.isEmpty) {
+          unawaited(_loadSeats(semesterId));
+        }
         _semesterId = semesterId;
         _mine = mine;
         _error = null;
@@ -117,7 +162,7 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'Course Swap is unavailable. Check your connection.',
+          () => _error = 'Section Swap is unavailable. Check your connection.',
         );
       }
     } finally {
@@ -241,6 +286,7 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
       builder: (sheetContext, textPrimary, textSecondary) => _CreateSwapSheet(
         mine: _mine,
         seats: _seats,
+        seatsChanged: _seatsChanged,
         myPosts: _myPosts,
         label: _sectionLabel,
       ),
@@ -311,7 +357,7 @@ class _CourseSwapPageState extends State<CourseSwapPage> {
       AppStorage.instance.getStringSync(StorageKeys.currentSemester) ?? '',
     );
     return AppPageScaffold(
-      title: 'Course Swap',
+      title: 'Section Swap',
       subtitle: semester.isEmpty ? 'Current' : semester,
       icon: Icons.swap_horiz_rounded,
       actions: [
@@ -575,12 +621,14 @@ class _CreateSwapSheet extends StatefulWidget {
   const _CreateSwapSheet({
     required this.mine,
     required this.seats,
+    required this.seatsChanged,
     required this.myPosts,
     required this.label,
   });
 
   final List<Section> mine;
   final Map<int, SeatCardData> seats;
+  final Listenable seatsChanged;
   final List<SwapPost> myPosts;
   final String Function(int id) label;
 
@@ -589,7 +637,7 @@ class _CreateSwapSheet extends StatefulWidget {
 }
 
 class _CreateSwapSheetState extends State<_CreateSwapSheet> {
-  static const int _maxWants = 15;
+  static const int _maxWants = 9;
   static const int _maxResults = 40;
 
   final TextEditingController _search = TextEditingController();
@@ -597,20 +645,35 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
   final Set<int> _wants = <int>{};
   String _query = '';
   bool _busy = false;
+  bool _isRamadan = false;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
+    widget.seatsChanged.addListener(_refresh);
     _search.addListener(() {
       final next = _search.text.trim().toLowerCase();
       if (next != _query) setState(() => _query = next);
     });
+    unawaited(
+      RamadanTiming.isRamadan()
+          .then((value) {
+            if (mounted && value) setState(() => _isRamadan = true);
+          })
+          .catchError((Object _) {}),
+    );
   }
 
   @override
   void dispose() {
+    widget.seatsChanged.removeListener(_refresh);
     _search.dispose();
     super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
   }
 
   void _pickOffer(Section section) {
@@ -625,63 +688,88 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
     });
   }
 
-  List<SeatCardData> _candidates() {
+  void _toggleWant(int id) {
+    setState(() {
+      _error = null;
+      if (_wants.contains(id)) {
+        _wants.remove(id);
+      } else if (_wants.length < _maxWants) {
+        _wants.add(id);
+      }
+    });
+  }
+
+  (List<SeatCardData>, int) _candidates() {
     final offer = _offer;
-    if (offer == null) return const <SeatCardData>[];
-    final code = offer.courseCode.toUpperCase();
-    final list = [
-      for (final seat in widget.seats.values)
-        if (seat.sectionId != offer.sectionId &&
-            !_wants.contains(seat.sectionId) &&
-            (_query.isEmpty
-                ? seat.courseCode.toUpperCase() == code
-                : '${seat.courseCode} ${seat.courseCode}-${seat.sectionName} '
-                          '${seat.facultyInitial}'
-                      .toLowerCase()
-                      .contains(_query)))
-          seat,
-    ];
-    sortSeatCardsByCourse(list, isPinned: (_) => false);
-    return list.take(_maxResults).toList();
+    if (offer == null) return (const <SeatCardData>[], 0);
+    final list = swapWantCandidates(
+      seats: widget.seats.values,
+      offerCourse: offer.courseCode,
+      excluded: {
+        for (final section in widget.mine) section.sectionId,
+        ..._wants,
+      },
+      query: _query,
+    );
+    return (list.take(_maxResults).toList(), list.length);
+  }
+
+  _SwapPick _wantPick(int id) {
+    final seat = widget.seats[id];
+    if (seat != null) return _SwapPick.seat(seat);
+    return _SwapPick(
+      sectionId: id,
+      courseCode: widget.label(id),
+      sectionName: '',
+      slots: const <ClassSchedule>[],
+      room: '',
+      faculty: '',
+      consumed: 0,
+      total: 0,
+    );
   }
 
   Future<void> _post() async {
     final offer = _offer;
     if (offer == null || _wants.isEmpty) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await ChatService.instance.postSwap(offer.sectionId, _wants.toList());
       if (mounted) Navigator.of(context).pop(true);
     } on ChatException catch (error) {
-      if (mounted) showAppSnackBar(context, error.message);
+      if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Could not post the swap.');
+      if (mounted) setState(() => _error = 'Could not post the swap.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Widget _wantChip(int id, bool selected) => AppSelectChip(
-    label: widget.label(id),
-    selected: selected,
-    compact: true,
-    showArrow: false,
-    onTap: () => setState(() {
-      if (selected) {
-        _wants.remove(id);
-      } else if (_wants.length < _maxWants) {
-        _wants.add(id);
-      } else {
-        showAppSnackBar(context, 'Pick up to $_maxWants sections.');
-      }
-    }),
+  Widget _card(_SwapPick pick, bool selected, VoidCallback? onTap) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: _SwapPickCard(
+        key: ValueKey('swap_pick_${pick.sectionId}'),
+        pick: pick,
+        selected: selected,
+        isRamadan: _isRamadan,
+        onTap: onTap,
+      ),
+    ),
   );
 
   @override
   Widget build(BuildContext context) {
-    final textPrimary = AppPalette.textPrimary(context);
     final textSecondary = AppPalette.textSecondary(context);
     final offer = _offer;
+    final (results, total) = _candidates();
+    final note = TextStyle(fontSize: 12, color: textSecondary);
+    final full = _wants.length >= _maxWants;
+    final error = _error;
     return ListView(
       controller: bottomSheetScrollController(context),
       physics: const ClampingScrollPhysics(),
@@ -689,128 +777,180 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
       children: [
         const AppSectionTitle(title: 'You Have'),
         const Gap(4),
-        Text(
-          'Only your enrolled sections are shown.',
-          style: TextStyle(fontSize: 12, color: textSecondary),
-        ),
+        Text('Only your enrolled sections are shown.', style: note),
         const Gap(10),
         for (final section in widget.mine)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _OfferTile(
-              section: section,
-              seat: widget.seats[section.sectionId],
-              selected: offer?.sectionId == section.sectionId,
-              onTap: () => _pickOffer(section),
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
-            ),
+          _card(
+            _SwapPick.section(section, widget.seats[section.sectionId]),
+            offer?.sectionId == section.sectionId,
+            () => _pickOffer(section),
           ),
         if (offer != null) ...[
           const Gap(12),
           const AppSectionTitle(title: 'You Want'),
+          const Gap(4),
+          Text(
+            full
+                ? '$_maxWants/$_maxWants picked. Remove one to pick another.'
+                : 'Search any section this semester. '
+                      '${_wants.length}/$_maxWants picked.',
+            style: note,
+          ),
           const Gap(10),
           AppSearchField(
             controller: _search,
             query: _query,
-            hintText: 'Search sections',
+            hintText: 'Search course, section or faculty',
             keySuffix: 'swap_want',
           ),
           const Gap(12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final id in _wants) _wantChip(id, true),
-              for (final seat in _candidates())
-                _wantChip(seat.sectionId, false),
+          for (final id in _wants)
+            _card(_wantPick(id), true, () => _toggleWant(id)),
+          if (_wants.isNotEmpty) ...[
+            const Gap(4),
+            AppActionButton(
+              label: 'Post Swap',
+              icon: Icons.swap_horiz_rounded,
+              outlined: false,
+              backgroundColor: AppPalette.primary,
+              foregroundColor: Colors.white,
+              isLoading: _busy,
+              onPressed: _post,
+            ),
+            if (error != null) ...[
+              const Gap(8),
+              Text(
+                error,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, color: AppPalette.danger),
+              ),
             ],
-          ),
-          const Gap(20),
-          AppActionButton(
-            label: 'Post Swap',
-            icon: Icons.swap_horiz_rounded,
-            outlined: false,
-            backgroundColor: AppPalette.primary,
-            foregroundColor: Colors.white,
-            isLoading: _busy,
-            onPressed: _wants.isEmpty ? null : _post,
-          ),
+            const Gap(16),
+          ],
+          for (final seat in results)
+            _card(
+              _SwapPick.seat(seat),
+              false,
+              full ? null : () => _toggleWant(seat.sectionId),
+            ),
+          if (results.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                _query.isEmpty
+                    ? 'Search to find sections from other courses.'
+                    : 'No sections this semester match your search.',
+                textAlign: TextAlign.center,
+                style: note,
+              ),
+            )
+          else if (total > results.length)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Showing ${results.length} of $total. Search to narrow down.',
+                textAlign: TextAlign.center,
+                style: note,
+              ),
+            ),
         ],
       ],
     );
   }
 }
 
-class _OfferTile extends StatelessWidget {
-  const _OfferTile({
-    required this.section,
-    required this.seat,
-    required this.selected,
-    required this.onTap,
-    required this.textPrimary,
-    required this.textSecondary,
+class _SwapPick {
+  const _SwapPick({
+    required this.sectionId,
+    required this.courseCode,
+    required this.sectionName,
+    required this.slots,
+    required this.room,
+    required this.faculty,
+    required this.consumed,
+    required this.total,
   });
 
-  final Section section;
-  final SeatCardData? seat;
+  factory _SwapPick.seat(SeatCardData seat) => _SwapPick(
+    sectionId: seat.sectionId,
+    courseCode: seat.courseCode,
+    sectionName: seat.sectionName,
+    slots: [
+      for (final slot in seat.classSchedule)
+        ClassSchedule(
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          day: slot.day,
+        ),
+    ],
+    room: seat.room,
+    faculty: seat.facultyInitial,
+    consumed: seat.consumed,
+    total: seat.total,
+  );
+
+  factory _SwapPick.section(Section section, SeatCardData? seat) => seat != null
+      ? _SwapPick.seat(seat)
+      : _SwapPick(
+          sectionId: section.sectionId,
+          courseCode: section.courseCode,
+          sectionName: section.sectionName,
+          slots: section.sectionSchedule.classSchedules,
+          room: section.roomNumber,
+          faculty: section.faculty?.shortName ?? section.faculties,
+          consumed: section.consumedSeat,
+          total: section.capacity,
+        );
+
+  final int sectionId;
+  final String courseCode;
+  final String sectionName;
+  final List<ClassSchedule> slots;
+  final String room;
+  final String faculty;
+  final int consumed;
+  final int total;
+}
+
+class _SwapPickCard extends StatelessWidget {
+  const _SwapPickCard({
+    super.key,
+    required this.pick,
+    required this.selected,
+    required this.isRamadan,
+    required this.onTap,
+  });
+
+  final _SwapPick pick;
   final bool selected;
-  final VoidCallback onTap;
-  final Color textPrimary;
-  final Color textSecondary;
+  final bool isRamadan;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final seat = this.seat;
-    final initial = section.faculty?.shortName.trim() ?? '';
-    final consumed = seat?.consumed ?? section.consumedSeat;
-    final total = seat?.total ?? section.capacity;
-    final meta = [
-      if (initial.isNotEmpty) initial,
-      if (total > 0) '$consumed/$total seats',
-    ].join(' • ');
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: AppCard(
-          isHighlighted: selected,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${section.courseCode} - ${section.sectionName}',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: textPrimary,
-                      ),
-                    ),
-                    if (meta.isNotEmpty) ...[
-                      const Gap(2),
-                      Text(
-                        meta,
-                        style: TextStyle(fontSize: 12, color: textSecondary),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                color: selected ? AppPalette.primary : textSecondary,
-              ),
-            ],
-          ),
-        ),
-      ),
+    final first =
+        pick.slots.firstOrNull ??
+        const ClassSchedule(startTime: '', endTime: '', day: '');
+    final days = <String>{
+      for (final slot in pick.slots)
+        if (slot.startTime == first.startTime &&
+            slot.endTime == first.endTime &&
+            slot.day.trim().length >= 3)
+          slot.day.trim().substring(0, 3),
+    };
+    return ScheduleEntryCard(
+      sectionName: pick.sectionName,
+      courseCode: pick.courseCode,
+      schedule: first,
+      isRamadan: isRamadan,
+      roomNumber: pick.room,
+      faculties: pick.faculty,
+      consumedSeat: pick.total > 0 ? pick.consumed : null,
+      capacity: pick.total > 0 ? pick.total : null,
+      weekdays: days.toList(),
+      highlighted: selected,
+      onTap: onTap,
+      trailing: PickTick(selected: selected),
     );
   }
 }

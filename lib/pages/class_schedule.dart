@@ -13,6 +13,7 @@ import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
 import 'package:preconnect/pages/shared_widgets/session_selector.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/preload_cache.dart';
@@ -62,17 +63,20 @@ class _ClassScheduleState extends State<ClassSchedulePage>
   List<ExtraClass> _extras = [];
   String? _extraError;
 
+  int _extrasRequest = 0;
+
   Future<void> _loadExtras() async {
+    final request = ++_extrasRequest;
     try {
       final extras = await ExtraClassesStore().load();
-      if (mounted) {
+      if (mounted && request == _extrasRequest) {
         setState(() {
           _extras = extras;
           _extraError = null;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && request == _extrasRequest) {
         setState(
           () => _extraError =
               'Could not load extra classes. Open Extra Classes to retry.',
@@ -522,10 +526,10 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       subtitle: subtitleText,
       icon: Icons.schedule_outlined,
       actions: [
-        IconButton(
+        HeaderActionButton(
+          icon: Icons.add_circle_outline_rounded,
           tooltip: 'Extra Classes',
-          onPressed: _openExtras,
-          icon: const Icon(Icons.playlist_add),
+          onTap: _openExtras,
         ),
         if (isCurrentSemester)
           AppSelectChip(
@@ -908,7 +912,7 @@ class _ScheduleRow {
       schedule: schedule,
       courseCode: value.courseCode,
       sectionName: value.sectionName,
-      roomNumber: value.roomNumber,
+      roomNumber: roomForDay(value.roomNumber, schedule.day),
       faculties: value.faculties,
       consumedSeat: value.consumedSeat,
       courseType: value.courseType,

@@ -14,12 +14,15 @@ class ScheduleEntryCard extends StatelessWidget {
     this.roomNumber,
     this.faculties,
     this.consumedSeat,
+    this.capacity,
     this.courseType,
     this.weekdays = const [],
     this.highlighted = false,
     this.highlightColor = AppPalette.primary,
     this.wrapInCard = true,
     this.onTap,
+    this.trailing,
+    this.singleLine = false,
   });
 
   final String? sectionName;
@@ -29,12 +32,15 @@ class ScheduleEntryCard extends StatelessWidget {
   final String? roomNumber;
   final String? faculties;
   final int? consumedSeat;
+  final int? capacity;
   final String? courseType;
   final List<String> weekdays;
   final bool highlighted;
   final Color highlightColor;
   final bool wrapInCard;
   final VoidCallback? onTap;
+  final Widget? trailing;
+  final bool singleLine;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +57,10 @@ class ScheduleEntryCard extends StatelessWidget {
     final detailLabel = weekdays.isEmpty
         ? normalizedCourseType
         : weekdays.map(formatWeekdayTitle).join(' · ');
-    final content = EntryRow(
+    final seats = consumedSeat == null
+        ? ''
+        : '($consumedSeat${(capacity ?? 0) > 0 ? '/$capacity' : ''})';
+    final row = EntryRow(
       sectionName: sectionName,
       badgeColor: AppPalette.primary,
       title: courseCode.trim(),
@@ -59,8 +68,19 @@ class ScheduleEntryCard extends StatelessWidget {
       time: formatTimeRange(adjusted.startTime, adjusted.endTime),
       room: (roomNumber ?? '').trim(),
       faculty: faculties,
-      consumed: consumedSeat == null ? '' : '($consumedSeat)',
+      consumed: seats,
+      singleLine: singleLine || this.trailing != null,
     );
+    final trailing = this.trailing;
+    final content = trailing == null
+        ? row
+        : Row(
+            children: [
+              Expanded(child: row),
+              const Gap(12),
+              trailing,
+            ],
+          );
 
     if (!wrapInCard) {
       return content;
@@ -84,6 +104,31 @@ class ScheduleEntryCard extends StatelessWidget {
   }
 }
 
+class PickTick extends StatelessWidget {
+  const PickTick({
+    super.key,
+    required this.selected,
+    this.color = AppPalette.primary,
+    this.tooltip,
+  });
+
+  final bool selected;
+  final Color color;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Icon(
+      selected
+          ? Icons.check_circle_rounded
+          : Icons.radio_button_unchecked_rounded,
+      color: selected ? color : AppPalette.textSecondary(context),
+    );
+    final message = tooltip;
+    return message == null ? icon : Tooltip(message: message, child: icon);
+  }
+}
+
 class EntryRow extends StatelessWidget {
   const EntryRow({
     super.key,
@@ -95,6 +140,7 @@ class EntryRow extends StatelessWidget {
     this.detail = '',
     this.faculty,
     this.consumed = '',
+    this.singleLine = false,
   });
 
   final String? sectionName;
@@ -105,6 +151,7 @@ class EntryRow extends StatelessWidget {
   final String room;
   final String? faculty;
   final String consumed;
+  final bool singleLine;
 
   @override
   Widget build(BuildContext context) {
@@ -164,29 +211,32 @@ class EntryRow extends StatelessWidget {
               ),
               if (facultyLabel.isNotEmpty || consumed.isNotEmpty) ...[
                 const Gap(2),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      if (facultyLabel.isNotEmpty)
-                        TextSpan(
-                          text: facultyLabel,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppPalette.textPrimary(context),
+                _fit(
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        if (facultyLabel.isNotEmpty)
+                          TextSpan(
+                            text: facultyLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppPalette.textPrimary(context),
+                            ),
                           ),
-                        ),
-                      if (consumed.isNotEmpty)
-                        TextSpan(
-                          text: '${facultyLabel.isEmpty ? '' : ' '}$consumed',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppPalette.textSecondary(context),
+                        if (consumed.isNotEmpty)
+                          TextSpan(
+                            text: '${facultyLabel.isEmpty ? '' : ' '}$consumed',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppPalette.textSecondary(context),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
+                    textAlign: TextAlign.right,
+                    maxLines: singleLine ? 1 : null,
                   ),
-                  textAlign: TextAlign.right,
                 ),
               ],
             ],
@@ -195,4 +245,12 @@ class EntryRow extends StatelessWidget {
       ],
     );
   }
+
+  Widget _fit(Widget child) => singleLine
+      ? FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: child,
+        )
+      : child;
 }

@@ -137,6 +137,13 @@ Run the affected platform build after changing native configuration, dependencie
 - Follow `CODE_OF_CONDUCT.md` in issues, reviews, discussions, and project spaces.
 - Report skipped validation and the exact reason.
 
+## UI Patterns
+
+- Pick lists (Section Swap, Extra Classes, Wishlist, and any new list where the user ticks items) use the class schedule card: `ScheduleEntryCard` or an `AppCard` row from `lib/pages/shared_widgets/entry_card.dart`, with a trailing `PickTick`. The whole card is the tap target, picked cards are highlighted in `AppPalette.primary`, and items that cannot be picked are dimmed instead of hidden.
+- Show seats as `(consumed/capacity)` on one line by passing `singleLine` or a `trailing` widget to `ScheduleEntryCard`.
+- Inside bottom sheets, show limits and errors inline under the action, never as a snackbar, because snackbars render behind the sheet.
+- Free Labs and Extra Classes read the running semester from `SeatStatusService.runningSections` (`api.preconnect.app/freelabs.json`). Seat Status and advising read registration data from `preloadData` (`connect.json`). Neither calls BRAC University servers directly.
+
 ## Agent Workflow
 
 Use the repository skill at `.agents/skills/contributor/SKILL.md` for feature ideas, bug fixes, issue triage, reviews, documentation, platform work, and releases. Agents that do not discover repository skills automatically must read that file before performing those workflows.

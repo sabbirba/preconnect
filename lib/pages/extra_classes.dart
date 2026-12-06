@@ -1,9 +1,11 @@
+import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/extra_classes.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/extra_class.dart';
 import 'package:preconnect/model/section_info.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/time_utils.dart';
@@ -88,7 +90,8 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
     try {
       final catalogue = widget.loadSections != null
           ? await widget.loadSections!()
-          : (await SeatStatusService().preloadData(
+          : (await SeatStatusService().sectionsForSemester(
+              widget.semesterSessionId,
               forceRefresh: forceRefresh,
             )).values.map((item) => Section.fromJson(item.toJson())).toList();
       final sections =
@@ -144,7 +147,7 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
             stepNumber: '2',
             title: 'Add Classes',
             body:
-                'Tap + to add all class days from a section. Matching times share a row; different times stay separate.',
+                'Tap a section to add all its class days. Matching times share a row; different times stay separate.',
           ),
           const SizedBox(height: 12),
           buildInstructionStep(
@@ -152,7 +155,7 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
             stepNumber: '3',
             title: 'Remove Classes',
             body:
-                'Tap − to remove an added section. A divider separates your extras from available sections.',
+                'Tap a ticked section to remove it. A divider separates your extras from available sections.',
           ),
           const SizedBox(height: 12),
           buildInstructionStep(
@@ -199,7 +202,21 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
     }
   }
 
+  static bool matchesQuery(Section section, String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    final code = section.courseCode.toLowerCase();
+    final name = section.sectionName.toLowerCase();
+    final token =
+        '$code $code-$name $code $name ${section.faculties.toLowerCase()} '
+        '${section.roomNumber.toLowerCase()}';
+    return token.contains(q) || token.contains(q.replaceAll('-', ' '));
+  }
+
   Iterable<Widget> _meetingCards(Section section) sync* {
+    final group = RegExp(
+      r'\(([^)]+)\)',
+    ).firstMatch(section.sectionName)?.group(1)?.trim();
     final groups = <(Object, Object), List<ClassSchedule>>{};
     for (final meeting in section.sectionSchedule.classSchedules) {
       final time = (
@@ -213,60 +230,77 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
         padding: EdgeInsets.only(top: index == 0 ? 0 : 8),
         child: ScheduleEntryCard(
           sectionName: section.sectionName,
-          courseCode: section.courseCode,
+          courseCode: group == null
+              ? section.courseCode
+              : '${section.courseCode} ($group)',
           schedule: meetings.first,
           isRamadan: widget.isRamadan,
           weekdays: meetings
               .map((meeting) => normalizeWeekday(meeting.day))
               .toSet()
               .toList(),
-          roomNumber: section.roomNumber,
+          roomNumber: roomsForDays(
+            section.roomNumber,
+            meetings.map((meeting) => meeting.day),
+          ),
           faculties: section.faculties,
+          consumedSeat: section.capacity > 0 ? section.consumedSeat : null,
+          capacity: section.capacity > 0 ? section.capacity : null,
+          singleLine: true,
           wrapInCard: false,
         ),
       );
     }
   }
 
-  Widget _sectionCard(Section section, {ExtraClass? extra}) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: AppCard(
-      isHighlighted: extra != null,
-      highlightColor: AppPalette.accent,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [..._meetingCards(extra?.selectedSection ?? section)],
+  void _toggle(Section section, ExtraClass? extra) => _persist(
+    () => extra != null
+        ? _store.remove(extra.key)
+        : _store.save(
+            ExtraClass(
+              section: section,
+              days: section.sectionSchedule.classSchedules
+                  .map((meeting) => meeting.day.toUpperCase())
+                  .where((day) => AppTime.weekdayFromName(day) != null)
+                  .toSet(),
             ),
           ),
-          IconButton(
-            tooltip: extra == null ? 'Add Classes' : 'Remove Classes',
-            icon: Icon(extra == null ? Icons.add : Icons.remove),
-            onPressed: _canChange
-                ? () => _persist(
-                    () => extra != null
-                        ? _store.remove(extra.key)
-                        : _store.save(
-                            ExtraClass(
-                              section: section,
-                              days: section.sectionSchedule.classSchedules
-                                  .map((meeting) => meeting.day.toUpperCase())
-                                  .where(
-                                    (day) =>
-                                        AppTime.weekdayFromName(day) != null,
-                                  )
-                                  .toSet(),
-                            ),
-                          ),
-                  )
-                : null,
-          ),
-        ],
-      ),
-    ),
   );
+
+  Widget _sectionCard(Section section, {ExtraClass? extra}) {
+    final picked = extra != null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: _canChange ? () => _toggle(section, extra) : null,
+          child: AppCard(
+            isHighlighted: picked,
+            highlightColor: AppPalette.primary,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ..._meetingCards(extra?.selectedSection ?? section),
+                    ],
+                  ),
+                ),
+                const Gap(12),
+                PickTick(
+                  selected: picked,
+                  tooltip: picked ? 'Remove Classes' : 'Add Classes',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -281,9 +315,7 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
               !savedKeys.contains(
                 '${section.semesterSessionId}|${section.sectionId}',
               ) &&
-              '${section.courseCode} ${section.sectionName} ${section.faculties}'
-                  .toLowerCase()
-                  .contains(_query),
+              matchesQuery(section, _query),
         )
         .toList();
     return AppPageScaffold(

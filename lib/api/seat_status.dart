@@ -11,29 +11,58 @@ import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/preload_cache.dart';
 
+class _SectionFeed {
+  _SectionFeed(this.url, this.cacheKey, this.label, {this.revalidate = false});
+
+  final String url;
+  final String cacheKey;
+  final String label;
+  final bool revalidate;
+  final PreloadCache<Map<int, SeatStatusDetailsResponse>> cache =
+      PreloadCache<Map<int, SeatStatusDetailsResponse>>();
+  String? etag;
+}
+
 class SeatStatusService {
   static final SeatStatusService _instance = SeatStatusService._();
   factory SeatStatusService() => _instance;
   SeatStatusService._();
 
   final ApiClient _client = ApiClient();
-  String? _snapshotEtag;
 
-  static final PreloadCache<Map<int, SeatStatusDetailsResponse>> _details =
-      PreloadCache<Map<int, SeatStatusDetailsResponse>>();
+  static final _SectionFeed _live = _SectionFeed(
+    ApiConfig.seatStatusDataUrl,
+    PreConnectStorageKeys.seatStatusCacheJson,
+    'Seat Status',
+  );
+  static final _SectionFeed _running = _SectionFeed(
+    ApiConfig.freeLabsDataUrl,
+    PreConnectStorageKeys.freeLabsCacheJson,
+    'Free Labs',
+    revalidate: true,
+  );
 
-  Map<int, SeatStatusDetailsResponse>? get cachedDetails => _details.value;
+  Map<int, SeatStatusDetailsResponse>? get cachedDetails => _live.cache.value;
 
-  Future<Map<int, SeatStatusDetailsResponse>?> loadCachedDetails() async {
-    final memory = _details.value;
+  Map<int, SeatStatusDetailsResponse>? get cachedRunningSections =>
+      _running.cache.value;
+
+  Future<Map<int, SeatStatusDetailsResponse>?> loadCachedDetails() =>
+      _readCached(_live);
+
+  Future<Map<int, SeatStatusDetailsResponse>?> loadCachedRunningSections() =>
+      _readCached(_running);
+
+  Future<Map<int, SeatStatusDetailsResponse>?> _readCached(
+    _SectionFeed feed,
+  ) async {
+    final memory = feed.cache.value;
     if (memory != null) return memory;
-    final cachedJson = await RepositoryCache.instance.readString(
-      PreConnectStorageKeys.seatStatusCacheJson,
-    );
+    final cachedJson = await RepositoryCache.instance.readString(feed.cacheKey);
     if (cachedJson == null || cachedJson.trim().isEmpty) return null;
     try {
       final parsed = await _decodeSections(cachedJson);
-      return _details.value ??= parsed;
+      return feed.cache.value ??= parsed;
     } catch (_) {
       return null;
     }
@@ -95,73 +124,120 @@ class SeatStatusService {
     return sections;
   }
 
+  static final Map<String, Future<Map<int, SeatStatusDetailsResponse>>>
+  _archives = <String, Future<Map<int, SeatStatusDetailsResponse>>>{};
+
+  static String? archiveKeyFor(int semesterSessionId) {
+    final season = switch (semesterSessionId % 10) {
+      1 => 'spring',
+      2 => 'summer',
+      3 => 'fall',
+      _ => null,
+    };
+    final year = semesterSessionId ~/ 10;
+    if (season == null || year < 2000) return null;
+    return '$season-${(year % 100).toString().padLeft(2, '0')}';
+  }
+
+  Future<Map<int, SeatStatusDetailsResponse>> archiveSections(String semester) {
+    return _archives[semester] ??= fetchArchiveSections(semester).catchError((
+      Object error,
+      StackTrace stack,
+    ) {
+      _archives.remove(semester);
+      Error.throwWithStackTrace(error, stack);
+    });
+  }
+
+  Future<Map<int, SeatStatusDetailsResponse>> sectionsForSemester(
+    int semesterSessionId, {
+    bool forceRefresh = false,
+  }) async {
+    Map<int, SeatStatusDetailsResponse> only(
+      Map<int, SeatStatusDetailsResponse> all,
+    ) => {
+      for (final entry in all.entries)
+        if (entry.value.semesterSessionId == semesterSessionId)
+          entry.key: entry.value,
+    };
+    final running = only(await runningSections(forceRefresh: forceRefresh));
+    if (running.isNotEmpty) return running;
+    final live = only(await preloadData(forceRefresh: forceRefresh));
+    final archive = archiveKeyFor(semesterSessionId);
+    if (live.isNotEmpty || archive == null) return live;
+    return only(await archiveSections(archive));
+  }
+
   Future<Map<int, SeatStatusDetailsResponse>> fetchRealtimeSections({
     bool forceRefresh = false,
   }) {
-    return _loadDetailsRealtimeOnly(forceRefresh: forceRefresh);
+    return _fetch(_live, forceRefresh: forceRefresh);
   }
 
   Future<Map<int, SeatStatusDetailsResponse>> preloadData({
     bool forceRefresh = false,
+  }) => _preload(_live, forceRefresh: forceRefresh);
+
+  Future<Map<int, SeatStatusDetailsResponse>> runningSections({
+    bool forceRefresh = false,
+  }) => _preload(_running, forceRefresh: forceRefresh);
+
+  Future<Map<int, SeatStatusDetailsResponse>> _preload(
+    _SectionFeed feed, {
+    required bool forceRefresh,
   }) async {
     if (!forceRefresh) {
-      final cached = await loadCachedDetails();
-      if (cached != null) return cached;
+      final cached = await _readCached(feed);
+      if (cached != null && !feed.revalidate) return cached;
     }
-    return _details.load(
+    return feed.cache.load(
       forceRefresh: forceRefresh,
-      fetch: () => _loadDetails(forceRefresh: forceRefresh),
+      fetch: () async {
+        try {
+          return await _fetch(feed, forceRefresh: forceRefresh);
+        } catch (_) {
+          return await _readCached(feed) ??
+              const <int, SeatStatusDetailsResponse>{};
+        }
+      },
     );
   }
 
-  Future<Map<int, SeatStatusDetailsResponse>> _loadDetails({
-    bool forceRefresh = false,
-  }) async {
-    try {
-      return await _loadDetailsRealtimeOnly(forceRefresh: forceRefresh);
-    } catch (_) {
-      return await loadCachedDetails() ??
-          const <int, SeatStatusDetailsResponse>{};
-    }
-  }
-
-  Future<Map<int, SeatStatusDetailsResponse>> _loadDetailsRealtimeOnly({
-    bool forceRefresh = false,
+  Future<Map<int, SeatStatusDetailsResponse>> _fetch(
+    _SectionFeed feed, {
+    required bool forceRefresh,
   }) async {
     final response = await _client.publicGet(
-      ApiConfig.seatStatusDataUrl,
+      feed.url,
       acceptedStatusCodes: const <int>{200},
       cacheDuration: forceRefresh ? Duration.zero : const Duration(seconds: 15),
     );
     final etag = response.headers['etag'];
-    final current = _details.value;
-    if (current != null && etag != null && etag == _snapshotEtag) {
+    final current = feed.cache.value;
+    if (current != null && etag != null && etag == feed.etag) {
       return current;
     }
 
     try {
       final parsed = await _decodeSections(response.body);
 
-      await RepositoryCache.instance.writeString(
-        PreConnectStorageKeys.seatStatusCacheJson,
-        response.body,
-      );
+      await RepositoryCache.instance.writeString(feed.cacheKey, response.body);
 
-      _details.value = parsed;
-      _snapshotEtag = etag;
+      feed.cache.value = parsed;
+      feed.etag = etag;
       unawaited(
-        AppLog.write('Seat Status: Synced ${parsed.length} sections from API'),
+        AppLog.write(
+          '${feed.label}: Synced ${parsed.length} sections from API',
+        ),
       );
       return parsed;
     } catch (e) {
       unawaited(
         AppLog.write(
-          'Seat Status Error: Failed to parse sections from API ($e)',
+          '${feed.label} Error: Failed to parse sections from API ($e)',
         ),
       );
-      throw FormatException(
-        'Invalid JSON response from ${ApiConfig.seatStatusDataUrl}: $e',
-      );
+      throw FormatException('Invalid JSON response from ${feed.url}: $e');
     }
   }
 

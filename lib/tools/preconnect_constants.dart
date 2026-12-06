@@ -9,6 +9,7 @@ class PreConnectStorageKeys {
   static const String pendingShortcutAction = 'pending_shortcut_action';
   static const String pkceVerifier = '_pkce_verifier';
   static const String seatStatusCacheJson = 'seat_status_cache_json';
+  static const String freeLabsCacheJson = 'free_labs_cache_json';
 }
 
 class PreConnectRouteTokens {

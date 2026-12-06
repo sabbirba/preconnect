@@ -126,7 +126,11 @@ class SeatFilters {
 
   bool matches(SeatCardData card) {
     final q = query.trim().toLowerCase();
-    if (q.isNotEmpty && !card.searchToken.contains(q)) return false;
+    if (q.isNotEmpty &&
+        !card.searchToken.contains(q) &&
+        !card.searchToken.contains(q.replaceAll('-', ' '))) {
+      return false;
+    }
     return matchesSeatFilters(
       availableOnly: availableOnly,
       remaining: card.remaining,

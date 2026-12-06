@@ -454,15 +454,9 @@ class _MyAppState extends State<MyApp>
   }
 
   Future<void> _dropRetiredCaches() async {
-    const url = '${ApiConfig.realtimeApiBase}/freelabs.json';
+    const key = 'freelabs_json_v1';
     final storage = AppStorage.instance;
-    for (final key in const <String>[
-      'freelabs_json_v1',
-      'etag_$url',
-      'etag_resp_$url',
-    ]) {
-      if (await storage.containsKey(key)) await storage.remove(key);
-    }
+    if (await storage.containsKey(key)) await storage.remove(key);
   }
 
   Future<void> _consumePendingShortcutAction() async {

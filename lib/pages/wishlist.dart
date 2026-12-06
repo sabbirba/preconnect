@@ -6,7 +6,7 @@ import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/profile.dart';
 import 'package:preconnect/api/progress.dart';
 import 'package:preconnect/api/wishlist_engine.dart';
-import 'package:preconnect/pages/shared_widgets/seat_card.dart';
+import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
@@ -498,77 +498,82 @@ class _WishlistPageState extends State<WishlistPage> {
         ? AppPalette.warning
         : AppPalette.primary;
     final label = queued == null ? null : (queued.note ?? 'Queued');
+    final canPick = !isPending && _window != _WishlistWindow.completed;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        isHighlighted: isActive,
-        highlightColor: highlightColor.withValues(alpha: 0.35),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    row.code,
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Gap(3),
-                  Text(
-                    titleCaseText(row.name),
-                    style: TextStyle(color: textSecondary, fontSize: 11),
-                  ),
-                  if (label != null) ...[
-                    const Gap(3),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: isFailed
-                            ? AppPalette.warning
-                            : AppPalette.primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: canPick ? () => _onCourseTap(row) : null,
+          child: AppCard(
+            isHighlighted: isActive,
+            highlightColor: highlightColor,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        row.code,
+                        style: TextStyle(
+                          color: textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                  ],
+                      const Gap(3),
+                      Text(
+                        titleCaseText(row.name),
+                        style: TextStyle(color: textSecondary, fontSize: 11),
+                      ),
+                      if (label != null) ...[
+                        const Gap(3),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            color: isFailed
+                                ? AppPalette.warning
+                                : AppPalette.primary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Gap(12),
+                Text(
+                  creditLabel(row.credit),
+                  style: TextStyle(
+                    color: textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (canPick || isPending) ...[
+                  const Gap(12),
+                  SizedBox(
+                    width: 24,
+                    child: isPending
+                        ? const Center(child: AppSpinner(size: 18))
+                        : PickTick(
+                            selected: isActive,
+                            color: highlightColor,
+                            tooltip: isSelected
+                                ? 'Remove From Wishlist'
+                                : queued != null
+                                ? 'Remove From Queue'
+                                : 'Add To Wishlist',
+                          ),
+                  ),
                 ],
-              ),
+              ],
             ),
-            const Gap(12),
-            Text(
-              creditLabel(row.credit),
-              style: TextStyle(
-                color: textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            SizedBox(
-              width: 48,
-              child: isPending
-                  ? const Center(child: AppSpinner(size: 18))
-                  : _window == _WishlistWindow.completed
-                  ? null
-                  : SeatIconButton(
-                      active: isActive,
-                      activeColor: highlightColor,
-                      icon: isActive
-                          ? Icons.remove_circle_outline_rounded
-                          : Icons.add_circle_outline_rounded,
-                      tooltip: isSelected
-                          ? 'Remove From Wishlist'
-                          : queued != null
-                          ? 'Remove From Queue'
-                          : 'Add To Wishlist',
-                      onTap: () => _onCourseTap(row),
-                    ),
-            ),
-          ],
+          ),
         ),
       ),
     );

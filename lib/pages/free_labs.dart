@@ -149,7 +149,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
   }
 
   Future<List<_FreeRoomSlot>> _loadAllSlots({bool forceRefresh = false}) async {
-    final details = (await SeatStatusService().preloadData(
+    final details = (await SeatStatusService().runningSections(
       forceRefresh: forceRefresh,
     )).values;
     final allSlots = _buildFreeRoomSlots(details, _activeDayName);
@@ -157,7 +157,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
   }
 
   List<_FreeRoomSlot>? _loadSlotsSync() {
-    final details = SeatStatusService().cachedDetails?.values;
+    final details = SeatStatusService().cachedRunningSections?.values;
     if (details == null || details.isEmpty) return null;
     return _applySelectedFilter(_buildFreeRoomSlots(details, _activeDayName));
   }

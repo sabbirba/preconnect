@@ -314,7 +314,7 @@ void main() {
               .first,
         );
         expect(addedCard.isHighlighted, isTrue);
-        expect(addedCard.highlightColor, AppPalette.accent);
+        expect(addedCard.highlightColor, AppPalette.primary);
         expect(section.sectionSchedule.classSchedules, hasLength(2));
         expect(tester.takeException(), isNull);
       },
@@ -364,6 +364,39 @@ void main() {
       expect(find.byType(Divider), findsNothing);
     },
   );
+
+  testWidgets('extra class cards split per-day rooms and show the group', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final split = Section.fromJson({
+      ...sampleSection(5).toJson(),
+      'sectionName': '01 (BBA)',
+      'roomNumber': 'SUN 8:00AM: 07A-08C; MON 9:30AM: 09G-31T',
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExtraClassesPage(
+          store: _MemoryExtras(),
+          semesterSessionId: 1,
+          officialSections: const [],
+          isRamadan: false,
+          loadSections: () async => [split],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('EXAMPLE5 (BBA)', findRichText: true),
+      findsWidgets,
+    );
+    expect(find.textContaining('07A-08C', findRichText: true), findsOneWidget);
+    expect(find.textContaining('09G-31T', findRichText: true), findsOneWidget);
+    expect(find.textContaining('SUN 8:00AM', findRichText: true), findsNothing);
+  });
 
   testWidgets('saved classes can be removed when catalogue loading fails', (
     tester,
