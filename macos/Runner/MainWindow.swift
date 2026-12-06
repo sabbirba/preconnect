@@ -74,6 +74,7 @@ class MainFlutterWindow: NSWindow {
     }
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    PushBridge.shared.attach(binaryMessenger: messenger)
 
     super.awakeFromNib()
   }

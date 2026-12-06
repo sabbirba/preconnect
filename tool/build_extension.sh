@@ -119,40 +119,6 @@ rm -f "${COMMON_DIR}/flutter_service_worker.js"
 perl -0pi -e 's#https://www\.gstatic\.com/flutter-canvaskit#canvaskit#g' \
   "${COMMON_DIR}"/*.js
 
-FIREBASE_CORE_WEB_DIR="$(python3 -c "
-import json
-from pathlib import Path
-config = json.loads(Path('${ROOT_DIR}/.dart_tool/package_config.json').read_text())
-package = next(item for item in config['packages'] if item['name'] == 'firebase_core_web')
-uri = package['rootUri']
-print(Path(uri.removeprefix('file://')).resolve())
-")"
-FIREBASE_JS_VERSION="$(sed -n \
-  "s/const String supportedFirebaseJsSdkVersion = '\\([^']*\\)';/\\1/p" \
-  "${FIREBASE_CORE_WEB_DIR}/lib/src/firebase_sdk_version.dart")"
-if [[ -z "${FIREBASE_JS_VERSION}" ]]; then
-  echo "Unable to determine the Firebase web SDK version" >&2
-  exit 1
-fi
-FIREBASE_DIR="${COMMON_DIR}/firebase/${FIREBASE_JS_VERSION}"
-mkdir -p "${FIREBASE_DIR}"
-for firebase_module in app messaging; do
-  curl \
-    --fail \
-    --silent \
-    --show-error \
-    --location \
-    --retry 3 \
-    --output "${FIREBASE_DIR}/firebase-${firebase_module}.js" \
-    "https://www.gstatic.com/firebasejs/${FIREBASE_JS_VERSION}/firebase-${firebase_module}.js"
-done
-perl -0pi -e \
-  's#https://www\.gstatic\.com/firebasejs/[^/]+/firebase-app\.js#./firebase-app.js#g' \
-  "${FIREBASE_DIR}/firebase-app.js" \
-  "${FIREBASE_DIR}/firebase-messaging.js"
-perl -0pi -e 's#https://www\.gstatic\.com/firebasejs/#firebase/#g' \
-  "${COMMON_DIR}"/*.js
-
 dart compile js \
   "${ROOT_DIR}/web/background.dart" \
   -O4 \

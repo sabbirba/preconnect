@@ -23,7 +23,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A1B2C3D4E5F60001AABB0001 /* QuietScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0002 /* QuietScheduler.swift */; };
 		A1B2C3D4E5F60001AABB0003 /* NetworkAssist.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0004 /* NetworkAssist.swift */; };
-		A56D9655DDFC771EF29E49C3 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4C024021E5737066A1335574 /* GoogleService-Info.plist */; };
+		A1B2C3D4E5F60001AABB0011 /* PushBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */; };
 		B318179976290BD952090B8E /* TodayWidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */; };
 		CF5C0C1EE7517B25F37B5499 /* TodayWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA586C5324E7B050B0595638 /* TodayWidgetView.swift */; };
 		F37780E6D4C7DC02D3D8126E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 23F303799855A89419C7CC53 /* Foundation.framework */; };
@@ -87,7 +87,6 @@
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		387F21CB0ADCD64780015C32 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
-		4C024021E5737066A1335574 /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Runner/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		5FCDBF20246B59968A9B2C48 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		6F9A1D9C3E8B4C7A9012D3E3 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -103,6 +102,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0002 /* QuietScheduler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuietScheduler.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0004 /* NetworkAssist.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkAssist.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushBridge.swift; sourceTree = "<group>"; };
 		A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidgetProvider.swift; sourceTree = "<group>"; };
 		AA586C5324E7B050B0595638 /* TodayWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidgetView.swift; sourceTree = "<group>"; };
 		B449BD9D60EC8EEB30DDA22F /* TodayWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TodayWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -195,7 +195,6 @@
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				D42CAE2E371C77D275404C5B /* Frameworks */,
 				FE5EF782D8684411F98EE8A1 /* Pods */,
-				4C024021E5737066A1335574 /* GoogleService-Info.plist */,
 				17B2838A8D5C01DE1A488A55 /* TodayWidgetExtension */,
 				2B4E677F5959BA60D03D7ABE /* ImageNotification */,
 			);
@@ -224,6 +223,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				A1B2C3D4E5F60001AABB0002 /* QuietScheduler.swift */,
 				A1B2C3D4E5F60001AABB0004 /* NetworkAssist.swift */,
+				A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */,
 				6F9A1D9C3E8B4C7A9012D3E3 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -403,7 +403,6 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
-				A56D9655DDFC771EF29E49C3 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -466,6 +465,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				A1B2C3D4E5F60001AABB0001 /* QuietScheduler.swift in Sources */,
 				A1B2C3D4E5F60001AABB0003 /* NetworkAssist.swift in Sources */,
+				A1B2C3D4E5F60001AABB0011 /* PushBridge.swift in Sources */,
 				6F9A1D9C3E8B4C7A9012D3E4 /* SceneDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 			);

@@ -3,6 +3,7 @@ import EventKit
 import Flutter
 import StoreKit
 import UIKit
+import UserNotifications
 import home_widget
 
 let preConnectPendingShortcutActionKey = "flutter.pending_shortcut_action"
@@ -26,6 +27,7 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     purgeLargeUserDefaultsEntries()
+    UNUserNotificationCenter.current().delegate = self
     registerTodayWidgetRefresh()
     CampusHotspotHelper.register()
     if #available(iOS 17, *) {
@@ -95,6 +97,9 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       forPlugin: "PreConnectAdvisingBackground")
     {
       registerAdvisingBackgroundChannel(binaryMessenger: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectPush") {
+      PushBridge.register(with: registrar)
     }
 
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)

@@ -51,6 +51,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var storeChannel: StoreChannel? = null
     private var fileChannel: FileChannel? = null
     private var calendarChannel: CalendarChannel? = null
+    private var pushChannel: PushChannel? = null
     private val updateLauncher =
         registerForActivityResult(
             ActivityResultContracts.StartIntentSenderForResult(),
@@ -61,6 +62,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cacheShortcutAction(intent)
+        PushChannel.opened(intent)
     }
 
     override fun onResume() {
@@ -95,6 +97,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         cacheShortcutAction(intent)
+        PushChannel.opened(intent)
     }
 
     override fun onDestroy() {
@@ -106,6 +109,8 @@ class MainActivity : FlutterFragmentActivity() {
         fileChannel = null
         calendarChannel?.dispose()
         calendarChannel = null
+        pushChannel?.dispose()
+        pushChannel = null
         unregisterNetworkCallback()
         ignoreNetwork()
         super.onDestroy()
@@ -186,6 +191,7 @@ class MainActivity : FlutterFragmentActivity() {
                 flutterEngine.dartExecutor.binaryMessenger,
             ).also(CalendarChannel::configure)
         AdvisingBackgroundChannel(this).configure(flutterEngine.dartExecutor.binaryMessenger)
+        pushChannel = PushChannel(flutterEngine.dartExecutor.binaryMessenger).also(PushChannel::configure)
     }
 
     private fun configureNetworkAssistChannels(flutterEngine: FlutterEngine) {

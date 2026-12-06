@@ -28,9 +28,9 @@
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
 		33CC11132044BFA00003C045 /* MainWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainWindow.swift */; };
 		33CC11FF2044C6BF0003C001 /* QuietScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11FF2044C6BF0003C002 /* QuietScheduler.swift */; };
+		33CC11FF2044C6BF0003C011 /* PushBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11FF2044C6BF0003C012 /* PushBridge.swift */; };
 		33CC11FF2044C6BF0003C003 /* FocusFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11FF2044C6BF0003C004 /* FocusFilter.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
-		A606FE5AA3BF9994F0EF4005 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = CFF182A18147B8355C12A760 /* GoogleService-Info.plist */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +75,7 @@
 		33CC10F72044A3C60003C045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Runner/Info.plist; sourceTree = "<group>"; };
 		33CC11122044BFA00003C045 /* MainWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindow.swift; sourceTree = "<group>"; };
 		33CC11FF2044C6BF0003C002 /* QuietScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietScheduler.swift; sourceTree = "<group>"; };
+		33CC11FF2044C6BF0003C012 /* PushBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushBridge.swift; sourceTree = "<group>"; };
 		33CC11FF2044C6BF0003C004 /* FocusFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusFilter.swift; sourceTree = "<group>"; };
 		33CEB47222A05771004F2AC0 /* Flutter-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Flutter-Debug.xcconfig"; sourceTree = "<group>"; };
 		33CEB47422A05771004F2AC0 /* Flutter-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Flutter-Release.xcconfig"; sourceTree = "<group>"; };
@@ -85,7 +86,6 @@
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
-		CFF182A18147B8355C12A760 /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Runner/GoogleService-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -140,7 +140,6 @@
 				33CEB47122A05771004F2AC0 /* Flutter */,
 				331C80D6294CF71000263BE5 /* RunnerTests */,
 				33CC10EE2044A3C60003C045 /* Products */,
-				CFF182A18147B8355C12A760 /* GoogleService-Info.plist */,
 				02D2D865D63647A359E102DF /* Pods */,
 			);
 			sourceTree = "<group>";
@@ -182,6 +181,7 @@
 			children = (
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
 				33CC11FF2044C6BF0003C002 /* QuietScheduler.swift */,
+				33CC11FF2044C6BF0003C012 /* PushBridge.swift */,
 				33CC11FF2044C6BF0003C004 /* FocusFilter.swift */,
 				33CC11122044BFA00003C045 /* MainWindow.swift */,
 				33E51913231747F40026EE4D /* DebugProfile.entitlements */,
@@ -303,7 +303,6 @@
 			files = (
 				33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */,
 				33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */,
-				A606FE5AA3BF9994F0EF4005 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -367,6 +366,7 @@
 				33CC11132044BFA00003C045 /* MainWindow.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				33CC11FF2044C6BF0003C001 /* QuietScheduler.swift in Sources */,
+				33CC11FF2044C6BF0003C011 /* PushBridge.swift in Sources */,
 				33CC11FF2044C6BF0003C003 /* FocusFilter.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 			);

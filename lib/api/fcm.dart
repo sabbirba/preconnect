@@ -4,16 +4,13 @@ import 'dart:io';
 import 'package:preconnect/tools/app_paths.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/notification_text.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:preconnect/firebase_options.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/api/dataset_sync.dart';
 import 'package:preconnect/features/notifications/data/device_registry.dart';
-import 'package:preconnect/features/notifications/data/push_registration.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
@@ -36,12 +33,10 @@ class FCMService {
   static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
+  static const MethodChannel _push = MethodChannel('preconnect/push');
   static String? _cachedToken;
   static String? _topicsToken;
   static Future<Set<String>>? _topics;
-  PushRegistration? _registration;
-  StreamSubscription<String>? _registrationListener;
-  static bool _apnsAvailable = true;
   void Function()? _openCaptiveWifi;
   Future<void> Function(String url)? _openUrl;
   void Function()? _openNotifications;
@@ -59,40 +54,14 @@ class FCMService {
     _openChat = openChat;
   }
 
-  static Future<void>? _firebaseReady;
-
-  static Future<void> ensureFirebase() {
-    if (isChromeRuntimeAvailable()) return Future<void>.value();
-    return _firebaseReady ??= _initializeFirebase();
-  }
-
-  static Future<void> _initializeFirebase() async {
-    try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-      FirebaseMessaging.onBackgroundMessage(backgroundHandler);
-    } catch (error, stackTrace) {
-      unawaited(
-        AppLog.write('Firebase initialization failed: $error\n$stackTrace'),
-      );
-    }
-  }
-
   bool get isSupported {
-    if (kIsWeb) {
-      return true;
-    }
+    if (kIsWeb) return isChromeRuntimeAvailable();
     return defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS;
   }
 
   static bool _isLocalNotifInitialized = false;
-
-  static bool get _isApple =>
-      defaultTargetPlatform == TargetPlatform.iOS ||
-      defaultTargetPlatform == TargetPlatform.macOS;
 
   static AndroidFlutterLocalNotificationsPlugin? get _androidNotifications =>
       _localNotifications
@@ -176,36 +145,48 @@ class FCMService {
     }
   }
 
-  static Future<void> _askNotificationPermission() async {
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      await _androidNotifications?.requestNotificationsPermission();
-    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-      await _localNotifications
+  static IOSFlutterLocalNotificationsPlugin? get _iosNotifications =>
+      _localNotifications
           .resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin
-          >()
-          ?.requestPermissions(alert: true, badge: true, sound: true);
-    } else if (defaultTargetPlatform == TargetPlatform.macOS) {
-      await _localNotifications
+          >();
+
+  static MacOSFlutterLocalNotificationsPlugin? get _macNotifications =>
+      _localNotifications
           .resolvePlatformSpecificImplementation<
             MacOSFlutterLocalNotificationsPlugin
-          >()
-          ?.requestPermissions(alert: true, badge: true, sound: true);
-    }
+          >();
+
+  static Future<bool> _askNotificationPermission() async {
+    final granted = switch (defaultTargetPlatform) {
+      TargetPlatform.android =>
+        await _androidNotifications?.requestNotificationsPermission(),
+      TargetPlatform.iOS => await _iosNotifications?.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      ),
+      TargetPlatform.macOS => await _macNotifications?.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      ),
+      _ => false,
+    };
+    return granted ?? false;
   }
 
-  @pragma('vm:entry-point')
-  static Future<void> backgroundHandler(RemoteMessage message) async {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    await AppStorage.initialize();
-    await ensureLocalNotificationsInitialized();
-    if (message.notification == null) {
-      await _handleIncomingMessage(message);
-    } else {
-      await DatasetSync.instance.applyPush(message.data);
-    }
+  static Future<bool> _notificationsAllowed() async {
+    final allowed = switch (defaultTargetPlatform) {
+      TargetPlatform.android =>
+        await _androidNotifications?.areNotificationsEnabled(),
+      TargetPlatform.iOS =>
+        (await _iosNotifications?.checkPermissions())?.isEnabled,
+      TargetPlatform.macOS =>
+        (await _macNotifications?.checkPermissions())?.isEnabled,
+      _ => false,
+    };
+    return allowed ?? false;
   }
 
   static String cleanNotificationDescription(
@@ -231,11 +212,10 @@ class FCMService {
   }
 
   static (String, String) _resolveNotificationTitleAndBody(
-    RemoteNotification? notification,
     Map<String, dynamic> data,
   ) {
     final category = _notificationCategory(data);
-    final title = _firstClean([data['title'], notification?.title], category);
+    final title = _firstClean([data['title']], category);
     final body = _firstClean([
       data['description'],
       data['details'],
@@ -245,30 +225,25 @@ class FCMService {
       data['message'],
       data['alert'],
       data['headline'],
-      notification?.body,
     ], category);
     return (title, body);
   }
 
-  static Future<void> _handleIncomingMessage(RemoteMessage message) async {
-    final data = message.data;
+  static Map<String, dynamic> _messageData(Object? arguments) =>
+      arguments is Map
+      ? {for (final entry in arguments.entries) '${entry.key}': entry.value}
+      : <String, dynamic>{};
+
+  static Future<void> _handleIncomingMessage(Map<String, dynamic> data) async {
     final isChat = data['type'] == 'chat_message';
     if (!isChat) RefreshBus.instance.notify(reason: 'push_notification');
     final isChatForActiveRoom =
         isChat && ChatService.instance.isViewing('${data['roomId'] ?? ''}');
-    final (title, body) = _resolveNotificationTitleAndBody(
-      message.notification,
-      data,
-    );
+    final (title, body) = _resolveNotificationTitleAndBody(data);
     if (!isChatForActiveRoom && (title.isNotEmpty || body.isNotEmpty)) {
-      final imageUrl =
-          (data['image'] ??
-                  data['imageUrl'] ??
-                  data['image_url'] ??
-                  message.notification?.android?.imageUrl ??
-                  message.notification?.apple?.imageUrl)
-              ?.toString()
-              .trim();
+      final imageUrl = (data['image'] ?? data['imageUrl'] ?? data['image_url'])
+          ?.toString()
+          .trim();
       await FCMService.instance.showLocalNotificationDirect(
         title: title,
         body: body,
@@ -279,49 +254,28 @@ class FCMService {
     await DatasetSync.instance.applyPush(data);
   }
 
-  Future<String> _firebaseRegistration() {
-    final messaging = FirebaseMessaging.instance;
-    _registrationListener ??= messaging.onRegistered.listen(
-      (id) async {
-        final changed = _cachedToken != null && _cachedToken != id;
-        final wasUnavailable = !_apnsAvailable;
-        _cachedToken = id;
-        _apnsAvailable = true;
-        try {
-          await _sendTokenToBackend(id);
-          if (changed || wasUnavailable) await _subscribeToDefaultTopics();
-        } catch (error) {
-          unawaited(
-            AppLog.write('FCM registration sync failed: ${error.runtimeType}'),
-          );
-        }
-      },
-      onError: (Object error) {
-        unawaited(
-          AppLog.write('FCM registration failed: ${error.runtimeType}'),
-        );
-      },
-    );
-    return (_registration ??= PushRegistration(
-      events: messaging.onRegistered,
-      register: messaging.register,
-    )).get();
-  }
-
   Future<String?> _getToken({bool force = false}) async {
-    if (!force && _cachedToken != null) {
-      return _cachedToken;
-    }
+    if (!force && _cachedToken != null) return _cachedToken;
     if (isChromeRuntimeAvailable()) {
       return _cachedToken = await _extensionToken();
     }
     try {
-      await ensureFirebase();
-      if (!kIsWeb && _isApple && !await _waitForApnsToken()) return null;
-      return _cachedToken = await _firebaseRegistration();
-    } catch (_) {
+      final token = await _push
+          .invokeMethod<String>('token')
+          .timeout(const Duration(seconds: 15));
+      if (token == null || token.isEmpty) return null;
+      return _cachedToken = token;
+    } catch (error) {
+      unawaited(AppLog.write('Push registration failed: ${error.runtimeType}'));
       return null;
     }
+  }
+
+  Future<void> _onToken(String token) async {
+    if (token.isEmpty || token == _cachedToken) return;
+    _cachedToken = token;
+    await _sendTokenToBackend(token);
+    await _subscribeToDefaultTopics();
   }
 
   Future<String?> _extensionToken() async {
@@ -336,17 +290,6 @@ class FCMService {
       if (token != null && token.isNotEmpty) break;
     }
     return token;
-  }
-
-  Future<bool> _waitForApnsToken() async {
-    final attempts = kDebugMode ? 1 : 10;
-    for (var attempt = 0; attempt < attempts; attempt++) {
-      if (await FirebaseMessaging.instance.getAPNSToken() != null) {
-        return _apnsAvailable = true;
-      }
-      await Future<void>.delayed(const Duration(seconds: 1));
-    }
-    return _apnsAvailable = false;
   }
 
   Future<void> _sendTokenToBackend(String token) async {
@@ -395,27 +338,10 @@ class FCMService {
   }) async {
     if (!isSupported) return false;
     final token = cachedToken ?? await _getToken();
+    if (token == null) return false;
     try {
-      if (kIsWeb) {
-        if (token == null) return false;
-        final path = subscribe
-            ? PreConnectPushConfig.subscribeTopicPath
-            : PreConnectPushConfig.unsubscribeTopicPath;
-        await _deviceRegistry().post('${ApiConfig.realtimeApiBase}$path', {
-          'token': token,
-          'topic': topic,
-        });
-      } else {
-        if (_isApple && !_apnsAvailable) return false;
-        await ensureFirebase();
-        final messaging = FirebaseMessaging.instance;
-        await (subscribe
-            ? messaging.subscribeToTopic(topic)
-            : messaging.unsubscribeFromTopic(topic));
-      }
-      if (token != null) {
-        await _rememberTopic(token, topic, subscribed: subscribe);
-      }
+      await _postTopic(token, topic, subscribe: subscribe);
+      await _rememberTopic(token, topic, subscribed: subscribe);
       return true;
     } catch (error) {
       unawaited(
@@ -425,6 +351,20 @@ class FCMService {
       );
       return false;
     }
+  }
+
+  Future<void> _postTopic(
+    String token,
+    String topic, {
+    required bool subscribe,
+  }) {
+    final path = subscribe
+        ? PreConnectPushConfig.subscribeTopicPath
+        : PreConnectPushConfig.unsubscribeTopicPath;
+    return _deviceRegistry().post('${ApiConfig.realtimeApiBase}$path', {
+      'token': token,
+      'topic': topic,
+    });
   }
 
   Future<void> unregisterDevice() async {
@@ -442,16 +382,8 @@ class FCMService {
     if (!isSupported) return false;
     if (isChromeRuntimeAvailable()) return true;
     try {
-      await ensureFirebase();
-      final settings = await FirebaseMessaging.instance.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        await _androidNotifications?.requestNotificationsPermission();
-      }
-      return settings.authorizationStatus == AuthorizationStatus.authorized;
+      await ensureLocalNotificationsInitialized();
+      return await _askNotificationPermission();
     } catch (_) {
       return false;
     }
@@ -459,27 +391,22 @@ class FCMService {
 
   Future<bool> isNotificationPermissionGranted() async {
     if (!isSupported) return false;
-
     if (isChromeRuntimeAvailable()) return true;
-
     try {
-      await ensureFirebase();
-      final settings = await FirebaseMessaging.instance
-          .getNotificationSettings();
-      return settings.authorizationStatus == AuthorizationStatus.authorized;
-    } catch (e) {
+      await ensureLocalNotificationsInitialized();
+      return await _notificationsAllowed();
+    } catch (_) {
       return false;
     }
   }
 
+  bool _initialized = false;
+
   Future<void> init() async {
-    if (isChromeRuntimeAvailable()) return;
-    if (!isSupported) return;
-    await ensureFirebase();
-    if (!kIsWeb) {
-      await ensureLocalNotificationsInitialized();
-      await _askNotificationPermission();
-    }
+    if (isChromeRuntimeAvailable() || !isSupported || _initialized) return;
+    _initialized = true;
+    await ensureLocalNotificationsInitialized();
+    await _askNotificationPermission();
 
     RefreshBus.instance.stream.listen((reason) {
       if (reason == 'auth') {
@@ -487,14 +414,29 @@ class FCMService {
       }
     });
 
+    _push.setMethodCallHandler(_onPushCall);
     await _syncToken();
-
-    if (kIsWeb) {
-      await _initWeb();
-      return;
+    try {
+      final launch = await _push.invokeMethod<Object?>('launchMessage');
+      if (launch is Map) _handleNotificationTapAction(_messageData(launch));
+    } catch (error) {
+      unawaited(AppLog.write('Push launch message failed: $error'));
     }
+    await _subscribeToDefaultTopics();
+  }
 
-    await _initNative();
+  Future<void> _onPushCall(MethodCall call) async {
+    final data = _messageData(call.arguments);
+    switch (call.method) {
+      case 'onMessage':
+        await _handleIncomingMessage(data);
+      case 'onBackgroundMessage':
+        await DatasetSync.instance.applyPush(data);
+      case 'onOpened':
+        _handleNotificationTapAction(data);
+      case 'onToken':
+        await _onToken('${call.arguments ?? ''}');
+    }
   }
 
   Future<Set<String>> _pinnedSeatTopics() async {
@@ -509,21 +451,10 @@ class FCMService {
     }
   }
 
-  Future<void> _initWeb() async {
-    try {
-      await _subscribeToDefaultTopics();
-    } catch (error) {
-      unawaited(AppLog.write('FCM topic restore failed: $error'));
-    }
-    if (isChromeRuntimeAvailable()) return;
-    FirebaseMessaging.onMessage.listen(
-      (message) => unawaited(_handleIncomingMessage(message)),
-    );
-  }
-
   Future<void> _subscribeToDefaultTopics() async {
     final token = await _getToken();
     if (token == null) return;
+    await _retireStaleToken(token);
     final (pinned, chat, known) = await (
       _pinnedSeatTopics(),
       ChatService.savedPushTopics(),
@@ -546,10 +477,29 @@ class FCMService {
     return _topics = _loadTopics(token);
   }
 
+  static Future<Object?> _savedTopics() async => jsonDecode(
+    await AppStorage.instance.getString(StorageKeys.pushTopics) ?? '{}',
+  );
+
+  Future<void> _retireStaleToken(String token) async {
+    final saved = await _savedTopics();
+    if (saved is! Map) return;
+    final old = saved['token'];
+    if (old is! String || old.isEmpty || old == token) return;
+    final topics = (saved['topics'] as List? ?? const <Object?>[])
+        .whereType<String>();
+    await Future.wait<void>([
+      for (final topic in topics)
+        _postTopic(old, topic, subscribe: false).catchError((Object _) {}),
+      _deviceRegistry().unregister(old).catchError((Object _) {}),
+    ]);
+    await AppStorage.instance.remove(StorageKeys.pushTopics);
+    _topics = null;
+    _topicsToken = null;
+  }
+
   Future<Set<String>> _loadTopics(String token) async {
-    final saved = jsonDecode(
-      await AppStorage.instance.getString(StorageKeys.pushTopics) ?? '{}',
-    );
+    final saved = await _savedTopics();
     return saved is Map && saved['token'] == token
         ? {
             ...(saved['topics'] as List? ?? const <Object?>[])
@@ -569,21 +519,6 @@ class FCMService {
       StorageKeys.pushTopics,
       jsonEncode(<String, Object>{'token': token, 'topics': topics.toList()}),
     );
-  }
-
-  Future<void> _initNative() async {
-    FirebaseMessaging.onMessage.listen(
-      (message) => unawaited(_handleIncomingMessage(message)),
-    );
-
-    FirebaseMessaging.onMessageOpenedApp.listen(
-      (message) => _handleNotificationTapAction(message.data),
-    );
-    FirebaseMessaging.instance.getInitialMessage().then((message) {
-      if (message != null) _handleNotificationTapAction(message.data);
-    });
-
-    await _subscribeToDefaultTopics();
   }
 
   static DarwinNotificationDetails _darwinDetails([

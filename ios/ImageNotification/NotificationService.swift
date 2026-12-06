@@ -37,8 +37,7 @@ final class NotificationService: UNNotificationServiceExtension {
   }
 
   private static func imageURL(in info: [AnyHashable: Any]) -> URL? {
-    let options = info["fcm_options"] as? [String: Any]
-    let candidates = [options?["image"], info["image"], info["imageUrl"], info["image_url"]]
+    let candidates = [info["image"], info["imageUrl"], info["image_url"]]
     for case let raw as String in candidates {
       if let url = URL(string: raw.trimmingCharacters(in: .whitespaces)), url.scheme == "https" {
         return url

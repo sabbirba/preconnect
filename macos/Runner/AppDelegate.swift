@@ -10,6 +10,24 @@ class AppDelegate: FlutterAppDelegate {
     _ = QuietModeSchedulerMacOS.shared.syncFromStoredPlan()
   }
 
+  override func application(
+    _ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    PushBridge.shared.registered(deviceToken: deviceToken)
+  }
+
+  override func application(
+    _ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    PushBridge.shared.failedToRegister()
+  }
+
+  override func application(
+    _ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]
+  ) {
+    PushBridge.shared.received(userInfo)
+  }
+
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     return true
   }

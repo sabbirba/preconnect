@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
-import 'package:preconnect/api/fcm.dart';
 import 'package:preconnect/features/schedule/application/today_widget.dart';
 import 'package:preconnect/pages/home.dart';
 import 'package:preconnect/pages/home_tab.dart';
@@ -75,11 +74,7 @@ Future<void> main() async {
         return true;
       };
 
-      await Future.wait<void>([
-        FCMService.ensureFirebase(),
-        _initStorage(),
-        _initWidgets(),
-      ]);
+      await Future.wait<void>([_initStorage(), _initWidgets()]);
 
       unawaited(CaptiveLoginStore.instance.publishTileReady());
 
