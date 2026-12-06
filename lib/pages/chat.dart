@@ -32,7 +32,27 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     unawaited(ChatService.markUsed());
+    _chat.live.addListener(_onLiveChanged);
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _chat.live.removeListener(_onLiveChanged);
+    super.dispose();
+  }
+
+  void _onLiveChanged() {
+    if (_chat.live.value && _error != null && mounted) unawaited(_load());
+  }
+
+  void _loadFailed(String message) {
+    if (!mounted) return;
+    if (_chat.rooms.value.isEmpty) {
+      setState(() => _error = message);
+      return;
+    }
+    showAppSnackBar(context, message);
   }
 
   void _openPending(List<ChatRoom> rooms) {
@@ -61,11 +81,13 @@ class _ChatPageState extends State<ChatPage> {
       _openPending(rooms);
       await _chat.keepRoomsLive();
     } on ChatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      _loadFailed(error.message);
     } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Chat is unavailable. Check your connection.');
-      }
+      _loadFailed(
+        _chat.rooms.value.isEmpty
+            ? 'Chat is unavailable. Check your connection.'
+            : 'Offline. Showing stored data.',
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }

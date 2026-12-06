@@ -60,6 +60,7 @@ class StorageKeys {
   static const String chatScheduled = 'chat_scheduled_v1';
   static const String chatUsed = 'chat_used_v1';
   static const String chatSignInExpired = 'chat_sign_in_expired_v2';
+  static const String chatSession = 'chat_session_v1';
   static const String pushTopics = 'push_topics_v1';
   static const String drafts = 'drafts_v1';
   static String examMapParsed(int semesterSessionId) =>

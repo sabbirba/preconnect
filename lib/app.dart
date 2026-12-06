@@ -570,6 +570,7 @@ class _MyAppState extends State<MyApp>
         results.isNotEmpty && results.any((r) => r != ConnectivityResult.none);
     unawaited(ChatService.instance.pause());
     if (isOnline) {
+      ChatService.instance.retryNow();
       if (_initialLoggedIn) {
         MercureService().connect();
       }

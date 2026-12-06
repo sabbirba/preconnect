@@ -135,9 +135,57 @@ class ChatService {
         DateTime.now().difference(startedAt) < _sessionLifetime) {
       return pb;
     }
+    if (_sessionAt == null && await _resume()) return _pb!;
     await (_starting ??= _start().whenComplete(() => _starting = null));
     return _pb!;
   }
+
+  Map<String, dynamic>? _savedSession() {
+    try {
+      final saved = jsonDecode(
+        AppStorage.instance.getStringSync(StorageKeys.chatSession) ?? '',
+      );
+      return saved is Map ? saved.cast<String, dynamic>() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> _resume() async {
+    final generation = _generation;
+    final saved = _savedSession();
+    final student = saved?['student'];
+    final at = DateTime.fromMillisecondsSinceEpoch(
+      (saved?['at'] as num?)?.toInt() ?? 0,
+    );
+    if (student is! Map || DateTime.now().difference(at) >= _sessionLifetime) {
+      return false;
+    }
+    final token = await TokenStorage.instance.read(
+      key: PreConnectStorageKeys.chatToken,
+    );
+    if (token == null || token.isEmpty || generation != _generation) {
+      return false;
+    }
+    if (await AppStorage.instance.getString(StorageKeys.chatSignInExpired) ==
+        await _sessionMark()) {
+      return false;
+    }
+    final record = student.cast<String, dynamic>();
+    final pb = _pb ??= _newClient();
+    pb.authStore.save(token, RecordModel.fromJson(record));
+    if (!pb.authStore.isValid) {
+      pb.authStore.clear();
+      return false;
+    }
+    _me = ChatAuthor.fromJson(record);
+    _personalTopic = '${saved?['pushTopic'] ?? ''}';
+    _sessionAt = at;
+    return true;
+  }
+
+  PocketBase _newClient() =>
+      PocketBase(ApiConfig.pocketBaseUrl, reuseHTTPClient: true);
 
   Future<http.Response> _requestSession(
     String idToken,
@@ -264,18 +312,25 @@ class ChatService {
     }
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final student = (body['student'] as Map).cast<String, dynamic>();
-    final pb = _pb ??= PocketBase(ApiConfig.pocketBaseUrl);
+    final pb = _pb ??= _newClient();
     pb.authStore.save('${body['token']}', RecordModel.fromJson(student));
-    if (kIsWeb) {
-      await TokenStorage.instance.write(
-        key: PreConnectStorageKeys.chatToken,
-        value: '${body['token']}',
-      );
-    }
     _me = ChatAuthor.fromJson(student);
     _personalTopic = '${body['pushTopic'] ?? ''}';
-    _sessionAt = DateTime.now();
+    final startedAt = DateTime.now();
+    _sessionAt = startedAt;
     _fileTokenAt = null;
+    await TokenStorage.instance.write(
+      key: PreConnectStorageKeys.chatToken,
+      value: '${body['token']}',
+    );
+    await AppStorage.instance.setString(
+      StorageKeys.chatSession,
+      jsonEncode(<String, dynamic>{
+        'student': student,
+        'pushTopic': _personalTopic,
+        'at': startedAt.millisecondsSinceEpoch,
+      }),
+    );
     unawaited(AppAttest.instance.syncDevice());
   }
 
@@ -411,6 +466,10 @@ class ChatService {
   void restoreCache() {
     final store = AppStorage.instance;
     try {
+      final student = _savedSession()?['student'];
+      if (_me == null && student is Map) {
+        _me = ChatAuthor.fromJson(student.cast<String, dynamic>());
+      }
       if (rooms.value.isEmpty) {
         final decoded = jsonDecode(
           store.getStringSync(StorageKeys.chatRoomsSnapshot) ?? '[]',
@@ -478,6 +537,11 @@ class ChatService {
 
   static Future<void> markUsed() =>
       AppStorage.instance.setBool(StorageKeys.chatUsed, true);
+
+  void retryNow() {
+    _retryAt = null;
+    _retryDelay = _retryMin;
+  }
 
   Future<void> preload() async {
     restoreCache();
@@ -1377,13 +1441,12 @@ class ChatService {
         StorageKeys.chatSettings,
         StorageKeys.chatScheduled,
         StorageKeys.chatUsed,
+        StorageKeys.chatSession,
       ])
         AppStorage.instance.remove(key),
     ]);
     pb?.authStore.clear();
-    if (kIsWeb) {
-      await TokenStorage.instance.write(key: PreConnectStorageKeys.chatToken);
-    }
+    pb?.close();
     _me = null;
     _personalTopic = '';
     _sessionAt = null;
@@ -1404,5 +1467,6 @@ class ChatService {
     settings.value = ChatSettings.initial;
     facultyRatings.value = const <String, ChatFaculty>{};
     _facultyLoadedAt = null;
+    await TokenStorage.instance.write(key: PreConnectStorageKeys.chatToken);
   }
 }

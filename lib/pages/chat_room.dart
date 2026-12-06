@@ -176,18 +176,37 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         _error = null;
       });
       _loadOlderIfAllHidden();
-      unawaited(_chat.scheduleEvents(_messages));
+      if (_hasNewer) {
+        unawaited(_chat.scheduleEvents(_messages));
+      } else {
+        _chat.remember(
+          _room.id,
+          _messages.where((m) => !m.isPending).toList(),
+          _reactions,
+        );
+      }
       unawaited(_loadExtras(_messages));
       await _showFirstUnread();
     } on ChatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      _loadFailed(error.message);
     } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Messages could not be loaded.');
-      }
+      _loadFailed(
+        _messages.isEmpty
+            ? 'Messages could not be loaded.'
+            : 'Offline. Showing stored data.',
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _loadFailed(String message) {
+    if (!mounted) return;
+    if (_messages.isEmpty) {
+      setState(() => _error = message);
+      return;
+    }
+    showAppSnackBar(context, message);
   }
 
   Future<void> _loadExtras(List<ChatMessage> messages) async {

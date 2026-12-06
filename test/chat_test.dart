@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:preconnect/api/chat.dart';
@@ -24,6 +25,7 @@ void main() {
     final directory = await Directory.systemTemp.createTemp('preconnect_chat_');
     addTearDown(() => directory.delete(recursive: true));
     SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
     await AppStorage.initialize(cacheDirectory: directory);
     await AppStorage.instance.setStringList(StorageKeys.chatPushTopics, [
       'chatr_abcdefghijklmnopqrstuvwx',
@@ -42,6 +44,32 @@ void main() {
     expect(await ChatService.isUser(), isTrue);
     await ChatService.instance.reset();
     expect(await ChatService.isUser(), isFalse);
+  });
+
+  test('a saved chat session restores me and clears on sign-out', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final directory = await Directory.systemTemp.createTemp('preconnect_me_');
+    addTearDown(() => directory.delete(recursive: true));
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    await AppStorage.initialize(cacheDirectory: directory);
+    await AppStorage.instance.setString(
+      StorageKeys.chatSession,
+      jsonEncode({
+        'student': {'id': 'student1', 'name': 'Example Student'},
+        'pushTopic': 'chatu_example',
+        'at': DateTime.now().millisecondsSinceEpoch,
+      }),
+    );
+    ChatService.instance.restoreCache();
+    expect(ChatService.instance.me?.id, 'student1');
+    await ChatService.instance.reset();
+    expect(ChatService.instance.me, isNull);
+    expect(
+      await AppStorage.instance.getString(StorageKeys.chatSession),
+      isNull,
+    );
   });
 
   test('drafts survive a restart and clear when sent', () async {
