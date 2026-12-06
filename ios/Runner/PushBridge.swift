@@ -55,6 +55,18 @@ final class PushBridge: NSObject, FlutterPlugin {
     return data
   }
 
+  private static func link(_ data: [String: Any]) -> URL? {
+    let action = (data["payload"] ?? data["action"]) as? String
+    guard data["type"] as? String != "chat_message",
+      action != "captive_wifi", action != "notifications",
+      let text = (data["url"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+      let url = URL(string: text),
+      let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+      url.host != nil
+    else { return nil }
+    return url
+  }
+
   private func finishWaiting(_ value: String?) {
     let results = waiting
     waiting = []
@@ -108,8 +120,9 @@ final class PushBridge: NSObject, FlutterPlugin {
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
     guard notification.request.trigger is UNPushNotificationTrigger else { return }
-    channel.invokeMethod("onMessage", arguments: Self.data(notification.request.content.userInfo))
-    completionHandler([])
+    channel.invokeMethod("onMessage", arguments: Self.data(notification.request.content.userInfo)) {
+      completionHandler($0 as? Bool == true ? [.banner, .list, .sound] : [])
+    }
   }
 
   func userNotificationCenter(
@@ -119,6 +132,10 @@ final class PushBridge: NSObject, FlutterPlugin {
   ) {
     guard response.notification.request.trigger is UNPushNotificationTrigger else { return }
     let data = Self.data(response.notification.request.content.userInfo)
+    if let url = Self.link(data) {
+      UIApplication.shared.open(url)
+      return completionHandler()
+    }
     if listening {
       channel.invokeMethod("onOpened", arguments: data)
     } else {

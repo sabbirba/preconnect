@@ -1,6 +1,8 @@
 package com.sabbirba.preconnect
 
+import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import com.google.firebase.messaging.FirebaseMessaging
@@ -56,7 +58,15 @@ class PushChannel(messenger: BinaryMessenger) {
             main.post { active?.let { it.channel.invokeMethod("onMessage", data) } }
         }
 
-        fun opened(intent: Intent?) {
+        private fun link(data: Map<String, String?>): Uri? {
+            val action = data["payload"] ?: data["action"]
+            if (data["type"] == "chat_message" || action == "captive_wifi" || action == "notifications") return null
+            val url = data["url"]?.trim()?.let(Uri::parse) ?: return null
+            val scheme = url.scheme?.lowercase()
+            return if ((scheme == "http" || scheme == "https") && !url.host.isNullOrEmpty()) url else null
+        }
+
+        fun opened(activity: Activity, intent: Intent?) {
             val extras = intent?.extras ?: return
             if (extras.getString("google.message_id") == null) return
             val data =
@@ -65,6 +75,13 @@ class PushChannel(messenger: BinaryMessenger) {
                     .filterNot { it.startsWith("google.") || it.startsWith("gcm.") || it == "from" || it == "collapse_key" }
                     .associateWith { extras.getString(it) }
             intent.removeExtra("google.message_id")
+            link(data)?.let { url ->
+                try {
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE))
+                    return
+                } catch (_: Exception) {
+                }
+            }
             val channel = active
             if (channel != null && channel.listening) {
                 channel.channel.invokeMethod("onOpened", data)

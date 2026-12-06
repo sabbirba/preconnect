@@ -62,7 +62,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cacheShortcutAction(intent)
-        PushChannel.opened(intent)
+        PushChannel.opened(this, intent)
     }
 
     override fun onResume() {
@@ -97,7 +97,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         cacheShortcutAction(intent)
-        PushChannel.opened(intent)
+        PushChannel.opened(this, intent)
     }
 
     override fun onDestroy() {

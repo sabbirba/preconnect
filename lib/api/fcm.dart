@@ -234,13 +234,20 @@ class FCMService {
       ? {for (final entry in arguments.entries) '${entry.key}': entry.value}
       : <String, dynamic>{};
 
-  static Future<void> _handleIncomingMessage(Map<String, dynamic> data) async {
+  static Future<bool> _handleIncomingMessage(Map<String, dynamic> data) async {
     final isChat = data['type'] == 'chat_message';
     if (!isChat) RefreshBus.instance.notify(reason: 'push_notification');
     final isChatForActiveRoom =
         isChat && ChatService.instance.isViewing('${data['roomId'] ?? ''}');
     final (title, body) = _resolveNotificationTitleAndBody(data);
-    if (!isChatForActiveRoom && (title.isNotEmpty || body.isNotEmpty)) {
+    final visible =
+        !isChatForActiveRoom && (title.isNotEmpty || body.isNotEmpty);
+    final systemShows =
+        visible &&
+        isChat &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS;
+    if (visible && !systemShows) {
       final imageUrl = (data['image'] ?? data['imageUrl'] ?? data['image_url'])
           ?.toString()
           .trim();
@@ -249,9 +256,11 @@ class FCMService {
         body: body,
         imageUrl: (imageUrl != null && imageUrl.isNotEmpty) ? imageUrl : null,
         data: data,
+        tag: isChat ? 'chat_${data['roomId'] ?? ''}' : null,
       );
     }
     await DatasetSync.instance.applyPush(data);
+    return systemShows;
   }
 
   Future<String?> _getToken({bool force = false}) async {
@@ -405,6 +414,13 @@ class FCMService {
   Future<void> init() async {
     if (isChromeRuntimeAvailable() || !isSupported || _initialized) return;
     _initialized = true;
+    _push.setMethodCallHandler(_onPushCall);
+    try {
+      final launch = await _push.invokeMethod<Object?>('launchMessage');
+      if (launch is Map) _handleNotificationTapAction(_messageData(launch));
+    } catch (error) {
+      unawaited(AppLog.write('Push launch message failed: $error'));
+    }
     await ensureLocalNotificationsInitialized();
     await _askNotificationPermission();
 
@@ -414,22 +430,15 @@ class FCMService {
       }
     });
 
-    _push.setMethodCallHandler(_onPushCall);
     await _syncToken();
-    try {
-      final launch = await _push.invokeMethod<Object?>('launchMessage');
-      if (launch is Map) _handleNotificationTapAction(_messageData(launch));
-    } catch (error) {
-      unawaited(AppLog.write('Push launch message failed: $error'));
-    }
     await _subscribeToDefaultTopics();
   }
 
-  Future<void> _onPushCall(MethodCall call) async {
+  Future<Object?> _onPushCall(MethodCall call) async {
     final data = _messageData(call.arguments);
     switch (call.method) {
       case 'onMessage':
-        await _handleIncomingMessage(data);
+        return _handleIncomingMessage(data);
       case 'onBackgroundMessage':
         await DatasetSync.instance.applyPush(data);
       case 'onOpened':
@@ -437,6 +446,7 @@ class FCMService {
       case 'onToken':
         await _onToken('${call.arguments ?? ''}');
     }
+    return null;
   }
 
   Future<Set<String>> _pinnedSeatTopics() async {
@@ -521,9 +531,10 @@ class FCMService {
     );
   }
 
-  static DarwinNotificationDetails _darwinDetails([
+  static DarwinNotificationDetails _darwinDetails(
     List<DarwinNotificationAttachment>? attachments,
-  ]) => DarwinNotificationDetails(
+    String? tag,
+  ) => DarwinNotificationDetails(
     presentAlert: true,
     presentBadge: true,
     presentSound: true,
@@ -531,11 +542,13 @@ class FCMService {
     presentList: true,
     interruptionLevel: InterruptionLevel.timeSensitive,
     attachments: attachments,
+    threadIdentifier: tag,
   );
 
   static NotificationDetails _notificationDetails({
     AndroidBitmap<Object>? androidImage,
     List<DarwinNotificationAttachment>? darwinAttachments,
+    String? tag,
   }) => NotificationDetails(
     android: AndroidNotificationDetails(
       'high_importance_channel',
@@ -548,6 +561,7 @@ class FCMService {
       channelShowBadge: true,
       visibility: NotificationVisibility.public,
       category: AndroidNotificationCategory.event,
+      tag: tag,
       largeIcon: androidImage,
       styleInformation: androidImage == null
           ? null
@@ -556,8 +570,8 @@ class FCMService {
               hideExpandedLargeIcon: true,
             ),
     ),
-    iOS: _darwinDetails(darwinAttachments),
-    macOS: _darwinDetails(darwinAttachments),
+    iOS: _darwinDetails(darwinAttachments, tag),
+    macOS: _darwinDetails(darwinAttachments, tag),
   );
 
   Future<(AndroidBitmap<Object>?, List<DarwinNotificationAttachment>?)>
@@ -586,6 +600,7 @@ class FCMService {
     String? imageUrl,
     Map<String, dynamic> data = const {},
     int? id,
+    String? tag,
   }) async {
     if (kIsWeb) return;
     await ensureLocalNotificationsInitialized();
@@ -605,7 +620,12 @@ class FCMService {
         ? resolvedBody
         : (category.isNotEmpty ? category : 'Open PreConnect for details.');
     final notifId =
-        id ?? ((shownTitle.hashCode ^ shownBody.hashCode) & 0x7FFFFFFF);
+        id ??
+        (tag == null
+            ? (shownTitle.hashCode ^ shownBody.hashCode) & 0x7FFFFFFF
+            : defaultTargetPlatform == TargetPlatform.android
+            ? 0
+            : tag.hashCode & 0x7FFFFFFF);
     final (
       androidImage,
       darwinAttachments,
@@ -620,6 +640,7 @@ class FCMService {
       notificationDetails: _notificationDetails(
         androidImage: androidImage,
         darwinAttachments: darwinAttachments,
+        tag: tag,
       ),
     );
   }
@@ -664,7 +685,7 @@ class FCMService {
           unawaited(handler(url));
         } else {
           final uri = Uri.parse(url);
-          unawaited(launchUrl(uri, mode: LaunchMode.inAppBrowserView));
+          unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
         }
       } catch (error) {
         unawaited(AppLog.write('Notification action failed: $error'));

@@ -298,28 +298,25 @@ class _MyAppState extends State<MyApp>
       completeLogout: _completeLogoutNavigation,
     );
     FCMService.instance.configureNavigation(
-      openCaptiveWifi: () {
-        AppNavigator.key.currentState?.push(
-          MaterialPageRoute(builder: (_) => const CaptiveWifiPage()),
-        );
-      },
+      openCaptiveWifi: () => _pushPage(const CaptiveWifiPage()),
       openUrl: (url) async {
-        final context = AppNavigator.key.currentContext;
-        if (context != null && context.mounted) {
-          await openExternalUrl(context, url);
-          return;
+        final uri = Uri.tryParse(url);
+        if (uri != null) {
+          for (final mode in [
+            LaunchMode.externalApplication,
+            LaunchMode.inAppBrowserView,
+          ]) {
+            try {
+              if (await launchUrl(uri, mode: mode)) return;
+            } catch (_) {}
+          }
         }
-        await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
+        _pushPage(const NotificationsPage());
       },
-      openNotifications: () {
-        AppNavigator.key.currentState?.push(
-          MaterialPageRoute(builder: (_) => const NotificationsPage()),
-        );
-      },
+      openNotifications: () => _pushPage(const NotificationsPage()),
       openChat: (roomId) {
-        AppNavigator.key.currentState?.push(
-          MaterialPageRoute(builder: (_) => ChatPage(openRoomId: roomId)),
-        );
+        if (ChatService.instance.isViewing(roomId)) return;
+        _pushPage(ChatPage(openRoomId: roomId));
       },
     );
   }
@@ -748,6 +745,14 @@ class _MyAppState extends State<MyApp>
     if (tab == null) return;
     _openHomeTab(tab);
     unawaited(_clearPendingShortcutAction());
+  }
+
+  static void _pushPage(Widget page) {
+    void push() => AppNavigator.key.currentState?.push(
+      MaterialPageRoute(builder: (_) => page),
+    );
+    if (AppNavigator.key.currentState != null) return push();
+    WidgetsBinding.instance.addPostFrameCallback((_) => push());
   }
 
   void _openAdvisingHelper() {

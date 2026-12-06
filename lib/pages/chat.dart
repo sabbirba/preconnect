@@ -26,6 +26,7 @@ class _ChatPageState extends State<ChatPage> {
   final ChatService _chat = ChatService.instance;
   bool _loading = false;
   String? _error;
+  late String _pendingRoom = widget.openRoomId ?? '';
 
   @override
   void initState() {
@@ -34,25 +35,30 @@ class _ChatPageState extends State<ChatPage> {
     unawaited(_load());
   }
 
+  void _openPending(List<ChatRoom> rooms) {
+    if (_pendingRoom.isEmpty || !mounted) return;
+    final match = rooms.where((room) => room.id == _pendingRoom).firstOrNull;
+    if (match == null) return;
+    _pendingRoom = '';
+    unawaited(_openRoom(match));
+  }
+
   Future<void> _load({bool force = false}) async {
     _chat.restoreCache();
     setState(() {
       _loading = _chat.rooms.value.isEmpty;
       _error = null;
     });
+    final cached = _chat.rooms.value;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openPending(cached));
     try {
-      final target = widget.openRoomId;
       var rooms = await _chat.loadRooms(force: force);
-      if (target != null &&
-          target.isNotEmpty &&
-          !rooms.any((room) => room.id == target)) {
+      if (_pendingRoom.isNotEmpty &&
+          !rooms.any((room) => room.id == _pendingRoom)) {
         rooms = await _chat.loadRooms(force: true);
       }
       if (mounted) setState(() => _loading = false);
-      if (target != null && target.isNotEmpty && mounted) {
-        final match = rooms.where((room) => room.id == target);
-        if (match.isNotEmpty) unawaited(_openRoom(match.first));
-      }
+      _openPending(rooms);
       await _chat.keepRoomsLive();
     } on ChatException catch (error) {
       if (mounted) setState(() => _error = error.message);
