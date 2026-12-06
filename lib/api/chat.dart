@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:pocketbase/pocketbase.dart';
 import 'package:preconnect/api/api_config.dart';
+import 'package:preconnect/api/app_attest.dart';
 import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/api/custom_schedules.dart';
 import 'package:preconnect/api/fcm.dart';
@@ -141,11 +142,14 @@ class ChatService {
   Future<http.Response> _requestSession(
     String idToken,
     Map<String, Object?> enrollment,
-  ) {
+  ) async {
+    final url = Uri.parse(ApiConfig.chatSessionUrl);
+    final attest = await AppAttest.instance.headers('POST', url.path);
     return HttpUtils.client
         .post(
-          Uri.parse(ApiConfig.chatSessionUrl),
+          url,
           headers: <String, String>{
+            ...attest,
             'Authorization': 'Bearer $idToken',
             'Content-Type': 'application/json',
           },
@@ -272,6 +276,7 @@ class ChatService {
     _personalTopic = '${body['pushTopic'] ?? ''}';
     _sessionAt = DateTime.now();
     _fileTokenAt = null;
+    unawaited(AppAttest.instance.syncDevice());
   }
 
   Object? _decodeMessage(String body) {
@@ -1202,6 +1207,7 @@ class ChatService {
   Future<void> postSwap(int sectionId, List<int> wants) => _postAction(
     '/api/swap/post',
     <String, dynamic>{'sectionId': sectionId, 'wants': wants},
+    attest: true,
   );
 
   Future<void> closeSwap(String postId, {required bool done}) => _postAction(
@@ -1216,6 +1222,7 @@ class ChatService {
       result = await pb.send(
         '/api/swap/request',
         method: 'POST',
+        headers: await _attestHeaders(pb, '/api/swap/request'),
         body: <String, dynamic>{'post': postId},
       );
     } on ClientException catch (error) {
@@ -1237,10 +1244,24 @@ class ChatService {
     _facultyLoadedAt = null;
   }
 
-  Future<void> _postAction(String path, Map<String, dynamic> body) async {
+  Future<Map<String, String>> _attestHeaders(PocketBase pb, String path) =>
+      AppAttest.instance.headers('POST', pb.buildURL(path).path);
+
+  Future<void> _postAction(
+    String path,
+    Map<String, dynamic> body, {
+    bool attest = false,
+  }) async {
     final pb = await _client();
     try {
-      await pb.send(path, method: 'POST', body: body);
+      await pb.send(
+        path,
+        method: 'POST',
+        headers: attest
+            ? await _attestHeaders(pb, path)
+            : const <String, String>{},
+        body: body,
+      );
     } on ClientException catch (error) {
       throw ChatException(
         _serverMessage(error.response['message'], 'Please try again.'),
