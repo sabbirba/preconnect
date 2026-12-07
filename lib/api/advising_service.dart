@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/seat_status.dart';
+import 'package:preconnect/api/seat_stream.dart';
 import 'package:preconnect/model/advising_phase.dart';
 import 'package:preconnect/tools/advising_background.dart';
 
@@ -47,6 +48,24 @@ String? _connectErrorMessage(String raw) {
   } on FormatException {
     return null;
   }
+}
+
+bool applySeatCounts(
+  Map<int, SeatStatusDetailsResponse> details,
+  List<SeatCount> counts,
+  Set<int> watched,
+) {
+  var touched = false;
+  for (final count in counts) {
+    final current = details[count.sectionId];
+    if (current == null) continue;
+    details[count.sectionId] = current.withSeats(
+      consumed: count.consumed,
+      total: count.capacity,
+    );
+    if (watched.contains(count.sectionId)) touched = true;
+  }
+  return touched;
 }
 
 mixin ActivityLogger on ChangeNotifier {
@@ -492,10 +511,12 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
 
   bool isRunning = false;
   bool _isTicking = false;
+  bool _tickAgain = false;
+  bool _isLoadingDetails = false;
   String? _lastOfferedSectionsError;
   Map<int, SeatStatusDetailsResponse>? _lastKnownDetails;
   int _runGeneration = 0;
-  Timer? _loopTimer;
+  StreamSubscription<List<SeatCount>>? _seats;
   String? portfolioId;
   String? publicKey;
   Future<void> Function()? onSectionAdded;
@@ -546,13 +567,13 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
       return;
     }
     notifyListeners();
+    if (isRunning) unawaited(_tick());
   }
 
   void reset({bool keepQueue = false}) {
     _runGeneration++;
     isRunning = false;
-    _loopTimer?.cancel();
-    _loopTimer = null;
+    _stopSeats();
     _lastOfferedSectionsError = null;
     _lastKnownDetails = null;
     portfolioId = null;
@@ -601,19 +622,73 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     unawaited(AdvisingBackground.setKeepAwake(true));
     unawaited(AdvisingBackground.requestBatteryOptimizationExemptionIfNeeded());
 
-    _loopTimer?.cancel();
-    _loopTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      unawaited(_tick());
-    });
-    unawaited(_tick());
+    _lastKnownDetails = null;
+    _seats?.cancel();
+    _seats = SeatStream.instance.updates.listen(_applySeats);
+    unawaited(_loadDetails(_runGeneration));
+  }
+
+  void _stopSeats() {
+    unawaited(_seats?.cancel());
+    _seats = null;
+  }
+
+  Future<void> _loadDetails(int runGeneration) async {
+    if (_isLoadingDetails) return;
+    _isLoadingDetails = true;
+    try {
+      final details = await _service.fetchRealtimeSections(
+        portfolioId: portfolioId,
+        phase: phase,
+        publicKey: publicKey,
+      );
+      if (!isRunning || runGeneration != _runGeneration) return;
+      _lastKnownDetails = Map.of(details);
+      _lastOfferedSectionsError = null;
+    } catch (error) {
+      if (!isRunning || runGeneration != _runGeneration) return;
+      final message = advisingErrorMessage(error);
+      if (_lastOfferedSectionsError != message) {
+        _lastOfferedSectionsError = message;
+        addLog('Realtime Connect refresh warning: $message');
+      }
+      for (final item in targetSections) {
+        if (item.status == TargetSectionStatus.added ||
+            item.status == TargetSectionStatus.adding) {
+          continue;
+        }
+        item.status = TargetSectionStatus.watching;
+        item.message = message;
+      }
+      notifyListeners();
+      return;
+    } finally {
+      _isLoadingDetails = false;
+    }
+    await _tick();
+  }
+
+  void _applySeats(List<SeatCount> counts) {
+    if (!isRunning) return;
+    final details = _lastKnownDetails;
+    if (details == null) {
+      unawaited(_loadDetails(_runGeneration));
+      return;
+    }
+    final watched = {
+      for (final item in targetSections)
+        if (item.status != TargetSectionStatus.added &&
+            item.status != TargetSectionStatus.adding)
+          item.sectionId,
+    };
+    if (applySeatCounts(details, counts, watched)) unawaited(_tick());
   }
 
   void stop() {
     if (!isRunning) return;
     _runGeneration++;
     isRunning = false;
-    _loopTimer?.cancel();
-    _loopTimer = null;
+    _stopSeats();
     for (final item in targetSections) {
       if (item.status == TargetSectionStatus.watching ||
           item.status == TargetSectionStatus.adding) {
@@ -626,104 +701,85 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
   }
 
   Future<void> _tick() async {
-    if (!isRunning || _isTicking || portfolioId == null || publicKey == null) {
+    if (!isRunning || portfolioId == null || publicKey == null) return;
+    if (_isTicking) {
+      _tickAgain = true;
       return;
     }
     _isTicking = true;
     final runGeneration = _runGeneration;
-
     try {
-      final pending = targetSections
-          .where(
-            (s) =>
-                s.status != TargetSectionStatus.added &&
-                s.status != TargetSectionStatus.adding,
-          )
-          .toList();
-
-      if (pending.isEmpty) return;
-
-      Map<int, SeatStatusDetailsResponse>? detailsMap;
-      try {
-        detailsMap = await _service.fetchRealtimeSections(
-          portfolioId: portfolioId,
-          phase: phase,
-          publicKey: publicKey,
-        );
-        _lastKnownDetails = detailsMap;
-      } catch (error) {
-        if (!isRunning || runGeneration != _runGeneration) return;
-        final message = advisingErrorMessage(error);
-        if (_lastOfferedSectionsError != message) {
-          _lastOfferedSectionsError = message;
-          addLog('Realtime Connect refresh warning: $message');
-        }
-        detailsMap = _lastKnownDetails;
-        if (detailsMap == null) {
-          for (final item in pending) {
-            item.status = TargetSectionStatus.watching;
-            item.message = message;
-          }
-          notifyListeners();
-          return;
-        }
-      }
-      if (!isRunning || runGeneration != _runGeneration) return;
-      _lastOfferedSectionsError = null;
-
-      final handledReplacementGroups = <String>{};
-      for (final item in pending) {
-        if (!isRunning ||
-            !targetSections.any((e) => e.sectionId == item.sectionId)) {
-          continue;
-        }
-
-        final detail = detailsMap[item.sectionId];
-        if (detail == null) {
-          item.status = TargetSectionStatus.failed;
-          item.message = 'Section is not present in the realtime Connect data';
-          notifyListeners();
-          continue;
-        }
-        final currentCap = detail.capacity;
-        final currentConsumed = detail.consumedSeat;
-        final remaining = currentCap - currentConsumed;
-
-        final replacementGroup = item.replacement?.groupKey;
-        if (replacementGroup != null &&
-            !handledReplacementGroups.add(replacementGroup)) {
-          continue;
-        }
-
-        TargetSectionItem candidate = item;
-        if (replacementGroup != null) {
-          final alternatives = pending
-              .where((entry) => entry.replacement?.groupKey == replacementGroup)
-              .toList();
-          final available = alternatives.where((entry) {
-            final current = detailsMap![entry.sectionId];
-            return current != null &&
-                current.capacity - current.consumedSeat > 0;
-          });
-          if (available.isNotEmpty) candidate = available.first;
-        }
-
-        if (candidate.sectionId != item.sectionId) {
-          await _attemptSection(candidate, detailsMap, runGeneration);
-          continue;
-        }
-
-        if (remaining <= 0) {
-          item.status = TargetSectionStatus.skippedZeroSeats;
-          item.message = null;
-          notifyListeners();
-          continue;
-        }
-
-        await _attemptSection(item, detailsMap, runGeneration);
-      }
+      do {
+        _tickAgain = false;
+        await _evaluate(runGeneration);
+      } while (_tickAgain && isRunning && runGeneration == _runGeneration);
     } finally {
       _isTicking = false;
+    }
+  }
+
+  Future<void> _evaluate(int runGeneration) async {
+    final detailsMap = _lastKnownDetails;
+    if (detailsMap == null) return;
+    final pending = targetSections
+        .where(
+          (s) =>
+              s.status != TargetSectionStatus.added &&
+              s.status != TargetSectionStatus.adding,
+        )
+        .toList();
+
+    if (pending.isEmpty) return;
+
+    final handledReplacementGroups = <String>{};
+    for (final item in pending) {
+      if (!isRunning ||
+          !targetSections.any((e) => e.sectionId == item.sectionId)) {
+        continue;
+      }
+
+      final detail = detailsMap[item.sectionId];
+      if (detail == null) {
+        item.status = TargetSectionStatus.failed;
+        item.message = 'Section is not present in the realtime Connect data';
+        notifyListeners();
+        continue;
+      }
+      final currentCap = detail.capacity;
+      final currentConsumed = detail.consumedSeat;
+      final remaining = currentCap - currentConsumed;
+
+      final replacementGroup = item.replacement?.groupKey;
+      if (replacementGroup != null &&
+          !handledReplacementGroups.add(replacementGroup)) {
+        continue;
+      }
+
+      TargetSectionItem candidate = item;
+      if (replacementGroup != null) {
+        final alternatives = pending
+            .where((entry) => entry.replacement?.groupKey == replacementGroup)
+            .toList();
+        final available = alternatives.where((entry) {
+          final current = detailsMap[entry.sectionId];
+          return current != null && current.capacity - current.consumedSeat > 0;
+        });
+        if (available.isNotEmpty) candidate = available.first;
+      }
+
+      if (candidate.sectionId != item.sectionId) {
+        await _attemptSection(candidate, detailsMap, runGeneration);
+        continue;
+      }
+
+      if (remaining <= 0) {
+        item.status = TargetSectionStatus.skippedZeroSeats;
+        item.message = null;
+        notifyListeners();
+        continue;
+      }
+
+      await _attemptSection(item, detailsMap, runGeneration);
     }
   }
 
@@ -943,7 +999,7 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
 
   @override
   void dispose() {
-    _loopTimer?.cancel();
+    _stopSeats();
     super.dispose();
   }
 }

@@ -251,7 +251,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
   static final WishlistAutoEngine instance = WishlistAutoEngine._internal();
   factory WishlistAutoEngine() => instance;
 
-  static const Duration _tickInterval = Duration(seconds: 1);
+  static const Duration _retryDelay = Duration(seconds: 1);
   static const Duration _openLead = Duration(seconds: 5);
   static const Duration _retryLogInterval = Duration(seconds: 30);
 
@@ -353,9 +353,13 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     );
     unawaited(AdvisingBackground.setKeepAwake(true));
     unawaited(AdvisingBackground.requestBatteryOptimizationExemptionIfNeeded());
+    unawaited(_run());
+  }
+
+  void _runAfter(Duration delay, int generation) {
+    if (!isRunning || generation != _generation) return;
     _timer?.cancel();
-    _timer = Timer.periodic(_tickInterval, (_) => unawaited(_tick()));
-    unawaited(_tick());
+    _timer = Timer(delay, () => unawaited(_run()));
   }
 
   void stop({String? message}) {
@@ -376,42 +380,58 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     addLog(message ?? 'Wishlist Helper stopped');
   }
 
-  Future<void> _tick() async {
+  Future<void> _run() async {
     final portfolioId = _portfolioId;
     if (!isRunning || _isTicking || portfolioId == null) return;
     _isTicking = true;
     final generation = _generation;
     try {
       if (!_isSessionOpen) {
-        if (_isBeforeOpening()) return;
-        if (!await _openSession(portfolioId, generation)) return;
+        final wait = _timeUntilOpening();
+        if (wait != null) {
+          _runAfter(wait, generation);
+          return;
+        }
+        if (!await _openSession(portfolioId, generation)) {
+          _runAfter(_retryDelay, generation);
+          return;
+        }
       }
       await _processQueue(portfolioId, generation);
+      if (generation != _generation) return;
+      if (queue.any((item) => item.status == WishlistQueueStatus.queued)) {
+        _runAfter(_retryDelay, generation);
+        return;
+      }
+      await _finish(portfolioId, _publicKey!, generation);
     } on ApiException catch (error) {
       if (generation != _generation) return;
       if (error.statusCode >= 400 && error.statusCode < 500) {
         _isSessionOpen = false;
       }
       _logRetry(advisingErrorMessage(error));
+      _runAfter(_retryDelay, generation);
     } catch (error) {
       if (generation != _generation) return;
       _logRetry(advisingErrorMessage(error));
+      _runAfter(_retryDelay, generation);
     } finally {
       _isTicking = false;
     }
   }
 
-  bool _isBeforeOpening() {
+  Duration? _timeUntilOpening() {
     final opensAt = this.opensAt;
-    if (opensAt == null) return false;
-    if (!DateTime.now().isBefore(opensAt.subtract(_openLead))) return false;
+    if (opensAt == null) return null;
+    final wait = opensAt.subtract(_openLead).difference(DateTime.now());
+    if (wait <= Duration.zero) return null;
     if (!_hasLoggedWaiting) {
       _hasLoggedWaiting = true;
       addLog(
         'Waiting for the wishlist to open at ${AppTime.formatDateTime(opensAt)}',
       );
     }
-    return true;
+    return wait;
   }
 
   Future<bool> _openSession(String portfolioId, int generation) async {
@@ -430,7 +450,9 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
       return true;
     } on ApiException catch (error) {
       if (generation != _generation) return false;
-      if (error.statusCode == 404) {
+      if (error.statusCode == 404 && opensAt == null) {
+        stop(message: 'Wishlist is not open and Connect gives no opening time');
+      } else if (error.statusCode == 404) {
         _logRetry('Wishlist is not open yet, retrying');
       } else if (error.statusCode == 412) {
         stop(message: 'Wishlist phase is already completed');
@@ -447,10 +469,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     final pending = queue
         .where((item) => item.status != WishlistQueueStatus.failed)
         .toList(growable: false);
-    if (pending.isEmpty) {
-      await _finish(portfolioId, publicKey, generation);
-      return;
-    }
+    if (pending.isEmpty) return;
 
     final results = await Future.wait([
       _service.fetchWishlist(portfolioId, publicKey),
