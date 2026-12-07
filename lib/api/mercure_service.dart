@@ -11,6 +11,46 @@ import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/tools/sse_client.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 
+class MercureEvent {
+  const MercureEvent(this.type, this.data);
+
+  final String type;
+  final dynamic data;
+}
+
+class ConnectPushError implements Exception {
+  const ConnectPushError(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+const Duration connectResultTimeout = Duration(seconds: 15);
+
+Future<void> awaitConnectResult(
+  String type,
+  String expected,
+  Future<void> Function() send,
+) async {
+  final result = MercureService.instance.events
+      .firstWhere((event) => event.type == type)
+      .timeout(connectResultTimeout);
+  try {
+    await send();
+  } catch (_) {
+    result.ignore();
+    rethrow;
+  }
+  final data = (await result).data;
+  if (data == expected) return;
+  if (data is Map && data['message'] != null) {
+    throw ConnectPushError('${data['type'] ?? 'Connect'}: ${data['message']}');
+  }
+  throw ConnectPushError('$data');
+}
+
 class MercureService {
   static final MercureService instance = MercureService._internal();
   factory MercureService() => instance;
@@ -19,13 +59,41 @@ class MercureService {
   late final SseClient _sse = SseClient(
     name: 'Mercure',
     request: _hubRequest,
-    onEvent: (_, data) => _handleData(data),
+    onEvent: (_, data) => handleData(data),
     minDelay: const Duration(seconds: 3),
   );
 
-  void connect() => _sse.start();
+  final StreamController<MercureEvent> _events =
+      StreamController<MercureEvent>.broadcast();
+  final Set<Object> _holders = <Object>{};
+  bool _paused = false;
 
-  void disconnect() => _sse.stop();
+  Stream<MercureEvent> get events => _events.stream;
+
+  void connect() {
+    _paused = false;
+    _sse.start();
+  }
+
+  void disconnect() {
+    _holders.clear();
+    _sse.stop();
+  }
+
+  void pause() {
+    _paused = true;
+    if (_holders.isEmpty) _sse.stop();
+  }
+
+  void hold(Object holder) {
+    _holders.add(holder);
+    _sse.start();
+  }
+
+  void release(Object holder) {
+    _holders.remove(holder);
+    if (_paused && _holders.isEmpty) _sse.stop();
+  }
 
   Future<http.BaseRequest?> _hubRequest() async {
     final token = await ApiClient().getAccessToken();
@@ -48,7 +116,7 @@ class MercureService {
       });
   }
 
-  void _handleData(String data) {
+  void handleData(String data) {
     if (data.isEmpty) return;
     try {
       _processMercureEvent(jsonDecode(data));
@@ -77,18 +145,23 @@ class MercureService {
       RefreshBus.instance.notify(reason: 'printer');
       return;
     }
-    _invalidateConnectData();
-    if (data is Map<String, dynamic>) {
-      final type = (data['type'] ?? data['event'] ?? data['topic'] ?? '')
-          .toString();
-      if (type.isNotEmpty) {
+    if (data is! Map<String, dynamic>) return;
+    final type = '${data['type'] ?? data['event'] ?? ''}'.replaceFirst(
+      'event.',
+      '',
+    );
+    if (type.isEmpty) return;
+    _events.add(MercureEvent(type, data['data']));
+    switch (type) {
+      case 'ADVISING_SECTION_DATA_CHANGES' ||
+          'ADVISING_CONFIRM_STATUS' ||
+          'data-synced' ||
+          'class-cancel':
         unawaited(AppLog.write('Mercure SSE: Received event type: $type'));
-        RefreshBus.instance.notify(reason: type);
+        _invalidateConnectData();
         RefreshBus.instance.notify(reason: 'mercure_event');
-        return;
-      }
+      case 'PRE_ADV_MODIFY_STATUS' || 'WISH_LIST_MODIFY_STATUS':
+        _invalidateConnectData();
     }
-    unawaited(AppLog.write('Mercure SSE: Received generic event'));
-    RefreshBus.instance.notify(reason: 'mercure_event');
   }
 }

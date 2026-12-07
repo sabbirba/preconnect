@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/api_config.dart';
+import 'package:preconnect/api/mercure_service.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/api/seat_stream.dart';
 import 'package:preconnect/model/advising_phase.dart';
@@ -517,6 +518,7 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
   Map<int, SeatStatusDetailsResponse>? _lastKnownDetails;
   int _runGeneration = 0;
   StreamSubscription<List<SeatCount>>? _seats;
+  StreamSubscription<MercureEvent>? _otherSession;
   String? portfolioId;
   String? publicKey;
   Future<void> Function()? onSectionAdded;
@@ -625,12 +627,28 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     _lastKnownDetails = null;
     _seats?.cancel();
     _seats = SeatStream.instance.updates.listen(_applySeats);
+    _otherSession?.cancel();
+    _otherSession = MercureService.instance.events
+        .where((event) => event.type == 'CROSS_SYSTEM_ADVISING')
+        .listen(_onAdvisingOpened);
+    MercureService.instance.hold(this);
     unawaited(_loadDetails(_runGeneration));
   }
 
   void _stopSeats() {
     unawaited(_seats?.cancel());
     _seats = null;
+    unawaited(_otherSession?.cancel());
+    _otherSession = null;
+    MercureService.instance.release(this);
+  }
+
+  void _onAdvisingOpened(MercureEvent event) {
+    final data = event.data;
+    if (data is! Map || '${data['portfolioId']}' != portfolioId) return;
+    if (data['publicKey'] == null || data['publicKey'] == publicKey) return;
+    addLog('Advising was opened in another window or device');
+    stop();
   }
 
   Future<void> _loadDetails(int runGeneration) async {
@@ -842,50 +860,19 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
           '${replacement.sectionName} for replacement',
         );
         try {
-          await _service.dropSection(
-            portfolioId: portfolioId!,
-            sectionId: replacement.sectionId,
-            publicKey: publicKey!,
-            phase: phase,
-          );
-          sourceWasDropped = true;
+          sourceWasDropped = await _dropConfirmed(replacement.sectionId);
         } catch (_) {}
       }
 
-      var addSucceeded = false;
-      Object? lastAddError;
-      for (var addAttempt = 1; addAttempt <= 3; addAttempt++) {
-        try {
-          await _service.addSection(
-            portfolioId: portfolioId!,
-            sectionId: item.sectionId,
-            publicKey: publicKey!,
-            phase: phase,
-          );
-          addSucceeded = true;
-          break;
-        } catch (error) {
-          lastAddError = error;
-          if (await _waitForEnrollment(item.sectionId)) {
-            addSucceeded = true;
-            break;
-          }
-          if (addAttempt < 3) {
-            await Future<void>.delayed(const Duration(milliseconds: 30));
-          }
-        }
-      }
-
-      if (!addSucceeded) {
+      try {
+        await _addConfirmed(item.sectionId);
+      } catch (_) {
         if (sourceWasDropped &&
             replacement != null &&
             replacement.sectionId > 0) {
           await _restoreReplacementSource(replacement);
         }
-        if (lastAddError != null) {
-          throw lastAddError;
-        }
-        throw StateError('Connect did not confirm the new enrollment');
+        rethrow;
       }
 
       if (!targetSections.any((e) => e.sectionId == item.sectionId)) {
@@ -907,19 +894,50 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     clearCompletedQueue();
   }
 
-  Future<bool> _waitForEnrollment(int sectionId) async {
-    for (var attempt = 0; attempt < 3; attempt++) {
-      final enrolled = await _service.fetchAdvisedSections(
-        portfolioId!,
-        phase: phase,
-        publicKey: publicKey!,
+  Future<bool> _dropConfirmed(int sectionId) async {
+    try {
+      await awaitConnectResult(
+        'PRE_ADV_MODIFY_STATUS',
+        'DROPPED',
+        () => _service.dropSection(
+          portfolioId: portfolioId!,
+          sectionId: sectionId,
+          publicKey: publicKey!,
+          phase: phase,
+        ),
       );
-      if (enrolled.any((entry) => entry.sectionId == sectionId)) return true;
-      if (attempt < 2) {
-        await Future<void>.delayed(const Duration(milliseconds: 40));
+      return true;
+    } on TimeoutException {
+      return !await _isEnrolled(sectionId);
+    }
+  }
+
+  Future<void> _addConfirmed(int sectionId) async {
+    try {
+      await awaitConnectResult(
+        'PRE_ADV_MODIFY_STATUS',
+        'ADDED',
+        () => _service.addSection(
+          portfolioId: portfolioId!,
+          sectionId: sectionId,
+          publicKey: publicKey!,
+          phase: phase,
+        ),
+      );
+    } on TimeoutException {
+      if (!await _isEnrolled(sectionId)) {
+        throw StateError('Connect did not confirm the new enrollment');
       }
     }
-    return false;
+  }
+
+  Future<bool> _isEnrolled(int sectionId) async {
+    final enrolled = await _service.fetchAdvisedSections(
+      portfolioId!,
+      phase: phase,
+      publicKey: publicKey!,
+    );
+    return enrolled.any((entry) => entry.sectionId == sectionId);
   }
 
   Future<void> _recordSuccess(
@@ -969,31 +987,19 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     AdvisingReplacementSource replacement,
   ) async {
     addLog(
-      'Add failed; aggressively restoring ${replacement.courseCode} '
+      'Add failed; restoring ${replacement.courseCode} '
       'Sec ${replacement.sectionName}',
     );
-    for (var attempt = 1; attempt <= 5; attempt++) {
-      try {
-        await _service.addSection(
-          portfolioId: portfolioId!,
-          sectionId: replacement.sectionId,
-          publicKey: publicKey!,
-          phase: phase,
-        );
-        addLog(
-          'Restored ${replacement.courseCode} Sec ${replacement.sectionName}',
-        );
-        return;
-      } catch (error) {
-        if (attempt == 5) {
-          addLog(
-            'URGENT: Could not restore ${replacement.courseCode} Sec '
-            '${replacement.sectionName}: ${advisingErrorMessage(error)}',
-          );
-          return;
-        }
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+    try {
+      await _addConfirmed(replacement.sectionId);
+      addLog(
+        'Restored ${replacement.courseCode} Sec ${replacement.sectionName}',
+      );
+    } catch (error) {
+      addLog(
+        'URGENT: Could not restore ${replacement.courseCode} Sec '
+        '${replacement.sectionName}: ${advisingErrorMessage(error)}',
+      );
     }
   }
 

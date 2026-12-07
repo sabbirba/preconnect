@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:preconnect/api/advising_service.dart';
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/api_config.dart';
+import 'package:preconnect/api/mercure_service.dart';
 import 'package:preconnect/tools/advising_background.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
@@ -353,6 +354,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     );
     unawaited(AdvisingBackground.setKeepAwake(true));
     unawaited(AdvisingBackground.requestBatteryOptimizationExemptionIfNeeded());
+    MercureService.instance.hold(this);
     unawaited(_run());
   }
 
@@ -376,6 +378,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     }
     unawaited(AdvisingBackground.stop());
     unawaited(AdvisingBackground.setKeepAwake(false));
+    MercureService.instance.release(this);
     _saveQueue();
     addLog(message ?? 'Wishlist Helper stopped');
   }
@@ -513,7 +516,11 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     item.status = WishlistQueueStatus.adding;
     notifyListeners();
     try {
-      await _service.addCourse(portfolioId, publicKey, course);
+      await awaitConnectResult(
+        'WISH_LIST_MODIFY_STATUS',
+        'ADDED',
+        () => _service.addCourse(portfolioId, publicKey, course),
+      );
       if (generation != _generation) return false;
       queue.remove(item);
       addLog('Added ${item.code}');
@@ -526,6 +533,10 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
         item.status = WishlistQueueStatus.queued;
         _logRetry(advisingErrorMessage(error));
       }
+      return false;
+    } on ConnectPushError catch (error) {
+      if (generation != _generation) return false;
+      _markFailed(item, error.message);
       return false;
     } catch (error) {
       if (generation != _generation) return false;

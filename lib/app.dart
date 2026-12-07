@@ -559,7 +559,7 @@ class _MyAppState extends State<MyApp>
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       if (state == AppLifecycleState.paused) {
-        MercureService().disconnect();
+        MercureService().pause();
         DatasetSync.instance.stopLive();
         unawaited(ChatService.instance.pause());
       }
