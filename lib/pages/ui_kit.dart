@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:preconnect/api/api_config.dart';
+import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:flutter/foundation.dart'
     show ValueListenable, TargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +24,6 @@ import 'package:preconnect/tools/holiday.dart';
 import 'package:preconnect/tools/time_utils.dart';
 import 'package:preconnect/tools/web_shared.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
 import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/model/section_info.dart';

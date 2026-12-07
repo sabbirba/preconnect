@@ -15,7 +15,9 @@ Future<bool> openPdfUrl(
   }
   try {
     final uri = Uri.parse(url);
-    final response = await http.get(uri).timeout(const Duration(seconds: 15));
+    final response = await HttpUtils.client
+        .get(uri)
+        .timeout(const Duration(seconds: 15));
     if (response.statusCode == 200 &&
         fileKindOf(response.bodyBytes) == FileKind.pdf) {
       final name = uri.pathSegments
