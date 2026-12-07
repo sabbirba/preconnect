@@ -98,7 +98,6 @@ const String _cookieSnapshotConnectKey = 'preconnect.cookies.connect';
 const String _cookieSnapshotSsoKey = 'preconnect.cookies.sso';
 const String _cookieSnapshotUpdatedAtKey = 'preconnect.cookies.updatedAt';
 const String _cachedUnreadCountKey = 'preconnect.cachedUnreadCount';
-const String _chatUnreadTotalKey = 'preconnect.chatUnreadTotal';
 const String _notificationPayloadsKey = 'preconnect.notificationPayloads';
 const String _gcmLastRegisteredAtKey = 'preconnect.gcmLastRegisteredAt';
 const String _gcmSyncedKey = 'preconnect.gcmSynced';
@@ -194,7 +193,6 @@ Future<void> main() async {
         _guarded(() async {
           await _syncLatestSession();
           await _refreshBadgeAndNotifyIfNeeded();
-          await _notifyNewChatMessages();
           await _registerGcmAndSyncToken();
         }),
       );
@@ -674,57 +672,6 @@ Future<void> _maybeNotifyUnreadChange(int current) async {
   } catch (error, stackTrace) {
     _reportBackgroundError(error, stackTrace);
   }
-}
-
-Future<void> _notifyNewChatMessages() async {
-  if (chrome.gcm.isAvailable || !chrome.notifications.isAvailable) return;
-  final total = await _fetchChatUnreadTotal();
-  if (total == null) return;
-  final values = await chrome.storage.local.get(_chatUnreadTotalKey);
-  final previous = int.tryParse('${values[_chatUnreadTotalKey] ?? ''}') ?? 0;
-  await chrome.storage.local.set({_chatUnreadTotalKey: total});
-  if (total <= previous) return;
-  await _createChromeNotification(
-    'preconnect-chat-$total',
-    title: 'New Chat Messages',
-    message: 'You have $total unread chat message${total == 1 ? '' : 's'}.',
-    requireInteraction: false,
-    payload: const <String, String>{'route': 'chat'},
-  );
-}
-
-Future<int?> _fetchChatUnreadTotal() async {
-  final values = await chrome.storage.local.get(
-    PreConnectStorageKeys.chatToken,
-  );
-  final token = '${values[PreConnectStorageKeys.chatToken] ?? ''}'.trim();
-  if (token.isEmpty) return null;
-  try {
-    final response = await _fetch(
-      '${ApiConfig.pocketBaseUrl}/api/chat/unread',
-      RequestInit(
-        method: 'GET',
-        headers: Headers()
-          ..append('Accept', 'application/json')
-          ..append('Authorization', token),
-      ),
-    ).toDart;
-    if (response.status == 401) {
-      await chrome.storage.local.remove(PreConnectStorageKeys.chatToken);
-      return null;
-    }
-    if (response.status != 200) return null;
-    final text = await response.text().toDart;
-    final counts = (jsonDecode(text.toDart) as Map)['counts'];
-    if (counts is! Map) return null;
-    return counts.values.whereType<num>().fold<int>(
-      0,
-      (sum, count) => sum + count.toInt(),
-    );
-  } catch (error, stackTrace) {
-    _reportBackgroundError(error, stackTrace);
-  }
-  return null;
 }
 
 Future<int?> _fetchUnreadCount() async {
