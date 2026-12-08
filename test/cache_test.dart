@@ -11,6 +11,7 @@ import 'package:preconnect/api/custom_schedules.dart';
 import 'package:preconnect/api/exam_map.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/cdn_cache.dart';
+import 'package:preconnect/tools/http/http_headers.dart';
 import 'package:preconnect/tools/schedule_planner.dart';
 import 'package:preconnect/tools/token_refresh.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,18 +94,19 @@ void main() {
     'forced refreshes revalidate with ETags and keep non-Latin bodies on 304',
     () async {
       const body = '[{"title":"নোটিশ “Fall 2026”"}]';
+      final tag = contentEtag(body);
       final sentEtags = <String?>[];
       final client = ApiClient.testing(
         MockClient((request) async {
           sentEtags.add(request.headers['If-None-Match']);
-          if (request.headers['If-None-Match'] == 'W/"v1"') {
-            return http.Response('', 304, headers: {'etag': 'W/"v1"'});
+          if (request.headers['If-None-Match'] == tag) {
+            return http.Response('', 304, headers: {'etag': tag});
           }
           return http.Response.bytes(
             utf8.encode(body),
             200,
             headers: {
-              'etag': 'W/"v1"',
+              'etag': tag,
               'content-type': 'application/json; charset=utf-8',
             },
           );
@@ -117,10 +119,10 @@ void main() {
         url,
         cacheDuration: Duration.zero,
       );
-      expect(sentEtags, [null, 'W/"v1"']);
+      expect(sentEtags, [null, tag]);
       expect(revalidated.statusCode, 200);
       expect(revalidated.body, body);
-      expect(revalidated.headers['etag'], 'W/"v1"');
+      expect(revalidated.headers['etag'], tag);
     },
   );
 
@@ -148,8 +150,9 @@ void main() {
 
   test('requests joining a revalidation receive the cached body', () async {
     const url = 'https://api.preconnect.app/example.json';
-    await AppStorage.instance.setString('etag_$url', 'W/"v1"');
-    await AppStorage.instance.setString('etag_resp_$url', '{"label":"kept"}');
+    const kept = '{"label":"kept"}';
+    await AppStorage.instance.setString('etag_$url', contentEtag(kept));
+    await AppStorage.instance.setString('etag_resp_$url', kept);
     final response = Completer<http.Response>();
     var requests = 0;
     final client = ApiClient.testing(
@@ -161,7 +164,9 @@ void main() {
     final first = client.publicGet(url, cacheDuration: Duration.zero);
     final second = client.publicGet(url, cacheDuration: Duration.zero);
     await Future<void>.delayed(Duration.zero);
-    response.complete(http.Response('', 304, headers: {'etag': 'W/"v1"'}));
+    response.complete(
+      http.Response('', 304, headers: {'etag': contentEtag(kept)}),
+    );
     final results = await Future.wait([first, second]);
     expect(results.map((r) => r.statusCode), [200, 200]);
     expect(results.map((r) => r.body), [
@@ -169,6 +174,40 @@ void main() {
       '{"label":"kept"}',
     ]);
     expect(requests, 1);
+  });
+
+  test('a cached body that does not match its ETag is fetched again', () async {
+    const url = 'https://api.preconnect.app/materials.json';
+    const old = '{"organizations":["braculeaks"]}';
+    const fresh = '{"organizations":["braculeaks","Arnob-Banik"]}';
+    await AppStorage.instance.setString('etag_$url', contentEtag(fresh));
+    await AppStorage.instance.setString('etag_resp_$url', old);
+    final sentEtags = <String?>[];
+    final client = ApiClient.testing(
+      MockClient((request) async {
+        sentEtags.add(request.headers['If-None-Match']);
+        if (request.headers['If-None-Match'] == contentEtag(fresh)) {
+          return http.Response('', 304, headers: {'etag': contentEtag(fresh)});
+        }
+        return http.Response(fresh, 200, headers: {'etag': contentEtag(fresh)});
+      }),
+    );
+    final first = await client.publicGet(url, cacheDuration: Duration.zero);
+    expect(first.body, fresh);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final second = await client.publicGet(url, cacheDuration: Duration.zero);
+    expect(second.body, fresh);
+    expect(sentEtags, [null, contentEtag(fresh)]);
+  });
+
+  test('content ETags match the server format', () {
+    expect(
+      contentEtag(
+        '{"organizations":["braculeaks","Arnob-Banik","Tanzeebul-Tamim","Raerae-bit"],"repositories":[]}',
+      ),
+      'W/"rw8exRrYto2fu_esXjIKNugqAhU"',
+    );
+    expect(etagMatchesBody('"rw8exRrYto2fu_esXjIKNugqAhU"', '{}'), isFalse);
   });
 
   test(

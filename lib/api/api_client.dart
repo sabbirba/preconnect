@@ -52,6 +52,8 @@ class ApiClient {
   final Map<String, _CachedHttpResponse> _cachedResponses =
       <String, _CachedHttpResponse>{};
   final Map<String, String> _etags = <String, String>{};
+  final Map<String, ({String etag, String body})> _verifiedEtags =
+      <String, ({String etag, String body})>{};
   static const Duration _requestTimeout = Duration(seconds: 12);
   static const String _cachedJsonContentType =
       'application/json; charset=utf-8';
@@ -67,6 +69,7 @@ class ApiClient {
     _cacheRevision++;
     _inFlightRequests.clear();
     _cachedResponses.clear();
+    _verifiedEtags.clear();
     _cachedAccessToken = null;
     _cachedAccessTokenAt = null;
     _cachedPortfolioId = null;
@@ -380,6 +383,18 @@ class ApiClient {
     }
   }
 
+  bool _cachedPairMatches(String url, String etag, String body) {
+    final verified = _verifiedEtags[url];
+    if (verified != null &&
+        verified.etag == etag &&
+        (identical(verified.body, body) || verified.body == body)) {
+      return true;
+    }
+    if (!etagMatchesBody(etag, body)) return false;
+    _verifiedEtags[url] = (etag: etag, body: body);
+    return true;
+  }
+
   Future<http.Response> _fetchSharedResponse(
     String method,
     String url,
@@ -413,7 +428,9 @@ class ApiClient {
       if (isValidHttpEtag(cachedEtag) &&
           cachedBody != null &&
           cachedBody.isNotEmpty) {
-        finalHeaders['If-None-Match'] = cachedEtag!;
+        if (_cachedPairMatches(url, cachedEtag!, cachedBody)) {
+          finalHeaders['If-None-Match'] = cachedEtag;
+        }
       } else if (cachedEtag != null) {
         cachedEtag = null;
         cachedBody = null;
