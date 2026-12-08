@@ -168,6 +168,7 @@ class AppActionCard extends StatelessWidget {
     this.leadingIcon,
     this.trailing,
     this.onTap,
+    this.onLongPress,
     this.borderRadius = 14,
   });
 
@@ -176,6 +177,7 @@ class AppActionCard extends StatelessWidget {
   final IconData? leadingIcon;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final double borderRadius;
 
   @override
@@ -188,6 +190,7 @@ class AppActionCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(borderRadius),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(

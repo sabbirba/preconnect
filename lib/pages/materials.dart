@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
@@ -8,6 +9,10 @@ import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/pages/shared_materials.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/api/chat.dart';
+import 'package:preconnect/tools/file_open.dart';
+import 'package:preconnect/tools/material_downloads.dart';
+import 'package:preconnect/tools/string_utils.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
 
 class MaterialsPage extends StatefulWidget {
@@ -19,6 +24,7 @@ class MaterialsPage extends StatefulWidget {
 
 class _MaterialsPageState extends State<MaterialsPage> {
   final MaterialsService _service = MaterialsService();
+  final MaterialDownloads _downloads = MaterialDownloads.instance;
   final TextEditingController _searchController = TextEditingController();
 
   String? _selectedSource;
@@ -32,12 +38,18 @@ class _MaterialsPageState extends State<MaterialsPage> {
   final Set<String> _expandedCategories = <String>{};
   List<({String source, MaterialCollection course})> _courses = const [];
   bool _openedDirect = false;
+  bool _showDownloads = false;
+  static const _pageSize = 5;
+  final Map<String, int> _visible = {};
+  final Set<String> _downloadingFolders = <String>{};
 
   @override
   void initState() {
     super.initState();
     HomeTabRegistry.registerBackHandler(HomeTab.materials, _handleBack);
-    _searchController.addListener(_onSearchChanged);
+    _searchController.addListener(_onQueryChanged);
+    _downloads.addListener(_onSearchChanged);
+    unawaited(_downloads.load());
     _sources = _service.getCachedSourcesSync();
     _loading = _sources == null;
     final cachedSources = _sources;
@@ -53,10 +65,31 @@ class _MaterialsPageState extends State<MaterialsPage> {
   @override
   void dispose() {
     HomeTabRegistry.unregisterBackHandler(HomeTab.materials, _handleBack);
+    _downloads.removeListener(_onSearchChanged);
     _searchController
-      ..removeListener(_onSearchChanged)
+      ..removeListener(_onQueryChanged)
       ..dispose();
     super.dispose();
+  }
+
+  void _onQueryChanged() {
+    _visible.clear();
+    _onSearchChanged();
+  }
+
+  List<T> _page<T>(String key, List<T> items) =>
+      items.take(_visible[key] ?? _pageSize).toList(growable: false);
+
+  List<Widget> _stepButtons(String key, int total) {
+    if (total <= _pageSize) return const [];
+    return [
+      buildStepButtons(
+        shown: math.min(_visible[key] ?? _pageSize, total),
+        total: total,
+        step: _pageSize,
+        onChanged: (count) => setState(() => _visible[key] = count),
+      ),
+    ];
   }
 
   void _onSearchChanged() {
@@ -64,6 +97,14 @@ class _MaterialsPageState extends State<MaterialsPage> {
   }
 
   bool _handleBack() {
+    if (_showDownloads) {
+      _searchController.clear();
+      setState(() {
+        _showDownloads = false;
+        _expandedCategories.clear();
+      });
+      return true;
+    }
     if (_selectedCollection != null) {
       _searchController.clear();
       setState(() {
@@ -362,7 +403,10 @@ class _MaterialsPageState extends State<MaterialsPage> {
     final searching = _searchController.text.trim().isNotEmpty;
     final String title;
     final String subtitle;
-    if (selectedCol != null) {
+    if (_showDownloads) {
+      title = 'Downloaded';
+      subtitle = 'Course Materials';
+    } else if (selectedCol != null) {
       title = selectedCol.code;
       subtitle = selectedSrc ?? 'Course Materials';
     } else if (selectedSrc != null) {
@@ -383,7 +427,20 @@ class _MaterialsPageState extends State<MaterialsPage> {
         icon: Icons.folder_copy_outlined,
         showBack: true,
         actions: [
-          if (selectedSrc != null &&
+          if (!kIsWeb && !_showDownloads && selectedSrc == null)
+            IconButton(
+              tooltip: 'Downloaded',
+              onPressed: _openDownloads,
+              icon: Icon(
+                _downloads.items.isEmpty
+                    ? Icons.download_for_offline_outlined
+                    : Icons.download_for_offline_rounded,
+                size: HeaderActionButton.iconSize,
+                color: AppPalette.primary,
+              ),
+            ),
+          if (!_showDownloads &&
+              selectedSrc != null &&
               !(_sources?.links.contains(selectedSrc) ?? false))
             IconButton(
               tooltip: 'Source',
@@ -404,9 +461,21 @@ class _MaterialsPageState extends State<MaterialsPage> {
                 color: AppPalette.primary,
               ),
             ),
+          if (_showDownloads && _downloads.items.isNotEmpty)
+            IconButton(
+              tooltip: 'Delete All',
+              onPressed: _confirmDeleteAll,
+              icon: const Icon(
+                Icons.delete_sweep_outlined,
+                size: HeaderActionButton.iconSize,
+                color: AppPalette.primary,
+              ),
+            ),
           AppRefreshButton(
-            onPressed: _refresh,
-            isLoading: _loading || _isRefreshing,
+            onPressed: _showDownloads ? _reloadDownloads : _refresh,
+            isLoading: _showDownloads
+                ? _isRefreshing
+                : _loading || _isRefreshing,
           ),
         ],
         body: Padding(
@@ -416,7 +485,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
               AppSearchField(controller: _searchController),
               const Gap(12),
               _buildBody(),
-              if (selectedSrc == null && !searching)
+              if (selectedSrc == null && !searching && !_showDownloads)
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
                   child: _MaterialsSubmissionCard(),
@@ -429,6 +498,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
   }
 
   Widget _buildBody() {
+    if (_showDownloads) return _buildDownloads();
     if (_loading) {
       return const Expanded(child: AppLoading());
     }
@@ -469,19 +539,20 @@ class _MaterialsPageState extends State<MaterialsPage> {
                 ),
               ),
             ),
-          for (final source in sources)
+          for (final source in _page('sources', sources))
             AppActionCard(
               title: source,
               leadingIcon: Icons.source_outlined,
               trailing: chevron,
               onTap: () => _selectSource(source),
             ),
+          ..._stepButtons('sources', sources.length),
           if (courses.isNotEmpty)
             const Padding(
               padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: AppSectionTitle(title: 'Courses'),
             ),
-          for (final item in courses)
+          for (final item in _page('courses', courses))
             AppActionCard(
               title: item.course.code,
               subtitle: [
@@ -493,30 +564,46 @@ class _MaterialsPageState extends State<MaterialsPage> {
               trailing: chevron,
               onTap: () => _openCourse(item.source, item.course),
             ),
+          ..._stepButtons('courses', courses.length),
         ],
         builder: (widget) => widget,
       );
     }
     if (_selectedCollection == null) {
       final collections = _filteredCollections;
-      return _buildCardList(
+      final key = 'collections\n$_selectedSource';
+      return _buildCardList<Widget>(
         emptyMessage: 'No materials found.',
-        items: collections,
-        builder: (collection) => AppActionCard(
-          title: collection.code,
-          subtitle: collection.title.toUpperCase() == collection.code
-              ? null
-              : collection.title,
-          leadingIcon: Icons.folder_outlined,
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            color: AppPalette.textSecondary(context),
-          ),
-          onTap: () => _selectCollection(collection),
-        ),
+        items: [
+          for (final collection in _page(key, collections))
+            AppActionCard(
+              title: collection.code,
+              subtitle: collection.title.toUpperCase() == collection.code
+                  ? null
+                  : collection.title,
+              leadingIcon: Icons.folder_outlined,
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: AppPalette.textSecondary(context),
+              ),
+              onTap: () => _selectCollection(collection),
+            ),
+          ..._stepButtons(key, collections.length),
+        ],
+        builder: (widget) => widget,
       );
     }
     final categories = _filteredCategories;
+    final detailKey = 'detail\n$_selectedSource\n${_selectedCollection?.code}';
+    final entries = <Widget>[
+      ...categories
+          .where((category) => _flatCategories.contains(category.name))
+          .expand((category) => category.files)
+          .map(_buildFileCard),
+      ...categories
+          .where((category) => !_flatCategories.contains(category.name))
+          .map(_buildCategoryTile),
+    ];
     return Expanded(
       child: categories.isEmpty
           ? buildRefreshEmptyState(
@@ -528,17 +615,8 @@ class _MaterialsPageState extends State<MaterialsPage> {
               onRefresh: _refresh,
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                ...categories
-                    .where(
-                      (category) => _flatCategories.contains(category.name),
-                    )
-                    .expand((category) => category.files)
-                    .map(_buildFileCard),
-                ...categories
-                    .where(
-                      (category) => !_flatCategories.contains(category.name),
-                    )
-                    .map(_buildCategoryTile),
+                ..._page(detailKey, entries),
+                ..._stepButtons(detailKey, entries.length),
               ],
             ),
     );
@@ -571,7 +649,10 @@ class _MaterialsPageState extends State<MaterialsPage> {
     );
   }
 
-  Widget _buildCategoryTile(MaterialCategory category) {
+  Widget _buildCategoryTile(
+    MaterialCategory category, {
+    VoidCallback? onDelete,
+  }) {
     final isExpanded =
         _searchController.text.trim().isNotEmpty ||
         _expandedCategories.contains(category.name);
@@ -603,6 +684,20 @@ class _MaterialsPageState extends State<MaterialsPage> {
                       ),
                     ),
                   ),
+                  if (onDelete == null) _folderTrailing(category),
+                  if (onDelete != null)
+                    InkResponse(
+                      radius: 20,
+                      onTap: onDelete,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                          color: AppPalette.textSecondary(context),
+                        ),
+                      ),
+                    ),
                   AnimatedRotation(
                     turns: isExpanded ? 0.5 : 0,
                     duration: const Duration(milliseconds: 200),
@@ -633,21 +728,265 @@ class _MaterialsPageState extends State<MaterialsPage> {
   }
 
   Widget _buildFileCard(MaterialFile file) {
+    final saved = _downloads.isDownloaded(file);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AppActionCard(
         title: file.name,
         leadingIcon: _fileIcon(file.path),
-        trailing: Icon(
-          Icons.open_in_new_rounded,
-          size: 19,
-          color: AppPalette.textSecondary(context),
+        trailing: _fileTrailing(file),
+        onTap: () => _openFile(file),
+        onLongPress: saved ? () => _confirmDelete(file) : null,
+      ),
+    );
+  }
+
+  Widget _fileTrailing(MaterialFile file) {
+    final color = AppPalette.textSecondary(context);
+    if (!MaterialDownloads.canDownload(file)) {
+      return Icon(Icons.open_in_new_rounded, size: 19, color: color);
+    }
+    if (_downloads.isDownloaded(file)) {
+      return const Icon(
+        Icons.download_done_rounded,
+        size: 20,
+        color: AppPalette.primary,
+      );
+    }
+    if (_downloads.isActive(file)) {
+      return SizedBox.square(
+        dimension: 20,
+        child: CircularProgressIndicator(
+          strokeWidth: 2.2,
+          value: _downloads.progress(file),
         ),
-        onTap: () => launchUrl(
-          Uri.parse(file.url),
-          mode: LaunchMode.externalApplication,
-          webOnlyWindowName: '_blank',
+      );
+    }
+    final code = _selectedCollection?.code;
+    return InkResponse(
+      radius: 20,
+      onTap: code == null ? null : () => _download(file, code),
+      child: Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Icon(Icons.download_rounded, size: 20, color: color),
+      ),
+    );
+  }
+
+  void _openDownloads() {
+    FocusScope.of(context).unfocus();
+    _searchController.clear();
+    setState(() {
+      _showDownloads = true;
+      _expandedCategories.clear();
+    });
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openFile(MaterialFile file) async {
+    final saved = _downloads.find(file);
+    if (saved != null) {
+      if (!await NativeFile.open(_downloads.localPath(saved))) {
+        _showMessage('Unable to open file.');
+      }
+      return;
+    }
+    await launchUrl(
+      Uri.parse(file.url),
+      mode: LaunchMode.externalApplication,
+      webOnlyWindowName: '_blank',
+    );
+  }
+
+  Future<void> _download(MaterialFile file, String code) async {
+    final saved = await _downloads.download(
+      file,
+      source: _selectedSource ?? file.source,
+      code: code,
+    );
+    if (saved == null) _showMessage('Download failed.');
+  }
+
+  Widget _folderTrailing(MaterialCategory category) {
+    final files = category.files
+        .where(MaterialDownloads.canDownload)
+        .toList(growable: false);
+    if (files.isEmpty || _selectedCollection == null) {
+      return const SizedBox.shrink();
+    }
+    final Widget icon;
+    VoidCallback? onTap;
+    if (_downloadingFolders.contains(category.name)) {
+      icon = const AppSpinner(size: 20);
+    } else if (files.every(_downloads.isDownloaded)) {
+      icon = const Icon(
+        Icons.download_done_rounded,
+        size: 20,
+        color: AppPalette.primary,
+      );
+    } else {
+      icon = Icon(
+        Icons.download_rounded,
+        size: 20,
+        color: AppPalette.textSecondary(context),
+      );
+      onTap = () => _confirmDownloadFolder(category.name, files);
+    }
+    return InkResponse(
+      radius: 20,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: icon,
+      ),
+    );
+  }
+
+  Future<void> _downloadFolder(String name, List<MaterialFile> files) async {
+    final code = _selectedCollection?.code;
+    if (code == null || !_downloadingFolders.add(name)) return;
+    setState(() {});
+    final total = files.where((file) => !_downloads.isDownloaded(file)).length;
+    final saved = await _downloads.downloadAll(
+      files,
+      source: _selectedSource ?? '',
+      code: code,
+    );
+    if (!mounted) return;
+    setState(() {
+      _downloadingFolders.remove(name);
+    });
+    if (saved < total) _showMessage('${total - saved} of $total failed.');
+  }
+
+  Future<bool> _confirm({
+    required IconData icon,
+    required String title,
+    required String message,
+    required String confirmLabel,
+    required Future<void> Function() onConfirm,
+  }) {
+    return showAppConfirmationWithActionDialog(
+      context,
+      icon: icon,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      confirmColor: AppPalette.danger,
+      onConfirm: onConfirm,
+    );
+  }
+
+  Future<bool> _confirmDeleteAll() => _confirm(
+    icon: Icons.delete_sweep_outlined,
+    title: 'Delete All Downloads',
+    message: 'Remove every downloaded file from this device.',
+    confirmLabel: 'Delete All',
+    onConfirm: _downloads.deleteAll,
+  );
+
+  Future<void> _confirmDownloadFolder(
+    String name,
+    List<MaterialFile> files,
+  ) async {
+    final count = files.where((file) => !_downloads.isDownloaded(file)).length;
+    final confirmed = await showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.download_rounded,
+      title: 'Download Folder',
+      message: 'Save $count ${count == 1 ? 'file' : 'files'} from $name.',
+      confirmLabel: 'Download',
+      onConfirm: () async {},
+    );
+    if (confirmed) await _downloadFolder(name, files);
+  }
+
+  Future<void> _reloadDownloads() async {
+    if (_isRefreshing) return;
+    setState(() {
+      _isRefreshing = true;
+    });
+    await _downloads.reload();
+    if (!mounted) return;
+    setState(() {
+      _isRefreshing = false;
+    });
+  }
+
+  Future<bool> _confirmDelete(MaterialFile file) => _confirm(
+    icon: Icons.delete_outline_rounded,
+    title: 'Delete Download',
+    message: file.name,
+    confirmLabel: 'Delete',
+    onConfirm: () => _downloads.delete(file),
+  );
+
+  Widget _buildDownloads() {
+    final query = _searchController.text.trim().toLowerCase();
+    final all = _downloads.items;
+    final items = query.isEmpty
+        ? all
+        : all
+              .where(
+                (item) =>
+                    item.name.toLowerCase().contains(query) ||
+                    item.path.toLowerCase().contains(query) ||
+                    item.code.toLowerCase().contains(query) ||
+                    item.source.toLowerCase().contains(query),
+              )
+              .toList(growable: false);
+    final groups = <String, List<MaterialDownload>>{};
+    for (final item in items) {
+      groups.putIfAbsent('${item.code} · ${item.source}', () => []).add(item);
+    }
+    if (items.isEmpty) {
+      return Expanded(
+        child: Center(
+          child: Text(
+            all.isEmpty ? 'No downloads yet.' : 'No file found.',
+            style: TextStyle(color: AppPalette.textSecondary(context)),
+          ),
         ),
+      );
+    }
+    return Expanded(
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AppActionCard(
+              title: '${all.length} ${all.length == 1 ? 'File' : 'Files'}',
+              subtitle: formatFileSize(_downloads.totalBytes),
+              leadingIcon: Icons.download_for_offline_outlined,
+            ),
+          ),
+          for (final entry in groups.entries)
+            _buildCategoryTile(
+              MaterialCategory(
+                name: entry.key,
+                files: entry.value
+                    .map((item) => item.material)
+                    .toList(growable: false),
+              ),
+              onDelete: () => _confirm(
+                icon: Icons.delete_outline_rounded,
+                title: 'Delete Course Downloads',
+                message: entry.key,
+                confirmLabel: 'Delete',
+                onConfirm: () => _downloads.deleteCourse(
+                  entry.value.first.source,
+                  entry.value.first.code,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
