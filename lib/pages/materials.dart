@@ -626,25 +626,6 @@ class _MaterialsSubmissionCard extends StatelessWidget {
                     centered: true,
                     showBorder: false,
                     showTrailingIcon: false,
-                    iconWidget: const PreConnectDiscordIcon(
-                      size: 22,
-                      color: Color.fromRGBO(88, 101, 242, 1),
-                    ),
-                    title: 'Share',
-                    subtitle: 'Via Discord',
-                    onTap: () => openExternalUrl(
-                      context,
-                      kPreConnectDiscordUrl,
-                      failureMessage: 'Unable to open Discord.',
-                    ),
-                  ),
-                ),
-                Container(width: 1, color: borderColor),
-                Expanded(
-                  child: ActionBannerCard(
-                    centered: true,
-                    showBorder: false,
-                    showTrailingIcon: false,
                     iconWidget: const PreConnectGitHubIcon(size: 22),
                     title: 'Submit',
                     subtitle: 'Via GitHub',
