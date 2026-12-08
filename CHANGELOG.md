@@ -7,7 +7,8 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [2.1.7] — 2026-12-09
 
-- Lost & Found: post lost or found items, get match alerts and chat one-to-one.
+- Lost & Found: post lost or found items with up to 10 photos, get match alerts and chat one-to-one.
+- Downloads: delete single files or whole folders.
 - Course Swap: find section swaps and arrange them in a private chat.
 - Chats load faster and work offline.
 - Wi-Fi: Connect and automatic sign-in work even when your phone hides the network name.
