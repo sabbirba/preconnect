@@ -336,9 +336,25 @@ class _MaterialsPageState extends State<MaterialsPage> {
     return 'https://github.com/$trimmed';
   }
 
+  static const _pinnedSources = ['youtube', 'braculeaks'];
+
+  static List<String> _pinned(List<String> sources) {
+    int rank(String source) {
+      final index = _pinnedSources.indexOf(source.toLowerCase());
+      return index < 0 ? _pinnedSources.length : index;
+    }
+
+    final indexed = sources.indexed.toList()
+      ..sort((a, b) {
+        final byRank = rank(a.$2).compareTo(rank(b.$2));
+        return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+      });
+    return [for (final entry in indexed) entry.$2];
+  }
+
   List<String> get _filteredSources {
     final query = _searchController.text.trim().toLowerCase();
-    final sources = _sources?.all ?? const <String>[];
+    final sources = _pinned(_sources?.all ?? const <String>[]);
     if (query.isEmpty) return sources;
     return sources
         .where((s) => s.toLowerCase().contains(query))
