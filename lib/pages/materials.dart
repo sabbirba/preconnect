@@ -11,7 +11,6 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/tools/file_open.dart';
 import 'package:preconnect/tools/material_downloads.dart';
-import 'package:preconnect/tools/string_utils.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -661,10 +660,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
     );
   }
 
-  Widget _buildCategoryTile(
-    MaterialCategory category, {
-    VoidCallback? onDelete,
-  }) {
+  Widget _buildCategoryTile(MaterialCategory category) {
     final isExpanded =
         _searchController.text.trim().isNotEmpty ||
         _expandedCategories.contains(category.name);
@@ -696,20 +692,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
                       ),
                     ),
                   ),
-                  if (onDelete == null) _folderTrailing(category),
-                  if (onDelete != null)
-                    InkResponse(
-                      radius: 20,
-                      onTap: onDelete,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Icon(
-                          Icons.delete_outline_rounded,
-                          size: 20,
-                          color: AppPalette.textSecondary(context),
-                        ),
-                      ),
-                    ),
+                  _folderTrailing(category),
                   AnimatedRotation(
                     turns: isExpanded ? 0.5 : 0,
                     duration: const Duration(milliseconds: 200),
@@ -739,12 +722,13 @@ class _MaterialsPageState extends State<MaterialsPage> {
     );
   }
 
-  Widget _buildFileCard(MaterialFile file) {
+  Widget _buildFileCard(MaterialFile file, {String? subtitle}) {
     final saved = _downloads.isDownloaded(file);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AppActionCard(
         title: file.name,
+        subtitle: subtitle,
         leadingIcon: _fileIcon(file.path),
         trailing: _fileTrailing(file),
         onTap: () => _openFile(file),
@@ -953,10 +937,6 @@ class _MaterialsPageState extends State<MaterialsPage> {
                     item.source.toLowerCase().contains(query),
               )
               .toList(growable: false);
-    final groups = <String, List<MaterialDownload>>{};
-    for (final item in items) {
-      groups.putIfAbsent('${item.code} · ${item.source}', () => []).add(item);
-    }
     if (items.isEmpty) {
       return Expanded(
         child: Center(
@@ -971,32 +951,10 @@ class _MaterialsPageState extends State<MaterialsPage> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: AppActionCard(
-              title: '${all.length} ${all.length == 1 ? 'File' : 'Files'}',
-              subtitle: formatFileSize(_downloads.totalBytes),
-              leadingIcon: Icons.download_for_offline_outlined,
-            ),
-          ),
-          for (final entry in groups.entries)
-            _buildCategoryTile(
-              MaterialCategory(
-                name: entry.key,
-                files: entry.value
-                    .map((item) => item.material)
-                    .toList(growable: false),
-              ),
-              onDelete: () => _confirm(
-                icon: Icons.delete_outline_rounded,
-                title: 'Delete Course Downloads',
-                message: entry.key,
-                confirmLabel: 'Delete',
-                onConfirm: () => _downloads.deleteCourse(
-                  entry.value.first.source,
-                  entry.value.first.code,
-                ),
-              ),
+          for (final item in items)
+            _buildFileCard(
+              item.material,
+              subtitle: '${item.code} · ${item.source}',
             ),
         ],
       ),

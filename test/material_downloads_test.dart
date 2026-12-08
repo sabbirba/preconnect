@@ -67,7 +67,7 @@ void main() {
     expect(saved.file.endsWith('/Intro.pdf'), isTrue);
     expect(saved.file.startsWith('/'), isFalse);
     expect(downloads.isDownloaded(pdf), isTrue);
-    expect(downloads.totalBytes, 9);
+    expect(saved.size, 9);
 
     final reloaded = store(MockClient((_) async => http.Response('', 500)));
     await reloaded.load();
@@ -113,7 +113,7 @@ void main() {
     expect(downloads.isDownloaded(pdf), isFalse);
   });
 
-  test('downloads a whole course and deletes it', () async {
+  test('downloads a folder and deletes everything', () async {
     final downloads = store(
       MockClient((request) async => http.Response(request.url.path, 200)),
     );
@@ -125,10 +125,6 @@ void main() {
     expect(saved, 2);
     expect(downloads.items.length, 2);
 
-    await downloads.deleteCourse('org', 'CSE220');
-    expect(downloads.items, isEmpty);
-
-    await downloads.download(pdf, source: 'org', code: 'CSE220');
     await downloads.deleteAll();
     expect(downloads.items, isEmpty);
   });

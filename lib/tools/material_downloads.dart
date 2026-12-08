@@ -108,8 +108,6 @@ class MaterialDownloads extends ChangeNotifier {
     return list;
   }
 
-  int get totalBytes => _items.values.fold(0, (sum, item) => sum + item.size);
-
   bool isDownloaded(MaterialFile file) => _items.containsKey(file.url);
 
   bool isActive(MaterialFile file) => _progress.containsKey(file.url);
@@ -267,13 +265,6 @@ class MaterialDownloads extends ChangeNotifier {
   }
 
   Future<void> delete(MaterialFile file) => _remove([file.url]);
-
-  Future<void> deleteCourse(String source, String code) => _remove(
-    _items.values
-        .where((item) => item.source == source && item.code == code)
-        .map((item) => item.url)
-        .toList(),
-  );
 
   Future<void> deleteAll() => _remove(_items.keys.toList());
 
