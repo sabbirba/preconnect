@@ -383,7 +383,8 @@ class _MaterialsPageState extends State<MaterialsPage> {
         icon: Icons.folder_copy_outlined,
         showBack: true,
         actions: [
-          if (selectedSrc != null)
+          if (selectedSrc != null &&
+              !(_sources?.links.contains(selectedSrc) ?? false))
             IconButton(
               tooltip: 'Source',
               onPressed: () {
@@ -503,7 +504,9 @@ class _MaterialsPageState extends State<MaterialsPage> {
         items: collections,
         builder: (collection) => AppActionCard(
           title: collection.code,
-          subtitle: collection.title,
+          subtitle: collection.title.toUpperCase() == collection.code
+              ? null
+              : collection.title,
           leadingIcon: Icons.folder_outlined,
           trailing: Icon(
             Icons.chevron_right_rounded,
@@ -524,9 +527,19 @@ class _MaterialsPageState extends State<MaterialsPage> {
           : AppRefreshList(
               onRefresh: _refresh,
               padding: const EdgeInsets.only(bottom: 24),
-              children: categories
-                  .map(_buildCategoryTile)
-                  .toList(growable: false),
+              children: [
+                ...categories
+                    .where(
+                      (category) => _flatCategories.contains(category.name),
+                    )
+                    .expand((category) => category.files)
+                    .map(_buildFileCard),
+                ...categories
+                    .where(
+                      (category) => !_flatCategories.contains(category.name),
+                    )
+                    .map(_buildCategoryTile),
+              ],
             ),
     );
   }
@@ -609,25 +622,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
                 ? Column(
                     children: [
                       const Gap(4),
-                      ...category.files.map(
-                        (file) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: AppActionCard(
-                            title: file.name,
-                            leadingIcon: _fileIcon(file.path),
-                            trailing: Icon(
-                              Icons.open_in_new_rounded,
-                              size: 19,
-                              color: AppPalette.textSecondary(context),
-                            ),
-                            onTap: () => launchUrl(
-                              Uri.parse(file.url),
-                              mode: LaunchMode.externalApplication,
-                              webOnlyWindowName: '_blank',
-                            ),
-                          ),
-                        ),
-                      ),
+                      ...category.files.map(_buildFileCard),
                     ],
                   )
                 : const SizedBox.shrink(),
@@ -636,7 +631,29 @@ class _MaterialsPageState extends State<MaterialsPage> {
       ),
     );
   }
+
+  Widget _buildFileCard(MaterialFile file) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppActionCard(
+        title: file.name,
+        leadingIcon: _fileIcon(file.path),
+        trailing: Icon(
+          Icons.open_in_new_rounded,
+          size: 19,
+          color: AppPalette.textSecondary(context),
+        ),
+        onTap: () => launchUrl(
+          Uri.parse(file.url),
+          mode: LaunchMode.externalApplication,
+          webOnlyWindowName: '_blank',
+        ),
+      ),
+    );
+  }
 }
+
+const _flatCategories = {'Videos', 'Drive', 'Links', 'Materials'};
 
 IconData _fileIcon(String path) {
   final extension = path.split('.').last.toLowerCase();

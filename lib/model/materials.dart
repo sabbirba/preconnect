@@ -2,16 +2,19 @@ class MaterialSources {
   const MaterialSources({
     this.organizations = const <String>[],
     this.repositories = const <String>[],
+    this.links = const <String>[],
   });
 
   final List<String> organizations;
   final List<String> repositories;
+  final List<String> links;
 
   List<String> get all => <String>[...organizations, ...repositories];
 
   factory MaterialSources.fromJson(Map<String, dynamic> json) {
     final rawOrgs = json['organizations'];
     final rawRepos = json['repositories'];
+    final rawLinks = json['links'];
     return MaterialSources(
       organizations: rawOrgs is List
           ? rawOrgs
@@ -21,6 +24,12 @@ class MaterialSources {
           : const <String>[],
       repositories: rawRepos is List
           ? rawRepos
+                .map((s) => s?.toString().trim() ?? '')
+                .where((s) => s.isNotEmpty)
+                .toList(growable: false)
+          : const <String>[],
+      links: rawLinks is List
+          ? rawLinks
                 .map((s) => s?.toString().trim() ?? '')
                 .where((s) => s.isNotEmpty)
                 .toList(growable: false)
