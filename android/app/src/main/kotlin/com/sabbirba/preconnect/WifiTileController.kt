@@ -77,7 +77,7 @@ internal object WifiTileController {
         val cm = connectivity(context) ?: return false
         val wifi = wifiNetwork(cm) ?: return false
         val caps = cm.getNetworkCapabilities(wifi) ?: return false
-        if (!onCampus(caps)) return false
+        if (!mayAutoLogin(caps)) return false
         if (isOnline(caps)) return false
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(READY_KEY, false)) return false
@@ -221,7 +221,11 @@ internal object WifiTileController {
             null
         }
 
-    private fun onCampus(caps: NetworkCapabilities): Boolean = ssidOf(caps) == CAMPUS_SSID
+    private fun mayAutoLogin(caps: NetworkCapabilities): Boolean =
+        ssidOf(caps).let {
+            it == CAMPUS_SSID ||
+                (it == null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))
+        }
 
     private fun mayBeCampus(caps: NetworkCapabilities): Boolean =
         ssidOf(caps).let { it == null || it == CAMPUS_SSID }

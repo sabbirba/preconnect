@@ -205,6 +205,9 @@ class CaptiveLoginStore {
   static bool mayBeCampusSsid(String? ssid) =>
       ssid == null || isCampusSsid(ssid);
 
+  static bool mayAutoLogin(String? ssid, {required bool captive}) =>
+      isCampusSsid(ssid) || (ssid == null && captive);
+
   final TokenStorage _storage = TokenStorage.instance;
 
   Future<bool> readAutoExtendEnabled() async {

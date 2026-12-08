@@ -249,11 +249,15 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       return;
     }
 
-    if (!isManual &&
-        !CaptiveLoginStore.isCampusSsid(
-          (await AndroidNetworkAssist.getNetworkStatus())?.ssid,
-        )) {
-      return;
+    if (!isManual) {
+      final ssid = (await AndroidNetworkAssist.getNetworkStatus())?.ssid;
+      if (!CaptiveLoginStore.mayAutoLogin(
+        ssid,
+        captive:
+            ssid == null && await CaptiveWifiHttp.detectCaptivePortal() != null,
+      )) {
+        return;
+      }
     }
     if (!mounted || _isConnecting) return;
 

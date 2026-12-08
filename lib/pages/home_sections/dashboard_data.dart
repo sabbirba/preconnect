@@ -540,7 +540,9 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     if (!enabled) return;
 
     if (status.transport != 'wifi' || !status.connected) return;
-    if (!CaptiveLoginStore.isCampusSsid(status.ssid)) return;
+    if (!CaptiveLoginStore.mayAutoLogin(status.ssid, captive: status.captive)) {
+      return;
+    }
 
     final isCaptiveOrUnvalidated = status.captive || !status.validated;
     if (!isCaptiveOrUnvalidated) {
@@ -580,7 +582,9 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
 
   Future<bool> _silentBackgroundLogin(AndroidNetworkStatus status) async {
     if (_isBackgroundLoggingIn) return false;
-    if (!CaptiveLoginStore.isCampusSsid(status.ssid)) return false;
+    if (!CaptiveLoginStore.mayAutoLogin(status.ssid, captive: status.captive)) {
+      return false;
+    }
 
     final now = DateTime.now();
     if (_lastSilentLoginAt != null &&

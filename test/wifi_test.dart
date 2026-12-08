@@ -93,6 +93,19 @@ void main() {
       expect(CaptiveLoginStore.mayBeCampusSsid('BRACU-LAB'), isFalse);
     });
 
+    test('auto sign-in without the network name needs a login page', () {
+      expect(
+        CaptiveLoginStore.mayAutoLogin('Student-WiFi', captive: false),
+        isTrue,
+      );
+      expect(CaptiveLoginStore.mayAutoLogin(null, captive: true), isTrue);
+      expect(CaptiveLoginStore.mayAutoLogin(null, captive: false), isFalse);
+      expect(
+        CaptiveLoginStore.mayAutoLogin('Guest-WiFi', captive: true),
+        isFalse,
+      );
+    });
+
     test('only the studentwifi scheme is handled by the tile', () {
       expect(WifiTile.handles(Uri.parse('studentwifi://login')), isTrue);
       expect(WifiTile.handles(Uri.parse('todaywidget://refresh')), isFalse);
