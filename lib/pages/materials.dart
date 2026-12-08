@@ -660,10 +660,15 @@ class _MaterialsPageState extends State<MaterialsPage> {
     );
   }
 
-  Widget _buildCategoryTile(MaterialCategory category) {
+  Widget _buildCategoryTile(
+    MaterialCategory category, {
+    String? id,
+    String? subtitle,
+  }) {
+    final key = id ?? category.name;
     final isExpanded =
         _searchController.text.trim().isNotEmpty ||
-        _expandedCategories.contains(category.name);
+        _expandedCategories.contains(key);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -673,8 +678,8 @@ class _MaterialsPageState extends State<MaterialsPage> {
             behavior: HitTestBehavior.opaque,
             onTap: () {
               setState(() {
-                if (!_expandedCategories.add(category.name)) {
-                  _expandedCategories.remove(category.name);
+                if (!_expandedCategories.add(key)) {
+                  _expandedCategories.remove(key);
                 }
               });
             },
@@ -683,13 +688,26 @@ class _MaterialsPageState extends State<MaterialsPage> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      category.name,
-                      style: TextStyle(
-                        color: AppPalette.textPrimary(context),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          category.name,
+                          style: TextStyle(
+                            color: AppPalette.textPrimary(context),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle,
+                            style: TextStyle(
+                              color: AppPalette.textSecondary(context),
+                              fontSize: 12,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   _folderTrailing(category),
@@ -937,6 +955,29 @@ class _MaterialsPageState extends State<MaterialsPage> {
                     item.source.toLowerCase().contains(query),
               )
               .toList(growable: false);
+    final folders =
+        <
+          String,
+          ({String? folder, String label, List<MaterialDownload> items})
+        >{};
+    for (final item in items) {
+      final slash = item.path.indexOf('/');
+      final folder = slash > 0 ? item.path.substring(0, slash) : null;
+      final key = folder == null
+          ? item.url
+          : '${item.source}\n${item.code}\n$folder';
+      folders
+          .putIfAbsent(
+            key,
+            () => (
+              folder: folder,
+              label: '${item.code} · ${item.source}',
+              items: <MaterialDownload>[],
+            ),
+          )
+          .items
+          .add(item);
+    }
     if (items.isEmpty) {
       return Expanded(
         child: Center(
@@ -951,11 +992,22 @@ class _MaterialsPageState extends State<MaterialsPage> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          for (final item in items)
-            _buildFileCard(
-              item.material,
-              subtitle: '${item.code} · ${item.source}',
-            ),
+          for (final entry in folders.entries)
+            entry.value.folder == null
+                ? _buildFileCard(
+                    entry.value.items.single.material,
+                    subtitle: entry.value.label,
+                  )
+                : _buildCategoryTile(
+                    MaterialCategory(
+                      name: entry.value.folder!,
+                      files: entry.value.items
+                          .map((item) => item.material)
+                          .toList(growable: false),
+                    ),
+                    id: 'downloads\n${entry.key}',
+                    subtitle: entry.value.label,
+                  ),
         ],
       ),
     );
