@@ -66,22 +66,34 @@ class PushChannel(messenger: BinaryMessenger) {
             return if ((scheme == "http" || scheme == "https") && !url.host.isNullOrEmpty()) url else null
         }
 
-        fun opened(activity: Activity, intent: Intent?) {
-            val extras = intent?.extras ?: return
-            if (extras.getString("google.message_id") == null) return
-            val data =
-                extras
-                    .keySet()
-                    .filterNot { it.startsWith("google.") || it.startsWith("gcm.") || it == "from" || it == "collapse_key" }
-                    .associateWith { extras.getString(it) }
-            intent.removeExtra("google.message_id")
-            link(data)?.let { url ->
-                try {
-                    activity.startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE))
-                    return
-                } catch (_: Exception) {
-                }
+        private fun payload(intent: Intent?): Map<String, String?>? {
+            val extras = intent?.extras ?: return null
+            if (extras.getString("google.message_id") == null) return null
+            return extras
+                .keySet()
+                .filterNot { it.startsWith("google.") || it.startsWith("gcm.") || it == "from" || it == "collapse_key" }
+                .associateWith { extras.getString(it) }
+        }
+
+        private fun browse(activity: Activity, url: Uri): Boolean =
+            try {
+                activity.startActivity(
+                    Intent(Intent.ACTION_VIEW, url)
+                        .addCategory(Intent.CATEGORY_BROWSABLE)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+                true
+            } catch (_: Exception) {
+                false
             }
+
+        fun openLink(activity: Activity, intent: Intent?): Boolean =
+            payload(intent)?.let(::link)?.let { browse(activity, it) } == true
+
+        fun opened(activity: Activity, intent: Intent?) {
+            val data = payload(intent) ?: return
+            intent?.removeExtra("google.message_id")
+            if (link(data)?.let { browse(activity, it) } == true) return
             val channel = active
             if (channel != null && channel.listening) {
                 channel.channel.invokeMethod("onOpened", data)
