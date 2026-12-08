@@ -122,15 +122,22 @@ class _MaterialsPageState extends State<MaterialsPage> {
 
   void _setCourses(Map<String, List<MaterialCollection>> bySource) {
     final seen = <String>{};
+    final order = <String, int>{};
     final courses = <({String source, MaterialCollection course})>[];
     for (final entry in bySource.entries) {
+      order[entry.key] = order.length;
       for (final course in entry.value) {
-        if (seen.add(course.code.toUpperCase())) {
+        if (seen.add('${entry.key}\n${course.code.toUpperCase()}')) {
           courses.add((source: entry.key, course: course));
         }
       }
     }
-    courses.sort((a, b) => a.course.code.compareTo(b.course.code));
+    courses.sort((a, b) {
+      final byCode = a.course.code.compareTo(b.course.code);
+      return byCode != 0
+          ? byCode
+          : order[a.source]!.compareTo(order[b.source]!);
+    });
     _courses = courses;
   }
 
@@ -305,7 +312,8 @@ class _MaterialsPageState extends State<MaterialsPage> {
         .where(
           (item) =>
               item.course.code.toLowerCase().contains(compact) ||
-              item.course.title.toLowerCase().contains(query),
+              item.course.title.toLowerCase().contains(query) ||
+              item.source.toLowerCase().contains(query),
         )
         .toList(growable: false);
   }
