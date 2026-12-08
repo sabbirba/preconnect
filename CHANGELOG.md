@@ -5,6 +5,18 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+## [2.1.7] — 2026-12-09
+
+- Lost & Found: post lost or found items, get match alerts and chat one-to-one.
+- Course Swap: find section swaps and arrange them in a private chat.
+- Chats load faster and work offline.
+- Wi-Fi: Connect and automatic sign-in work even when your phone hides the network name.
+- Notification links open right away; chat alerts open the room.
+- iPhone notifications arrive directly from Apple.
+- Live seat counts and advising helpers update instantly.
+- Printing resumes after a dropped connection.
+- Many fixes and speed-ups.
+
 ## [2.1.6] — 2026-11-22
 
 - Faster chat: unread counts and the latest message in each room update instantly.
