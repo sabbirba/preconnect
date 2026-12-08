@@ -39,7 +39,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
   List<({String source, MaterialCollection course})> _courses = const [];
   bool _openedDirect = false;
   bool _showDownloads = false;
-  static const _pageSize = 5;
+  static const _pageSize = 25;
   final Map<String, int> _visible = {};
   final Set<String> _downloadingFolders = <String>{};
 
@@ -558,7 +558,9 @@ class _MaterialsPageState extends State<MaterialsPage> {
           for (final source in _page('sources', sources))
             AppActionCard(
               title: source,
-              leadingIcon: Icons.source_outlined,
+              leadingIcon: source.toLowerCase() == 'youtube'
+                  ? Icons.smart_display_outlined
+                  : Icons.source_outlined,
               trailing: chevron,
               onTap: () => _selectSource(source),
             ),
