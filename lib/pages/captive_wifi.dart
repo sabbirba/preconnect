@@ -560,9 +560,13 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
 
   @override
   Widget build(BuildContext context) {
+    final status = _currentStatus;
     final bool isCorrectSsid =
         !AndroidNetworkAssist.isSupported ||
-        CaptiveLoginStore.isCampusSsid(_currentStatus?.ssid);
+        (status != null &&
+            status.connected &&
+            status.transport == 'wifi' &&
+            CaptiveLoginStore.mayBeCampusSsid(status.ssid));
 
     final bool isBehindPortal = AndroidNetworkAssist.isSupported
         ? (isCorrectSsid &&

@@ -83,6 +83,14 @@ void main() {
     test('auto-connect requires the campus SSID', () {
       expect(CaptiveLoginStore.isCampusSsid('Student-WiFi'), isTrue);
       expect(CaptiveLoginStore.isCampusSsid(' student-wifi '), isFalse);
+      expect(CaptiveLoginStore.isCampusSsid(null), isFalse);
+    });
+
+    test('connect shows when Android hides the network name', () {
+      expect(CaptiveLoginStore.mayBeCampusSsid(null), isTrue);
+      expect(CaptiveLoginStore.mayBeCampusSsid('Student-WiFi'), isTrue);
+      expect(CaptiveLoginStore.mayBeCampusSsid('Guest-WiFi'), isFalse);
+      expect(CaptiveLoginStore.mayBeCampusSsid('BRACU-LAB'), isFalse);
     });
 
     test('only the studentwifi scheme is handled by the tile', () {

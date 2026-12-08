@@ -8,6 +8,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -61,7 +62,7 @@ internal object WifiTileController {
         val cm = connectivity(context) ?: return Tap.OPEN_APP
         val wifi = wifiNetwork(cm) ?: return Tap.OPEN_APP
         val caps = cm.getNetworkCapabilities(wifi) ?: return Tap.OPEN_APP
-        if (!onCampus(caps)) return Tap.OPEN_APP
+        if (!mayBeCampus(caps)) return Tap.OPEN_APP
 
         val online = isOnline(caps)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -187,7 +188,7 @@ internal object WifiTileController {
         val cm = connectivity(context) ?: return Tile.STATE_INACTIVE to "No Wi-Fi"
         val wifi = wifiNetwork(cm) ?: return Tile.STATE_INACTIVE to "No Wi-Fi"
         val caps = cm.getNetworkCapabilities(wifi) ?: return Tile.STATE_INACTIVE to "No Wi-Fi"
-        if (!onCampus(caps)) return Tile.STATE_INACTIVE to "Not Student-WiFi"
+        if (!mayBeCampus(caps)) return Tile.STATE_INACTIVE to "Not Student-WiFi"
         return if (isOnline(caps)) {
             Tile.STATE_ACTIVE to "Connected"
         } else {
@@ -212,9 +213,18 @@ internal object WifiTileController {
             null
         }
 
-    private fun onCampus(caps: NetworkCapabilities): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-            (caps.transportInfo as? WifiInfo)?.ssid == "\"$CAMPUS_SSID\""
+    private fun ssidOf(caps: NetworkCapabilities): String? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            (caps.transportInfo as? WifiInfo)?.ssid?.removeSurrounding("\"")
+                ?.takeUnless { it.isEmpty() || it == WifiManager.UNKNOWN_SSID }
+        } else {
+            null
+        }
+
+    private fun onCampus(caps: NetworkCapabilities): Boolean = ssidOf(caps) == CAMPUS_SSID
+
+    private fun mayBeCampus(caps: NetworkCapabilities): Boolean =
+        ssidOf(caps).let { it == null || it == CAMPUS_SSID }
 
     private fun gatewayOf(
         cm: ConnectivityManager,

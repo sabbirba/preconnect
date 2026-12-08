@@ -202,6 +202,9 @@ class CaptiveLoginStore {
 
   static bool isCampusSsid(String? ssid) => ssid == defaultCampusSsid;
 
+  static bool mayBeCampusSsid(String? ssid) =>
+      ssid == null || isCampusSsid(ssid);
+
   final TokenStorage _storage = TokenStorage.instance;
 
   Future<bool> readAutoExtendEnabled() async {
