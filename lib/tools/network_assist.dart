@@ -144,21 +144,6 @@ class AndroidNetworkAssist {
     }
   }
 
-  static Future<String> removeAllWifiSuggestions() async {
-    if (!isSupported) return 'unsupported-platform';
-    try {
-      final raw = await _channel.invokeMethod<dynamic>(
-        'removeAllWifiSuggestions',
-      );
-      if (raw is Map<dynamic, dynamic>) {
-        return (raw['status'] as String?) ?? 'unknown';
-      }
-      return 'unknown';
-    } catch (e) {
-      return 'error:${e.runtimeType}';
-    }
-  }
-
   static Future<Map<String, dynamic>> getAndClearPostConnectionEvent() async {
     if (!isSupported) return const <String, dynamic>{'pending': false};
     try {

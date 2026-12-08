@@ -74,7 +74,7 @@ void main() {
     expect(reloaded.isDownloaded(pdf), isTrue);
     expect(reloaded.items.single.code, 'CSE220');
 
-    await reloaded.delete(pdf);
+    await reloaded.deleteFiles([pdf]);
     expect(reloaded.isDownloaded(pdf), isFalse);
     expect(await File(path).exists(), isFalse);
   });
@@ -127,5 +127,16 @@ void main() {
 
     await downloads.deleteAll();
     expect(downloads.items, isEmpty);
+  });
+
+  test('deletes only the chosen files', () async {
+    final downloads = store(
+      MockClient((request) async => http.Response(request.url.path, 200)),
+    );
+    await downloads.downloadAll([pdf, notes], source: 'org', code: 'CSE220');
+
+    await downloads.deleteFiles([notes]);
+    expect(downloads.isDownloaded(pdf), isTrue);
+    expect(downloads.isDownloaded(notes), isFalse);
   });
 }

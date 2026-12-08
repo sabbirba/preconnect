@@ -264,7 +264,8 @@ class MaterialDownloads extends ChangeNotifier {
     return saved;
   }
 
-  Future<void> delete(MaterialFile file) => _remove([file.url]);
+  Future<void> deleteFiles(Iterable<MaterialFile> files) =>
+      _remove([for (final file in files) file.url]);
 
   Future<void> deleteAll() => _remove(_items.keys.toList());
 

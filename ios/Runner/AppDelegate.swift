@@ -42,8 +42,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       let controller = scene.windows.first?.rootViewController as? FlutterViewController
     {
       registerQuietModeChannel(binaryMessenger: controller.binaryMessenger)
-      registerNativePrintChannel(binaryMessenger: controller.binaryMessenger)
-      registerBackgroundPermissionChannel(binaryMessenger: controller.binaryMessenger)
       registerStoreChannel(binaryMessenger: controller.binaryMessenger)
       registerFileChannel(binaryMessenger: controller.binaryMessenger)
       registerCalendarChannel(binaryMessenger: controller.binaryMessenger)
@@ -70,14 +68,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectQuietMode") {
       registerQuietModeChannel(binaryMessenger: registrar.messenger())
-    }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectNativePrint") {
-      registerNativePrintChannel(binaryMessenger: registrar.messenger())
-    }
-    if let registrar = engineBridge.pluginRegistry.registrar(
-      forPlugin: "PreConnectBackgroundPermission")
-    {
-      registerBackgroundPermissionChannel(binaryMessenger: registrar.messenger())
     }
     if let registrar = engineBridge.pluginRegistry.registrar(
       forPlugin: "PreConnectIosNetworkAssist")
@@ -433,8 +423,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       switch call.method {
       case "setQuietMode":
         self.setQuietMode(call: call, result: result)
-      case "openQuietModeSettings":
-        self.openQuietModeSettings(result: result)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -451,175 +439,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       windows: rawWindows
     ) { response in
       result(response)
-    }
-  }
-
-  private func openQuietModeSettings(result: @escaping FlutterResult) {
-    DispatchQueue.main.async {
-      var candidateURLs: [URL] = []
-
-      if #available(iOS 15.0, *) {
-        if let focusURL = URL(string: "App-Prefs:DO_NOT_DISTURB") {
-          candidateURLs.append(focusURL)
-        }
-      }
-      if #available(iOS 16.0, *) {
-        if let notifURL = URL(string: UIApplication.openNotificationSettingsURLString) {
-          candidateURLs.append(notifURL)
-        }
-      }
-      if let appSettingsURL = URL(string: UIApplication.openSettingsURLString) {
-        candidateURLs.append(appSettingsURL)
-      }
-
-      guard let targetURL = candidateURLs.first(where: { UIApplication.shared.canOpenURL($0) })
-      else {
-        result(
-          FlutterError(
-            code: "QUIET_MODE_UNAVAILABLE",
-            message: "Unable to open settings",
-            details: nil
-          ))
-        return
-      }
-
-      UIApplication.shared.open(targetURL, options: [:]) { success in
-        result([
-          "status": "opened_settings",
-          "applied": false,
-          "enabled": true,
-          "message": success
-            ? "Opened Focus/Notification settings. Enable scheduled Focus or allow PreConnect notifications."
-            : "Could not open settings.",
-        ])
-      }
-    }
-  }
-
-  private func registerNativePrintChannel(binaryMessenger: FlutterBinaryMessenger) {
-    let channel = FlutterMethodChannel(
-      name: "preconnect/native_print",
-      binaryMessenger: binaryMessenger
-    )
-    channel.setMethodCallHandler { [weak self] call, result in
-      guard let self else {
-        result(
-          FlutterError(
-            code: "NATIVE_PRINT_CONTEXT",
-            message: "App context unavailable",
-            details: nil
-          )
-        )
-        return
-      }
-      switch call.method {
-      case "printPdf":
-        self.printPdf(call: call, result: result)
-      default:
-        result(FlutterMethodNotImplemented)
-      }
-    }
-  }
-
-  private func printPdf(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    let args = call.arguments as? [String: Any] ?? [:]
-    let rawPath =
-      (args["filePath"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    let rawJobName =
-      (args["jobName"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    let jobName = rawJobName.isEmpty ? "PreConnect PDF" : rawJobName
-    guard !rawPath.isEmpty else {
-      result(
-        FlutterError(
-          code: "INVALID_PATH",
-          message: "Missing file path",
-          details: nil
-        )
-      )
-      return
-    }
-
-    let fileURL = URL(fileURLWithPath: rawPath)
-    guard FileManager.default.fileExists(atPath: fileURL.path) else {
-      result(
-        FlutterError(
-          code: "FILE_NOT_FOUND",
-          message: "Selected PDF file was not found",
-          details: nil
-        )
-      )
-      return
-    }
-    guard UIPrintInteractionController.isPrintingAvailable else {
-      result(
-        FlutterError(
-          code: "PRINT_UNAVAILABLE",
-          message: "Print service unavailable",
-          details: nil
-        )
-      )
-      return
-    }
-
-    DispatchQueue.main.async {
-      let controller = UIPrintInteractionController.shared
-      let printInfo = UIPrintInfo.printInfo()
-      printInfo.jobName = jobName
-      printInfo.outputType = .general
-      controller.printInfo = printInfo
-      controller.printingItem = fileURL
-      controller.showsNumberOfCopies = true
-
-      controller.present(animated: true) { _, completed, error in
-        if let error {
-          result(
-            FlutterError(
-              code: "PRINT_ERROR",
-              message: error.localizedDescription,
-              details: nil
-            )
-          )
-          return
-        }
-        result(completed)
-      }
-    }
-  }
-
-  private func registerBackgroundPermissionChannel(binaryMessenger: FlutterBinaryMessenger) {
-    let channel = FlutterMethodChannel(
-      name: "preconnect/background_permission",
-      binaryMessenger: binaryMessenger
-    )
-    channel.setMethodCallHandler { call, result in
-      switch call.method {
-      case "getBackgroundRefreshStatus":
-        let status = UIApplication.shared.backgroundRefreshStatus
-        switch status {
-        case .available:
-          result("allowed")
-        case .denied:
-          result("denied")
-        case .restricted:
-          result("restricted")
-        @unknown default:
-          result("unknown")
-        }
-      case "openBackgroundSettings":
-        DispatchQueue.main.async {
-          if let url = URL(string: UIApplication.openSettingsURLString) {
-            if UIApplication.shared.canOpenURL(url) {
-              UIApplication.shared.open(url, options: [:]) { success in
-                result(success)
-              }
-              return
-            }
-          }
-          result(false)
-        }
-      default:
-        result(FlutterMethodNotImplemented)
-      }
     }
   }
 

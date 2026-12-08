@@ -1642,25 +1642,12 @@ class ChatService {
     return list.where((room) => room.id == roomId).firstOrNull;
   }
 
-  String lostFoundPhotoKey(
-    LostFoundPost post,
-    String name, {
-    bool thumb = true,
-  }) {
-    final base =
-        '${ApiConfig.pocketBaseUrl}/api/files/lostfound_posts/'
-        '${post.id}/${Uri.encodeComponent(name)}';
-    return thumb ? '$base?thumb=320x0' : base;
-  }
+  String lostFoundPhotoKey(LostFoundPost post, String name) =>
+      '${ApiConfig.pocketBaseUrl}/api/files/lostfound_posts/'
+      '${post.id}/${Uri.encodeComponent(name)}';
 
-  Future<String> lostFoundPhotoUrl(
-    LostFoundPost post,
-    String name, {
-    bool thumb = true,
-  }) async => _withFileToken(
-    await _client(),
-    lostFoundPhotoKey(post, name, thumb: thumb),
-  );
+  Future<String> lostFoundPhotoUrl(LostFoundPost post, String name) async =>
+      _withFileToken(await _client(), lostFoundPhotoKey(post, name));
 
   Future<void> unsend(String messageId) =>
       _postAction('/api/chat/unsend', <String, dynamic>{'message': messageId});

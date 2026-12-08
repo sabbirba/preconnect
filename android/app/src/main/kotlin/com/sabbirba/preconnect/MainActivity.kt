@@ -227,14 +227,8 @@ class MainActivity : FlutterFragmentActivity() {
                         }
                     }
 
-
-
                     "addWifiSuggestion" -> {
                         addWifiSuggestion(call, result)
-                    }
-
-                    "removeAllWifiSuggestions" -> {
-                        removeAllWifiSuggestions(result)
                     }
 
                     "getAndClearPostConnectionEvent" -> {
@@ -362,43 +356,6 @@ class MainActivity : FlutterFragmentActivity() {
                 wifiManager.removeNetworkSuggestions(emptyList())
             }
         } catch (_: Exception) {
-        }
-    }
-
-    private fun removeAllWifiSuggestions(result: MethodChannel.Result) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            result.success(mapOf("status" to "unsupported"))
-            return
-        }
-        try {
-            val statusCode =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    wifiManager.removeNetworkSuggestions(
-                        emptyList(),
-                        WifiManager.ACTION_REMOVE_SUGGESTION_DISCONNECT,
-                    )
-                } else {
-                    wifiManager.removeNetworkSuggestions(emptyList())
-                }
-            val status =
-                when (statusCode) {
-                    WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS -> "success"
-                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED -> "app-disallowed"
-                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_INTERNAL -> "internal-error"
-                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_REMOVE_INVALID -> "remove-invalid"
-                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_RESTRICTED_BY_ADMIN -> "restricted-by-admin"
-                    else -> "error-$statusCode"
-                }
-            result.success(mapOf("status" to status, "statusCode" to statusCode))
-        } catch (security: SecurityException) {
-            result.success(
-                mapOf(
-                    "status" to "permission-required",
-                    "reason" to (security.message ?: "SecurityException"),
-                ),
-            )
-        } catch (e: Exception) {
-            result.success(mapOf("status" to "error", "reason" to (e.message ?: "Unknown error")))
         }
     }
 

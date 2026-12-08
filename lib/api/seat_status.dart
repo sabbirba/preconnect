@@ -50,9 +50,6 @@ class SeatStatusService {
   Future<Map<int, SeatStatusDetailsResponse>?> loadCachedDetails() =>
       _readCached(_live);
 
-  Future<Map<int, SeatStatusDetailsResponse>?> loadCachedRunningSections() =>
-      _readCached(_running);
-
   Future<Map<int, SeatStatusDetailsResponse>?> _readCached(
     _SectionFeed feed,
   ) async {

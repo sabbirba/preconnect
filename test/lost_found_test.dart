@@ -130,7 +130,7 @@ void main() {
         StorageKeys.chatRoomsSnapshot,
         jsonEncode([
           for (final (id, kind, title) in [
-            ('r1', 'lounge', 'PC Lounge'),
+            ('r1', 'lounge', 'Lounge'),
             ('r2', 'direct', 'Lost: Black wallet'),
             ('r3', 'course', 'CSE110'),
             ('r4', 'swap', 'CSE230-02 Swap'),
@@ -172,7 +172,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    final lounge = tester.getTopLeft(find.text('PC Lounge')).dy;
+    final lounge = tester.getTopLeft(find.text('Lounge').last).dy;
     final board = tester.getTopLeft(find.text('Lost & Found')).dy;
     expect(board, greaterThan(lounge));
     expect(find.text('Found: Key ring'), findsOneWidget);
@@ -201,7 +201,7 @@ void main() {
     expect(find.byType(LostFoundPage), findsOneWidget);
     expect(find.text('Key ring'), findsOneWidget);
     expect(find.text('Rafi Ahmed'), findsOneWidget);
-    expect(find.byTooltip('Message'), findsOneWidget);
+    expect(find.text('Message'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

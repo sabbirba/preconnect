@@ -150,14 +150,14 @@ class ImageCarousel extends StatefulWidget {
     this.aspectRatio = 16 / 9,
     this.borderRadius = 14,
     this.imageFit = BoxFit.cover,
-    this.maxBytesInPrefs = 8 * 1024 * 1024,
+    this.cacheKeys = const <String>[],
   });
 
   final List<String> imageUrls;
   final double aspectRatio;
   final double borderRadius;
   final BoxFit imageFit;
-  final int maxBytesInPrefs;
+  final List<String> cacheKeys;
 
   @override
   State<ImageCarousel> createState() => _ImageCarouselState();
@@ -182,6 +182,9 @@ class _ImageCarouselState extends State<ImageCarousel> {
     super.dispose();
   }
 
+  String? _key(int index) =>
+      index < widget.cacheKeys.length ? widget.cacheKeys[index] : null;
+
   @override
   Widget build(BuildContext context) {
     if (widget.imageUrls.isEmpty) {
@@ -198,6 +201,7 @@ class _ImageCarouselState extends State<ImageCarousel> {
             if (widget.imageUrls.length == 1)
               CachedImage(
                 url: widget.imageUrls.first,
+                cacheKey: _key(0),
                 fit: widget.imageFit,
                 placeholder: const SizedBox.shrink(),
                 error: const _ImageErrorFallback(),
@@ -215,6 +219,7 @@ class _ImageCarouselState extends State<ImageCarousel> {
                   final imageIndex = idx % widget.imageUrls.length;
                   return CachedImage(
                     url: widget.imageUrls[imageIndex],
+                    cacheKey: _key(imageIndex),
                     fit: widget.imageFit,
                     placeholder: const SizedBox.shrink(),
                     error: const _ImageErrorFallback(),

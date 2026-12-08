@@ -10,23 +10,6 @@ class MainFlutterWindow: NSWindow {
 
     let messenger = flutterViewController.engine.binaryMessenger
 
-    let buildInfoChannel = FlutterMethodChannel(
-      name: "preconnect/build_info",
-      binaryMessenger: messenger)
-    buildInfoChannel.setMethodCallHandler { call, result in
-      switch call.method {
-      case "getBuildInfo":
-        result([
-          "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
-            as? String ?? "",
-          "buildNumber": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion")
-            as? String ?? "",
-        ])
-      default:
-        result(FlutterMethodNotImplemented)
-      }
-    }
-
     let quietChannel = FlutterMethodChannel(
       name: "preconnect/quiet_mode",
       binaryMessenger: messenger)
@@ -42,32 +25,6 @@ class MainFlutterWindow: NSWindow {
         ) { response in
           result(response)
         }
-      case "openQuietModeSettings":
-        NSWorkspace.shared.open(
-          URL(string: "x-apple.systempreferences:com.apple.preference.notifications")
-            ?? URL(string: "x-apple.systempreferences:")!)
-        result([
-          "status": "opened_settings",
-          "applied": false,
-          "enabled": true,
-          "message": "Opened Focus/Notification settings.",
-        ])
-      default:
-        result(FlutterMethodNotImplemented)
-      }
-    }
-
-    let bgPermChannel = FlutterMethodChannel(
-      name: "preconnect/background_permission",
-      binaryMessenger: messenger)
-    bgPermChannel.setMethodCallHandler { call, result in
-      switch call.method {
-      case "getBackgroundRefreshStatus":
-        result("allowed")
-      case "openBackgroundSettings":
-        NSWorkspace.shared.open(
-          URL(string: "x-apple.systempreferences:")!)
-        result(true)
       default:
         result(FlutterMethodNotImplemented)
       }

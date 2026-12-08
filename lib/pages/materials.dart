@@ -760,6 +760,9 @@ class _MaterialsPageState extends State<MaterialsPage> {
     if (!MaterialDownloads.canDownload(file)) {
       return Icon(Icons.open_in_new_rounded, size: 19, color: color);
     }
+    if (_showDownloads) {
+      return _deleteButton(() => _confirmDelete(file));
+    }
     if (_downloads.isDownloaded(file)) {
       return const Icon(
         Icons.download_done_rounded,
@@ -827,7 +830,23 @@ class _MaterialsPageState extends State<MaterialsPage> {
     if (saved == null) _showMessage('Download failed.');
   }
 
+  Widget _deleteButton(VoidCallback onTap) => InkResponse(
+    radius: 20,
+    onTap: onTap,
+    child: const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 8),
+      child: Icon(
+        Icons.delete_outline_rounded,
+        size: 20,
+        color: AppPalette.danger,
+      ),
+    ),
+  );
+
   Widget _folderTrailing(MaterialCategory category) {
+    if (_showDownloads) {
+      return _deleteButton(() => _confirmDeleteFolder(category));
+    }
     final files = category.files
         .where(MaterialDownloads.canDownload)
         .toList(growable: false);
@@ -935,11 +954,24 @@ class _MaterialsPageState extends State<MaterialsPage> {
 
   Future<bool> _confirmDelete(MaterialFile file) => _confirm(
     icon: Icons.delete_outline_rounded,
-    title: 'Delete Download',
-    message: file.name,
+    title: 'Delete File',
+    message: 'Remove ${file.name} from this device.',
     confirmLabel: 'Delete',
-    onConfirm: () => _downloads.delete(file),
+    onConfirm: () => _downloads.deleteFiles([file]),
   );
+
+  Future<bool> _confirmDeleteFolder(MaterialCategory category) {
+    final count = category.files.length;
+    return _confirm(
+      icon: Icons.delete_outline_rounded,
+      title: 'Delete Folder',
+      message:
+          'Remove $count ${count == 1 ? 'file' : 'files'} in '
+          '${category.name} from this device.',
+      confirmLabel: 'Delete',
+      onConfirm: () => _downloads.deleteFiles(category.files),
+    );
+  }
 
   Widget _buildDownloads() {
     final query = _searchController.text.trim().toLowerCase();

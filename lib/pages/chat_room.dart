@@ -1438,7 +1438,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
               onClear: () => setState(() => _replyTo = null),
             ),
           if (_images.isNotEmpty)
-            _AttachedPhotos(
+            AttachedPhotos(
               images: _images,
               onRemove: (index) => setState(
                 () => _images = <Uint8List>[..._images]..removeAt(index),
@@ -1966,11 +1966,17 @@ class _PhotoViewerState extends State<_PhotoViewer> {
   }
 }
 
-class _AttachedPhotos extends StatelessWidget {
-  const _AttachedPhotos({required this.images, required this.onRemove});
+class AttachedPhotos extends StatelessWidget {
+  const AttachedPhotos({
+    super.key,
+    required this.images,
+    required this.onRemove,
+    this.padding = const EdgeInsets.fromLTRB(12, 10, 12, 6),
+  });
 
   final List<Uint8List> images;
   final ValueChanged<int> onRemove;
+  final EdgeInsets padding;
 
   static const double _size = 56;
 
@@ -1979,7 +1985,7 @@ class _AttachedPhotos extends StatelessWidget {
     final textPrimary = AppPalette.textPrimary(context);
     final card = AppPalette.card(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      padding: padding,
       child: Align(
         alignment: Alignment.centerLeft,
         child: Wrap(

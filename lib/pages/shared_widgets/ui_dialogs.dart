@@ -635,12 +635,14 @@ Future<DateTime?> showAppDatePicker(
   BuildContext context, {
   required DateTime initialDate,
   required int dayCount,
+  bool past = false,
 }) async {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final dates = List.generate(
     dayCount,
-    (index) => DateTime(today.year, today.month, today.day + index),
+    (index) =>
+        DateTime(today.year, today.month, today.day + (past ? -index : index)),
   );
 
   return await showAppBottomSheet<DateTime>(
@@ -656,22 +658,16 @@ Future<DateTime?> showAppDatePicker(
         itemCount: dates.length,
         itemBuilder: (context, index) {
           final date = dates[index];
-          final isSelected =
-              date.year == initialDate.year &&
-              date.month == initialDate.month &&
-              date.day == initialDate.day;
-          final isToday =
-              date.year == today.year &&
-              date.month == today.month &&
-              date.day == today.day;
-          final isTomorrow = date.difference(today).inDays == 1;
-
-          String label = DateFormat('EEEE, d MMMM yyyy').format(date);
-          if (isToday) {
-            label = 'Today - ${AppTime.formatDayMonthYear(date)}';
-          } else if (isTomorrow) {
-            label = 'Tomorrow - ${AppTime.formatDayMonthYear(date)}';
-          }
+          final isSelected = DateUtils.isSameDay(date, initialDate);
+          final day = switch (date.difference(today).inDays) {
+            0 => 'Today',
+            1 => 'Tomorrow',
+            -1 => 'Yesterday',
+            _ => null,
+          };
+          final label = day == null
+              ? DateFormat('EEEE, d MMMM yyyy').format(date)
+              : '$day - ${AppTime.formatDayMonthYear(date)}';
 
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
