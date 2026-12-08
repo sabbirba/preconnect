@@ -2,7 +2,7 @@ name: Course Materials Submission
 description: Submit study materials, notes, question papers, or course repositories
 title: "[Materials] "
 labels:
-  - course-materials
+  - materials
 body:
   - type: checkboxes
     id: checks
@@ -25,10 +25,10 @@ body:
     id: links
     attributes:
       label: Material Links
-      description: Provide GitHub repository URLs, GitHub organization repository URLs, or publicly accessible Google Drive URLs. Multiple links can be included.
+      description: Provide GitHub repository URLs, YouTube videos or playlists, publicly accessible Google Drive URLs, or other links. Put one link per line.
       placeholder: |
-        https://github.com/organization/course-materials
         https://github.com/username/repository
+        https://www.youtube.com/watch?v=...
         https://drive.google.com/drive/folders/...
     validations:
       required: true
