@@ -571,11 +571,10 @@ class _MaterialsPageState extends State<MaterialsPage> {
     }
     if (_selectedCollection == null) {
       final collections = _filteredCollections;
-      final key = 'collections\n$_selectedSource';
       return _buildCardList<Widget>(
         emptyMessage: 'No materials found.',
         items: [
-          for (final collection in _page(key, collections))
+          for (final collection in collections)
             AppActionCard(
               title: collection.code,
               subtitle: collection.title.toUpperCase() == collection.code
@@ -588,13 +587,11 @@ class _MaterialsPageState extends State<MaterialsPage> {
               ),
               onTap: () => _selectCollection(collection),
             ),
-          ..._stepButtons(key, collections.length),
         ],
         builder: (widget) => widget,
       );
     }
     final categories = _filteredCategories;
-    final detailKey = 'detail\n$_selectedSource\n${_selectedCollection?.code}';
     final entries = <Widget>[
       ...categories
           .where((category) => _flatCategories.contains(category.name))
@@ -614,10 +611,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
           : AppRefreshList(
               onRefresh: _refresh,
               padding: const EdgeInsets.only(bottom: 24),
-              children: [
-                ..._page(detailKey, entries),
-                ..._stepButtons(detailKey, entries.length),
-              ],
+              children: entries,
             ),
     );
   }
