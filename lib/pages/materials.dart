@@ -30,6 +30,8 @@ class _MaterialsPageState extends State<MaterialsPage> {
   bool _loading = true;
   bool _isRefreshing = false;
   final Set<String> _expandedCategories = <String>{};
+  List<({String source, MaterialCollection course})> _courses = const [];
+  bool _openedDirect = false;
 
   @override
   void initState() {
@@ -38,6 +40,13 @@ class _MaterialsPageState extends State<MaterialsPage> {
     _searchController.addListener(_onSearchChanged);
     _sources = _service.getCachedSourcesSync();
     _loading = _sources == null;
+    final cachedSources = _sources;
+    if (cachedSources != null) {
+      _setCourses({
+        for (final source in cachedSources.all)
+          source: _service.getCachedCollectionsSync(source) ?? const [],
+      });
+    }
     unawaited(_loadSources(forceRefresh: _sources != null));
   }
 
@@ -58,6 +67,11 @@ class _MaterialsPageState extends State<MaterialsPage> {
     if (_selectedCollection != null) {
       _searchController.clear();
       setState(() {
+        if (_openedDirect) {
+          _openedDirect = false;
+          _selectedSource = null;
+          _collections = null;
+        }
         _selectedCollection = null;
         _detail = null;
         _error = null;
@@ -96,6 +110,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
         _loading = false;
         _error = null;
       });
+      unawaited(_loadCourses(sources, forceRefresh: forceRefresh));
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -105,12 +120,60 @@ class _MaterialsPageState extends State<MaterialsPage> {
     }
   }
 
+  void _setCourses(Map<String, List<MaterialCollection>> bySource) {
+    final seen = <String>{};
+    final courses = <({String source, MaterialCollection course})>[];
+    for (final entry in bySource.entries) {
+      for (final course in entry.value) {
+        if (seen.add(course.code.toUpperCase())) {
+          courses.add((source: entry.key, course: course));
+        }
+      }
+    }
+    courses.sort((a, b) => a.course.code.compareTo(b.course.code));
+    _courses = courses;
+  }
+
+  Future<void> _loadCourses(
+    MaterialSources sources, {
+    bool forceRefresh = false,
+  }) async {
+    final names = sources.all;
+    final lists = await Future.wait(
+      names.map(
+        (source) => _service
+            .loadCollections(source, forceRefresh: forceRefresh)
+            .catchError(
+              (Object _) =>
+                  _service.getCachedCollectionsSync(source) ??
+                  const <MaterialCollection>[],
+            ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      _setCourses({
+        for (var index = 0; index < names.length; index++)
+          names[index]: lists[index],
+      });
+    });
+  }
+
+  void _openCourse(String source, MaterialCollection course) {
+    FocusScope.of(context).unfocus();
+    _selectedSource = source;
+    _collections = _service.getCachedCollectionsSync(source);
+    _openedDirect = true;
+    unawaited(_selectCollection(course));
+  }
+
   Future<void> _selectSource(String source, {bool forceRefresh = false}) async {
     final cached = forceRefresh
         ? null
         : _service.getCachedCollectionsSync(source);
     if (!forceRefresh || _collections == null) {
       setState(() {
+        _openedDirect = false;
         _selectedSource = source;
         _selectedCollection = null;
         _collections = cached;
@@ -234,6 +297,19 @@ class _MaterialsPageState extends State<MaterialsPage> {
         .toList(growable: false);
   }
 
+  List<({String source, MaterialCollection course})> get _filteredCourses {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return _courses;
+    final compact = query.replaceAll(RegExp(r'\s+'), '');
+    return _courses
+        .where(
+          (item) =>
+              item.course.code.toLowerCase().contains(compact) ||
+              item.course.title.toLowerCase().contains(query),
+        )
+        .toList(growable: false);
+  }
+
   List<MaterialCollection> get _filteredCollections {
     final query = _searchController.text.trim().toLowerCase();
     final collections = _collections ?? const <MaterialCollection>[];
@@ -275,6 +351,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
   Widget build(BuildContext context) {
     final selectedCol = _selectedCollection;
     final selectedSrc = _selectedSource;
+    final searching = _searchController.text.trim().isNotEmpty;
     final String title;
     final String subtitle;
     if (selectedCol != null) {
@@ -330,6 +407,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
               AppSearchField(controller: _searchController),
               const Gap(12),
               if (selectedSrc == null &&
+                  !searching &&
                   ChatService.instance.settings.value.materialsEnabled) ...[
                 AppActionCard(
                   title: 'From Classmates',
@@ -348,7 +426,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
                 const Gap(8),
               ],
               _buildBody(),
-              if (selectedSrc == null)
+              if (selectedSrc == null && !searching)
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
                   child: _MaterialsSubmissionCard(),
@@ -380,18 +458,40 @@ class _MaterialsPageState extends State<MaterialsPage> {
     }
     if (_selectedSource == null) {
       final sources = _filteredSources;
-      return _buildCardList(
-        emptyMessage: 'No sources found.',
-        items: sources,
-        builder: (source) => AppActionCard(
-          title: source,
-          leadingIcon: Icons.source_outlined,
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            color: AppPalette.textSecondary(context),
-          ),
-          onTap: () => _selectSource(source),
-        ),
+      final courses = _filteredCourses;
+      final chevron = Icon(
+        Icons.chevron_right_rounded,
+        color: AppPalette.textSecondary(context),
+      );
+      return _buildCardList<Widget>(
+        emptyMessage: 'No sources or courses found.',
+        items: [
+          for (final source in sources)
+            AppActionCard(
+              title: source,
+              leadingIcon: Icons.source_outlined,
+              trailing: chevron,
+              onTap: () => _selectSource(source),
+            ),
+          if (courses.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+              child: AppSectionTitle(title: 'Courses'),
+            ),
+          for (final item in courses)
+            AppActionCard(
+              title: item.course.code,
+              subtitle: [
+                if (item.course.title.toUpperCase() != item.course.code)
+                  item.course.title,
+                item.source,
+              ].join(' · '),
+              leadingIcon: Icons.folder_outlined,
+              trailing: chevron,
+              onTap: () => _openCourse(item.source, item.course),
+            ),
+        ],
+        builder: (widget) => widget,
       );
     }
     if (_selectedCollection == null) {
