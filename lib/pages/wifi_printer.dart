@@ -19,6 +19,7 @@ import 'package:preconnect/tools/print_compose.dart';
 import 'package:preconnect/tools/in_flight.dart';
 import 'package:preconnect/tools/print_layout.dart';
 import 'package:preconnect/tools/print_options.dart';
+import 'package:preconnect/tools/print_upload.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/string_utils.dart';
@@ -1805,7 +1806,6 @@ class _LprPrintClient {
         dataFileName: dataFileName,
         control: control,
         payload: payload,
-        studentId: user,
       );
     } on _LprPrintException {
       rethrow;
@@ -1841,7 +1841,6 @@ class _LprPrintClient {
     required String dataFileName,
     required List<int> control,
     required Uint8List payload,
-    String studentId = '',
   }) async {
     Socket? socket;
     _LprAckReader? ackReader;
@@ -1858,30 +1857,20 @@ class _LprPrintClient {
           } catch (_) {}
         }
         if (connectedSocket == null) {
-          final url = Uri.parse('${ApiConfig.realtimeApiBase}/print');
-          final gzippedPayload = GZipCodec().encode(payload);
-          final response = await HttpUtils.client
-              .post(
-                url,
-                headers: <String, String>{
-                  'Accept': 'application/json',
-                  'Connection': 'keep-alive',
-                  'Content-Type': 'application/octet-stream',
-                  'Content-Encoding': 'gzip',
-                  'X-Control-File': base64Encode(control),
-                  'X-Printer-Host': printerHost.trim().isNotEmpty
-                      ? printerHost.trim()
-                      : _CampusPrinterConfig.current.hosts.first,
-                  'X-Printer-Queue': printerQueue.trim().isNotEmpty
-                      ? printerQueue.trim()
-                      : _CampusPrinterConfig.current.queue,
-                  'X-Worker-OS': kIsWeb ? 'web' : Platform.operatingSystem,
-                  'X-Device-OS': kIsWeb ? 'web' : Platform.operatingSystem,
-                  if (studentId.isNotEmpty) 'X-Student-ID': studentId,
-                },
-                body: gzippedPayload,
-              )
-              .timeout(const Duration(minutes: 3));
+          final response = await uploadPrintJob(
+            client: HttpUtils.client,
+            uploadUri: Uri.parse(
+              '${ApiConfig.realtimeApiBase}/print/upload/${newPrintUploadId()}',
+            ),
+            body: Uint8List.fromList(GZipCodec().encode(payload)),
+            headers: <String, String>{
+              'Accept': 'application/json',
+              'X-Control-File': base64Encode(control),
+              'X-Printer-Queue': printerQueue.trim().isNotEmpty
+                  ? printerQueue.trim()
+                  : _CampusPrinterConfig.current.queue,
+            },
+          );
           Map<String, dynamic> data = const <String, dynamic>{};
           if (response.body.isNotEmpty) {
             final decoded = jsonDecode(response.body);
