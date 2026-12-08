@@ -406,25 +406,6 @@ class _MaterialsPageState extends State<MaterialsPage> {
             children: [
               AppSearchField(controller: _searchController),
               const Gap(12),
-              if (selectedSrc == null &&
-                  !searching &&
-                  ChatService.instance.settings.value.materialsEnabled) ...[
-                AppActionCard(
-                  title: 'From Classmates',
-                  subtitle: 'Shared in your course and section chats',
-                  leadingIcon: Icons.groups_outlined,
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppPalette.textSecondary(context),
-                  ),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SharedMaterialsPage(),
-                    ),
-                  ),
-                ),
-                const Gap(8),
-              ],
               _buildBody(),
               if (selectedSrc == null && !searching)
                 const Padding(
@@ -466,6 +447,19 @@ class _MaterialsPageState extends State<MaterialsPage> {
       return _buildCardList<Widget>(
         emptyMessage: 'No sources or courses found.',
         items: [
+          if (_searchController.text.trim().isEmpty &&
+              ChatService.instance.settings.value.materialsEnabled)
+            AppActionCard(
+              title: 'From Classmates',
+              subtitle: 'Shared in your course and section chats',
+              leadingIcon: Icons.groups_outlined,
+              trailing: chevron,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SharedMaterialsPage(),
+                ),
+              ),
+            ),
           for (final source in sources)
             AppActionCard(
               title: source,
@@ -680,6 +674,9 @@ IconData _fileIcon(String path) {
     'apk' => Icons.android_rounded,
     'gitignore' || 'gitkeep' || 'ini' => Icons.settings_outlined,
     'epub' || 'mobi' => Icons.menu_book_outlined,
+    'youtube' => Icons.smart_display_outlined,
+    'drive' => Icons.add_to_drive_outlined,
+    'link' => Icons.link_rounded,
     _ => Icons.insert_drive_file_outlined,
   };
 }
