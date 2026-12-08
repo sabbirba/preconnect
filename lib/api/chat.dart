@@ -68,7 +68,6 @@ class ChatService {
   static const int _unreadCap = 10;
   static const int _scheduledLimit = 500;
   static const Duration scheduleReminderLead = Duration(hours: 1);
-  static const Duration _sessionLifetime = Duration(days: 30);
   static const Duration _preloadInterval = Duration(minutes: 5);
   static const Duration _fileTokenLifetime = Duration(minutes: 2);
   static const Duration _retryMin = Duration(seconds: 30);
@@ -134,13 +133,7 @@ class ChatService {
 
   Future<PocketBase> _client() async {
     final pb = _pb;
-    final startedAt = _sessionAt;
-    if (pb != null &&
-        pb.authStore.isValid &&
-        startedAt != null &&
-        DateTime.now().difference(startedAt) < _sessionLifetime) {
-      return pb;
-    }
+    if (pb != null && pb.authStore.isValid && _sessionAt != null) return pb;
     if (_sessionAt == null && await _resume()) return _pb!;
     await (_starting ??= _start().whenComplete(() => _starting = null));
     return _pb!;
@@ -164,9 +157,7 @@ class ChatService {
     final at = DateTime.fromMillisecondsSinceEpoch(
       (saved?['at'] as num?)?.toInt() ?? 0,
     );
-    if (student is! Map || DateTime.now().difference(at) >= _sessionLifetime) {
-      return false;
-    }
+    if (student is! Map) return false;
     final token = await TokenStorage.instance.read(
       key: PreConnectStorageKeys.chatToken,
     );
