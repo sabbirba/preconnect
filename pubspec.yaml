@@ -23,7 +23,7 @@ dependencies:
   image_picker: ^1.2.4
   archive: ^4.7.1
   barcode_widget: ^2.0.4
-  flutter_flip_card: ^0.0.6
+  flutter_flip_card: ^1.1.1
   cached_network_image: ^4.1.1
   connectivity_plus: ^7.3.2
   url_launcher: ^6.3.2
