@@ -179,7 +179,7 @@ void main() {
   test('a cached body that does not match its ETag is fetched again', () async {
     const url = 'https://api.preconnect.app/materials.json';
     const old = '{"organizations":["braculeaks"]}';
-    const fresh = '{"organizations":["braculeaks","Arnob-Banik"]}';
+    const fresh = '{"organizations":["braculeaks","sabbirba"]}';
     await AppStorage.instance.setString('etag_$url', contentEtag(fresh));
     await AppStorage.instance.setString('etag_resp_$url', old);
     final sentEtags = <String?>[];
@@ -203,11 +203,11 @@ void main() {
   test('content ETags match the server format', () {
     expect(
       contentEtag(
-        '{"organizations":["braculeaks","Arnob-Banik","Tanzeebul-Tamim","Raerae-bit"],"repositories":[]}',
+        '{"organizations":["braculeaks","sabbirba","Raerae-bit"],"repositories":[]}',
       ),
-      'W/"rw8exRrYto2fu_esXjIKNugqAhU"',
+      'W/"-NffFah05oifnONi8tasua06e4M"',
     );
-    expect(etagMatchesBody('"rw8exRrYto2fu_esXjIKNugqAhU"', '{}'), isFalse);
+    expect(etagMatchesBody('"-NffFah05oifnONi8tasua06e4M"', '{}'), isFalse);
   });
 
   test(
