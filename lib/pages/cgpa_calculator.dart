@@ -305,7 +305,26 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const AppSectionTitle(title: 'Planned Courses'),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const AppSectionTitle(title: 'Planned Courses'),
+                    if (_plannedSummary() case final summary?) ...[
+                      const Gap(2),
+                      Text(
+                        summary,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppPalette.textSecondary(context),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const Gap(12),
               AppActionButton(
                 onPressed: _showAddPlannedCourseSheet,
                 icon: Icons.add_rounded,
@@ -709,7 +728,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         context,
         title: 'Add Planned Course',
         subtitle: 'Simulate a future or hypothetical course',
-        initialChildSize: 0.75,
+        initialChildSize: 0.9,
         builder: (sheetContext, textPrimary, textSecondary) {
           return StatefulBuilder(
             builder: (dialogContext, setDialogState) {
@@ -945,6 +964,19 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       statusColor: statusColor,
       note: trailingNote?.trim() ?? '',
     );
+  }
+
+  String? _plannedSummary() {
+    var credits = 0.0;
+    var qualityPoints = 0.0;
+    for (final draft in _plannedCourses) {
+      final snapshot = draft.toSnapshot();
+      if (!snapshot.countsToGpa) continue;
+      credits += snapshot.credit;
+      qualityPoints += snapshot.qualityPoints;
+    }
+    if (credits <= 0) return null;
+    return 'GPA ${(qualityPoints / credits).toStringAsFixed(2)}  •  ${formatCredit(credits)} credits';
   }
 
   _ExpectedResult _buildExpectedResult() {
