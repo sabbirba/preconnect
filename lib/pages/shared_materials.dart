@@ -266,6 +266,12 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
     );
   }
 
+  String? _courseSubtitle(String code) {
+    final title = _courseTitles[code];
+    if (title == null || title.toUpperCase() == code.toUpperCase()) return null;
+    return title;
+  }
+
   List<Widget> _courseCards() {
     final courses = _byCourse;
     if (courses.isEmpty) {
@@ -281,7 +287,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
       for (final entry in courses.entries) ...[
         AppActionCard(
           title: entry.key,
-          subtitle: _courseTitles[entry.key],
+          subtitle: _courseSubtitle(entry.key),
           leadingIcon: Icons.folder_outlined,
           trailing: AppIcon(Icons.chevron_right_rounded, color: textSecondary),
           onTap: () => _openCourse(entry.key),
