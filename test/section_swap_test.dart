@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/seat_status.dart';
+import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/model/section_info.dart' show ClassSchedule;
 import 'package:preconnect/pages/section_swap.dart';
 import 'package:preconnect/pages/shared_widgets/entry_card.dart';
@@ -55,6 +56,39 @@ void main() {
     expect(ids('cse230-02'), [2]);
     expect(ids('cse230 03'), [3]);
     expect(ids('nothing'), isEmpty);
+  });
+
+  List<int> offerIds(String query, {Set<int> excluded = const {}}) => [
+    for (final card in swapOfferCandidates(
+      seats: seats,
+      excluded: excluded,
+      query: query,
+    ))
+      card.sectionId,
+  ];
+
+  test('picking another section needs a search', () {
+    expect(offerIds(''), isEmpty);
+    expect(offerIds('   '), isEmpty);
+  });
+
+  test('picking another section skips enrolled ones', () {
+    expect(offerIds('cse230'), [1, 2, 3]);
+    expect(offerIds('cse230', excluded: {2}), [1, 3]);
+    expect(offerIds('mat120-05'), [5]);
+  });
+
+  test('a swap post reads its confirmed flag', () {
+    Map<String, dynamic> json([Object? confirmed]) => {
+      'id': 'p1',
+      'sectionId': 4,
+      'courseCode': 'CSE220',
+      'status': 'open',
+      'confirmed': ?confirmed,
+    };
+    expect(SwapPost.fromJson(json()).confirmed, isTrue);
+    expect(SwapPost.fromJson(json(true)).confirmed, isTrue);
+    expect(SwapPost.fromJson(json(false)).confirmed, isFalse);
   });
 
   test('a semester maps to its archive key', () {

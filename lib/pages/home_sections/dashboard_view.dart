@@ -27,15 +27,7 @@ extension _HomeDashboardView on _HomeDashboardState {
               clipBehavior: Clip.none,
               children: [
                 if (decorationsEnabled) ...pageDecorations(context),
-                Column(
-                  children: [
-                    Expanded(
-                      child: AppGlass.enabled
-                          ? AppGlass.edges(_content())
-                          : _content(),
-                    ),
-                  ],
-                ),
+                Column(children: [Expanded(child: _content())]),
               ],
             ),
           ),
@@ -58,7 +50,6 @@ extension _HomeDashboardView on _HomeDashboardState {
             child: _HomeDashboardLoadingShell(
               onOpenSupport: () => showFundingSupportSheet(context),
               onOpenSettings: () => widget.onNavigate(HomeTab.settings),
-              onLogout: widget.onLogout,
             ),
           );
         }
@@ -117,7 +108,6 @@ extension _HomeDashboardView on _HomeDashboardState {
                     profile['currentSessionSemesterId'] ?? '',
                 onOpenSupport: () => showFundingSupportSheet(context),
                 onOpenSettings: () => widget.onNavigate(HomeTab.settings),
-                onLogout: widget.onLogout,
                 isLoading: isOverviewLoading,
                 showSupportButton: cardVisibility.showFundingSection,
                 countdown:
@@ -360,12 +350,10 @@ class _HomeDashboardLoadingShell extends StatelessWidget {
   const _HomeDashboardLoadingShell({
     required this.onOpenSupport,
     required this.onOpenSettings,
-    required this.onLogout,
   });
 
   final Future<void> Function() onOpenSupport;
   final VoidCallback onOpenSettings;
-  final Future<void> Function() onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -384,7 +372,6 @@ class _HomeDashboardLoadingShell extends StatelessWidget {
             currentSessionSemesterId: '',
             onOpenSupport: onOpenSupport,
             onOpenSettings: onOpenSettings,
-            onLogout: onLogout,
             isLoading: true,
             showSupportButton: showSupport,
           ),

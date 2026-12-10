@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/api_config.dart';
-import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/api/exam_map.dart';
 import 'package:preconnect/api/profile.dart';
 import 'package:preconnect/api/custom_schedules.dart';
@@ -39,7 +38,6 @@ import 'package:preconnect/pages/home_sections/exam_countdown.dart';
 import 'package:preconnect/pages/home_sections/student_overview.dart';
 import 'package:preconnect/features/schedule/application/today_widget.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
-import 'package:preconnect/features/auth/application/auth_bridge.dart';
 import 'package:preconnect/pages/shared_widgets/map_shared.dart';
 import 'package:preconnect/pages/shared_widgets/exam_filter.dart';
 import 'package:preconnect/model/section_info.dart' as section;
@@ -97,10 +95,7 @@ class _HomePageState extends State<HomePage> {
   late final Map<HomeTab, Widget> _cachedPages = {
     HomeTab.settings: const SettingsPage(),
     HomeTab.notifications: const NotificationsPage(),
-    HomeTab.dashboard: _HomeDashboard(
-      onNavigate: _setTab,
-      onLogout: () => _confirmLogout(context),
-    ),
+    HomeTab.dashboard: _HomeDashboard(onNavigate: _setTab),
     HomeTab.bus: const BusPage(),
     HomeTab.freeLabs: const FreeLabsPage(),
     HomeTab.calendar: const CalendarPage(),
@@ -215,25 +210,6 @@ class _HomePageState extends State<HomePage> {
     if (selectedTab == HomeTab.dashboard) return;
     if (HomeTabRegistry.handleBack(selectedTab)) return;
     _setTab(HomeTab.dashboard);
-  }
-
-  Future<void> _confirmLogout(BuildContext context) async {
-    if (!context.mounted) return;
-    final confirmed = await showAppConfirmationWithActionDialog(
-      context,
-      icon: Icons.logout,
-      title: 'Confirm Sign Out?',
-      message:
-          'Sign out will clear stored data. You can sign in again for fresh data.',
-      confirmLabel: 'Sign Out',
-      confirmColor: AppPalette.danger,
-      onConfirm: () async {
-        await AuthService().logout(force: true, notify: false);
-      },
-    );
-    if (confirmed) {
-      await AuthUiBridge.completeLogout();
-    }
   }
 
   @override

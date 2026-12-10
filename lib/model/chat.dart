@@ -667,6 +667,7 @@ class SwapPost {
     required this.wants,
     required this.done,
     required this.updated,
+    this.confirmed = true,
   });
 
   factory SwapPost.fromJson(Map<String, dynamic> json) => SwapPost(
@@ -682,6 +683,7 @@ class SwapPost {
         : const <int>[],
     done: json['status'] == 'done',
     updated: _date(json['updated']) ?? DateTime.now(),
+    confirmed: json['confirmed'] != false,
   );
 
   final String id;
@@ -694,6 +696,7 @@ class SwapPost {
   final List<int> wants;
   final bool done;
   final DateTime updated;
+  final bool confirmed;
 
   String get roomKeyPrefix => 'swap:$id:';
 }

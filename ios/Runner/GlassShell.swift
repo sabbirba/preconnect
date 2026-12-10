@@ -107,8 +107,10 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     }
     topItem.title = header["title"] as? String ?? ""
     if #available(iOS 26, *) {
-      let subtitle = header["subtitle"] as? String ?? ""
-      topItem.subtitle = subtitle.isEmpty ? nil : subtitle
+      applySubtitle(
+        header["subtitle"] as? String ?? "",
+        color: (header["subtitleColor"] as? NSNumber)?.uint32Value
+      )
     }
     topItem.backButtonDisplayMode = .minimal
     backItem.backButtonDisplayMode = .minimal
@@ -120,6 +122,24 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
       navBar.setItems(back ? [backItem, topItem] : [topItem], animated: false)
     }
     navBar.isHidden = false
+  }
+
+  @available(iOS 26, *)
+  private func applySubtitle(_ subtitle: String, color argb: UInt32?) {
+    guard let argb, !subtitle.isEmpty else {
+      topItem.attributedSubtitle = nil
+      topItem.subtitle = subtitle.isEmpty ? nil : subtitle
+      return
+    }
+    var text = AttributedString(subtitle)
+    text.uiKit.foregroundColor = UIColor(
+      red: CGFloat((argb >> 16) & 0xFF) / 255,
+      green: CGFloat((argb >> 8) & 0xFF) / 255,
+      blue: CGFloat(argb & 0xFF) / 255,
+      alpha: CGFloat((argb >> 24) & 0xFF) / 255
+    )
+    topItem.subtitle = nil
+    topItem.attributedSubtitle = text
   }
 
   private func cost(_ action: [String: Any]) -> Int {

@@ -217,7 +217,6 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                     color: statusColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  shadow: false,
                 ),
                 child: Text(
                   isPaid ? 'Paid' : 'Due',

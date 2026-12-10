@@ -322,13 +322,6 @@ class _AppConfirmationActionDialogState
               : BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   color: AppPalette.card(context),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
                 ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
@@ -477,7 +470,6 @@ Future<T?> showAppSelectSheet<T>(
                           : textSecondary.withValues(alpha: 0.18),
                     ),
                   ),
-                  shadow: false,
                 ),
                 child: Row(
                   children: [
@@ -624,13 +616,6 @@ Future<T?> showAppSelectDropdown<T>(
                       : BoxDecoration(
                           color: cardColor,
                           borderRadius: BorderRadius.circular(14),
-                          boxShadow: const [
-                            BoxShadow(
-                              blurRadius: 18,
-                              offset: Offset(0, 8),
-                              color: Color(0x33000000),
-                            ),
-                          ],
                         ),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
@@ -1136,7 +1121,6 @@ class AppSheetIconButton extends StatelessWidget {
       decoration: AppGlass.decorate(
         context,
         const BoxDecoration(shape: BoxShape.circle),
-        shadow: false,
       ),
       child: button,
     );

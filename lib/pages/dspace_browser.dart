@@ -1191,7 +1191,6 @@ class _RemovableFilterChip extends StatelessWidget {
             width: 1,
           ),
         ),
-        shadow: false,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

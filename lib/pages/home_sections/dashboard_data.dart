@@ -16,10 +16,9 @@ Future<void> syncTodayWidgetInBackground({bool forceRefresh = false}) async {
 }
 
 class _HomeDashboard extends StatefulWidget {
-  const _HomeDashboard({required this.onNavigate, required this.onLogout});
+  const _HomeDashboard({required this.onNavigate});
 
   final void Function(HomeTab tab) onNavigate;
-  final Future<void> Function() onLogout;
 
   @override
   State<_HomeDashboard> createState() => _HomeDashboardState();

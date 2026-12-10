@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:preconnect/api/api_config.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/pages/home_tab.dart';
@@ -16,7 +15,6 @@ class StudentOverviewCard extends StatelessWidget {
     required this.currentSessionSemesterId,
     required this.onOpenSupport,
     required this.onOpenSettings,
-    required this.onLogout,
     this.countdown,
     this.isLoading = false,
     this.showSupportButton = true,
@@ -29,7 +27,6 @@ class StudentOverviewCard extends StatelessWidget {
   final String currentSessionSemesterId;
   final Future<void> Function() onOpenSupport;
   final VoidCallback onOpenSettings;
-  final Future<void> Function() onLogout;
   final Widget? countdown;
   final bool isLoading;
   final bool showSupportButton;
@@ -69,20 +66,9 @@ class StudentOverviewCard extends StatelessWidget {
                 ],
                 const Gap(8),
                 _IconButton(
-                  icon: Icons.language_rounded,
-                  onTap: () => openExternalUrl(
-                    context,
-                    ApiConfig.websiteBase,
-                    failureMessage: 'Unable to open preconnect.app.',
-                  ),
-                ),
-                const Gap(8),
-                _IconButton(
                   icon: Icons.settings_outlined,
                   onTap: onOpenSettings,
                 ),
-                const Gap(8),
-                _IconButton(icon: Icons.logout, onTap: onLogout),
               ],
             ),
             const Gap(12),
@@ -285,7 +271,6 @@ class _SupportButtonState extends State<_SupportButton>
         decoration: AppGlass.decorate(
           context,
           BoxDecoration(borderRadius: BorderRadius.circular(15)),
-          shadow: false,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

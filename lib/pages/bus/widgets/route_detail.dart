@@ -682,7 +682,6 @@ class _RouteStopTimelineTile extends StatelessWidget {
                               color: AppPalette.primary.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            shadow: false,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,

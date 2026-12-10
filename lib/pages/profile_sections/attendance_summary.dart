@@ -98,7 +98,6 @@ class _InlineAttendanceStat extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: AppPalette.primary.withValues(alpha: 0.14)),
         ),
-        shadow: false,
       ),
       child: RichText(
         text: TextSpan(

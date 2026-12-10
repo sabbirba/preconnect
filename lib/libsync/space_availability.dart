@@ -700,7 +700,6 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                                         width: 1,
                                       ),
                                     ),
-                                    shadow: false,
                                   ),
                                   child: Text(
                                     "${_formatTime(start)} - ${_formatTime(end)}",

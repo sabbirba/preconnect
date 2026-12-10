@@ -100,7 +100,6 @@ class _PaymentListState extends State<PaymentList> {
                                         color: iconBg,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
-                                      shadow: false,
                                     ),
                                     alignment: Alignment.center,
                                     child: AppIcon(

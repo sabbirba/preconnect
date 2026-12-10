@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:preconnect/api/api_config.dart';
+import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/app.dart';
+import 'package:preconnect/features/auth/application/auth_bridge.dart';
 import 'package:preconnect/pages/captive_wifi.dart';
 import 'package:preconnect/pages/device_diagnostics.dart';
 import 'package:preconnect/pages/login.dart';
@@ -199,6 +202,22 @@ class _SettingsPageState extends State<SettingsPage>
             ? _quietModeStatusMessage
             : 'Quiet Mode needs system access.';
     }
+  }
+
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.logout,
+      title: 'Confirm Sign Out?',
+      message:
+          'Sign out will clear stored data. You can sign in again for fresh data.',
+      confirmLabel: 'Sign Out',
+      confirmColor: AppPalette.danger,
+      onConfirm: () async {
+        await AuthService().logout(force: true, notify: false);
+      },
+    );
+    if (confirmed) await AuthUiBridge.completeLogout();
   }
 
   @override
@@ -451,10 +470,29 @@ class _SettingsPageState extends State<SettingsPage>
               onTap: () => ExportSessionBottomSheet.show(context),
             ),
           ],
+          const Gap(_sectionGap),
+          ActionBannerCard(
+            icon: Icons.language_rounded,
+            title: 'PreConnect Web',
+            subtitle: 'Open preconnect.app',
+            showTrailingIcon: true,
+            onTap: () => openExternalUrl(
+              context,
+              ApiConfig.websiteBase,
+              failureMessage: 'Unable to open preconnect.app.',
+            ),
+          ),
           if (!kIsWeb) ...[
             const Gap(_sectionGap),
             const DeviceDiagnosticsButton(),
           ],
+          const Gap(_sectionGap),
+          AppActionButton(
+            icon: Icons.logout,
+            label: 'Sign Out',
+            foregroundColor: AppPalette.danger,
+            onPressed: _confirmSignOut,
+          ),
           const Gap(_sectionGap),
         ],
       ),

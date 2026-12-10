@@ -236,7 +236,7 @@ class PlannerScheduleButton extends StatelessWidget {
           color: AppGlass.enabled
               ? AppGlass.solid(context)
               : AppPalette.card(context),
-          elevation: 6,
+          elevation: 0,
           shape: StadiumBorder(
             side: BorderSide(color: AppPalette.accent.withValues(alpha: 0.6)),
           ),
@@ -283,7 +283,6 @@ class PlannerScheduleButton extends StatelessWidget {
                         color: AppPalette.accent.withValues(alpha: 0.18),
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      shadow: false,
                     ),
                     child: Text(
                       '${picked.length}',

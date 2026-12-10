@@ -1799,7 +1799,7 @@ class _JumpToLatest extends StatelessWidget {
           color: AppGlass.enabled
               ? AppGlass.solid(context)
               : Theme.of(context).colorScheme.surface,
-          elevation: 3,
+          elevation: 0,
           shape: AppGlass.enabled
               ? CircleBorder(side: BorderSide(color: AppGlass.rim(context)))
               : const CircleBorder(),
@@ -2071,7 +2071,6 @@ class _AttachedFiles extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: textSecondary.withValues(alpha: 0.3)),
               ),
-              shadow: false,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -2362,7 +2361,6 @@ class _MessageBubble extends StatelessWidget {
                                         : textSecondary.withValues(alpha: 0.2),
                                   ),
                                 ),
-                                shadow: false,
                               ),
                               child: Text(
                                 '${entry.key} ${entry.value}',

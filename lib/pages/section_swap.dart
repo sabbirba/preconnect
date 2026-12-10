@@ -45,6 +45,20 @@ List<SeatCardData> swapWantCandidates({
   return list;
 }
 
+List<SeatCardData> swapOfferCandidates({
+  required Iterable<SeatCardData> seats,
+  required Set<int> excluded,
+  required String query,
+}) {
+  if (query.trim().isEmpty) return const <SeatCardData>[];
+  final byId = {for (final seat in seats) seat.sectionId: seat};
+  final list = SeatFilters(
+    query: query,
+  ).apply(byId.values, excludedIds: excluded);
+  sortSeatCardsByCourse(list, isPinned: (_) => false);
+  return list;
+}
+
 class SectionSwapPage extends StatefulWidget {
   const SectionSwapPage({super.key});
 
@@ -191,7 +205,11 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
       if (post.studentId == _meId && _current(post)) post,
   ];
 
-  Set<int> get _mySectionIds => {for (final s in _mine) s.sectionId};
+  Set<int> get _mySectionIds => {
+    for (final s in _mine) s.sectionId,
+    for (final post in _myPosts)
+      if (!post.done) post.sectionId,
+  };
 
   bool Function(SwapPost) _matcher() {
     final mine = _mySectionIds;
@@ -230,7 +248,11 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
   }
 
   List<SwapPost> _visible(bool Function(SwapPost) isMatch) {
-    final myCourses = {for (final s in _mine) s.courseCode.toUpperCase()};
+    final myCourses = {
+      for (final s in _mine) s.courseCode.toUpperCase(),
+      for (final post in _myPosts)
+        if (!post.done) post.courseCode.toUpperCase(),
+    };
     final list = [
       for (final post in _board())
         if (_matchesQuery(post) &&
@@ -285,8 +307,8 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
   }
 
   Future<void> _openCreate() async {
-    if (_mine.isEmpty) {
-      showAppSnackBar(context, 'No enrolled sections found for this semester.');
+    if (_mine.isEmpty && _seats.isEmpty) {
+      showAppSnackBar(context, 'No sections found for this semester.');
       return;
     }
     final posted = await showAppBottomSheet<bool>(
@@ -525,6 +547,11 @@ class _SwapCard extends StatelessWidget {
                 match ? 'Match For You' : 'Offering',
                 style: match ? label.copyWith(color: AppPalette.accent) : label,
               ),
+              if (!post.confirmed)
+                Text(
+                  ' • Unconfirmed',
+                  style: label.copyWith(color: AppPalette.warning),
+                ),
               const Spacer(),
               Text(
                 _when(post.updated),
@@ -546,7 +573,7 @@ class _SwapCard extends StatelessWidget {
             Text(
               titleCaseText(courseName),
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: textSecondary,
               ),
@@ -650,11 +677,12 @@ class _CreateSwapSheet extends StatefulWidget {
 }
 
 class _CreateSwapSheetState extends State<_CreateSwapSheet> {
-  static const int _maxWants = 9;
-  static const int _maxResults = 40;
-
   final TextEditingController _search = TextEditingController();
-  Section? _offer;
+  final TextEditingController _otherSearch = TextEditingController();
+  _SwapPick? _offer;
+  bool _offerConfirmed = true;
+  bool _pickingOther = false;
+  String _otherQuery = '';
   final Set<int> _wants = <int>{};
   String _query = '';
   bool _busy = false;
@@ -669,6 +697,10 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
       final next = _search.text.trim().toLowerCase();
       if (next != _query) setState(() => _query = next);
     });
+    _otherSearch.addListener(() {
+      final next = _otherSearch.text.trim().toLowerCase();
+      if (next != _otherQuery) setState(() => _otherQuery = next);
+    });
     unawaited(
       RamadanTiming.isRamadan()
           .then((value) {
@@ -682,6 +714,7 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
   void dispose() {
     widget.seatsChanged.removeListener(_refresh);
     _search.dispose();
+    _otherSearch.dispose();
     super.dispose();
   }
 
@@ -689,12 +722,20 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
     if (mounted) setState(() {});
   }
 
-  void _pickOffer(Section section) {
+  Set<int> get _enrolledIds => {
+    for (final section in widget.mine) section.sectionId,
+  };
+
+  void _pickOffer(_SwapPick pick, {required bool confirmed}) {
     final existing = widget.myPosts
-        .where((post) => !post.done && post.sectionId == section.sectionId)
+        .where((post) => !post.done && post.sectionId == pick.sectionId)
         .firstOrNull;
     setState(() {
-      _offer = section;
+      _error = null;
+      _offer = pick;
+      _offerConfirmed = confirmed;
+      _pickingOther = false;
+      _otherSearch.clear();
       _wants
         ..clear()
         ..addAll(existing?.wants ?? const <int>[]);
@@ -706,25 +747,69 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
       _error = null;
       if (_wants.contains(id)) {
         _wants.remove(id);
-      } else if (_wants.length < _maxWants) {
+      } else {
         _wants.add(id);
       }
     });
   }
 
-  (List<SeatCardData>, int) _candidates() {
+  List<SeatCardData> _candidates() {
     final offer = _offer;
-    if (offer == null) return (const <SeatCardData>[], 0);
-    final list = swapWantCandidates(
+    if (offer == null) return const <SeatCardData>[];
+    return swapWantCandidates(
       seats: widget.seats.values,
       offerCourse: offer.courseCode,
-      excluded: {
-        for (final section in widget.mine) section.sectionId,
-        ..._wants,
-      },
+      excluded: {..._enrolledIds, offer.sectionId, ..._wants},
       query: _query,
     );
-    return (list.take(_maxResults).toList(), list.length);
+  }
+
+  List<SeatCardData> _otherCandidates() => swapOfferCandidates(
+    seats: widget.seats.values,
+    excluded: _enrolledIds,
+    query: _otherQuery,
+  );
+
+  List<Widget> _otherPicker(TextStyle note) {
+    final offer = _offer;
+    final picked = offer != null && !_offerConfirmed;
+    final results = _otherCandidates();
+    return [
+      if (picked)
+        _card(offer, true, () => setState(() => _pickingOther = true)),
+      if (!_pickingOther)
+        AppActionButton(
+          label: picked ? 'Pick A Different Section' : 'Pick Another Section',
+          icon: Icons.search_rounded,
+          onPressed: () => setState(() => _pickingOther = true),
+        )
+      else ...[
+        AppSearchField(
+          controller: _otherSearch,
+          query: _otherQuery,
+          hintText: 'Search course, section or faculty',
+          keySuffix: 'swap_offer',
+        ),
+        const Gap(12),
+        for (final seat in results)
+          _card(
+            _SwapPick.seat(seat),
+            false,
+            () => _pickOffer(_SwapPick.seat(seat), confirmed: false),
+          ),
+        if (results.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              _otherQuery.isEmpty
+                  ? 'Search to find your section.'
+                  : 'No sections this semester match your search.',
+              textAlign: TextAlign.center,
+              style: note,
+            ),
+          ),
+      ],
+    ];
   }
 
   _SwapPick _wantPick(int id) {
@@ -779,9 +864,8 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
   Widget build(BuildContext context) {
     final textSecondary = AppPalette.textSecondary(context);
     final offer = _offer;
-    final (results, total) = _candidates();
+    final results = _candidates();
     final note = TextStyle(fontSize: 12, color: textSecondary);
-    final full = _wants.length >= _maxWants;
     final error = _error;
     return ListView(
       controller: bottomSheetScrollController(context),
@@ -789,26 +873,29 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         const AppSectionTitle(title: 'You Have'),
-        const Gap(4),
-        Text('Only your enrolled sections are shown.', style: note),
+        const Gap(2),
+        Text(
+          widget.mine.isEmpty
+              ? 'Connect shows no sections for you this semester yet.'
+              : 'Your enrolled sections from Connect.',
+          style: note,
+        ),
         const Gap(10),
         for (final section in widget.mine)
           _card(
             _SwapPick.section(section, widget.seats[section.sectionId]),
             offer?.sectionId == section.sectionId,
-            () => _pickOffer(section),
+            () => _pickOffer(
+              _SwapPick.section(section, widget.seats[section.sectionId]),
+              confirmed: true,
+            ),
           ),
+        if (widget.mine.isEmpty) ..._otherPicker(note),
         if (offer != null) ...[
           const Gap(12),
           const AppSectionTitle(title: 'You Want'),
           const Gap(4),
-          Text(
-            full
-                ? '$_maxWants/$_maxWants picked. Remove one to pick another.'
-                : 'Search any section this semester. '
-                      '${_wants.length}/$_maxWants picked.',
-            style: note,
-          ),
+          Text('Search any section this semester.', style: note),
           const Gap(10),
           AppSearchField(
             controller: _search,
@@ -844,7 +931,7 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
             _card(
               _SwapPick.seat(seat),
               false,
-              full ? null : () => _toggleWant(seat.sectionId),
+              () => _toggleWant(seat.sectionId),
             ),
           if (results.isEmpty)
             Padding(
@@ -853,15 +940,6 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
                 _query.isEmpty
                     ? 'Search to find sections from other courses.'
                     : 'No sections this semester match your search.',
-                textAlign: TextAlign.center,
-                style: note,
-              ),
-            )
-          else if (total > results.length)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'Showing ${results.length} of $total. Search to narrow down.',
                 textAlign: TextAlign.center,
                 style: note,
               ),

@@ -168,7 +168,6 @@ class _OptionWrap extends StatelessWidget {
                   color: AppPalette.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                shadow: false,
               ),
               child: Text(
                 item,

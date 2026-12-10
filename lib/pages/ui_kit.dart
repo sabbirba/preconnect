@@ -1351,7 +1351,6 @@ class _SponsorActionChip extends StatelessWidget {
                 ).withValues(alpha: 0.18),
               ),
             ),
-            shadow: false,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

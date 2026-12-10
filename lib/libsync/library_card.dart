@@ -50,13 +50,6 @@ class _LibraryCardFront extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(
-              color: Color.fromRGBO(14, 75, 117, 0.08),
-              offset: Offset(0, 4),
-              blurRadius: 12,
-            ),
-          ],
         ),
         child: Column(
           children: [
@@ -263,13 +256,6 @@ class _LibraryCardBack extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           color: const Color(0xFF0E4B75),
-          boxShadow: const [
-            BoxShadow(
-              color: Color.fromRGBO(14, 75, 117, 0.12),
-              offset: Offset(0, 4),
-              blurRadius: 12,
-            ),
-          ],
         ),
         width: double.infinity,
         child: Stack(

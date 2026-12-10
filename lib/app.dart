@@ -1091,8 +1091,7 @@ class _MyAppState extends State<MyApp>
           ? PopupMenuThemeData(
               color: glassSolid,
               surfaceTintColor: Colors.transparent,
-              elevation: 6,
-              shadowColor: Colors.black.withValues(alpha: 0.2),
+              elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
                 side: BorderSide(color: glassRim),
@@ -1106,7 +1105,7 @@ class _MyAppState extends State<MyApp>
                 surfaceTintColor: const WidgetStatePropertyAll(
                   Colors.transparent,
                 ),
-                elevation: const WidgetStatePropertyAll(6),
+                elevation: const WidgetStatePropertyAll(0),
                 shape: WidgetStatePropertyAll(
                   RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),

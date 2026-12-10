@@ -47,12 +47,14 @@ class NativeHeader {
   const NativeHeader({
     required this.title,
     this.subtitle = '',
+    this.subtitleColor,
     this.onBack,
     this.actions = const [],
   });
 
   final String title;
   final String subtitle;
+  final Color? subtitleColor;
   final VoidCallback? onBack;
   final List<NativeAction> actions;
 }
@@ -221,6 +223,7 @@ class NativeShell {
           : {
               'title': header.title,
               'subtitle': header.subtitle,
+              'subtitleColor': header.subtitleColor?.toARGB32(),
               'back': header.onBack != null,
               'actions': [
                 for (var i = 0; i < header.actions.length; i++)

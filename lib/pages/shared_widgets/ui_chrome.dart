@@ -136,6 +136,7 @@ class AppPageScaffold extends StatelessWidget {
       NativeHeader(
         title: title,
         subtitle: subtitle,
+        subtitleColor: subtitleColor,
         onBack: onBack,
         actions: arrangeHeaderActions(
           nativeHeaderActions(context, actions, [])!,
@@ -202,16 +203,16 @@ class AppPageScaffold extends StatelessWidget {
                                 ),
                               ),
                             Expanded(
-                              child: !AppGlass.enabled
+                              child:
+                                  !AppGlass.enabled ||
+                                      body is AppRefreshList ||
+                                      body is AppRefreshScroll
                                   ? body
-                                  : body is AppRefreshList ||
-                                        body is AppRefreshScroll
-                                  ? AppGlass.edges(body)
                                   : SafeArea(
                                       top: false,
                                       left: false,
                                       right: false,
-                                      child: AppGlass.edges(body),
+                                      child: body,
                                     ),
                             ),
                           ],
@@ -661,10 +662,7 @@ abstract final class AppGlass {
   }) {
     final dark = _dark(context);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: shadows(context),
-      ),
+      decoration: BoxDecoration(borderRadius: radius),
       child: ClipRRect(
         borderRadius: radius,
         child: BackdropFilter(
@@ -691,19 +689,10 @@ abstract final class AppGlass {
     );
   }
 
-  static List<BoxShadow> shadows(BuildContext context) => [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: _dark(context) ? 0.32 : 0.06),
-      blurRadius: 24,
-      offset: const Offset(0, 8),
-    ),
-  ];
-
   static BoxDecoration decorate(
     BuildContext context,
-    BoxDecoration decoration, {
-    bool shadow = true,
-  }) {
+    BoxDecoration decoration,
+  ) {
     if (!enabled) return decoration;
     final dark = _dark(context);
     final inner = nested(context);
@@ -737,8 +726,7 @@ abstract final class AppGlass {
       borderRadius: decoration.borderRadius,
       shape: decoration.shape,
       border: keep ? border : _GlassRim(dark: dark),
-      boxShadow:
-          decoration.boxShadow ?? (shadow && !inner ? shadows(context) : null),
+      boxShadow: decoration.boxShadow,
     );
   }
 
@@ -752,29 +740,6 @@ abstract final class AppGlass {
       enabled ? _GlassLayer(child: child) : child;
 
   static Color buttonFill(BuildContext context) => field(context);
-
-  static Widget edges(Widget child) {
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (rect) {
-        final h = rect.height <= 0 ? 1.0 : rect.height;
-        final fade = (16 / h).clamp(0.0, 0.5);
-        final tail = (36 / h).clamp(0.0, 0.5);
-        return LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: const [
-            Colors.transparent,
-            Colors.black,
-            Colors.black,
-            Colors.transparent,
-          ],
-          stops: [0, fade, 1 - tail, 1],
-        ).createShader(rect);
-      },
-      child: child,
-    );
-  }
 }
 
 class _GlassLayer extends InheritedWidget {
@@ -1654,8 +1619,7 @@ class _DividerPill extends StatelessWidget {
               AppPalette.textSecondary(context).withValues(alpha: 0.07),
               AppPalette.card(context),
             ),
-      elevation: glass ? 3 : 0,
-      shadowColor: Colors.black.withValues(alpha: 0.3),
+      elevation: 0,
       shape: StadiumBorder(
         side: BorderSide(color: glass ? AppGlass.rim(context) : borderColor),
       ),
