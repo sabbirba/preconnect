@@ -58,7 +58,9 @@ struct TodayWidgetEntryView: View {
   var entry: TodayWidgetProvider.Entry
 
   private var visibleItems: [TodayWidgetItem] {
-    family == .systemMedium ? Array(entry.items.prefix(1)) : entry.items
+    family == .systemMedium || family == .systemSmall
+      ? Array(entry.items.prefix(1))
+      : entry.items
   }
 
   private var emptyItem: TodayWidgetItem {
@@ -171,7 +173,10 @@ struct TodayWidget: Widget {
     }
     .configurationDisplayName("Today's Schedule")
     .description("Shows today's classes, exams, and status.")
-    .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
+    .supportedFamilies([
+      .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
+      .accessoryRectangular, .accessoryInline,
+    ])
     .contentMarginsDisabled()
   }
 }

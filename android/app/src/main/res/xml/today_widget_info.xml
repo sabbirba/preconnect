@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:minWidth="250dp"
     android:minHeight="40dp"
+    android:minResizeWidth="110dp"
     android:minResizeHeight="40dp"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
@@ -10,6 +11,6 @@
     android:previewLayout="@layout/today_widget"
     android:previewImage="@mipmap/ic_launcher"
     android:widgetCategory="home_screen|keyguard"
-    android:resizeMode="vertical"
+    android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     tools:targetApi="31" />
