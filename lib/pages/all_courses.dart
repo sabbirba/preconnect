@@ -173,34 +173,29 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
           ),
         ),
         const Gap(12),
-        Center(
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              AppSelectChip(
-                label: 'Mandatory',
-                selected: _mandatoryOnly,
-                compact: true,
-                showArrow: false,
-                onTap: () => setState(() {
-                  _mandatoryOnly = !_mandatoryOnly;
-                  if (_mandatoryOnly) _optionalOnly = false;
-                }),
-              ),
-              AppSelectChip(
-                label: 'Optional',
-                selected: _optionalOnly,
-                compact: true,
-                showArrow: false,
-                onTap: () => setState(() {
-                  _optionalOnly = !_optionalOnly;
-                  if (_optionalOnly) _mandatoryOnly = false;
-                }),
-              ),
-            ],
-          ),
+        AppChipRow(
+          children: [
+            AppSelectChip(
+              label: 'Mandatory',
+              selected: _mandatoryOnly,
+              compact: true,
+              showArrow: false,
+              onTap: () => setState(() {
+                _mandatoryOnly = !_mandatoryOnly;
+                if (_mandatoryOnly) _optionalOnly = false;
+              }),
+            ),
+            AppSelectChip(
+              label: 'Optional',
+              selected: _optionalOnly,
+              compact: true,
+              showArrow: false,
+              onTap: () => setState(() {
+                _optionalOnly = !_optionalOnly;
+                if (_optionalOnly) _mandatoryOnly = false;
+              }),
+            ),
+          ],
         ),
       ],
     );

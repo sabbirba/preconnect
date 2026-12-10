@@ -458,7 +458,7 @@ class _IntroCard extends StatelessWidget {
         const Gap(2),
         Text(
           'PreConnect is a 100% databaseless, student-run, open-source initiative dedicated to simplifying academic life at BRAC University. '
-          'All data stays securely on user\'s device. '
+          'All data stays securely on your device. '
           'Everything from class schedules and seat status tracking to campus utilities is created and maintained by BRACU students, for students. '
           'If you have an idea, spot a bug, or want to help, we would love to hear from you on GitHub. '
           'You can open an issue, share suggestions, or submit a pull request.',
@@ -552,38 +552,39 @@ class _SponsoredStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 40,
-      child: ListView(
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.zero,
-        children: [
-          for (final sponsor in sponsors)
-            _SponsoredTile(
-              width: 220,
-              title: sponsor.title,
-              subtitle: sponsor.subtitle,
-              iconWidget: sponsor.iconUrl.isEmpty
-                  ? const AppIcon(
-                      Icons.favorite_rounded,
-                      size: 22,
-                      color: AppPalette.primary,
-                    )
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: CachedImage(
-                        url: sponsor.iconUrl,
-                        width: 22,
-                        height: 22,
-                        fit: BoxFit.cover,
-                        error: const AppIcon(
-                          Icons.favorite_rounded,
-                          size: 22,
-                          color: AppPalette.primary,
-                        ),
+        itemCount: sponsors.length,
+        separatorBuilder: (_, _) => const Gap(16),
+        itemBuilder: (context, i) {
+          final sponsor = sponsors[i];
+          return _SponsoredTile(
+            title: sponsor.title,
+            subtitle: sponsor.subtitle,
+            iconWidget: sponsor.iconUrl.isEmpty
+                ? const AppIcon(
+                    Icons.favorite_rounded,
+                    size: 22,
+                    color: AppPalette.primary,
+                  )
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: CachedImage(
+                      url: sponsor.iconUrl,
+                      width: 22,
+                      height: 22,
+                      fit: BoxFit.cover,
+                      error: const AppIcon(
+                        Icons.favorite_rounded,
+                        size: 22,
+                        color: AppPalette.primary,
                       ),
                     ),
-              url: sponsor.url,
-            ),
-        ],
+                  ),
+            url: sponsor.url,
+          );
+        },
       ),
     );
   }
@@ -591,71 +592,59 @@ class _SponsoredStrip extends StatelessWidget {
 
 class _SponsoredTile extends StatelessWidget {
   const _SponsoredTile({
-    this.width,
     required this.title,
     required this.subtitle,
-    this.iconWidget,
+    required this.iconWidget,
     this.url,
   });
 
-  final double? width;
   final String title;
   final String subtitle;
-  final Widget? iconWidget;
+  final Widget iconWidget;
   final String? url;
 
   @override
   Widget build(BuildContext context) {
-    final row = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        iconWidget ?? const SizedBox.shrink(),
-        const Gap(12),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return SizedBox(
+      width: 220,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: url == null ? null : () => openExternalUrl(url!),
+        child: Row(
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppPalette.textPrimary(context),
-              ),
-            ),
-            const Gap(2),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppPalette.textSecondary(context),
+            iconWidget,
+            const Gap(12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppPalette.textPrimary(context),
+                    ),
+                  ),
+                  const Gap(2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppPalette.textSecondary(context),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
-      ],
-    );
-
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 0),
-      child: row,
-    );
-
-    if (width != null) {
-      return SizedBox(
-        width: width,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: url == null ? null : () => openExternalUrl(url!),
-          child: content,
-        ),
-      );
-    }
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: url == null ? null : () => openExternalUrl(url!),
-      child: content,
+      ),
     );
   }
 }
@@ -696,13 +685,22 @@ class _ContributorAvatar extends StatelessWidget {
   final String url;
   final double size;
 
-  Widget _placeholder() {
-    return const SizedBox.shrink();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final fallback = _placeholder();
+    final initial = name.trim().isEmpty ? '' : name.trim()[0].toUpperCase();
+    final fallback = ColoredBox(
+      color: AppPalette.primary.withValues(alpha: 0.15),
+      child: Center(
+        child: Text(
+          initial,
+          style: TextStyle(
+            fontSize: size * 0.4,
+            fontWeight: FontWeight.w700,
+            color: AppPalette.primary,
+          ),
+        ),
+      ),
+    );
     return SizedBox(
       width: size,
       height: size,

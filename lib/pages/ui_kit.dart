@@ -1071,15 +1071,6 @@ int supporterCount(FundingStatus status) {
   return named.length + anonymous;
 }
 
-int visibleSupporterCount(
-  int requested, {
-  required int step,
-  required int total,
-}) {
-  final wanted = requested < step ? step : requested;
-  return wanted > total ? total : wanted;
-}
-
 bool isNamedSupporter(String name) {
   final value = name.trim();
   return value.isNotEmpty && value.toLowerCase() != 'anonymous';
@@ -1149,8 +1140,8 @@ class SupportersGrid extends StatefulWidget {
 
 class _SupportersGridState extends State<SupportersGrid>
     with FundingStatusListener<SupportersGrid> {
-  static const int _step = 6;
-  int _visible = 0;
+  static const int _initial = 6;
+  int _visible = _initial;
 
   @override
   Widget build(BuildContext context) {
@@ -1159,11 +1150,7 @@ class _SupportersGridState extends State<SupportersGrid>
       status?.contributions ?? const <ContributionItem>[],
     );
     if (status == null || items.isEmpty) return const SizedBox.shrink();
-    final shown = visibleSupporterCount(
-      _visible,
-      step: _step,
-      total: items.length,
-    );
+    final shown = math.min(_visible, items.length);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -1176,7 +1163,7 @@ class _SupportersGridState extends State<SupportersGrid>
               (
                 avatar: (size) => _SupporterAvatar(item: item, size: size),
                 name: item.name,
-                detail: '৳${item.amount}',
+                detail: '৳${formatAmount(item.amount)}',
                 onTap: () => showFundingSupportSheet(),
               ),
           ],
@@ -1184,7 +1171,7 @@ class _SupportersGridState extends State<SupportersGrid>
         buildStepButtons(
           shown: shown,
           total: items.length,
-          step: _step,
+          initial: _initial,
           onChanged: (value) => setState(() => _visible = value),
           padding: const EdgeInsets.only(top: 8),
         ),
@@ -1237,7 +1224,7 @@ class _SupportersHeader extends StatelessWidget {
           Text('(${supporterCount(status)})', style: style),
           const Spacer(),
           Text(
-            '৳${status.totalRaised}',
+            '৳${formatAmount(status.totalRaised)}',
             style: style.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
           ),
           const Gap(4),

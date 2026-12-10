@@ -16,6 +16,8 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
 {
   private var documentController: UIDocumentInteractionController?
   private var advisingBackgroundTask: UIBackgroundTaskIdentifier = .invalid
+  private var advisingActive = false
+  private var advisingObservers: [NSObjectProtocol] = []
   private var todayWidgetRefreshEngine: FlutterEngine?
 
   private func cacheShortcutAction(_ type: String) {
@@ -445,7 +447,49 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
     }
   }
 
+  private func beginAdvisingTask() {
+    guard advisingActive, advisingBackgroundTask == .invalid else { return }
+    advisingBackgroundTask = UIApplication.shared.beginBackgroundTask(
+      withName: "PreConnectAdvisingTask"
+    ) { [weak self] in
+      guard let self else { return }
+      if self.advisingActive { self.notifyAdvisingPaused() }
+      self.endAdvisingTask()
+    }
+  }
+
+  private func endAdvisingTask() {
+    guard advisingBackgroundTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(advisingBackgroundTask)
+    advisingBackgroundTask = .invalid
+  }
+
+  private func notifyAdvisingPaused() {
+    let content = UNMutableNotificationContent()
+    content.title = "Helper Paused"
+    content.body = "iOS paused PreConnect in the background. Open the app to keep the helper running."
+    content.sound = .default
+    UNUserNotificationCenter.current().add(
+      UNNotificationRequest(identifier: "advising-paused", content: content, trigger: nil)
+    )
+  }
+
   private func registerAdvisingBackgroundChannel(binaryMessenger: FlutterBinaryMessenger) {
+    let center = NotificationCenter.default
+    advisingObservers = [
+      center.addObserver(
+        forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+      ) { [weak self] _ in self?.beginAdvisingTask() },
+      center.addObserver(
+        forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+      ) { [weak self] _ in
+        guard let self else { return }
+        self.endAdvisingTask()
+        UNUserNotificationCenter.current().removeDeliveredNotifications(
+          withIdentifiers: ["advising-paused"]
+        )
+      },
+    ]
     let channel = FlutterMethodChannel(
       name: "preconnect/advising_background",
       binaryMessenger: binaryMessenger
@@ -459,13 +503,9 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       case "start":
         DispatchQueue.main.async {
           UIApplication.shared.isIdleTimerDisabled = true
-          if self.advisingBackgroundTask == .invalid {
-            self.advisingBackgroundTask = UIApplication.shared.beginBackgroundTask(
-              withName: "PreConnectAdvisingTask"
-            ) {
-              UIApplication.shared.endBackgroundTask(self.advisingBackgroundTask)
-              self.advisingBackgroundTask = .invalid
-            }
+          self.advisingActive = true
+          if UIApplication.shared.applicationState == .background {
+            self.beginAdvisingTask()
           }
           result(true)
         }
@@ -474,10 +514,8 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       case "stop":
         DispatchQueue.main.async {
           UIApplication.shared.isIdleTimerDisabled = false
-          if self.advisingBackgroundTask != .invalid {
-            UIApplication.shared.endBackgroundTask(self.advisingBackgroundTask)
-            self.advisingBackgroundTask = .invalid
-          }
+          self.advisingActive = false
+          self.endAdvisingTask()
           result(true)
         }
       case "setKeepAwake":

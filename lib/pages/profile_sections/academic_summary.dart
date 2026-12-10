@@ -3,6 +3,7 @@ import 'package:gap/gap.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/pages/profile_sections/personal_card.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/token_storage.dart';
 
 class AcademicSummaryCard extends StatefulWidget {
   const AcademicSummaryCard({
@@ -22,6 +23,15 @@ class AcademicSummaryCard extends StatefulWidget {
 
 class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
   bool _isCgpaRevealed = false;
+
+  Future<void> _toggleCgpa() async {
+    if (!_isCgpaRevealed &&
+        !await AppLockService().unlockSensitive('Authenticate to show CGPA')) {
+      return;
+    }
+    if (mounted) setState(() => _isCgpaRevealed = !_isCgpaRevealed);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -93,11 +103,7 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
                 'CGPA',
                 CrossAxisAlignment.end,
                 GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _isCgpaRevealed = !_isCgpaRevealed;
-                    });
-                  },
+                  onTap: _toggleCgpa,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

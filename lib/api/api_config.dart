@@ -177,13 +177,6 @@ class ApiConfig {
   static String sessionsPath(String portfolioId) =>
       '/adv/v1/student-courses/sessions?studentPortfolioId=$portfolioId';
 
-  static String relatedLabSectionsPath(
-    String portfolioId, {
-    String phase = 'PHASE_ONE',
-  }) =>
-      '/adv/v1/advising/sections/student/$portfolioId/related-lab-sections'
-      '?phase=$phase';
-
   static String studentCoursesForPhasePath(
     String portfolioId,
     AdvisingPhase phase,

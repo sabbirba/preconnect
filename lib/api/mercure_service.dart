@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/api_config.dart';
@@ -60,6 +61,7 @@ class MercureService {
     name: 'Mercure',
     request: _hubRequest,
     onEvent: (_, data) => handleData(data),
+    persist: () => _holders.isNotEmpty,
     minDelay: const Duration(seconds: 3),
   );
 
@@ -69,6 +71,8 @@ class MercureService {
   bool _paused = false;
 
   Stream<MercureEvent> get events => _events.stream;
+
+  ValueListenable<bool> get connected => _sse.connected;
 
   void connect() {
     _paused = false;
@@ -96,7 +100,7 @@ class MercureService {
   }
 
   Future<http.BaseRequest?> _hubRequest() async {
-    final token = await ApiClient().getAccessToken();
+    final token = await ApiClient().validAccessToken();
     if (token == null || token.isEmpty) return null;
     final login = await HttpUtils.client.post(
       AppLogout.mercureLoginUri,

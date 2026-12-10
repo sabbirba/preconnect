@@ -538,8 +538,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       ],
       body: Column(
         children: [
-          _buildPhaseChips(),
-          _buildEngineActions(),
+          _buildControls(),
           Expanded(
             child: Stack(
               children: [
@@ -557,50 +556,46 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     );
   }
 
-  Widget _buildPhaseChips() {
+  Widget _buildControls() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final phase in AdvisingPhase.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: AppSelectChip(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      child: Column(
+        children: [
+          AppChipRow(
+            children: [
+              for (final phase in AdvisingPhase.values)
+                AppSelectChip(
                   label: phase.label,
                   selected: _phase == phase,
                   compact: true,
                   showArrow: false,
                   onTap: () => _selectPhase(phase),
                 ),
+              AppActionButton(
+                key: const ValueKey('advising-auto-add-button'),
+                onPressed: _toggleEngine,
+                label: _engine.isRunning ? 'Stop' : 'Start',
+                foregroundColor: _engine.isRunning
+                    ? AppPalette.danger
+                    : AppPalette.accent,
+                padding: EdgeInsets.zero,
+                borderRadius: 14,
+                fontSize: 12,
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEngineActions() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          AppActionButton(
-            key: const ValueKey('advising-auto-add-button'),
-            onPressed: _toggleEngine,
-            label: _engine.isRunning ? 'Stop' : 'Start',
+            ],
           ),
           if (_enrolled.isNotEmpty) ...[
-            const Gap(10),
-            AppActionButton(
-              key: const ValueKey('advising-confirm-button'),
-              icon: Icons.check_circle_outline_rounded,
-              label: 'Confirm Advising',
-              isLoading: _isConfirming,
-              foregroundColor: AppPalette.accent,
-              onPressed: _isConfirming ? null : _promptConfirmAdvising,
+            const Gap(8),
+            SizedBox(
+              width: double.infinity,
+              child: AppActionButton(
+                key: const ValueKey('advising-confirm-button'),
+                icon: Icons.check_circle_outline_rounded,
+                label: 'Confirm Advising',
+                isLoading: _isConfirming,
+                foregroundColor: AppPalette.accent,
+                onPressed: _isConfirming ? null : _promptConfirmAdvising,
+              ),
             ),
           ],
         ],

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/tools/sse_client.dart';
@@ -37,6 +38,8 @@ class SeatStream {
   );
 
   Stream<List<SeatCount>> get updates => _controller.stream;
+
+  ValueListenable<bool> get connected => _client.connected;
 
   void _dispatch(String event, String data) {
     final counts = parseSeatEvent(event, data);

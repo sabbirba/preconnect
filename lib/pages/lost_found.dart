@@ -351,10 +351,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
             keySuffix: 'lost_found',
           ),
           const Gap(12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
+          AppChipRow(
             children: [
               for (final (value, label) in [
                 if (hasLost) (_Filter.matches, 'Matches'),
@@ -864,22 +861,18 @@ class _PostSheetState extends State<_PostSheet> {
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Row(
+        AppChipRow(
           children: [
             for (final (found, label) in const [
               (false, 'I Lost'),
               (true, 'I Found'),
             ])
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: found ? 0 : 8),
-                  child: AppSelectChip(
-                    label: label,
-                    selected: _found == found,
-                    showArrow: false,
-                    onTap: () => setState(() => _found = found),
-                  ),
-                ),
+              AppSelectChip(
+                label: label,
+                selected: _found == found,
+                compact: true,
+                showArrow: false,
+                onTap: () => setState(() => _found = found),
               ),
           ],
         ),

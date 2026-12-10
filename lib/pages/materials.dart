@@ -38,7 +38,6 @@ class _MaterialsPageState extends State<MaterialsPage> {
   List<({String source, MaterialCollection course})> _courses = const [];
   bool _openedDirect = false;
   bool _showDownloads = false;
-  static const _pageSize = 25;
   final Map<String, int> _visible = {};
   final Set<String> _downloadingFolders = <String>{};
 
@@ -77,15 +76,15 @@ class _MaterialsPageState extends State<MaterialsPage> {
   }
 
   List<T> _page<T>(String key, List<T> items) =>
-      items.take(_visible[key] ?? _pageSize).toList(growable: false);
+      items.take(_visible[key] ?? kShowMoreStep).toList(growable: false);
 
   List<Widget> _stepButtons(String key, int total) {
-    if (total <= _pageSize) return const [];
+    if (total <= kShowMoreStep) return const [];
     return [
       buildStepButtons(
-        shown: math.min(_visible[key] ?? _pageSize, total),
+        shown: math.min(_visible[key] ?? kShowMoreStep, total),
         total: total,
-        step: _pageSize,
+        initial: kShowMoreStep,
         onChanged: (count) => setState(() => _visible[key] = count),
       ),
     ];

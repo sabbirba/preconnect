@@ -193,7 +193,7 @@ class _PaymentListState extends State<PaymentList> {
         buildStepButtons(
           shown: visiblePayments.length,
           total: widget.payments.length,
-          step: 5,
+          initial: 5,
           onChanged: (count) => setState(() => _visibleCount = count),
         ),
       ],

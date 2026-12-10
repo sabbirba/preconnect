@@ -11,6 +11,12 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
   private let backItem = UINavigationItem(title: "")
   private let topItem = UINavigationItem(title: "")
   private var hasBack = false
+  private var titleTap = false
+  private lazy var titleTapGesture: UITapGestureRecognizer = {
+    let gesture = UITapGestureRecognizer(target: self, action: #selector(onTitleTap(_:)))
+    gesture.cancelsTouchesInView = false
+    return gesture
+  }()
   private var fonts: [String: UIFont] = [:]
   private var glyphs: [String: UIImage] = [:]
   private var lastMetrics: [String: Double] = [:]
@@ -75,6 +81,7 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     else { return nil }
     host = controller
     navBar.delegate = self
+    navBar.addGestureRecognizer(titleTapGesture)
     navBar.isHidden = true
     navBar.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(navBar)
@@ -114,6 +121,7 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
       return
     }
     topItem.title = header["title"] as? String ?? ""
+    titleTap = header["titleTap"] as? Bool ?? false
     if #available(iOS 26, *) {
       applySubtitle(
         header["subtitle"] as? String ?? "",
@@ -289,6 +297,12 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     let font = CTFontCreateWithGraphicsFont(cgFont, 22, nil, nil) as UIFont
     fonts[name] = font
     return font
+  }
+
+  @objc private func onTitleTap(_ gesture: UITapGestureRecognizer) {
+    let x = gesture.location(in: navBar).x
+    guard titleTap, abs(x - navBar.bounds.midX) < navBar.bounds.width * 0.3 else { return }
+    channel?.invokeMethod("title", arguments: nil)
   }
 
   func navigationBar(_ navigationBar: UINavigationBar, shouldPop item: UINavigationItem) -> Bool {

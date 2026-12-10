@@ -683,7 +683,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                   buildStepButtons(
                     shown: wishlistCoursesForDisplay.length,
                     total: wishlistCourses.length,
-                    step: _coursesChunkSize,
+                    initial: _coursesChunkSize,
                     padding: const EdgeInsets.only(bottom: 10),
                     onChanged: (count) =>
                         setState(() => _wishlistVisibleCount = count),
@@ -723,7 +723,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                   buildStepButtons(
                     shown: currentSectionsVisible.length,
                     total: currentSectionsForDisplay.length,
-                    step: _coursesChunkSize,
+                    initial: _coursesChunkSize,
                     padding: const EdgeInsets.only(bottom: 10),
                     onChanged: (count) =>
                         setState(() => _currentVisibleCount = count),
@@ -779,7 +779,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                 buildStepButtons(
                   shown: topCoursesVisible.length,
                   total: topCourses.length,
-                  step: _coursesChunkSize,
+                  initial: _coursesChunkSize,
                   padding: const EdgeInsets.only(bottom: 10),
                   onChanged: (count) =>
                       setState(() => _completedVisibleCount = count),

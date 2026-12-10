@@ -136,8 +136,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _itemsScrollController = ScrollController();
 
-  static const int _pageSize = 32;
-  int _visibleItemCount = _pageSize;
+  int _visibleItemCount = kShowMoreStep;
 
   List<DSpaceCategory>? _categories;
   List<DSpaceCategory> _filteredCategories = [];
@@ -313,7 +312,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
         _items = null;
         _filteredItems = [];
         _itemSearchQuery = '';
-        _visibleItemCount = _pageSize;
+        _visibleItemCount = kShowMoreStep;
         _sortOrder = _DSpaceSort.newestFirst;
         _filterFromYear = null;
         _filterToYear = null;
@@ -594,7 +593,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                             _sortOrder = localSort;
                             _filterFromYear = localFrom;
                             _filterToYear = localTo;
-                            _visibleItemCount = _pageSize;
+                            _visibleItemCount = kShowMoreStep;
                           });
                           Navigator.of(context).pop();
                         },
@@ -841,7 +840,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
           onRemove: () {
             setState(() {
               _sortOrder = _DSpaceSort.newestFirst;
-              _visibleItemCount = _pageSize;
+              _visibleItemCount = kShowMoreStep;
               _filterItems();
             });
           },
@@ -864,7 +863,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
             setState(() {
               _filterFromYear = null;
               _filterToYear = null;
-              _visibleItemCount = _pageSize;
+              _visibleItemCount = kShowMoreStep;
               _filterItems();
             });
           },
@@ -889,7 +888,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                 _sortOrder = _DSpaceSort.newestFirst;
                 _filterFromYear = null;
                 _filterToYear = null;
-                _visibleItemCount = _pageSize;
+                _visibleItemCount = kShowMoreStep;
                 _filterItems();
               });
             },
@@ -931,7 +930,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     final visibleList = _filteredItems
         .take(visibleCount)
         .toList(growable: false);
-    final showBackToTop = _visibleItemCount > _pageSize;
+    final showBackToTop = _visibleItemCount > kShowMoreStep;
 
     return Expanded(
       child: AppRefreshScroll(
@@ -959,8 +958,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
             buildStepButtons(
               shown: visibleCount,
               total: _filteredItems.length,
-              step: _pageSize,
-              moreLabel: 'Load More',
+              initial: kShowMoreStep,
               onChanged: (count) => setState(() => _visibleItemCount = count),
             ),
             if (showBackToTop)

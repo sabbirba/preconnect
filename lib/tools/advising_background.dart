@@ -1,8 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:preconnect/api/fcm.dart';
 import 'package:preconnect/tools/platform_channels.dart';
 
 abstract final class AdvisingBackground {
+  static Future<void> Function(String title, String body) alertSink =
+      _showAlert;
+
+  static void alert(String title, String body) {
+    unawaited(alertSink(title, body).catchError((Object _) {}));
+  }
+
+  static Future<void> _showAlert(String title, String body) async {
+    if (kIsWeb) return;
+    await FCMService.instance.showLocalNotificationDirect(
+      title: title,
+      body: body,
+    );
+  }
+
   static const MethodChannel _channel = MethodChannel(
     PlatformChannels.advisingBackground,
   );

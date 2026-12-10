@@ -25,14 +25,13 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage>
     with RefreshBusState<NotificationsPage> {
-  static const int _pageSize = 32;
   static final PreloadCache<NotificationsViewData> cache =
       PreloadCache<NotificationsViewData>();
 
   late final ScrollController _scrollController = ScrollController();
   late Future<NotificationsViewData> _future;
   NotificationsViewData? _lastData;
-  int _visibleItemCount = _pageSize;
+  int _visibleItemCount = kShowMoreStep;
   NotificationsViewData? _combinedItemsForData;
   List<NotificationListItem>? _combinedItemsCache;
 
@@ -191,7 +190,7 @@ class _NotificationsPageState extends State<NotificationsPage>
     final next = _loadData(forceRefresh: true);
     setState(() {
       _future = next;
-      if (!keepPaging) _visibleItemCount = _pageSize;
+      if (!keepPaging) _visibleItemCount = kShowMoreStep;
     });
     final refreshed = await next;
     if (!mounted) return;
@@ -353,7 +352,7 @@ class _NotificationsPageState extends State<NotificationsPage>
           final visibleCount = math.min(_visibleItemCount, items.length);
           final visibleItems = items.take(visibleCount).toList(growable: false);
           final groupedItems = _groupItemsByDate(visibleItems);
-          final showBackToTop = _visibleItemCount > _pageSize;
+          final showBackToTop = _visibleItemCount > kShowMoreStep;
 
           return AppRefreshScroll(
             controller: _scrollController,
@@ -385,13 +384,9 @@ class _NotificationsPageState extends State<NotificationsPage>
                 buildStepButtons(
                   shown: visibleCount,
                   total: items.length,
-                  step: _pageSize,
-                  moreLabel: 'Load More',
-                  onChanged: (count) {
-                    setState(() {
-                      _visibleItemCount = math.min(count, items.length);
-                    });
-                  },
+                  initial: kShowMoreStep,
+                  onChanged: (count) =>
+                      setState(() => _visibleItemCount = count),
                 ),
                 if (showBackToTop)
                   buildScrollToTopButton(controller: _scrollController),

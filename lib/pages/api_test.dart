@@ -8,7 +8,6 @@ import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/model/advising_phase.dart';
 import 'package:preconnect/pages/advising_phase.dart';
-import 'package:preconnect/pages/lab_sections.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/pages/wishlist.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
@@ -37,6 +36,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
 
   String _method = 'GET';
   bool _isLoading = false;
+  bool _showTokens = false;
   String _responseText = '';
   String? _accessToken;
   String? _refreshToken;
@@ -78,64 +78,51 @@ class _ApiTestPageState extends State<ApiTestPage> {
     if (_isLoading) return;
     final rawUrl = _urlController.text.trim();
     if (rawUrl.isEmpty) {
+      showAppBanner('Enter a URL.');
       return;
     }
-
-    setState(() {
-      _isLoading = true;
-    });
-
+    var accessToken = _accessToken;
+    if (accessToken == null) {
+      showAppBanner('Sign in first.');
+      return;
+    }
+    setState(() => _isLoading = true);
     final startedAt = DateTime.now();
     final method = _method;
-
+    String result;
     try {
-      var accessToken = await TokenStorage.instance.read(
-        key: PreConnectStorageKeys.accessToken,
-      );
-      if (accessToken == null || accessToken.isEmpty) {
-        return;
-      }
-
       final uri = _resolveUri(rawUrl);
       var response = await _perform(
         uri: uri,
         method: method,
         accessToken: accessToken,
       );
-
-      if (response.statusCode == 401) {
-        final refreshStatus = await AuthService().refreshTokenStatus();
-        if (refreshStatus == TokenRefreshStatus.refreshed) {
-          accessToken = await TokenStorage.instance.read(
-            key: PreConnectStorageKeys.accessToken,
+      if (response.statusCode == 401 &&
+          await AuthService().refreshTokenStatus() ==
+              TokenRefreshStatus.refreshed) {
+        await _loadTokens();
+        accessToken = _accessToken;
+        if (accessToken != null) {
+          response = await _perform(
+            uri: uri,
+            method: method,
+            accessToken: accessToken,
           );
-          if (accessToken != null && accessToken.isNotEmpty) {
-            response = await _perform(
-              uri: uri,
-              method: method,
-              accessToken: accessToken,
-            );
-          }
         }
       }
-
       final tookMs = DateTime.now().difference(startedAt).inMilliseconds;
-      final prettyBody = _prettyBody(response.body);
-      await _loadTokens();
-      setState(() {
-        _responseText = prettyBody.isEmpty
-            ? '${response.statusCode} ${response.reasonPhrase ?? ''} • ${tookMs}ms'
-            : prettyBody;
-      });
-    } catch (_) {
-      return;
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      final body = _prettyBody(response.body);
+      result =
+          '${response.statusCode} ${response.reasonPhrase ?? ''} • ${tookMs}ms'
+          '${body.isEmpty ? '' : '\n\n$body'}';
+    } catch (error) {
+      result = 'Request failed: $error';
     }
+    if (!mounted) return;
+    setState(() {
+      _responseText = result;
+      _isLoading = false;
+    });
   }
 
   Uri _resolveUri(String rawUrl) {
@@ -201,120 +188,120 @@ class _ApiTestPageState extends State<ApiTestPage> {
     return encoder.convert(claims);
   }
 
-  Widget _buildAccessTokenSnapshot() {
-    final snapshot = _snapshotJwt(_accessToken);
-    final claims = _formatClaims(snapshot.claims);
-    if (claims.isEmpty) return const SizedBox.shrink();
-
-    return _TokenField(label: 'Access Token Details', value: claims);
-  }
-
-  Widget _buildDeveloperTools(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Developer Tools',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppPalette.textSecondary(context),
-          ),
-        ),
-        const Gap(6),
-        AppCard(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          backgroundColor: AppPalette.card(context).withValues(alpha: 0.35),
-          child: QuickAccessGrid(
-            items: [
-              QuickAccessItem(
-                icon: Icons.star_outline_rounded,
-                title: 'Wishlist',
-                subtitle: 'Advising',
-                color: AppPalette.warning,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const WishlistPage(),
-                    ),
-                  );
-                },
-              ),
-              for (final phase in AdvisingPhase.values)
-                QuickAccessItem(
-                  icon: phase.icon,
-                  title: phase.label,
-                  subtitle: phase.subtitle,
-                  color: phase.color,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => AdvisingPhasePage(phase: phase),
-                      ),
-                    );
-                  },
-                ),
-              QuickAccessItem(
-                icon: Icons.science_outlined,
-                title: 'Lab',
-                subtitle: 'Sections',
-                color: AppPalette.info,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LabSectionsPage(),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final claims = _formatClaims(_snapshotJwt(_accessToken).claims);
     return AppPageScaffold(
       title: 'Connect API Test',
       subtitle: 'SSO Auth Session',
       icon: Icons.science_outlined,
       body: AppRefreshList(
-        onRefresh: _sendRequest,
+        onRefresh: _loadTokens,
         children: [
-          _buildDeveloperTools(context),
-          const Gap(16),
-          _buildAccessTokenSnapshot(),
-          const Gap(12),
-          _TokenField(label: 'Access Token', value: _accessToken),
-          const Gap(12),
-          _TokenField(label: 'Refresh Token', value: _refreshToken),
-          const Gap(12),
-          _TokenField(label: 'ID Token', value: _idToken),
-          const Gap(16),
-          AppSelectDropdownChip<String>(
-            label: _method,
-            title: 'Method',
-            options: [
-              for (final m in _methods) AppSelectOption(value: m, label: m),
+          const AppSectionTitle(title: 'Developer Tools'),
+          const Gap(8),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            child: QuickAccessGrid(
+              items: [
+                _tool(
+                  const WishlistPage(),
+                  icon: Icons.star_outline_rounded,
+                  title: 'Wishlist',
+                  subtitle: 'Advising',
+                  color: AppPalette.warning,
+                ),
+                for (final phase in AdvisingPhase.values)
+                  _tool(
+                    AdvisingPhasePage(phase: phase),
+                    icon: phase.icon,
+                    title: phase.label,
+                    subtitle: phase.subtitle,
+                    color: phase.color,
+                  ),
+              ],
+            ),
+          ),
+          const Gap(20),
+          Row(
+            children: [
+              const Expanded(child: AppSectionTitle(title: 'Tokens')),
+              IconButton(
+                tooltip: _showTokens ? 'Hide Tokens' : 'Show Tokens',
+                visualDensity: VisualDensity.compact,
+                onPressed: _toggleTokens,
+                icon: AppIcon(
+                  _showTokens
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 20,
+                  color: AppPalette.primary,
+                ),
+              ),
             ],
-            selectedValue: _method,
-            onSelected: (value) => setState(() => _method = value),
+          ),
+          const Gap(8),
+          if (claims.isNotEmpty) ...[
+            _TokenField(
+              label: 'Access Token Details',
+              value: claims,
+              hidden: !_showTokens,
+            ),
+            const Gap(12),
+          ],
+          _TokenField(
+            label: 'Access Token',
+            value: _accessToken,
+            hidden: !_showTokens,
           ),
           const Gap(12),
-          TextField(
-            controller: _urlController,
-            style: TextStyle(
-              color: AppPalette.textPrimary(context),
-              fontSize: 14,
-            ),
-            decoration: appInputDecoration(
-              context,
-              hintText: '${ApiConfig.connectApiBase}/adp/v1/staffs/7487',
+          _TokenField(
+            label: 'Refresh Token',
+            value: _refreshToken,
+            hidden: !_showTokens,
+          ),
+          const Gap(12),
+          _TokenField(label: 'ID Token', value: _idToken, hidden: !_showTokens),
+          const Gap(20),
+          const AppSectionTitle(title: 'Request'),
+          const Gap(8),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 92,
+                  child: AppSelectDropdownChip<String>(
+                    label: _method,
+                    title: 'Method',
+                    compact: true,
+                    options: [
+                      for (final m in _methods)
+                        AppSelectOption(value: m, label: m),
+                    ],
+                    selectedValue: _method,
+                    onSelected: (value) => setState(() => _method = value),
+                  ),
+                ),
+                const Gap(8),
+                Expanded(
+                  child: TextField(
+                    controller: _urlController,
+                    keyboardType: TextInputType.url,
+                    autocorrect: false,
+                    style: TextStyle(
+                      color: AppPalette.textPrimary(context),
+                      fontSize: 14,
+                    ),
+                    decoration: appInputDecoration(
+                      context,
+                      borderRadius: 14,
+                      hintText:
+                          '${ApiConfig.connectApiBase}/adp/v1/staffs/7487',
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const Gap(12),
@@ -324,20 +311,43 @@ class _ApiTestPageState extends State<ApiTestPage> {
               onPressed: _isLoading ? null : _sendRequest,
               icon: Icons.play_arrow_rounded,
               label: 'Send',
+              borderRadius: 14,
               isLoading: _isLoading,
             ),
           ),
-          const Gap(16),
-          if (_responseText.isNotEmpty)
-            SelectableText(
-              _responseText,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppPalette.textPrimary(context),
-              ),
-            ),
+          if (_responseText.isNotEmpty) ...[
+            const Gap(12),
+            _TokenField(label: 'Response', value: _responseText),
+          ],
         ],
       ),
+    );
+  }
+
+  Future<void> _toggleTokens() async {
+    if (!_showTokens &&
+        !await AppLockService().unlockSensitive(
+          'Authenticate to show tokens',
+        )) {
+      return;
+    }
+    if (mounted) setState(() => _showTokens = !_showTokens);
+  }
+
+  QuickAccessItem _tool(
+    Widget page, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+  }) {
+    return QuickAccessItem(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      color: color,
+      onTap: () =>
+          Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
     );
   }
 }
@@ -349,15 +359,19 @@ class _JwtSnapshot {
 }
 
 class _TokenField extends StatelessWidget {
-  const _TokenField({required this.label, required this.value});
+  const _TokenField({
+    required this.label,
+    required this.value,
+    this.hidden = false,
+  });
 
   final String label;
   final String? value;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
-    final displayValue = value?.trim() ?? '';
-
+    final text = value?.trim() ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -370,27 +384,23 @@ class _TokenField extends StatelessWidget {
           ),
         ),
         const Gap(6),
-        Container(
+        SizedBox(
           width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: AppGlass.decorate(
-            context,
-            BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppPalette.textSecondary(
-                  context,
-                ).withValues(alpha: 0.22),
+          child: AppCard(
+            child: SelectableText(
+              text.isEmpty
+                  ? 'Not available'
+                  : hidden
+                  ? '••••••••••••••••'
+                  : text,
+              style: TextStyle(
+                fontSize: 12,
+                fontFamily: 'monospace',
+                height: 1.4,
+                color: text.isEmpty || hidden
+                    ? AppPalette.textSecondary(context)
+                    : AppPalette.textPrimary(context),
               ),
-              color: AppPalette.card(context).withValues(alpha: 0.35),
-            ),
-          ),
-          child: SelectableText(
-            displayValue,
-            style: TextStyle(
-              fontSize: 11,
-              fontFamily: 'monospace',
-              color: AppPalette.textPrimary(context),
             ),
           ),
         ),

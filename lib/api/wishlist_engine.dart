@@ -256,6 +256,9 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
   static const Duration _openLead = Duration(seconds: 5);
   static const Duration _retryLogInterval = Duration(seconds: 30);
 
+  @override
+  String get helperName => 'Wishlist Helper';
+
   final WishlistService _service = WishlistService();
   final List<WishlistQueueItem> queue = <WishlistQueueItem>[];
 
@@ -272,6 +275,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
   String? _publicKey;
   WishlistCreditLimit? _creditLimit;
   DateTime? _lastRetryLog;
+  bool _failing = false;
 
   Future<void> load() async {
     if (_isLoaded) return;
@@ -339,6 +343,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     _isSessionOpen = false;
     _hasLoggedWaiting = false;
     _lastRetryLog = null;
+    _failing = false;
     for (final item in queue) {
       item
         ..status = WishlistQueueStatus.queued
@@ -355,6 +360,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     unawaited(AdvisingBackground.setKeepAwake(true));
     unawaited(AdvisingBackground.requestBatteryOptimizationExemptionIfNeeded());
     MercureService.instance.hold(this);
+    watchLinks([MercureService.instance.connected]);
     unawaited(_run());
   }
 
@@ -379,8 +385,10 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     unawaited(AdvisingBackground.stop());
     unawaited(AdvisingBackground.setKeepAwake(false));
     MercureService.instance.release(this);
+    unwatchLinks();
     _saveQueue();
     addLog(message ?? 'Wishlist Helper stopped');
+    if (message != null) alert('Wishlist Helper Stopped', message);
   }
 
   Future<void> _run() async {
@@ -402,6 +410,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
       }
       await _processQueue(portfolioId, generation);
       if (generation != _generation) return;
+      _failing = false;
       if (queue.any((item) => item.status == WishlistQueueStatus.queued)) {
         _runAfter(_retryDelay, generation);
         return;
@@ -445,11 +454,12 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
       _creditLimit = limit;
       _publicKey = publicKey;
       _isSessionOpen = true;
-      addLog(
-        limit == null
-            ? 'Wishlist is open'
-            : 'Wishlist is open (${limit.min}–${limit.max} credits)',
-      );
+      _failing = false;
+      final opened = limit == null
+          ? 'Wishlist is open'
+          : 'Wishlist is open (${limit.min}–${limit.max} credits)';
+      addLog(opened);
+      alert('Wishlist Open', '$opened. Adding your queued courses now.');
       return true;
     } on ApiException catch (error) {
       if (generation != _generation) return false;
@@ -503,6 +513,12 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     if (generation != _generation) return;
     _saveQueue();
     notifyListeners();
+    unawaited(
+      AdvisingBackground.update(
+        title: 'Wishlist Helper Active',
+        message: '${wishlistCourseCount(queue.length)} left in the queue',
+      ),
+    );
     if (hasAdded) onWishlistChanged?.call();
   }
 
@@ -524,6 +540,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
       if (generation != _generation) return false;
       queue.remove(item);
       addLog('Added ${item.code}');
+      alert('Wishlist Updated', 'Added ${item.code} to your wishlist.');
       return true;
     } on ApiException catch (error) {
       if (generation != _generation) return false;
@@ -551,6 +568,7 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
       ..status = WishlistQueueStatus.failed
       ..note = note;
     addLog('Could not add ${item.code}: $note');
+    alert('Wishlist Course Failed', 'Could not add ${item.code}: $note');
   }
 
   Future<void> _finish(
@@ -601,6 +619,10 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
   }
 
   void _logRetry(String message) {
+    if (!_failing) {
+      _failing = true;
+      alert('Wishlist Helper Retrying', '$message. Retrying automatically.');
+    }
     final now = DateTime.now();
     final last = _lastRetryLog;
     if (last != null && now.difference(last) < _retryLogInterval) return;

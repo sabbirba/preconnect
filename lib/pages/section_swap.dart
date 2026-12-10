@@ -438,10 +438,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
             keySuffix: 'swap',
           ),
           const Gap(12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
+          AppChipRow(
             children: [
               for (final (value, label) in const [
                 (_SwapFilter.matches, 'Matches'),

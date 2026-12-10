@@ -153,16 +153,17 @@ Widget buildCenteredOutlinedActionButton({
   );
 }
 
+const int kShowMoreStep = 24;
+
 Widget buildStepButtons({
   required int shown,
   required int total,
-  required int step,
+  required int initial,
   required ValueChanged<int> onChanged,
-  String moreLabel = 'Show More',
   EdgeInsetsGeometry padding = const EdgeInsets.only(top: 2, bottom: 8),
 }) {
   final canShowMore = shown < total;
-  final canShowLess = shown > step;
+  final canShowLess = shown > initial;
   if (!canShowMore && !canShowLess) return const SizedBox.shrink();
   return Padding(
     padding: padding,
@@ -170,15 +171,14 @@ Widget buildStepButtons({
       actions: [
         if (canShowMore)
           AppDividerAction(
-            label: moreLabel,
-            onPressed: () => onChanged(shown + step),
+            label: 'Show More',
+            onPressed: () => onChanged(math.min(shown + kShowMoreStep, total)),
           ),
         if (canShowLess)
           AppDividerAction(
             label: 'Show Less',
             pointsUp: true,
-            onPressed: () =>
-                onChanged(shown - step < step ? step : shown - step),
+            onPressed: () => onChanged(initial),
           ),
       ],
     ),

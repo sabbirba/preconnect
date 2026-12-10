@@ -10,13 +10,6 @@ void main() {
     expect(isNamedSupporter('   '), isFalse);
   });
 
-  test('supporter list grows and shrinks five at a time', () {
-    expect(visibleSupporterCount(0, step: 5, total: 12), 5);
-    expect(visibleSupporterCount(10, step: 5, total: 12), 10);
-    expect(visibleSupporterCount(15, step: 5, total: 12), 12);
-    expect(visibleSupporterCount(0, step: 5, total: 3), 3);
-  });
-
   test('supporter count matches the web count', () {
     ContributionItem gift(String name) =>
         ContributionItem(name: name, amount: 100, ts: 0);

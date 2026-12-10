@@ -160,7 +160,7 @@ class ApiClient {
         DateTime.now().add(_tokenRefreshLeadTime).isAfter(expiry);
   }
 
-  Future<String?> _validAccessToken() async {
+  Future<String?> validAccessToken() async {
     final token = await getAccessToken();
     if (token == null || token.isEmpty || !_expiresSoon(token)) return token;
     if (await _refreshTokens() != TokenRefreshStatus.refreshed) return token;
@@ -200,7 +200,7 @@ class ApiClient {
     );
     final token = usesBrowserSession
         ? await getAccessToken()
-        : await _validAccessToken();
+        : await validAccessToken();
     if ((token == null || token.isEmpty) && !usesBrowserSession) {
       throw const UnauthenticatedException();
     }

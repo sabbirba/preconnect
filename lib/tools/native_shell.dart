@@ -49,6 +49,7 @@ class NativeHeader {
     this.subtitle = '',
     this.subtitleColor,
     this.onBack,
+    this.onTitleTap,
     this.actions = const [],
   });
 
@@ -56,6 +57,7 @@ class NativeHeader {
   final String subtitle;
   final Color? subtitleColor;
   final VoidCallback? onBack;
+  final VoidCallback? onTitleTap;
   final List<NativeAction> actions;
 }
 
@@ -108,6 +110,7 @@ class NativeShell {
   static bool _scheduled = false;
   static String? _sent;
   static VoidCallback? _back;
+  static VoidCallback? _titleTap;
   static List<NativeAction> _actions = const [];
 
   static Future<void> init() async {
@@ -221,6 +224,7 @@ class NativeShell {
   static void _flush() {
     final header = _header;
     _back = header?.onBack;
+    _titleTap = header?.onTitleTap;
     _actions = header?.actions ?? const [];
     final spec = <String, Object?>{
       'dark': _dark,
@@ -231,6 +235,7 @@ class NativeShell {
               'subtitle': header.subtitle,
               'subtitleColor': header.subtitleColor?.toARGB32(),
               'back': header.onBack != null,
+              'titleTap': header.onTitleTap != null,
               'actions': [
                 for (var i = 0; i < header.actions.length; i++)
                   _encode(i, header.actions[i]),
@@ -281,6 +286,8 @@ class NativeShell {
     switch (call.method) {
       case 'back':
         _back?.call();
+      case 'title':
+        _titleTap?.call();
 
       case 'action':
         final index = int.tryParse('${args['id']}') ?? -1;

@@ -24,6 +24,7 @@ bool isMissingAdvisingPhaseResponse(ApiException error) {
 
 String advisingErrorMessage(Object error) {
   if (error is TimeoutException) return 'Connect request timed out';
+  if (error is StateError) return error.message;
   final message = '$error';
   if (message.contains('Failed to fetch') ||
       message.contains('ClientException') ||
@@ -71,7 +72,61 @@ bool applySeatCounts(
 
 mixin ActivityLogger on ChangeNotifier {
   static const int _maxLogs = 200;
+  static Duration linkGrace = const Duration(seconds: 15);
   final List<String> activityLogs = <String>[];
+  List<ValueListenable<bool>> _links = const [];
+  Timer? _linkTimer;
+  bool _linkLost = false;
+
+  String get helperName;
+
+  void alert(String title, String body) =>
+      AdvisingBackground.alert(title, body);
+
+  void watchLinks(List<ValueListenable<bool>> links) {
+    unwatchLinks();
+    _links = links;
+    for (final link in links) {
+      link.addListener(_onLinkChanged);
+    }
+    _onLinkChanged();
+  }
+
+  void unwatchLinks() {
+    for (final link in _links) {
+      link.removeListener(_onLinkChanged);
+    }
+    _links = const [];
+    _linkTimer?.cancel();
+    _linkTimer = null;
+    _linkLost = false;
+  }
+
+  bool get _linksUp => _links.every((link) => link.value);
+
+  void _onLinkChanged() {
+    if (_links.isEmpty) return;
+    if (_linksUp) {
+      _linkTimer?.cancel();
+      _linkTimer = null;
+      if (!_linkLost) return;
+      _linkLost = false;
+      addLog('Live connection restored');
+      alert('$helperName Reconnected', 'Live updates are back.');
+      return;
+    }
+    if (_linkLost || _linkTimer != null) return;
+    _linkTimer = Timer(linkGrace, () {
+      _linkTimer = null;
+      if (_links.isEmpty || _linksUp) return;
+      _linkLost = true;
+      addLog('Live connection lost, reconnecting');
+      alert(
+        '$helperName Lost Connection',
+        'Reconnecting automatically. Keep PreConnect open.',
+      );
+    });
+  }
 
   void addLog(String text) {
     final timeStr = DateTime.now().toIso8601String().substring(11, 19);
@@ -506,6 +561,15 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
 
   static AdvisingAutoEngine get instance => _instance;
 
+  static const Duration _detailsRetryMin = Duration(seconds: 2);
+  static const Duration _detailsRetryMax = Duration(seconds: 30);
+
+  @override
+  String get helperName => 'Advising Helper';
+
+  Timer? _detailsRetry;
+  Duration _detailsRetryDelay = _detailsRetryMin;
+
   final AdvisingHelperService _service = AdvisingHelperService();
   final List<TargetSectionItem> targetSections = <TargetSectionItem>[];
   List<AdvisingSectionRecord> enrolledSections = <AdvisingSectionRecord>[];
@@ -531,7 +595,7 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
 
   bool clearCompletedQueue() {
     if (!hasCompletedQueue) return false;
-    if (isRunning) stop();
+    if (isRunning) stop(reason: 'All planned sections are enrolled.');
     notifyListeners();
     return true;
   }
@@ -564,8 +628,12 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
                   '${item.sectionName}',
       );
     }
-    if (isRunning && (targetSections.isEmpty || hasCompletedQueue)) {
+    if (isRunning && targetSections.isEmpty) {
       stop();
+      return;
+    }
+    if (isRunning && hasCompletedQueue) {
+      stop(reason: 'All planned sections are enrolled.');
       return;
     }
     notifyListeners();
@@ -576,6 +644,7 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     _runGeneration++;
     isRunning = false;
     _stopSeats();
+    _cancelDetailsRetry();
     _lastOfferedSectionsError = null;
     _lastKnownDetails = null;
     portfolioId = null;
@@ -632,6 +701,10 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
         .where((event) => event.type == 'CROSS_SYSTEM_ADVISING')
         .listen(_onAdvisingOpened);
     MercureService.instance.hold(this);
+    watchLinks([
+      SeatStream.instance.connected,
+      MercureService.instance.connected,
+    ]);
     unawaited(_loadDetails(_runGeneration));
   }
 
@@ -641,6 +714,27 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     unawaited(_otherSession?.cancel());
     _otherSession = null;
     MercureService.instance.release(this);
+    unwatchLinks();
+  }
+
+  void _cancelDetailsRetry() {
+    _detailsRetry?.cancel();
+    _detailsRetry = null;
+    _detailsRetryDelay = _detailsRetryMin;
+  }
+
+  void _retryDetails(int runGeneration) {
+    if (_detailsRetry != null) return;
+    final delay = _detailsRetryDelay;
+    final doubled = delay * 2;
+    _detailsRetryDelay = doubled > _detailsRetryMax
+        ? _detailsRetryMax
+        : doubled;
+    _detailsRetry = Timer(delay, () {
+      _detailsRetry = null;
+      if (!isRunning || runGeneration != _runGeneration) return;
+      unawaited(_loadDetails(runGeneration));
+    });
   }
 
   void _onAdvisingOpened(MercureEvent event) {
@@ -648,7 +742,7 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     if (data is! Map || '${data['portfolioId']}' != portfolioId) return;
     if (data['publicKey'] == null || data['publicKey'] == publicKey) return;
     addLog('Advising was opened in another window or device');
-    stop();
+    stop(reason: 'Advising was opened in another window or device.');
   }
 
   Future<void> _loadDetails(int runGeneration) async {
@@ -661,15 +755,19 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
         publicKey: publicKey,
       );
       if (!isRunning || runGeneration != _runGeneration) return;
+      if (details.isEmpty) throw StateError('Could not load sections');
       _lastKnownDetails = Map.of(details);
       _lastOfferedSectionsError = null;
+      _cancelDetailsRetry();
     } catch (error) {
       if (!isRunning || runGeneration != _runGeneration) return;
       final message = advisingErrorMessage(error);
       if (_lastOfferedSectionsError != message) {
         _lastOfferedSectionsError = message;
         addLog('Realtime Connect refresh warning: $message');
+        alert('Advising Helper Retrying', '$message. Retrying automatically.');
       }
+      _retryDetails(runGeneration);
       for (final item in targetSections) {
         if (item.status == TargetSectionStatus.added ||
             item.status == TargetSectionStatus.adding) {
@@ -702,11 +800,12 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     if (applySeatCounts(details, counts, watched)) unawaited(_tick());
   }
 
-  void stop() {
+  void stop({String? reason}) {
     if (!isRunning) return;
     _runGeneration++;
     isRunning = false;
     _stopSeats();
+    _cancelDetailsRetry();
     for (final item in targetSections) {
       if (item.status == TargetSectionStatus.watching ||
           item.status == TargetSectionStatus.adding) {
@@ -716,6 +815,7 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     unawaited(AdvisingBackground.stop());
     unawaited(AdvisingBackground.setKeepAwake(false));
     addLog('Advising Helper stopped');
+    if (reason != null) alert('Advising Helper Stopped', reason);
   }
 
   Future<void> _tick() async {
@@ -889,6 +989,10 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
       final message = advisingErrorMessage(e);
       item.message = 'Error: $message';
       addLog('Error adding ${item.courseCode}: $message');
+      alert(
+        'Section Not Added',
+        'Could not add ${item.courseCode} Sec ${item.sectionName}: $message',
+      );
     }
     notifyListeners();
     clearCompletedQueue();
@@ -949,6 +1053,10 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
       item.status = TargetSectionStatus.added;
       item.message = 'Successfully added!';
       addLog('Success: ${item.courseCode} Sec ${item.sectionName} enrolled');
+      alert(
+        'Section Added',
+        '${item.courseCode} Sec ${item.sectionName} is now enrolled.',
+      );
     } else {
       await _completeReplacement(item, rep);
     }
@@ -973,13 +1081,20 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
       'Success: ${rep.courseCode} Sec ${rep.sectionName} '
       'replaced with ${item.courseCode} Sec ${item.sectionName}',
     );
+    alert(
+      'Section Replaced',
+      '${rep.courseCode} Sec ${rep.sectionName} is now '
+          '${item.courseCode} Sec ${item.sectionName}.',
+    );
     targetSections.removeWhere(
       (entry) =>
           entry.sectionId == item.sectionId ||
           entry.replacement?.groupKey == rep.groupKey,
     );
     onReplacementCompleted?.call();
-    if (targetSections.isEmpty) stop();
+    if (targetSections.isEmpty) {
+      stop(reason: 'All planned sections are enrolled.');
+    }
     notifyListeners();
   }
 
@@ -996,10 +1111,11 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
         'Restored ${replacement.courseCode} Sec ${replacement.sectionName}',
       );
     } catch (error) {
-      addLog(
-        'URGENT: Could not restore ${replacement.courseCode} Sec '
-        '${replacement.sectionName}: ${advisingErrorMessage(error)}',
-      );
+      final message =
+          'Could not restore ${replacement.courseCode} Sec '
+          '${replacement.sectionName}: ${advisingErrorMessage(error)}';
+      addLog('URGENT: $message');
+      alert('Action Needed', '$message. Add it back on Connect now.');
     }
   }
 

@@ -1197,7 +1197,7 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
         buildStepButtons(
           shown: visibleReservations.length,
           total: widget.reservations.length,
-          step: 3,
+          initial: 3,
           padding: const EdgeInsets.only(top: 8),
           onChanged: (count) => setState(() => _visibleCount = count),
         ),

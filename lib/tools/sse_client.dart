@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
@@ -12,6 +13,7 @@ class SseClient {
     required this.request,
     required this.onEvent,
     this.onFailure,
+    this.persist,
     this.silence,
     Duration minDelay = const Duration(seconds: 1),
     Duration maxDelay = const Duration(seconds: 30),
@@ -21,8 +23,10 @@ class SseClient {
   final Future<http.BaseRequest?> Function() request;
   final void Function(String event, String data) onEvent;
   final void Function()? onFailure;
+  final bool Function()? persist;
   final Duration? silence;
   final ReconnectBackoff _backoff;
+  final ValueNotifier<bool> connected = ValueNotifier<bool>(false);
 
   int _generation = 0;
   bool _running = false;
@@ -39,6 +43,7 @@ class SseClient {
 
   void stop() {
     _running = false;
+    connected.value = false;
     _generation++;
     _backoff.reset();
     unawaited(_lines?.cancel());
@@ -52,9 +57,15 @@ class SseClient {
     while (generation == _generation) {
       try {
         final next = await request();
+        if (generation != _generation) return;
         if (next == null) {
-          if (generation == _generation) stop();
-          return;
+          if (!_persists) {
+            stop();
+            return;
+          }
+          onFailure?.call();
+          await Future<void>.delayed(_backoff.next());
+          continue;
         }
         next.headers['accept'] = 'text/event-stream';
         next.headers['cache-control'] = 'no-cache';
@@ -64,22 +75,30 @@ class SseClient {
           if (generation != _generation) return;
           unawaited(AppLog.write('$name stream: ${response.statusCode}'));
           onFailure?.call();
-          if (const <int>{401, 403}.contains(response.statusCode)) {
+          if (const <int>{401, 403}.contains(response.statusCode) &&
+              !_persists) {
             stop();
             return;
           }
         } else {
           _backoff.reset();
+          connected.value = true;
           await _consume(response.stream, generation);
+          if (generation == _generation) connected.value = false;
         }
       } catch (error) {
         unawaited(AppLog.write('$name stream error: $error'));
-        if (generation == _generation) onFailure?.call();
+        if (generation == _generation) {
+          connected.value = false;
+          onFailure?.call();
+        }
       }
       if (generation != _generation) return;
       await Future<void>.delayed(_backoff.next());
     }
   }
+
+  bool get _persists => persist?.call() ?? false;
 
   Future<void> _consume(Stream<List<int>> body, int generation) {
     final finished = _finished = Completer<void>();

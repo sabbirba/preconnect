@@ -633,6 +633,16 @@ class AppLockService {
     }
   }
 
+  Future<bool> unlockSensitive(String reason) async {
+    if (kIsWeb) return true;
+    try {
+      if (!await _auth.isDeviceSupported()) return true;
+    } catch (_) {
+      return false;
+    }
+    return authenticate(reason: reason);
+  }
+
   Future<bool> isBiometricAvailable() async {
     try {
       final canCheck = await _auth.canCheckBiometrics;

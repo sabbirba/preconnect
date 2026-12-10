@@ -42,20 +42,6 @@ class SemesterSessionItem {
   };
 }
 
-class StudentPortfolioUnavailableException implements Exception {
-  const StudentPortfolioUnavailableException();
-
-  @override
-  String toString() =>
-      'Student profile is unavailable. Refresh your profile and try again.';
-}
-
-String _safeScheduleError(Object error) {
-  if (error is ApiException) return 'HTTP ${error.statusCode}';
-  if (error is StudentPortfolioUnavailableException) return error.toString();
-  return error.runtimeType.toString();
-}
-
 class ScheduleService {
   static final ScheduleService _instance = ScheduleService._internal();
   factory ScheduleService() => _instance;
@@ -77,7 +63,6 @@ class ScheduleService {
       'student_semester_sessions_v1';
   static const String _semesterSessionsFetchedAtKey =
       'student_semester_sessions_v1_fetched_at';
-  static const String _labSectionsCachePrefix = 'student_lab_sections_v1';
 
   final Map<bool, Future<List<SemesterSessionItem>>> _sessionsFetchInFlight =
       <bool, Future<List<SemesterSessionItem>>>{};
@@ -162,69 +147,6 @@ class ScheduleService {
       );
     }
     return const <SemesterSessionItem>[];
-  }
-
-  Future<List<section.Section>> fetchRelatedLabSections(
-    String phaseQueryValue, {
-    bool forceRefresh = false,
-  }) async {
-    final id = await _requirePortfolioId(forceRefresh: forceRefresh);
-    final url =
-        '${ApiConfig.connectApiBase}'
-        '${ApiConfig.relatedLabSectionsPath(id, phase: phaseQueryValue)}';
-    final cacheKey = '${_labSectionsCachePrefix}_${id}_$phaseQueryValue';
-    return _fetchSectionList(
-      url: url,
-      cacheKey: cacheKey,
-      logLabel: 'Lab Sections $phaseQueryValue',
-      forceRefresh: forceRefresh,
-      allowCachedFallback: false,
-    );
-  }
-
-  Future<String> _requirePortfolioId({required bool forceRefresh}) async {
-    final id = await _resolvePortfolioId(forceRefresh: forceRefresh);
-    if (id == null || id.isEmpty) {
-      throw const StudentPortfolioUnavailableException();
-    }
-    return id;
-  }
-
-  Future<List<section.Section>> _fetchSectionList({
-    required String url,
-    required String cacheKey,
-    required String logLabel,
-    required bool forceRefresh,
-    bool allowCachedFallback = true,
-  }) async {
-    try {
-      final response = await ApiClient().authenticatedGet(
-        url,
-        bypassCache: forceRefresh,
-      );
-      final sections = _decodeStudentSections(response.body);
-      await RepositoryCache.instance.writeString(cacheKey, response.body);
-      unawaited(AppLog.write('$logLabel: Synced ${sections.length} sections'));
-      return sections;
-    } catch (error) {
-      final errorLabel = _safeScheduleError(error);
-      if (allowCachedFallback) {
-        final cached = await RepositoryCache.instance.readString(cacheKey);
-        if (cached != null && cached.isNotEmpty) {
-          try {
-            final sections = _decodeStudentSections(cached);
-            unawaited(
-              AppLog.write(
-                '$logLabel: Using ${sections.length} cached sections after $errorLabel',
-              ),
-            );
-            return sections;
-          } catch (_) {}
-        }
-      }
-      unawaited(AppLog.write('$logLabel Error: $errorLabel'));
-      rethrow;
-    }
   }
 
   Future<SemesterSessionItem?> resolveSemesterSessionItem(

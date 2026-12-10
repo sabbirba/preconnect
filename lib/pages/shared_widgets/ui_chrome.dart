@@ -138,6 +138,7 @@ class AppPageScaffold extends StatelessWidget {
         subtitle: subtitle,
         subtitleColor: subtitleColor,
         onBack: onBack,
+        onTitleTap: onHeaderTap,
         actions: arrangeHeaderActions(
           nativeHeaderActions(context, actions, [])!,
           pullToRefresh: _pulls,
@@ -1996,17 +1997,17 @@ Widget _scaledLine(String text, TextStyle style) {
 }
 
 class AppActivityLog extends StatefulWidget {
-  const AppActivityLog({super.key, required this.logs, this.step = 3});
+  const AppActivityLog({super.key, required this.logs});
 
   final List<String> logs;
-  final int step;
 
   @override
   State<AppActivityLog> createState() => _AppActivityLogState();
 }
 
 class _AppActivityLogState extends State<AppActivityLog> {
-  late int _visibleCount = widget.step;
+  static const int _initial = 3;
+  int _visibleCount = _initial;
 
   @override
   Widget build(BuildContext context) {
@@ -2014,7 +2015,7 @@ class _AppActivityLogState extends State<AppActivityLog> {
     if (logs.isEmpty) return const SizedBox.shrink();
     final textSecondary = AppPalette.textSecondary(context);
     final visible = logs.take(_visibleCount).toList();
-    final expanded = _visibleCount > widget.step;
+    final expanded = _visibleCount > _initial;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2053,7 +2054,7 @@ class _AppActivityLogState extends State<AppActivityLog> {
         buildStepButtons(
           shown: visible.length,
           total: logs.length,
-          step: widget.step,
+          initial: _initial,
           padding: const EdgeInsets.only(top: 8),
           onChanged: (count) => setState(() => _visibleCount = count),
         ),
