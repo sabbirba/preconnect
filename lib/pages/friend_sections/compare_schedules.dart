@@ -221,6 +221,7 @@ class CompareSchedulesPage extends StatefulWidget {
 
 class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
   final Set<String> _pinnedEntries = <String>{};
+  bool _isRefreshing = false;
   final ScrollController _scrollController = ScrollController();
   late final HighlightScrollCoordinator _highlightScroll =
       HighlightScrollCoordinator(scrollController: _scrollController);
@@ -259,6 +260,16 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
 
   Future<void> _savePins() async {
     await AppStorage.instance.setStringList(_pinKey(), _pinnedEntries.toList());
+  }
+
+  Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    setState(() => _isRefreshing = true);
+    try {
+      await _loadPins();
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
   }
 
   void _togglePin(String key) {
@@ -469,6 +480,12 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
         title: title,
         subtitle: subtitle,
         icon: Icons.compare_arrows_rounded,
+        actions: [
+          AppRefreshButton(
+            onPressed: () => _refresh(),
+            isLoading: _isRefreshing,
+          ),
+        ],
         body: const Center(
           child: AppEmptyState(
             message: 'You need to have your own schedule to compare',
@@ -556,6 +573,9 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
       title: title,
       subtitle: subtitle,
       icon: Icons.compare_arrows_rounded,
+      actions: [
+        AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
+      ],
       body: ListView(
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),

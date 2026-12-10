@@ -565,8 +565,21 @@ class _BlockedStudentsPage extends StatefulWidget {
 class _BlockedStudentsPageState extends State<_BlockedStudentsPage> {
   final ChatService _chat = ChatService.instance;
   late Future<List<ChatAuthor>> _future = _chat.loadBlockedStudents();
+  bool _isRefreshing = false;
 
   void _reload() => setState(() => _future = _chat.loadBlockedStudents());
+
+  Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    setState(() => _isRefreshing = true);
+    final future = _chat.loadBlockedStudents();
+    setState(() => _future = future);
+    try {
+      await future;
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
+  }
 
   Future<void> _unblock(ChatAuthor student) async {
     try {
@@ -583,6 +596,9 @@ class _BlockedStudentsPageState extends State<_BlockedStudentsPage> {
       title: 'Blocked Students',
       subtitle: 'People you have blocked',
       icon: Icons.block_rounded,
+      actions: [
+        AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
+      ],
       body: FutureBuilder<List<ChatAuthor>>(
         future: _future,
         builder: (context, snapshot) {

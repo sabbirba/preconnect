@@ -21,6 +21,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
   bool _mandatoryOnly = false;
   bool _optionalOnly = false;
   Set<String> _pinnedCodes = {};
+  bool _isRefreshing = false;
 
   List<String> get _headers {
     final values =
@@ -58,6 +59,16 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
       setState(() {
         _pinnedCodes = pins.toSet();
       });
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    setState(() => _isRefreshing = true);
+    try {
+      await _loadPins();
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
     }
   }
 
@@ -116,6 +127,9 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
       title: 'All Courses',
       subtitle: 'Search & Filter',
       icon: Icons.menu_book_outlined,
+      actions: [
+        AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
+      ],
       body: SelectionArea(
         child: ListView.builder(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),

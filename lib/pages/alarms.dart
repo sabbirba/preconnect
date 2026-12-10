@@ -67,6 +67,7 @@ class _AlarmPageState extends State<AlarmPage>
   List<ExtraClass> _extras = [];
   int? _extraSemesterId;
   String? _extraError;
+  bool _isRefreshing = false;
 
   Future<void> _loadExtras() async {
     try {
@@ -317,6 +318,16 @@ class _AlarmPageState extends State<AlarmPage>
     }
 
     return nextExamKey;
+  }
+
+  Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    setState(() => _isRefreshing = true);
+    try {
+      await _handleRefresh();
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
   }
 
   Future<void> _handleRefresh({bool notify = true}) async {
@@ -714,6 +725,9 @@ class _AlarmPageState extends State<AlarmPage>
       title: 'Set Alarms',
       subtitle: 'Class & Exam',
       icon: Icons.alarm_outlined,
+      actions: [
+        AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
+      ],
       body: FutureBuilder<_AlarmData>(
         future: pageFuture,
         builder: (context, snapshot) {

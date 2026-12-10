@@ -66,6 +66,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
   String? _course;
   late final Map<String, String> _courseTitles = _cachedCourseTitles();
   bool _loading = true;
+  bool _isRefreshing = false;
   String? _error;
 
   @override
@@ -79,6 +80,16 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    setState(() => _isRefreshing = true);
+    try {
+      await _load();
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
   }
 
   Future<void> _load() async {
@@ -225,6 +236,12 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
         title: course ?? 'From Classmates',
         subtitle: course == null ? 'Course Materials' : 'From Classmates',
         icon: Icons.people_outline_rounded,
+        actions: [
+          AppRefreshButton(
+            onPressed: () => _refresh(),
+            isLoading: _isRefreshing,
+          ),
+        ],
         body: _buildBody(),
       ),
     );
