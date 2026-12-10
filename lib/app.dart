@@ -45,6 +45,7 @@ import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/quiet_controller.dart';
 import 'package:app_links/app_links.dart';
 import 'package:preconnect/tools/token_storage.dart';
+import 'package:preconnect/tools/wifi_http.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/store_actions.dart';
@@ -284,6 +285,7 @@ class _MyAppState extends State<MyApp>
     _connectivitySub = Connectivity().onConnectivityChanged.listen(
       _onConnectivityChanged,
     );
+    unawaited(_autoSignInWifi());
     if (!kIsWeb) {
       _initDeepLinkListener();
     }
@@ -550,6 +552,7 @@ class _MyAppState extends State<MyApp>
         MercureService().connect();
       }
       unawaited(_consumePendingShortcutAction());
+      unawaited(_autoSignInWifi());
       unawaited(_refreshAndUnlockIfNeeded());
       unawaited(QuietModeController.instance.refresh());
       unawaited(triggerAppRefresh(forceRefresh: true));
@@ -574,12 +577,21 @@ class _MyAppState extends State<MyApp>
     final isOnline =
         results.isNotEmpty && results.any((r) => r != ConnectivityResult.none);
     unawaited(ChatService.instance.pause());
+    if (results.contains(ConnectivityResult.wifi)) {
+      unawaited(_autoSignInWifi());
+    }
     if (isOnline) {
       ChatService.instance.retryNow();
       if (_initialLoggedIn) {
         MercureService().connect();
       }
       unawaited(triggerAppRefresh(forceRefresh: true));
+    }
+  }
+
+  Future<void> _autoSignInWifi() async {
+    if (await CaptiveWifiHttp.autoSignIn()) {
+      showAppBanner('Connected to ${CaptiveLoginStore.defaultCampusSsid}.');
     }
   }
 

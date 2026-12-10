@@ -535,8 +535,6 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
 
   Future<void> _maybeAutoExtendSession(AndroidNetworkStatus status) async {
     if (!mounted || _isAutoExtendingSession) return;
-    final enabled = await CaptiveLoginStore.instance.readAutoExtendEnabled();
-    if (!enabled) return;
 
     if (status.transport != 'wifi' || !status.connected) return;
     if (!CaptiveLoginStore.mayAutoLogin(status.ssid, captive: status.captive)) {
@@ -598,7 +596,6 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     if (studentId.isEmpty) return false;
 
     final captiveWifiUri = CaptiveWifiHttp.resolvePortalUri(status);
-    if (captiveWifiUri == null) return false;
 
     _isBackgroundLoggingIn = true;
     _lastSilentLoginAt = now;
@@ -611,6 +608,9 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
             captiveWifiUrl: captiveWifiUri,
           )
           .timeout(_silentLoginTimeout, onTimeout: () => false);
+      if (success && !CaptiveWifiHttp.instance.wasAlreadyOnline) {
+        showAppBanner('Connected to ${CaptiveLoginStore.defaultCampusSsid}.');
+      }
       return success;
     } catch (_) {
       return false;
@@ -637,8 +637,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     _lastAutoAssistantOpenAt = now;
 
     final captiveWifiUri = CaptiveWifiHttp.resolvePortalUri(status);
-    if (captiveWifiUri != null &&
-        captiveWifiUri != CaptiveWifiHttp.defaultProbeUri) {
+    if (captiveWifiUri != CaptiveWifiHttp.defaultProbeUri) {
       await CaptiveLoginStore.instance.saveLastPortalUrl(
         captiveWifiUri.toString(),
       );

@@ -198,7 +198,6 @@ class CaptiveLoginStore {
   static final CaptiveLoginStore instance = CaptiveLoginStore._();
   static const String defaultCampusSsid = 'Student-WiFi';
   static const String _passwordKey = 'wifi_captive_password';
-  static const String _autoExtendEnabledKey = 'wifi_captive_auto_extend';
 
   static bool isCampusSsid(String? ssid) => ssid == defaultCampusSsid;
 
@@ -209,13 +208,6 @@ class CaptiveLoginStore {
       isCampusSsid(ssid) || (ssid == null && captive);
 
   final TokenStorage _storage = TokenStorage.instance;
-
-  Future<bool> readAutoExtendEnabled() async {
-    final raw = (await _storage.read(key: _autoExtendEnabledKey) ?? 'true')
-        .trim()
-        .toLowerCase();
-    return raw != 'false';
-  }
 
   Future<CaptiveLoginCredentials?> read() async {
     final password = await _storage.read(key: _passwordKey) ?? '';
@@ -238,13 +230,6 @@ class CaptiveLoginStore {
     } catch (error) {
       unawaited(AppLog.write('Wi-Fi tile flag failed: $error'));
     }
-  }
-
-  Future<void> saveAutoExtendEnabled(bool enabled) async {
-    await _storage.write(
-      key: _autoExtendEnabledKey,
-      value: enabled ? 'true' : 'false',
-    );
   }
 
   static const String _lastPortalUrlKey = 'wifi_captive_last_portal_url';
@@ -314,7 +299,6 @@ class CaptiveLoginStore {
 
   Future<void> clear() async {
     await _storage.write(key: _passwordKey, value: null);
-    await _storage.write(key: _autoExtendEnabledKey, value: null);
     await _storage.write(key: _lastPortalUrlKey, value: null);
     await _storage.write(key: _successUrlKey, value: null);
     await _storage.write(key: _lastLoginAtKey, value: null);

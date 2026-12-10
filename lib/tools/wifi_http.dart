@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/network_assist.dart';
+import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/token_storage.dart';
 
 class CaptiveWifiHttpResult {
@@ -74,6 +76,7 @@ class CaptiveWifiHttp {
   final Map<String, Cookie> sessionCookies = {};
   String? lastErrorCode;
   bool isLastFatal = false;
+  bool wasAlreadyOnline = false;
 
   static bool isTrustedPortal(Uri? uri) {
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
@@ -91,9 +94,9 @@ class CaptiveWifiHttp {
         (bytes[0] == 192 && bytes[1] == 168);
   }
 
-  static Uri? resolvePortalUri(AndroidNetworkStatus? status) {
+  static Uri resolvePortalUri(AndroidNetworkStatus? status) {
     final parsedUrl = Uri.tryParse((status?.captiveWifiUrl ?? '').trim());
-    return isTrustedPortal(parsedUrl) ? parsedUrl : defaultProbeUri;
+    return isTrustedPortal(parsedUrl) ? parsedUrl! : defaultProbeUri;
   }
 
   static final List<Uri> kProbeUrls = [
@@ -541,6 +544,7 @@ class CaptiveWifiHttp {
     lastError = null;
     lastErrorCode = null;
     isLastFatal = false;
+    wasAlreadyOnline = false;
     lastResponseLog = '';
     await acquireWifiBinding();
     final client = newClient();
@@ -548,14 +552,17 @@ class CaptiveWifiHttp {
     cookies.clear();
     final store = CaptiveLoginStore.instance;
 
-    final targetUrl = captiveWifiUrl == defaultProbeUri
-        ? await detectCaptivePortal() ?? await _savedPortalUrlOr(captiveWifiUrl)
-        : captiveWifiUrl;
-
     Future<bool> probe() =>
         isValidatedViaProbe(client: client, cookies: cookies);
 
     try {
+      final detected = captiveWifiUrl == defaultProbeUri
+          ? await detectCaptivePortal()
+          : captiveWifiUrl;
+      if (detected == null && await checkInternetAccess()) {
+        return wasAlreadyOnline = true;
+      }
+      final targetUrl = detected ?? await _savedPortalUrlOr(captiveWifiUrl);
       final first = await getWithRedirects(
         client: client,
         uri: targetUrl,
@@ -788,6 +795,43 @@ class CaptiveWifiHttp {
     }
   }
 
+  static bool _autoSigningIn = false;
+  static DateTime? _autoSignInAt;
+
+  static Future<bool> autoSignIn() async {
+    if (!IosNetworkAssist.isSupported || _autoSigningIn) return false;
+    final now = DateTime.now();
+    if (_autoSignInAt != null &&
+        now.difference(_autoSignInAt!) < const Duration(minutes: 1)) {
+      return false;
+    }
+    final password = (await CaptiveLoginStore.instance.read())?.password ?? '';
+    final studentId =
+        (await AppStorage.instance.getString(StorageKeys.studentId) ?? '')
+            .trim();
+    if (password.isEmpty || studentId.isEmpty) return false;
+    _autoSigningIn = true;
+    _autoSignInAt = now;
+    try {
+      final portal = await detectCaptivePortal();
+      if (portal == null && await checkIfOnCampusNetwork()) {
+        await instance.sendKeepAliveHeartbeat();
+      }
+      if (!isTrustedPortal(portal)) return false;
+      return await instance
+          .loginViaCaptiveApi(
+            studentId: studentId,
+            password: password,
+            captiveWifiUrl: portal!,
+          )
+          .timeout(const Duration(seconds: 45), onTimeout: () => false);
+    } catch (_) {
+      return false;
+    } finally {
+      _autoSigningIn = false;
+    }
+  }
+
   Future<Uri> _savedPortalUrlOr(Uri url) async {
     if (url != defaultProbeUri) return url;
     final saved = await CaptiveLoginStore.instance.readLastPortalUrl();
@@ -938,9 +982,7 @@ class CaptiveWifiHttp {
 
           return false;
         }
-      } catch (_) {
-        assert(true);
-      }
+      } catch (_) {}
 
       sessionCookies.clear();
       await CaptiveLoginStore.instance.saveSuccessUrl('');

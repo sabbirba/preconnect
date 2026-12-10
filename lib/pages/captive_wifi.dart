@@ -33,7 +33,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
 
   bool _isConnecting = false;
   bool _isDisconnecting = false;
-  bool _autoExtendEnabled = true;
   bool _obscurePassword = true;
   bool _scanning = false;
   StreamSubscription<AndroidNetworkStatus>? _networkStatusSubscription;
@@ -50,9 +49,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   @override
   void initState() {
     super.initState();
-    if (identical(openCaptivePortalFlow, null)) {
-      assert(true);
-    }
     _studentIdController.addListener(_handleStudentIdChanged);
     _passwordController.addListener(_handlePasswordChanged);
     if (AndroidNetworkAssist.isSupported) {
@@ -80,6 +76,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
           _isOnCampusNetwork = onCampus;
           _detectedPortalUri = portalUri;
         });
+        _updateHeartbeatTimer(isSessionActive: onCampus && portalUri == null);
         if (portalUri != null) {
           final hasPassword = _passwordController.text.isNotEmpty;
           if (hasPassword && !_isConnecting) {
@@ -102,14 +99,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     });
     try {
       final store = CaptiveLoginStore.instance;
-      final (
-        autoExtendEnabled,
-        creds,
-        validPeriod,
-        remainTime,
-        savedId,
-      ) = await (
-        store.readAutoExtendEnabled(),
+      final (creds, validPeriod, remainTime, savedId) = await (
         store.read(),
         store.readValidPeriod(),
         store.readRemainTime(),
@@ -123,7 +113,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       if (!mounted) return;
       _studentIdController.text = studentId;
       setState(() {
-        _autoExtendEnabled = autoExtendEnabled;
         if (creds != null) {
           _passwordController.text = creds.password;
         }
@@ -139,6 +128,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
             _isOnCampusNetwork = onCampus;
             _detectedPortalUri = portalUri;
           });
+          _updateHeartbeatTimer(isSessionActive: onCampus && portalUri == null);
         }
         if (portalUri != null &&
             (widget.autoOpenCaptiveWifiOnStart ||
@@ -156,8 +146,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                 if (st != null && mounted) {
                   setState(() => _currentStatus = st);
                   final captiveWifiUrl = CaptiveWifiHttp.resolvePortalUri(st);
-                  if (captiveWifiUrl != null &&
-                      captiveWifiUrl != CaptiveWifiHttp.defaultProbeUri) {
+                  if (captiveWifiUrl != CaptiveWifiHttp.defaultProbeUri) {
                     setState(
                       () => _extractedParams = captiveWifiUrl.queryParameters,
                     );
@@ -304,6 +293,15 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
             ? CaptiveWifiHttp.instance.lastResponseLog
             : (CaptiveWifiHttp.instance.lastError ?? 'No response received.');
       });
+      if (isManual || loggedIn) {
+        showAppBanner(
+          !loggedIn
+              ? CaptiveWifiHttp.instance.lastError ?? 'Could not connect.'
+              : CaptiveWifiHttp.instance.wasAlreadyOnline
+              ? 'Already online.'
+              : 'Connected to ${CaptiveLoginStore.defaultCampusSsid}.',
+        );
+      }
       if (loggedIn) {
         final validPeriod = await CaptiveLoginStore.instance.readValidPeriod();
         final remainTime = await CaptiveLoginStore.instance.readRemainTime();
@@ -357,28 +355,11 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     });
 
     try {
-      final status = await AndroidNetworkAssist.getNetworkStatus();
-      if (status == null) {
-        showAppBanner('Not connected to Wi-Fi.');
-        return;
-      }
-
-      final captiveWifiUrl = CaptiveWifiHttp.resolvePortalUri(status);
-
-      if (captiveWifiUrl == null) {
-        showAppBanner('Could not resolve captive portal URL.');
-        return;
-      }
-
-      await CaptiveWifiHttp.acquireWifiBinding();
-      bool loggedOut = false;
-      try {
-        loggedOut = await CaptiveWifiHttp.instance.logoutViaCaptiveApi(
-          captiveWifiUrl: captiveWifiUrl,
-        );
-      } finally {
-        await CaptiveWifiHttp.releaseWifiBinding();
-      }
+      final loggedOut = await CaptiveWifiHttp.instance.logoutViaCaptiveApi(
+        captiveWifiUrl: CaptiveWifiHttp.resolvePortalUri(
+          await AndroidNetworkAssist.getNetworkStatus(),
+        ),
+      );
 
       if (!mounted) return;
       setState(() {
@@ -386,12 +367,13 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
             ? CaptiveWifiHttp.instance.lastResponseLog
             : (CaptiveWifiHttp.instance.lastError ?? 'No response received.');
       });
+      showAppBanner(
+        loggedOut
+            ? 'Disconnected.'
+            : CaptiveWifiHttp.instance.lastError ?? 'Could not disconnect.',
+      );
       if (loggedOut) {
-        if (mounted) {
-          setState(() {
-            _isOnCampusNetwork = false;
-          });
-        }
+        setState(() => _detectedPortalUri = CaptiveWifiHttp.defaultProbeUri);
         unawaited(_loadStoredCredentials());
       }
     } catch (e) {
@@ -419,22 +401,23 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   }
 
   void _updateHeartbeatTimer({required bool isSessionActive}) {
-    _heartbeatTimer?.cancel();
-    _heartbeatTimer = null;
-    if (_autoExtendEnabled && isSessionActive) {
-      _heartbeatTimer = Timer.periodic(const Duration(minutes: 10), (_) async {
-        if (!mounted) return;
-        final success = await CaptiveWifiHttp.instance.sendKeepAliveHeartbeat(
-          captiveWifiUrl: _detectedPortalUri,
-        );
-        if (success && mounted) {
-          final remainTime = await CaptiveLoginStore.instance.readRemainTime();
-          setState(() {
-            _mergeSessionTimes(null, remainTime);
-          });
-        }
-      });
+    if (!isSessionActive) {
+      _heartbeatTimer?.cancel();
+      _heartbeatTimer = null;
+      return;
     }
+    _heartbeatTimer ??= Timer.periodic(const Duration(minutes: 10), (_) async {
+      if (!mounted) return;
+      final success = await CaptiveWifiHttp.instance.sendKeepAliveHeartbeat(
+        captiveWifiUrl: _detectedPortalUri,
+      );
+      if (success && mounted) {
+        final remainTime = await CaptiveLoginStore.instance.readRemainTime();
+        setState(() {
+          _mergeSessionTimes(null, remainTime);
+        });
+      }
+    });
   }
 
   Future<void> _handleNetworkStatusChanged(AndroidNetworkStatus status) async {
@@ -487,19 +470,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     }
   }
 
-  Future<void> _setAutoExtendEnabled(bool value) async {
-    await CaptiveLoginStore.instance.saveAutoExtendEnabled(value);
-    if (!mounted) return;
-    setState(() {
-      _autoExtendEnabled = value;
-    });
-    final isSessionActive =
-        _currentStatus != null &&
-        !_currentStatus!.captive &&
-        _currentStatus!.validated;
-    _updateHeartbeatTimer(isSessionActive: isSessionActive);
-  }
-
   Future<bool> _loginViaCaptiveApi({
     required String studentId,
     required String password,
@@ -508,8 +478,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
         ? await AndroidNetworkAssist.getNetworkStatus()
         : null;
     var captiveWifiUrl = CaptiveWifiHttp.resolvePortalUri(status);
-    if (captiveWifiUrl == null ||
-        captiveWifiUrl == CaptiveWifiHttp.defaultProbeUri) {
+    if (captiveWifiUrl == CaptiveWifiHttp.defaultProbeUri) {
       final freshlyDetected = await CaptiveWifiHttp.detectCaptivePortal();
       if (freshlyDetected != null) {
         captiveWifiUrl = freshlyDetected;
@@ -519,10 +488,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
           });
         }
       }
-    }
-    if (captiveWifiUrl == null) {
-      CaptiveWifiHttp.instance.lastError = 'socketexception';
-      return false;
     }
     if (AndroidNetworkAssist.isSupported) {
       final bound = await CaptiveWifiHttp.acquireWifiBinding();
@@ -661,7 +626,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                         label: 'Save',
                       ),
                     ),
-                    if (isBehindPortal || isSessionActive || _isConnecting) ...[
+                    ...[
                       const Gap(12),
                       Expanded(
                         child: AppActionButton(
@@ -730,53 +695,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                     ),
                   ),
                 ],
-                const Gap(12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Auto Extend Session',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppPalette.textPrimary(context),
-                            ),
-                          ),
-                          const Gap(2),
-                          Text(
-                            'Automatically keep session active.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppPalette.textSecondary(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Gap(12),
-                    Switch.adaptive(
-                      value: _autoExtendEnabled,
-                      onChanged: _setAutoExtendEnabled,
-                      activeThumbColor: AppGlass.enabled
-                          ? null
-                          : AppPalette.primary,
-                      activeTrackColor: AppGlass.enabled
-                          ? AppPalette.primary
-                          : AppPalette.primary.withValues(alpha: 0.2),
-                      inactiveThumbColor: AppGlass.enabled
-                          ? null
-                          : AppPalette.textSecondary(context),
-                      inactiveTrackColor: AppGlass.enabled
-                          ? null
-                          : AppPalette.textSecondary(
-                              context,
-                            ).withValues(alpha: 0.1),
-                    ),
-                  ],
-                ),
                 if ((_extractedParams != null &&
                         _extractedParams!.isNotEmpty) ||
                     _currentStatus != null) ...[
@@ -915,20 +833,12 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
               stepNumber: '3',
               title: 'Save and Connect',
               body:
-                  'Tap Save to keep your password on this device. When Student-WiFi asks for a login, a Connect button appears. Tap it and PreConnect sets up Student-WiFi and signs in to the campus gateway for you. Tap Cancel to stop while it is connecting.',
+                  'Tap Save to keep your password on this device. Tap Connect and PreConnect sets up Student-WiFi and signs in to the campus gateway for you. It also signs in on its own and keeps your session active while the app is running. Tap Cancel to stop while it is connecting.',
             ),
             const Gap(12),
             buildInstructionStep(
               context,
               stepNumber: '4',
-              title: 'Auto Extend Session',
-              body:
-                  'Turn on Auto Extend so PreConnect renews your session before it expires while the app is running.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              stepNumber: '5',
               title: 'Disconnect',
               body:
                   'While you are signed in, the Connect button becomes Disconnect. Tap it to log out of the portal session immediately.',

@@ -49,10 +49,10 @@ abstract final class WifiTile {
     if (password.isEmpty || studentId.isEmpty) return 'needs_app';
 
     var portal = CaptiveWifiHttp.resolvePortalUri(status);
-    if (portal == null || portal == CaptiveWifiHttp.defaultProbeUri) {
+    if (portal == CaptiveWifiHttp.defaultProbeUri) {
       portal = await CaptiveWifiHttp.detectCaptivePortal() ?? portal;
     }
-    if (portal == null || !CaptiveWifiHttp.isTrustedPortal(portal)) {
+    if (!CaptiveWifiHttp.isTrustedPortal(portal)) {
       return 'failed';
     }
 
@@ -73,7 +73,6 @@ abstract final class WifiTile {
 
   static Future<String> _logout(AndroidNetworkStatus status) async {
     final portal = CaptiveWifiHttp.resolvePortalUri(status);
-    if (portal == null) return 'failed';
     final ok = await CaptiveWifiHttp.instance.logoutViaCaptiveApi(
       captiveWifiUrl: portal,
     );
