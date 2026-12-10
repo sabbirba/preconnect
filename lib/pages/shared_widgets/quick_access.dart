@@ -78,13 +78,6 @@ List<QuickAccessItem> defaultQuickAccessItems({
     onTap: () => onTap(HomeTab.degreeProgress),
   ),
   QuickAccessItem(
-    icon: Icons.local_library_outlined,
-    title: 'Library',
-    subtitle: 'LibSync',
-    color: AppPalette.primary,
-    onTap: () => onTap(HomeTab.libSync),
-  ),
-  QuickAccessItem(
     icon: Icons.computer_outlined,
     title: 'Free',
     subtitle: 'Labs',
