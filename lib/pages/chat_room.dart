@@ -1759,7 +1759,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                             Text(
                               _dayLabel(message.created),
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
                                 color: textSecondary,
                               ),
                             ),
@@ -2350,11 +2350,7 @@ class _MessageBubble extends StatelessWidget {
                                 context,
                                 BoxDecoration(
                                   borderRadius: BorderRadius.circular(12),
-                                  color: mine.contains(entry.key)
-                                      ? AppPalette.primary.withValues(
-                                          alpha: 0.18,
-                                        )
-                                      : AppPalette.card(context),
+                                  color: AppPalette.card(context),
                                   border: Border.all(
                                     color: mine.contains(entry.key)
                                         ? AppPalette.primary
@@ -3076,10 +3072,7 @@ class _FileCardState extends State<_FileCard> {
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(
-                color: AppPalette.primary.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(9),
-              ),
+              alignment: Alignment.center,
               child: const AppIcon(
                 Icons.picture_as_pdf_outlined,
                 size: 20,

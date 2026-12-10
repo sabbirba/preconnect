@@ -186,7 +186,7 @@ class SeatMetric extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppPalette.textSecondary(context),
-            fontSize: 11.5,
+            fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
         ),

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/calendar.dart';
 import 'package:preconnect/model/calendar_info.dart';
-import 'package:preconnect/pages/shared_widgets/scroll_helper.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/holiday.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
@@ -57,8 +56,7 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
   CalendarFeed? _lastFeed;
   bool _isRefreshing = false;
   final ScrollController _scrollController = ScrollController();
-  late final HighlightScrollCoordinator _highlightScroll =
-      HighlightScrollCoordinator(scrollController: _scrollController);
+  static const Key _centerKey = ValueKey('calendar-center');
 
   @override
   void initState() {
@@ -84,12 +82,13 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
   void _onRefreshSignal() {
     if (!mounted) return;
     if (isRefreshingFrom('calendar')) return;
+    if (isRefreshingFromAny(RefreshBus.outsideSchedules)) return;
     _refresh(notify: false);
   }
 
   Future<void> _loadCachedFeed() async {
     final cached = await CalendarService().getCachedCalendar();
-    if (!mounted) return;
+    if (!mounted || cached == null || _lastFeed != null) return;
     setState(() {
       _lastFeed = cached;
     });
@@ -99,7 +98,6 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
     if (_isRefreshing) return;
     setState(() {
       _isRefreshing = true;
-      _highlightScroll.resetScrollState();
     });
     final next = CalendarService().fetchCalendar(fallback: _lastFeed);
     setState(() {
@@ -119,8 +117,8 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
   @override
   Widget build(BuildContext context) {
     return AppPageScaffold(
-      title: 'Academic Events',
-      subtitle: 'Events',
+      title: 'Events',
+      subtitle: 'Academic Calendar',
       icon: Icons.calendar_today_outlined,
       actions: [
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
@@ -169,69 +167,74 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
                   targetDateValue.month,
                   targetDateValue.day,
                 );
-          final highlightToken = targetItem == null || targetDate == null
-              ? null
-              : 'focus_${targetDate.year}_${targetDate.month}_${targetDate.day}_${targetItem.id}';
           final targetIndex = targetDate == null
               ? null
               : sortedDates.indexOf(targetDate);
-          _highlightScroll.clearHighlightKey();
-          final sections = sortedDates
-              .map((date) {
-                final dateItems = grouped[date]!;
-                final isTargetSection = targetDate == date;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppSectionHeader(
-                        title: _dayLabel(date),
-                        trailing: formatLongDate(date),
-                      ),
-                      const Gap(12),
-                      ...dateItems.asMap().entries.map((itemEntry) {
-                        final isTargetCard =
-                            isTargetSection &&
-                            identical(itemEntry.value, targetItem);
-                        _highlightScroll.markHighlighted(isTargetCard);
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: _CalendarCard(
-                            key: isTargetCard
-                                ? _highlightScroll.highlightKey
-                                : null,
-                            item: itemEntry.value,
-                            isHighlighted: isTargetCard,
-                          ),
-                        );
-                      }),
-                    ],
+          final centerIndex = targetIndex == null || targetIndex < 0
+              ? sortedDates.length - 1
+              : targetIndex;
+          Widget section(DateTime date) {
+            final dateItems = grouped[date]!;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppSectionHeader(
+                    title: _dayLabel(date),
+                    trailing: formatLongDate(date),
                   ),
-                );
-              })
-              .toList(growable: false);
-          final content = AppRefreshList(
-            onRefresh: _refresh,
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-            children: sections,
-          );
-          if (highlightToken != null) {
-            unawaited(
-              _highlightScroll.scrollToTarget(
-                targetToken: highlightToken,
-                targetIndex: targetIndex,
-                itemCount: sortedDates.length,
-                onRetryBuild: () {
-                  if (mounted) {
-                    setState(() {});
-                  }
-                },
+                  const Gap(12),
+                  for (final item in dateItems)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _CalendarCard(
+                        item: item,
+                        isHighlighted:
+                            targetDate == date && identical(item, targetItem),
+                      ),
+                    ),
+                ],
               ),
             );
           }
-          return content;
+
+          final bottomPadding = appScrollPadding(
+            context,
+            const EdgeInsets.only(bottom: 28),
+          ).bottom;
+          final list = CustomScrollView(
+            controller: _scrollController,
+            center: _centerKey,
+            physics: appCupertino
+                ? const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  )
+                : const AlwaysScrollableScrollPhysics(),
+            scrollCacheExtent: const ScrollCacheExtent.pixels(kListCacheExtent),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                sliver: SliverList.builder(
+                  itemCount: centerIndex,
+                  itemBuilder: (context, index) =>
+                      section(sortedDates[centerIndex - 1 - index]),
+                ),
+              ),
+              SliverPadding(
+                key: _centerKey,
+                padding: EdgeInsets.fromLTRB(14, 12, 14, bottomPadding),
+                sliver: SliverList.builder(
+                  itemCount: sortedDates.length - centerIndex,
+                  itemBuilder: (context, index) =>
+                      section(sortedDates[centerIndex + index]),
+                ),
+              ),
+            ],
+          );
+          return appCupertino
+              ? list
+              : RefreshIndicator(onRefresh: _refresh, child: list);
         },
       ),
     );
@@ -263,11 +266,7 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
 }
 
 class _CalendarCard extends StatelessWidget {
-  const _CalendarCard({
-    super.key,
-    required this.item,
-    this.isHighlighted = false,
-  });
+  const _CalendarCard({required this.item, this.isHighlighted = false});
 
   final CalendarEntry item;
   final bool isHighlighted;
@@ -292,22 +291,11 @@ class _CalendarCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              badge,
-              style: TextStyle(
-                color: badgeColor,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+          SectionBadge(
+            label: badge,
+            color: badgeColor,
+            formatLabel: false,
+            fontSize: badge.length > 2 ? 12 : 14,
           ),
           const Gap(12),
           Expanded(
@@ -320,7 +308,7 @@ class _CalendarCard extends StatelessWidget {
                   timeLabel,
                   style: TextStyle(
                     color: AppPalette.textPrimary(context),
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

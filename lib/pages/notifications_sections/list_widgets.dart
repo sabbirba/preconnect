@@ -1,4 +1,3 @@
-import 'package:preconnect/tools/time_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/notification.dart';
@@ -54,7 +53,6 @@ class NotificationCardItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final createdLabel = _formatTime(item.createdOn);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
@@ -69,17 +67,6 @@ class NotificationCardItem extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.title.isEmpty ? 'Untitled notification' : item.title,
-                      style: TextStyle(
-                        color: AppPalette.textPrimary(context),
-                        fontSize: 15,
-                        fontWeight: item.seen
-                            ? FontWeight.w700
-                            : FontWeight.w800,
-                      ),
-                    ),
-                    const Gap(6),
                     Row(
                       children: [
                         if (!item.seen) ...[
@@ -93,42 +80,20 @@ class NotificationCardItem extends StatelessWidget {
                           ),
                           const Gap(8),
                         ],
-                        Flexible(
+                        Expanded(
                           child: Text(
-                            item.module,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            item.title.isEmpty
+                                ? 'Untitled notification'
+                                : item.title,
                             style: TextStyle(
-                              color: AppPalette.textSecondary(context),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                              color: AppPalette.textPrimary(context),
+                              fontSize: 15,
+                              fontWeight: item.seen
+                                  ? FontWeight.w700
+                                  : FontWeight.w800,
                             ),
                           ),
                         ),
-                        if (createdLabel.isNotEmpty) ...[
-                          const Gap(8),
-                          Text(
-                            '•',
-                            style: TextStyle(
-                              color: AppPalette.textSecondary(context),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const Gap(8),
-                          Expanded(
-                            child: Text(
-                              createdLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: AppPalette.textSecondary(context),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ],
@@ -139,10 +104,6 @@ class NotificationCardItem extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatTime(DateTime? value) {
-    return value == null ? '' : AppTime.formatDateTime(value);
   }
 }
 

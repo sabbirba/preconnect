@@ -245,7 +245,7 @@ class _ExamScheduleState extends State<ExamSchedule>
         selectedSemesterSessionId == _currentSessionSemesterId;
 
     return AppPageScaffold(
-      title: 'Schedules',
+      title: 'Exam Schedules',
       subtitle: subtitleText,
       icon: Icons.event_note_outlined,
       actions: [
@@ -421,8 +421,12 @@ class _ExamScheduleState extends State<ExamSchedule>
             ('Final', finalExams, false),
           ]) {
             if (exams.isEmpty) continue;
+            String? lastDateLabel;
             for (final section in exams) {
               final exam = slots(section)[isMidterm ? 0 : 1];
+              final dateLabel = ExamCard.formatExamDate(exam.date);
+              final showHeader = dateLabel != lastDateLabel;
+              lastDateLabel = dateLabel;
               final isHighlighted =
                   highlightedKey ==
                   '${section.sectionId}-${isMidterm ? 'mid' : 'final'}';
@@ -434,21 +438,19 @@ class _ExamScheduleState extends State<ExamSchedule>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: AppSectionTitle(
-                              title: ExamCard.formatExamDate(exam.date),
+                      if (showHeader) ...[
+                        Row(
+                          children: [
+                            Expanded(child: AppSectionTitle(title: dateLabel)),
+                            const Gap(8),
+                            AppSectionTitle(
+                              title: label,
+                              color: ExamCard.typeColor(isFinal: !isMidterm),
                             ),
-                          ),
-                          const Gap(8),
-                          AppSectionTitle(
-                            title: label,
-                            color: ExamCard.typeColor(isFinal: !isMidterm),
-                          ),
-                        ],
-                      ),
-                      const Gap(8),
+                          ],
+                        ),
+                        const Gap(8),
+                      ],
                       Material(
                         color: Colors.transparent,
                         child: InkWell(

@@ -424,6 +424,12 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       (title: 'Courses', value: '${expectedResult.evaluatedCourseCount}'),
       (title: 'Retakes', value: '${expectedResult.retakeCount}'),
       (title: 'Credits', value: formatCredit(expectedResult.selectedCredits)),
+      (
+        title: 'Term GPA',
+        value: expectedResult.selectedCredits > 0
+            ? expectedResult.selectedGpa.toStringAsFixed(2)
+            : '-',
+      ),
     ];
     return AppCard(
       child: Column(

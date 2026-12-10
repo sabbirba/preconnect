@@ -583,7 +583,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       },
       child: AppPageScaffold(
         title: 'Captive Wi-Fi',
-        subtitle: _scanning ? 'Scanning..' : 'API Based Session',
+        subtitle: _scanning ? 'Scanning…' : 'API Based Session',
         icon: Icons.wifi_rounded,
         actions: [
           IconButton(
@@ -819,22 +819,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   }
 
   Widget _buildRawResponseCard(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = AppPalette.textSecondary(
-      context,
-    ).withValues(alpha: isDark ? 0.35 : 0.18);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: AppGlass.decorate(
-        context,
-        BoxDecoration(
-          color: AppPalette.card(context),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: borderColor),
-        ),
-      ),
+    return AppCard(
       child: SelectableText(
         _rawResponseLog ?? '',
         style: TextStyle(

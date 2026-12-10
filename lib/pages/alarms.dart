@@ -119,6 +119,7 @@ class _AlarmPageState extends State<AlarmPage>
       unawaited(_loadExtras());
       return;
     }
+    if (isRefreshingFromAny(RefreshBus.outsideSchedules)) return;
     unawaited(_handleRefresh(notify: false));
   }
 
@@ -578,34 +579,17 @@ class _AlarmPageState extends State<AlarmPage>
     List<String> labels, {
     bool singleLine = false,
   }) {
-    return SizedBox(
-      width: double.infinity,
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final label in labels)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppPalette.textPrimary(context),
-                  fontWeight: FontWeight.w600,
-                ),
-                maxLines: singleLine ? 1 : null,
-                softWrap: singleLine ? false : null,
-                overflow: singleLine ? TextOverflow.ellipsis : null,
-                textAlign: singleLine ? TextAlign.center : null,
-              ),
-            ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(left: 52),
+      child: Text(
+        labels.where((label) => label.trim().isNotEmpty).join(' · '),
+        maxLines: singleLine ? 1 : null,
+        overflow: singleLine ? TextOverflow.ellipsis : null,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: AppPalette.textSecondary(context),
+        ),
       ),
     );
   }
@@ -629,11 +613,15 @@ class _AlarmPageState extends State<AlarmPage>
       ),
       child: Row(
         children: [
-          _minutesStepButton(Icons.remove, () {
-            if (_minutesBefore[alarmKey]! > 5) {
-              _minutesBefore[alarmKey] = _minutesBefore[alarmKey]! - 5;
-            }
-          }),
+          _minutesStepButton(
+            Icons.remove,
+            enabled: _minutesBefore[alarmKey]! > 5,
+            () {
+              if (_minutesBefore[alarmKey]! > 5) {
+                _minutesBefore[alarmKey] = _minutesBefore[alarmKey]! - 5;
+              }
+            },
+          ),
           Expanded(
             child: Center(
               child: Text(
@@ -653,13 +641,23 @@ class _AlarmPageState extends State<AlarmPage>
     );
   }
 
-  Widget _minutesStepButton(IconData icon, VoidCallback change) {
+  Widget _minutesStepButton(
+    IconData icon,
+    VoidCallback change, {
+    bool enabled = true,
+  }) {
     return InkWell(
-      onTap: () => setState(change),
+      onTap: enabled ? () => setState(change) : null,
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.all(6),
-        child: AppIcon(icon, size: 18, color: AppPalette.primary),
+        child: AppIcon(
+          icon,
+          size: 18,
+          color: enabled
+              ? AppPalette.primary
+              : AppPalette.textSecondary(context).withValues(alpha: 0.4),
+        ),
       ),
     );
   }
@@ -696,7 +694,7 @@ class _AlarmPageState extends State<AlarmPage>
         },
         icon: isDone
             ? Icons.delete_outline_rounded
-            : Icons.notifications_active,
+            : Icons.notifications_outlined,
         label: isDone ? 'Remove' : 'Set Alarm',
       ),
     );

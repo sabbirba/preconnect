@@ -427,8 +427,8 @@ class _MaterialsPageState extends State<MaterialsPage> {
       title = selectedSrc;
       subtitle = 'Course Materials';
     } else {
-      title = 'Sources';
-      subtitle = 'Course Materials';
+      title = 'Course Materials';
+      subtitle = 'Sources';
     }
     return AppBackScope(
       canGoBack: true,
@@ -494,7 +494,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
           ),
         ],
         body: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
           child: Column(
             children: [
               AppSearchField(controller: _searchController),
@@ -560,7 +560,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
           ..._stepButtons('sources', sources.length),
           if (courses.isNotEmpty)
             const Padding(
-              padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+              padding: EdgeInsets.fromLTRB(0, 8, 0, 0),
               child: AppSectionTitle(title: 'Courses'),
             ),
           for (final item in _page('courses', courses))
@@ -695,7 +695,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
                           style: TextStyle(
                             color: AppPalette.textPrimary(context),
                             fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         if (subtitle != null)

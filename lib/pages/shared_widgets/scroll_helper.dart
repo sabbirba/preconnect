@@ -47,8 +47,11 @@ class HighlightScrollCoordinator {
   final double alignment;
   final int maxRetries;
 
-  GlobalKey? highlightKey;
+  final GlobalKey _highlightKey = GlobalKey();
+  bool _hasHighlight = false;
   String? _lastTargetToken;
+
+  GlobalKey? get highlightKey => _hasHighlight ? _highlightKey : null;
   bool _didScroll = false;
   bool _isRunning = false;
 
@@ -60,13 +63,11 @@ class HighlightScrollCoordinator {
   }
 
   void clearHighlightKey() {
-    highlightKey = null;
+    _hasHighlight = false;
   }
 
   void markHighlighted(bool isHighlighted) {
-    if (isHighlighted) {
-      highlightKey ??= GlobalKey();
-    }
+    if (isHighlighted) _hasHighlight = true;
   }
 
   void resetScrollState() {

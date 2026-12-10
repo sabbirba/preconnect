@@ -277,7 +277,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
           Text(
             'Payment Breakdown',
             style: TextStyle(
-              fontSize: 14.5,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
               color: textPrimary,
             ),
@@ -295,7 +295,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                 child: Text(
                   p.particular,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontStyle: FontStyle.italic,
                     color: textSecondary,
                   ),
@@ -310,7 +310,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                 child: Text(
                   p.particular,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontStyle: FontStyle.italic,
                     color: textSecondary,
                   ),
@@ -327,7 +327,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                     child: Text(
                       p.particular,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
                         color: textPrimary,
                       ),
@@ -337,7 +337,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                     Text(
                       amountStr,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
                         color: isBold ? AppPalette.primary : textPrimary,
                       ),
@@ -362,7 +362,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
         Text(
           'Registered Courses (${detail.courseList.length})',
           style: TextStyle(
-            fontSize: 14.5,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
             color: textPrimary,
           ),
@@ -379,7 +379,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                 Text(
                   c.courseCode,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: textPrimary,
                   ),
@@ -397,7 +397,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                 Text(
                   '৳${formatAmount(c.amount)}',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: textPrimary,
                   ),
@@ -454,7 +454,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
         Text(
           'Deposit Bank Accounts',
           style: TextStyle(
-            fontSize: 14.5,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
             color: textPrimary,
           ),
@@ -490,7 +490,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                       Text(
                         'Acc: ${b.accountNumber}',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppPalette.primary,
                         ),
@@ -551,7 +551,7 @@ class _DetailRow extends StatelessWidget {
                             value,
                             textAlign: TextAlign.right,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               fontWeight: isBold
                                   ? FontWeight.w700
                                   : FontWeight.w600,
@@ -572,7 +572,7 @@ class _DetailRow extends StatelessWidget {
                     value,
                     textAlign: TextAlign.right,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
                       color: textPrimary,
                     ),

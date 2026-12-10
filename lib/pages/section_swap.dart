@@ -465,7 +465,14 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
                   ? 'No swaps match your search.'
                   : filter == _SwapFilter.matches
                   ? 'No matches yet. Post a swap so others can find you.'
-                  : 'No swaps yet. Tap + to offer your section.',
+                  : 'No swaps yet.',
+              action: _query.isEmpty && filter != _SwapFilter.matches
+                  ? AppActionButton(
+                      onPressed: _openCreate,
+                      icon: Icons.add_rounded,
+                      label: 'Create Swap',
+                    )
+                  : null,
             )
           else
             for (final post in visible)
@@ -531,7 +538,7 @@ class _SwapCard extends StatelessWidget {
         ? post.facultyInitial.trim()
         : seat?.facultyInitial.trim() ?? '';
     final label = TextStyle(
-      fontSize: 11.5,
+      fontSize: 12,
       fontWeight: FontWeight.w700,
       color: textSecondary,
     );
@@ -555,7 +562,7 @@ class _SwapCard extends StatelessWidget {
               const Spacer(),
               Text(
                 _when(post.updated),
-                style: TextStyle(fontSize: 11.5, color: textSecondary),
+                style: TextStyle(fontSize: 12, color: textSecondary),
               ),
             ],
           ),
@@ -1068,7 +1075,7 @@ class _MySwapsSheet extends StatelessWidget {
     if (posts.isEmpty) {
       return const AppEmptyState(
         icon: Icons.swap_horiz_rounded,
-        message: 'You have no swaps yet. Tap + to offer your section.',
+        message: 'You have no swaps yet.',
       );
     }
     return ListView(
@@ -1101,7 +1108,7 @@ class _MySwapsSheet extends StatelessWidget {
                   const Gap(2),
                   Text(
                     'Wants ${post.wants.map(label).join(', ')}',
-                    style: TextStyle(fontSize: 12.5, color: textSecondary),
+                    style: TextStyle(fontSize: 13, color: textSecondary),
                   ),
                   if (!post.done) ...[
                     const Gap(12),

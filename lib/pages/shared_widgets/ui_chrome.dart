@@ -239,10 +239,12 @@ List<NativeAction>? nativeHeaderActions(
   for (final widget in actions) {
     final action = _nativeAction(context, widget, listen);
     if (action == null) return null;
-    result.add(action);
+    if (!identical(action, _skipAction)) result.add(action);
   }
   return result;
 }
+
+const _skipAction = NativeAction(label: '');
 
 NativeAction? _nativeAction(
   BuildContext context,
@@ -313,6 +315,8 @@ NativeAction? _nativeAction(
       );
     case Builder(:final builder):
       return _nativeAction(context, builder(context), listen);
+    case SizedBox(child: null):
+      return _skipAction;
     case Stack(:final children) when children.isNotEmpty:
       final action = _nativeAction(context, children.first, listen);
       if (action == null || children.length == 1) return action;
@@ -358,6 +362,15 @@ Future<void> _showActionMenu(BuildContext context, NativeAction action) async {
   if (option != null) menu[option].onSelected();
 }
 
+String? _checkedLabel(NativeAction action) {
+  final menu = action.menu;
+  if (menu == null) return null;
+  for (final option in menu) {
+    if (option.checked) return option.label;
+  }
+  return null;
+}
+
 Future<void> _showMoreActions(
   BuildContext context,
   List<NativeAction> items,
@@ -370,7 +383,8 @@ Future<void> _showMoreActions(
         AppSelectOption(
           value: i,
           label: items[i].label.isEmpty ? items[i].text ?? '' : items[i].label,
-          icon: items[i].icon,
+          subtitle: items[i].selected ? 'On' : _checkedLabel(items[i]),
+          icon: items[i].icon ?? Icons.tune_rounded,
         ),
     ],
     choice: false,
@@ -433,15 +447,17 @@ class _PageHeader extends StatelessWidget {
       ];
     }
     final items = arrangeHeaderActions(converted, pullToRefresh: pullToRefresh);
-    final total = items.fold(0, (sum, a) => sum + (a.icon == null ? 2 : 1));
-    if (total <= 2) return [for (final item in items) _item(context, item)];
-    final pinned = items.first.icon == null ? null : items.first;
+    if (items.length <= 1) {
+      return [for (final item in items) _item(context, item)];
+    }
     final rest = [
-      for (final item in pinned == null ? items : items.sublist(1))
+      for (final item in items)
         if (item.onTap != null || item.menu != null) item,
     ];
+    if (rest.length <= 1) {
+      return [for (final item in rest) _item(context, item)];
+    }
     return [
-      if (pinned != null) _item(context, pinned),
       if (rest.isNotEmpty)
         _glassCircle(
           context,
@@ -1052,10 +1068,14 @@ class AppEmptyState extends StatelessWidget {
     super.key,
     required this.message,
     this.icon = Icons.info_outline_rounded,
+    this.title,
+    this.action,
   });
 
   final String message;
   final IconData icon;
+  final String? title;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -1071,6 +1091,18 @@ class AppEmptyState extends StatelessWidget {
               color: AppPalette.textSecondary(context).withValues(alpha: 0.4),
             ),
             const Gap(16),
+            if (title case final title?) ...[
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppPalette.textPrimary(context),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Gap(6),
+            ],
             Text(
               message,
               textAlign: TextAlign.center,
@@ -1080,6 +1112,7 @@ class AppEmptyState extends StatelessWidget {
                 height: 1.5,
               ),
             ),
+            if (action case final action?) ...[const Gap(16), action],
           ],
         ),
       ),
@@ -1739,20 +1772,19 @@ class FriendActionCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: Container(
         width: width,
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(7),
-              decoration: const BoxDecoration(color: Colors.transparent),
-              child: AppIcon(icon, color: color, size: 20),
+            Padding(
+              padding: const EdgeInsets.all(4),
+              child: AppIcon(icon, color: color, size: 22),
             ),
-            const Gap(8),
+            const Gap(4),
             _scaledLine(
               title,
               TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: textPrimary,
               ),
@@ -1760,7 +1792,7 @@ class FriendActionCard extends StatelessWidget {
             const Gap(2),
             _scaledLine(
               subtitle,
-              TextStyle(fontSize: 10.5, color: textSecondary),
+              TextStyle(fontSize: 11, color: textSecondary),
             ),
           ],
         ),
@@ -1903,8 +1935,8 @@ class AppHeaderTextAction extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.icon,
-    this.iconSize = 14,
-    this.fontSize = 16,
+    this.iconSize = 15,
+    this.fontSize = 14,
   });
 
   final String label;
@@ -1915,7 +1947,7 @@ class AppHeaderTextAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = AppPalette.textPrimary(context);
+    const color = AppPalette.primary;
     return InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,

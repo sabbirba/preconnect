@@ -272,12 +272,12 @@ class _AppRefreshScrollState extends State<AppRefreshScroll> {
       onRefresh: widget.onRefresh,
       controller: _effectiveController,
       padding: padding,
-      sliver: SliverToBoxAdapter(child: widget.child),
+      sliver: SliverToBoxAdapter(child: RepaintBoundary(child: widget.child)),
       material: (physics) => SingleChildScrollView(
         controller: _effectiveController,
         padding: padding,
         physics: physics,
-        child: widget.child,
+        child: RepaintBoundary(child: widget.child),
       ),
     );
   }

@@ -209,6 +209,26 @@ String titleCaseText(String value) {
   });
 }
 
+final RegExp _displayToken = RegExp(r"[A-Za-z0-9']+");
+final RegExp _hasDigit = RegExp(r'\d');
+
+String displayTitle(String value) {
+  final text = value.trim();
+  if (text.isEmpty || text != text.toUpperCase()) return text;
+  if (text == text.toLowerCase()) return text;
+  var isFirst = true;
+  return text.replaceAllMapped(_displayToken, (match) {
+    final token = match[0]!;
+    final first = isFirst;
+    isFirst = false;
+    if (_hasDigit.hasMatch(token)) return token;
+    final lower = token.toLowerCase();
+    if (_romanNumeral.hasMatch(lower)) return token;
+    if (!first && _minorTitleWords.contains(lower)) return lower;
+    return lower[0].toUpperCase() + lower.substring(1);
+  });
+}
+
 String countLabel(int count, String singular, [String? plural]) =>
     '$count ${count == 1 ? singular : plural ?? '${singular}s'}';
 

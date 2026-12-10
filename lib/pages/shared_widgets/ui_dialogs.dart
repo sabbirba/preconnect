@@ -160,22 +160,13 @@ Future<T?> showAppCustomBottomSheet<T>({
                   .max(minChildSize, platformMinSize)
                   .clamp(0.10, maxSize);
               final initialSize = initialChildSize.clamp(minSize, maxSize);
-              return DraggableScrollableSheet(
-                initialChildSize: initialSize,
-                minChildSize: dismissible ? minSize : initialSize,
-                maxChildSize: dismissible ? maxSize : initialSize,
-                expand: false,
-                snap: true,
-                shouldCloseOnMinExtent: closeOnMinExtent && dismissible,
-                builder: (context, scrollController) {
-                  return _BottomSheetControllerScope(
-                    controller: scrollController,
-                    child: PrimaryScrollController(
-                      controller: scrollController,
-                      child: Builder(builder: wrap),
-                    ),
-                  );
-                },
+              return _DraggableSheetHost(
+                initialSize: initialSize,
+                minSize: dismissible ? minSize : initialSize,
+                maxSize: dismissible ? maxSize : initialSize,
+                closeOnMinExtent: closeOnMinExtent && dismissible,
+                dismissible: dismissible,
+                builder: wrap,
               );
             },
           ),
@@ -195,13 +186,110 @@ ScrollController? bottomSheetScrollController(BuildContext context) {
   return scoped ?? PrimaryScrollController.maybeOf(context);
 }
 
+class _DraggableSheetHost extends StatefulWidget {
+  const _DraggableSheetHost({
+    required this.initialSize,
+    required this.minSize,
+    required this.maxSize,
+    required this.closeOnMinExtent,
+    required this.dismissible,
+    required this.builder,
+  });
+
+  final double initialSize;
+  final double minSize;
+  final double maxSize;
+  final bool closeOnMinExtent;
+  final bool dismissible;
+  final WidgetBuilder builder;
+
+  @override
+  State<_DraggableSheetHost> createState() => _DraggableSheetHostState();
+}
+
+class _DraggableSheetHostState extends State<_DraggableSheetHost> {
+  final DraggableScrollableController _sheet = DraggableScrollableController();
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    if (!_sheet.isAttached) return;
+    final height = MediaQuery.sizeOf(context).height;
+    if (height <= 0) return;
+    _sheet.jumpTo(
+      (_sheet.size - details.delta.dy / height).clamp(
+        widget.minSize,
+        widget.maxSize,
+      ),
+    );
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    if (!_sheet.isAttached) return;
+    final velocity = details.velocity.pixelsPerSecond.dy;
+    final size = _sheet.size;
+    if (widget.dismissible &&
+        (velocity > 700 || size <= widget.minSize + 0.04)) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    final expand =
+        velocity < -700 ||
+        (velocity.abs() <= 700 &&
+            size > (widget.initialSize + widget.maxSize) / 2);
+    unawaited(
+      _sheet.animateTo(
+        expand ? widget.maxSize : widget.initialSize,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      controller: _sheet,
+      initialChildSize: widget.initialSize,
+      minChildSize: widget.minSize,
+      maxChildSize: widget.maxSize,
+      expand: false,
+      snap: true,
+      shouldCloseOnMinExtent: widget.closeOnMinExtent,
+      builder: (context, scrollController) {
+        return _BottomSheetControllerScope(
+          controller: scrollController,
+          onDragUpdate: widget.dismissible ? _onDragUpdate : null,
+          onDragEnd: widget.dismissible ? _onDragEnd : null,
+          child: PrimaryScrollController(
+            controller: scrollController,
+            child: Builder(builder: widget.builder),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _BottomSheetControllerScope extends InheritedWidget {
   const _BottomSheetControllerScope({
     required this.controller,
     required super.child,
+    this.onDragUpdate,
+    this.onDragEnd,
   });
 
   final ScrollController controller;
+  final GestureDragUpdateCallback? onDragUpdate;
+  final GestureDragEndCallback? onDragEnd;
+
+  static _BottomSheetControllerScope? scopeOf(BuildContext context) {
+    return context.getInheritedWidgetOfExactType<_BottomSheetControllerScope>();
+  }
 
   static ScrollController? maybeOf(BuildContext context) {
     return context
@@ -460,9 +548,9 @@ Future<T?> showAppSelectSheet<T>(
                 decoration: AppGlass.decorate(
                   context,
                   BoxDecoration(
-                    color: selected
-                        ? AppPalette.primary.withValues(alpha: 0.12)
-                        : AppPalette.card(sheetContext).withValues(alpha: 0.72),
+                    color: AppPalette.card(
+                      sheetContext,
+                    ).withValues(alpha: 0.72),
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: selected
@@ -478,9 +566,7 @@ Future<T?> showAppSelectSheet<T>(
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: selected
-                              ? AppPalette.primary.withValues(alpha: 0.14)
-                              : textSecondary.withValues(alpha: 0.10),
+                          color: textSecondary.withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         alignment: Alignment.center,
@@ -650,7 +736,7 @@ Future<T?> showAppSelectDropdown<T>(
                                             color: textPrimary,
                                             fontSize: optionFontSize,
                                             fontWeight: selected
-                                                ? FontWeight.w800
+                                                ? FontWeight.w700
                                                 : FontWeight.w600,
                                           ),
                                         ),
@@ -837,7 +923,7 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppPalette.primary.withValues(alpha: 0.15)
+                      ? widget.textPrimary.withValues(alpha: 0.08)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -1034,7 +1120,8 @@ class AppSheetHeader extends StatelessWidget {
         ? 0.0
         : actions.length * AppSheetIconButton.size + (actions.length - 1) * 6;
     final side = lead;
-    return Column(
+    final scope = _BottomSheetControllerScope.scopeOf(context);
+    final header = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showHandle) const AppSheetHandle(),
@@ -1085,6 +1172,14 @@ class AppSheetHeader extends StatelessWidget {
         ),
         const Gap(4),
       ],
+    );
+    final onDragUpdate = scope?.onDragUpdate;
+    if (onDragUpdate == null) return header;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: onDragUpdate,
+      onVerticalDragEnd: scope?.onDragEnd,
+      child: header,
     );
   }
 }

@@ -54,7 +54,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: ExamSchedule()));
     await tester.pumpAndSettle();
-    expect(find.text('Midterm'), findsNWidgets(2));
+    expect(find.text('Midterm'), findsOneWidget);
     final label = tester.widget<Text>(find.text('Midterm').first).style;
     expect(label?.fontSize, 16);
     expect(label?.fontWeight, FontWeight.w600);
@@ -63,7 +63,7 @@ void main() {
       tester.widget<Text>(find.text('Final').first).style?.color,
       AppPalette.accent,
     );
-    expect(find.text('Final'), findsNWidgets(2));
+    expect(find.text('Final'), findsOneWidget);
     expect(find.byType(ExamCard), findsNWidgets(4));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

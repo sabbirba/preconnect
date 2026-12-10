@@ -142,26 +142,16 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     topItem.attributedSubtitle = text
   }
 
-  private func cost(_ action: [String: Any]) -> Int {
-    let hasIcon = action["icon"] is [String: Any] || action["symbol"] is String
-    return hasIcon ? 1 : 2
-  }
-
   private func barItems(_ actions: [[String: Any]]) -> [UIBarButtonItem] {
-    let total = actions.reduce(0) { $0 + cost($1) }
-    guard total > 2 else {
-      return actions.reversed().map(barItem)
-    }
-    let pinned = actions.first.flatMap { cost($0) == 1 ? $0 : nil }
-    let rest = (pinned == nil ? actions : Array(actions.dropFirst()))
-      .filter { $0["enabled"] as? Bool ?? true }
-    guard !rest.isEmpty else { return pinned.map { [barItem($0)] } ?? [] }
+    guard actions.count > 1 else { return actions.map(barItem) }
+    let rest = actions.filter { $0["enabled"] as? Bool ?? true }
+    guard rest.count > 1 else { return rest.map(barItem) }
     let more = UIBarButtonItem(
       image: UIImage(systemName: "ellipsis"),
       menu: UIMenu(children: rest.map(menuElement))
     )
     more.accessibilityLabel = "More"
-    return pinned.map { [more, barItem($0)] } ?? [more]
+    return [more]
   }
 
   private func menuElement(_ action: [String: Any]) -> UIMenuElement {

@@ -50,7 +50,7 @@ class _PaymentListState extends State<PaymentList> {
           final paymentType = titleCaseWords(payment.paymentType);
           final cardTint = Colors.transparent;
           final cardBorder = isPaid
-              ? AppPalette.primary.withValues(alpha: 0.08)
+              ? AppPalette.textSecondary(context).withValues(alpha: 0.18)
               : statusBg.withValues(alpha: 0.6);
           final iconColor = isPaid ? AppPalette.accent : AppPalette.warning;
           final iconBg = Colors.transparent;
@@ -67,16 +67,16 @@ class _PaymentListState extends State<PaymentList> {
               }
             },
             child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 8),
+              margin: const EdgeInsets.only(bottom: 12),
               padding: EdgeInsets.zero,
               decoration: const BoxDecoration(),
               child: Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(14),
                 decoration: AppGlass.decorate(
                   context,
                   BoxDecoration(
                     color: cardTint,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: cardBorder),
                   ),
                 ),
@@ -142,7 +142,7 @@ class _PaymentListState extends State<PaymentList> {
                       valueWeight: FontWeight.w400,
                     ),
                     if (installmentTotal != null) ...[
-                      const Gap(8),
+                      const Gap(6),
                       InfoLine(
                         label: 'Installment',
                         value:
@@ -153,7 +153,7 @@ class _PaymentListState extends State<PaymentList> {
                         valueWeight: FontWeight.w400,
                       ),
                     ],
-                    const Gap(8),
+                    const Gap(6),
                     InfoLine(
                       label: 'Requested',
                       value: AppTime.formatCampusTime(
@@ -169,8 +169,8 @@ class _PaymentListState extends State<PaymentList> {
                     InfoLine(
                       label: 'Due Date',
                       value: dueDate,
-                      isLabelBold: true,
-                      isValueBold: true,
+                      isLabelBold: false,
+                      isValueBold: false,
                       valueFlex: 7,
                       valueWeight: FontWeight.w400,
                     ),
@@ -178,8 +178,8 @@ class _PaymentListState extends State<PaymentList> {
                     InfoLine(
                       label: 'Status',
                       value: isPaid ? 'Paid' : 'Due',
-                      isLabelBold: true,
-                      isValueBold: true,
+                      isLabelBold: false,
+                      isValueBold: false,
                       valueFlex: 7,
                       valueWeight: FontWeight.w400,
                     ),
@@ -194,7 +194,6 @@ class _PaymentListState extends State<PaymentList> {
           shown: visiblePayments.length,
           total: widget.payments.length,
           step: 5,
-          moreLabel: 'Load More',
           onChanged: (count) => setState(() => _visibleCount = count),
         ),
       ],

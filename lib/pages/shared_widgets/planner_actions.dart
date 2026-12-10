@@ -289,7 +289,7 @@ class PlannerScheduleButton extends StatelessWidget {
                       style: TextStyle(
                         color: textPrimary,
                         fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),

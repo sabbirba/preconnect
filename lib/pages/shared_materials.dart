@@ -329,10 +329,7 @@ class _MaterialTile extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(
-                  color: AppPalette.primary.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                alignment: Alignment.center,
                 child: opening
                     ? const Center(child: AppSpinner(size: 18))
                     : const AppIcon(

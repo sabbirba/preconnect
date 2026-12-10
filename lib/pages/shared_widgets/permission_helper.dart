@@ -307,9 +307,7 @@ class _AppPermissionBottomSheetContentState
           decoration: AppGlass.decorate(
             context,
             BoxDecoration(
-              color: isGranted
-                  ? AppPalette.primary.withValues(alpha: 0.08)
-                  : textSecondary.withValues(alpha: 0.04),
+              color: textSecondary.withValues(alpha: 0.04),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isGranted
@@ -336,14 +334,14 @@ class _AppPermissionBottomSheetContentState
                       req.title,
                       style: TextStyle(
                         color: textPrimary,
-                        fontSize: 14.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const Gap(2),
                     Text(
                       req.reason,
-                      style: TextStyle(color: textSecondary, fontSize: 11.5),
+                      style: TextStyle(color: textSecondary, fontSize: 12),
                     ),
                   ],
                 ),

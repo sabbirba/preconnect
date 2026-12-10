@@ -380,7 +380,14 @@ class _LostFoundPageState extends State<LostFoundPage> {
                   ? 'No posts match your search.'
                   : filter == _Filter.matches
                   ? 'No matches yet. We will notify you.'
-                  : 'No posts yet. Tap + to post an item.',
+                  : 'No posts yet.',
+              action: _query.isEmpty && filter != _Filter.matches
+                  ? AppActionButton(
+                      onPressed: _openCreate,
+                      icon: Icons.add_rounded,
+                      label: 'New Post',
+                    )
+                  : null,
             )
           else
             for (final post in visible)
@@ -454,7 +461,7 @@ class _PostCard extends StatelessWidget {
                     ? 'Found'
                     : 'Lost',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: color,
                 ),
@@ -462,7 +469,7 @@ class _PostCard extends StatelessWidget {
               const Spacer(),
               Text(
                 _whenLabel(post.when),
-                style: TextStyle(fontSize: 11.5, color: textSecondary),
+                style: TextStyle(fontSize: 12, color: textSecondary),
               ),
             ],
           ),
@@ -489,7 +496,7 @@ class _PostCard extends StatelessWidget {
             const Gap(8),
             Text(
               'Details hidden. Prove it is yours in chat.',
-              style: TextStyle(fontSize: 12.5, color: textSecondary),
+              style: TextStyle(fontSize: 13, color: textSecondary),
             ),
           ] else if (post.details.isNotEmpty) ...[
             const Gap(8),
@@ -497,7 +504,7 @@ class _PostCard extends StatelessWidget {
               post.details,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13.5, color: textPrimary),
+              style: TextStyle(fontSize: 14, color: textPrimary),
             ),
           ],
           if (!mine) ...[
@@ -543,7 +550,7 @@ class _MyPostsSheet extends StatelessWidget {
     if (posts.isEmpty) {
       return const AppEmptyState(
         icon: Icons.travel_explore_rounded,
-        message: 'No posts yet. Tap + to post an item.',
+        message: 'You have no posts yet.',
       );
     }
     return ListView(
@@ -576,7 +583,7 @@ class _MyPostsSheet extends StatelessWidget {
                   const Gap(2),
                   Text(
                     '${post.found ? 'Found' : 'Lost'} · ${_whenLabel(post.when)}',
-                    style: TextStyle(fontSize: 12.5, color: textSecondary),
+                    style: TextStyle(fontSize: 13, color: textSecondary),
                   ),
                   const Gap(12),
                   Row(

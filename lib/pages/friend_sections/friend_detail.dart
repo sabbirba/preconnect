@@ -270,7 +270,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
       ],
       body: ListView(
         controller: _scrollController,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
         children: [
           AppCard(
             child: Row(
@@ -335,8 +335,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
           const Gap(16),
           if (widget.friend.courses.isEmpty)
             AppCard(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+              child: Center(
                 child: Text(
                   'No schedule shared.',
                   style: TextStyle(color: textSecondary),

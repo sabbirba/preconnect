@@ -303,7 +303,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
   Widget build(BuildContext context) {
     if (errorMessage != null) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
         child: AppEmptyState(message: 'Error: $errorMessage'),
       );
     }

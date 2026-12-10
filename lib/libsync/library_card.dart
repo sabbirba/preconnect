@@ -68,7 +68,7 @@ class _LibraryCardFront extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 17,
                           color: Color(0xFF0E4B75),
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -97,7 +97,7 @@ class _LibraryCardFront extends StatelessWidget {
                           color: Colors.white,
                           fontSize: 16,
                           letterSpacing: 2.0,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -128,7 +128,7 @@ class _LibraryCardFront extends StatelessWidget {
                                       style: const TextStyle(
                                         color: Color(0xFF0F172A),
                                         fontSize: 13,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                     const Gap(2),
@@ -187,7 +187,7 @@ class _LibraryCardFront extends StatelessWidget {
                                                 style: const TextStyle(
                                                   color: Color(0xFF1E293B),
                                                   fontSize: 9,
-                                                  fontWeight: FontWeight.w800,
+                                                  fontWeight: FontWeight.w700,
                                                 ),
                                               ),
                                             ],
@@ -272,7 +272,7 @@ class _LibraryCardBack extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Ayesha Abed Library Unauthorized Virtual Card.\nFor Library Libsync booking verification & access.',
+                    'Ayesha Abed Library Unauthorized Virtual Card.\nFor LibSync booking verification & access.',
                     style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.w700,

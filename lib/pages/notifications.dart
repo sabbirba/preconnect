@@ -358,7 +358,7 @@ class _NotificationsPageState extends State<NotificationsPage>
           return AppRefreshScroll(
             controller: _scrollController,
             onRefresh: _refresh,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

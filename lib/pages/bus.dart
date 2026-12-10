@@ -174,30 +174,22 @@ class _BusPageState extends State<BusPage> {
         onRefresh: _BusLive.reconnect,
         children: [
           if (failed)
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Unable to load bus route data right now.',
-                    style: TextStyle(
-                      color: AppPalette.textPrimary(context),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const Gap(12),
-                  AppActionButton(
-                    onPressed: _BusLive.reconnect,
-                    icon: Icons.sync_rounded,
-                    label: 'Retry',
-                  ),
-                ],
+            AppEmptyState(
+              icon: Icons.wifi_off_rounded,
+              message: 'Unable to load bus routes right now.',
+              action: AppActionButton(
+                onPressed: _BusLive.reconnect,
+                icon: Icons.sync_rounded,
+                label: 'Retry',
               ),
-            ),
-          if (data == null && !failed)
+            )
+          else if (data == null)
             const Center(child: AppLoading())
           else if (routes.isEmpty)
-            const AppEmptyState(message: 'No bus route data available')
+            const AppEmptyState(
+              icon: Icons.directions_bus_rounded,
+              message: 'No bus routes available.',
+            )
           else
             ...routes.asMap().entries.expand((entry) {
               final route = entry.value;
@@ -217,16 +209,16 @@ class _BusPageState extends State<BusPage> {
               ];
             }),
           if (outbound != null) ...[
-            const Gap(12),
+            const Gap(20),
             _OutboundTripsCard(outbound: outbound),
           ],
-          if (fares.isNotEmpty) ...[const Gap(12), _FareCard(fares: fares)],
+          if (fares.isNotEmpty) ...[const Gap(20), _FareCard(fares: fares)],
           if (contacts.isNotEmpty) ...[
-            const Gap(12),
+            const Gap(20),
             _ContactsCard(contacts: contacts),
           ],
           if (instructions.isNotEmpty) ...[
-            const Gap(12),
+            const Gap(20),
             _GeneralInstructionsCard(instructions: instructions),
           ],
         ],
@@ -243,89 +235,18 @@ class _TransportRouteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final stops = route.stops.length;
+    final stopsLabel = stops == 0
+        ? null
+        : '$stops ${stops == 1 ? 'stop' : 'stops'}';
+    final subtitle = route.live.hasPosition
+        ? (stopsLabel == null ? 'Live now' : 'Live now  •  $stopsLabel')
+        : stopsLabel;
     return ActionBannerCard(
       icon: Icons.directions_bus_rounded,
       title: route.displayTitle,
+      subtitle: subtitle,
       onTap: onTap,
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.icon, required this.title});
-
-  final IconData icon;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final textPrimary = AppPalette.textPrimary(context);
-    return Row(
-      children: [
-        Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(13),
-          ),
-          alignment: Alignment.center,
-          child: AppIcon(icon, size: 16, color: AppPalette.primary),
-        ),
-        const Gap(12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _InfoChip extends StatelessWidget {
-  const _InfoChip({this.icon, this.iconWidget, required this.text});
-
-  final IconData? icon;
-  final Widget? iconWidget;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (iconWidget != null)
-            iconWidget!
-          else if (icon != null)
-            AppIcon(icon, size: 12, color: AppPalette.primary),
-          const Gap(4),
-          Text(
-            text,
-            style: TextStyle(
-              color: AppPalette.primary,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

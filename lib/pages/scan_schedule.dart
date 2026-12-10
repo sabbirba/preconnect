@@ -181,7 +181,7 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
   Widget build(BuildContext context) {
     if (_cameraGranted == null) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -43,7 +43,7 @@ List<QuickAccessItem> defaultQuickAccessItems({
     onTap: () => onTap(HomeTab.studentSchedule),
   ),
   QuickAccessItem(
-    icon: Icons.event_note_outlined,
+    icon: Icons.assignment_outlined,
     title: 'Exam',
     subtitle: 'Schedules',
     color: AppPalette.primary,
@@ -80,7 +80,7 @@ List<QuickAccessItem> defaultQuickAccessItems({
   QuickAccessItem(
     icon: Icons.local_library_outlined,
     title: 'Library',
-    subtitle: 'Libsync',
+    subtitle: 'LibSync',
     color: AppPalette.primary,
     onTap: () => onTap(HomeTab.libSync),
   ),
@@ -224,7 +224,7 @@ class _QuickAccessGridState extends State<QuickAccessGrid> {
                           child: buildWrap(expandableItems),
                         ),
                         const Gap(16),
-                        _buildToggle(label: 'See Less', rotated: true),
+                        _buildToggle(label: 'Show Less', rotated: true),
                       ],
                     )
                   : Stack(
@@ -278,7 +278,7 @@ class _QuickAccessGridState extends State<QuickAccessGrid> {
                             ),
                           ),
                         ),
-                        _buildToggle(label: 'See More', rotated: false),
+                        _buildToggle(label: 'Show More', rotated: false),
                       ],
                     ),
             ),

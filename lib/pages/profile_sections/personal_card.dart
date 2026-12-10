@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/time_utils.dart';
 
 class PersonalInfoCard extends StatelessWidget {
@@ -13,7 +14,7 @@ class PersonalInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <({String label, String value})>[
-      (label: 'Name', value: _valueOf('fullName')),
+      (label: 'Name', value: displayTitle(_valueOf('fullName'))),
       (label: 'Student ID', value: _valueOf('studentId')),
       (label: 'Phone Number', value: _valueOf('mobileNo')),
       (label: 'Email', value: _valueOf('email')),
@@ -21,9 +22,15 @@ class PersonalInfoCard extends StatelessWidget {
         label: 'Date of Birth',
         value: AppTime.formatDate(_valueOf('dateOfBirth')),
       ),
-      (label: 'Academic Type', value: _valueOf('academicType')),
-      (label: 'Current Semester', value: _valueOf('currentSemester')),
-      (label: 'Enrolled Semester', value: _valueOf('enrolledSemester')),
+      (label: 'Academic Type', value: displayTitle(_valueOf('academicType'))),
+      (
+        label: 'Current Semester',
+        value: formatSemesterTitle(_valueOf('currentSemester')),
+      ),
+      (
+        label: 'Enrolled Semester',
+        value: formatSemesterTitle(_valueOf('enrolledSemester')),
+      ),
       (label: 'Blood Group', value: _valueOf('bloodGroup')),
       (label: 'National ID', value: _valueOf('nationalIdNo')),
       (label: 'Passport No', value: _valueOf('passportNo')),
@@ -32,13 +39,16 @@ class PersonalInfoCard extends StatelessWidget {
       (label: 'Department', value: _valueOf('departmentName')),
       (label: 'Present Address', value: _valueOf('presentAddress')),
       (label: 'Permanent Address', value: _valueOf('permanentAddress')),
-      (label: 'Father Name', value: _valueOf('fatherName')),
+      (label: 'Father Name', value: displayTitle(_valueOf('fatherName'))),
       (label: 'Father Mobile', value: _valueOf('fatherMobileNo')),
       (label: 'Father Email', value: _valueOf('fatherEmail')),
-      (label: 'Mother Name', value: _valueOf('motherName')),
+      (label: 'Mother Name', value: displayTitle(_valueOf('motherName'))),
       (label: 'Mother Mobile', value: _valueOf('motherMobileNo')),
       (label: 'Mother Email', value: _valueOf('motherEmail')),
-      (label: 'Local Guardian Name', value: _valueOf('localGuardianName')),
+      (
+        label: 'Local Guardian Name',
+        value: displayTitle(_valueOf('localGuardianName')),
+      ),
       (
         label: 'Local Guardian Mobile',
         value: _valueOf('localGuardianMobileNo'),
@@ -46,14 +56,14 @@ class PersonalInfoCard extends StatelessWidget {
       (label: 'Local Guardian Email', value: _valueOf('localGuardianEmail')),
       (
         label: 'Emergency Contact Name',
-        value: _valueOf('emergencyContactName'),
+        value: displayTitle(_valueOf('emergencyContactName')),
       ),
       (
         label: 'Emergency Contact Number',
         value: _valueOf('emergencyContactNo'),
       ),
-      (label: 'Sponsored By', value: _valueOf('sponsoredBy')),
-      (label: 'Country Name', value: _valueOf('countryName')),
+      (label: 'Sponsored By', value: displayTitle(_valueOf('sponsoredBy'))),
+      (label: 'Country Name', value: displayTitle(_valueOf('countryName'))),
       (label: 'Hobbies', value: _valueOf('hobbies')),
       (label: 'Awards', value: _valueOf('awards')),
       (label: 'Has Disability', value: _valueOf('hasDisability')),
@@ -96,23 +106,7 @@ class ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: AppGlass.decorate(
-        context,
-        BoxDecoration(
-          color: AppPalette.card(context),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: AppPalette.textSecondary(
-              context,
-            ).withValues(alpha: isDark ? 0.35 : 0.18),
-          ),
-        ),
-      ),
-      child: child,
-    );
+    return AppCard(child: child);
   }
 }
 

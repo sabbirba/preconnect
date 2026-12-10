@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/profile.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/string_utils.dart';
 
 class AttendanceSummary extends StatelessWidget {
   const AttendanceSummary({super.key, required this.attendances});
@@ -27,7 +28,7 @@ class AttendanceSummary extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${att.courseCode} • ${att.courseName}',
+                        '${att.courseCode} • ${displayTitle(att.courseName)}',
                         style: TextStyle(
                           color: AppPalette.textPrimary(context),
                           fontWeight: FontWeight.w600,

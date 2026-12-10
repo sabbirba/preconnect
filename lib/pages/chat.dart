@@ -263,7 +263,7 @@ class _ChatPageState extends State<ChatPage> {
                   if (list.isNotEmpty) ...[
                     if (label.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                        padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
                         child: AppSectionTitle(title: label),
                       ),
                     for (final room in list) ...[

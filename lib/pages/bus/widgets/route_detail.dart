@@ -62,24 +62,15 @@ class _BusRouteDetailPageState extends State<BusRouteDetailPage> {
         children: [
           if (failed)
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Unable to load bus data right now.',
-                    style: TextStyle(
-                      color: AppPalette.textPrimary(context),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const Gap(12),
-                  AppActionButton(
-                    onPressed: _BusLive.reconnect,
-                    icon: Icons.sync_rounded,
-                    label: 'Retry',
-                  ),
-                ],
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AppEmptyState(
+                icon: Icons.wifi_off_rounded,
+                message: 'Unable to load live bus data right now.',
+                action: AppActionButton(
+                  onPressed: _BusLive.reconnect,
+                  icon: Icons.sync_rounded,
+                  label: 'Retry',
+                ),
               ),
             ),
           if (hasLivePosition) ...[
@@ -116,7 +107,7 @@ class _RouteGoogleMapsLink extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: _RouteActionButton(
         label: 'Open in Google Maps',
         onPressed: () => _openRouteInGoogleMaps(context, latitude, longitude),
@@ -158,12 +149,12 @@ class _RouteLiveMapCard extends StatelessWidget {
           );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             child: SizedBox(
               width: double.infinity,
               height: 280,
@@ -206,7 +197,7 @@ class _RouteAttendantFooter extends StatelessWidget {
     if (normalizedPhone.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: _RouteActionButton(
         label: 'Call Attendant $normalizedPhone',
         onPressed: () => openPhoneDialer(context, normalizedPhone),
@@ -241,7 +232,7 @@ class _BusMapShimmerPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppPalette.primary.withValues(alpha: 0.05),
+      color: AppPalette.textSecondary(context).withValues(alpha: 0.08),
       padding: const EdgeInsets.all(16),
       child: Stack(
         children: [
@@ -311,7 +302,7 @@ class _LiveTrackingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: _LiveTrackerDetailsCard(route: route),
     );
   }
@@ -353,7 +344,7 @@ class _LiveTrackerDetailsCard extends StatelessWidget {
                   style: TextStyle(
                     color: AppPalette.textPrimary(context),
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     height: 1.15,
                   ),
                 ),
@@ -384,7 +375,7 @@ class _LiveTrackerDetailsCard extends StatelessWidget {
                   style: TextStyle(
                     color: AppPalette.textPrimary(context),
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     height: 1.15,
                   ),
                 ),
@@ -468,28 +459,16 @@ class _NextStopHighlightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: AppCard(
         isHighlighted: true,
-        backgroundColor: AppPalette.primary.withValues(
-          alpha: isDark ? 0.15 : 0.08,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppPalette.primary.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: AppIcon(
-                Icons.location_on_rounded,
-                color: AppPalette.primary,
-                size: 22,
-              ),
+            AppIcon(
+              Icons.location_on_rounded,
+              color: AppPalette.primary,
+              size: 22,
             ),
             const Gap(12),
             Expanded(
@@ -511,7 +490,7 @@ class _NextStopHighlightCard extends StatelessWidget {
                     style: TextStyle(
                       color: AppPalette.textPrimary(context),
                       fontSize: 16,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       height: 1.25,
                     ),
                   ),
@@ -548,7 +527,7 @@ class _RouteStopsCard extends StatelessWidget {
         : '';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -636,23 +615,9 @@ class _RouteStopTimelineTile extends StatelessWidget {
           ),
           const Gap(8),
           Expanded(
-            child: Container(
+            child: AppCard(
+              isHighlighted: isHighlighted,
               padding: const EdgeInsets.all(12),
-              decoration: AppGlass.decorate(
-                context,
-                BoxDecoration(
-                  color: isHighlighted
-                      ? AppPalette.primary.withValues(alpha: 0.12)
-                      : AppPalette.primary.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(14),
-                  border: isHighlighted
-                      ? Border.all(
-                          color: AppPalette.primary.withValues(alpha: 0.35),
-                          width: 1.5,
-                        )
-                      : null,
-                ),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -664,25 +629,16 @@ class _RouteStopTimelineTile extends StatelessWidget {
                           stop.name,
                           style: TextStyle(
                             color: textPrimary,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
                             height: 1.35,
                           ),
                         ),
                       ),
                       if (isHighlighted) ...[
                         const Gap(8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: AppGlass.decorate(
-                            context,
-                            BoxDecoration(
-                              color: AppPalette.primary.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -693,12 +649,11 @@ class _RouteStopTimelineTile extends StatelessWidget {
                               ),
                               const Gap(4),
                               Text(
-                                'LIVE',
+                                'Live',
                                 style: TextStyle(
                                   color: AppPalette.primary,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.5,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
@@ -708,24 +663,21 @@ class _RouteStopTimelineTile extends StatelessWidget {
                     ],
                   ),
                   if (stop.times.isNotEmpty) ...[
-                    const Gap(8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: stop.times
-                          .map(
-                            (time) => _InfoChip(
-                              icon: Icons.schedule_rounded,
-                              text: time,
-                            ),
-                          )
-                          .toList(growable: false),
+                    const Gap(4),
+                    Text(
+                      stop.times.join('  •  '),
+                      style: TextStyle(
+                        color: textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ] else ...[
                     const Gap(4),
                     Text(
                       'No time data available.',
-                      style: TextStyle(color: textSecondary),
+                      style: TextStyle(color: textSecondary, fontSize: 13),
                     ),
                   ],
                 ],

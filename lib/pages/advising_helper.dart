@@ -565,7 +565,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
 
   Widget _buildPhaseChips() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
@@ -589,7 +589,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
 
   Widget _buildEngineActions() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

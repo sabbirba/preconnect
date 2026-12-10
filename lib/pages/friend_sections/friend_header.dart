@@ -155,7 +155,7 @@ class FriendAvatar extends StatelessWidget {
       decoration: AppGlass.decorate(
         context,
         BoxDecoration(
-          color: AppPalette.primary.withValues(alpha: 0.16),
+          color: AppPalette.textSecondary(context).withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(radius),
         ),
       ),

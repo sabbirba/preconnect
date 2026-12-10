@@ -46,7 +46,7 @@ extension _HomeDashboardView on _HomeDashboardState {
         if (isLoading) {
           return AppRefreshScroll(
             onRefresh: _handleRefresh,
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
             child: _HomeDashboardLoadingShell(
               onOpenSupport: () => showFundingSupportSheet(context),
               onOpenSettings: () => widget.onNavigate(HomeTab.settings),
@@ -164,24 +164,28 @@ extension _HomeDashboardView on _HomeDashboardState {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: InkWell(
                         onTap: () => widget.onNavigate(HomeTab.examSchedule),
-                        child: _ScheduleTile(
-                          title: '${exam.courseCode} ${exam.type}',
-                          subtitle: formatTimeRange(
-                            exam.startTime,
-                            exam.endTime,
-                          ),
-                          trailing: exam.room,
-                          trailingSub: exam.faculties,
-                          badge: formatSectionBadge(exam.sectionName),
-                          color: ExamCard.typeColor(
-                            isFinal: exam.type == 'Final',
-                          ),
+                        child: AppCard(
                           isHighlighted: AppTime.isCurrentOrNextSlot(
                             exam.startTime,
                             exam.endTime,
                             todayExams.map(
                               (item) => (item.startTime, item.endTime),
                             ),
+                          ),
+                          highlightColor: ExamCard.typeColor(
+                            isFinal: exam.type == 'Final',
+                          ),
+                          child: EntryRow(
+                            sectionName: exam.sectionName,
+                            badgeColor: ExamCard.typeColor(
+                              isFinal: exam.type == 'Final',
+                            ),
+                            title: exam.courseCode,
+                            detail: exam.type,
+                            time: formatTimeRange(exam.startTime, exam.endTime),
+                            room: exam.room ?? '',
+                            faculty: exam.faculties,
+                            singleLine: true,
                           ),
                         ),
                       ),
@@ -210,22 +214,26 @@ extension _HomeDashboardView on _HomeDashboardState {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: InkWell(
                         onTap: () => widget.onNavigate(HomeTab.studentSchedule),
-                        child: _ScheduleTile(
-                          title: entry.courseCode,
-                          subtitle: formatTimeRange(
-                            entry.startTime,
-                            entry.endTime,
-                          ),
-                          trailing: entry.roomNumber,
-                          trailingSub: entry.faculties,
-                          badge: formatSectionBadge(entry.sectionName),
-                          color: _HomeDashboardState._primary,
+                        child: AppCard(
                           isHighlighted: AppTime.isCurrentOrNextSlot(
                             entry.startTime,
                             entry.endTime,
                             visibleEntries.map(
                               (item) => (item.startTime, item.endTime),
                             ),
+                          ),
+                          child: EntryRow(
+                            sectionName: entry.sectionName,
+                            badgeColor: _HomeDashboardState._primary,
+                            title: entry.courseCode,
+                            detail: titleCaseWords(entry.courseType ?? ''),
+                            time: formatTimeRange(
+                              entry.startTime,
+                              entry.endTime,
+                            ),
+                            room: entry.roomNumber ?? '',
+                            faculty: entry.faculties,
+                            singleLine: true,
                           ),
                         ),
                       ),
@@ -300,7 +308,6 @@ extension _HomeDashboardView on _HomeDashboardState {
                     AppHeaderTextAction(
                       label: 'Rate',
                       icon: Icons.star_border_rounded,
-                      iconSize: 17,
                       onTap: InAppReviewPrompt.rate,
                     ),
                     const Gap(4),

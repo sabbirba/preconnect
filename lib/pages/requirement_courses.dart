@@ -154,7 +154,7 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
         ),
       ],
       body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
         itemCount: courses.isEmpty ? 1 : courses.length,
         itemBuilder: (context, index) {
           if (courses.isEmpty) {

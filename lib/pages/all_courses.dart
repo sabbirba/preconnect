@@ -121,7 +121,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
       icon: Icons.menu_book_outlined,
       body: SelectionArea(
         child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
           itemCount: 1 + (filtered.isEmpty ? 1 : filtered.length),
           itemBuilder: (context, index) {
             if (index == 0) {

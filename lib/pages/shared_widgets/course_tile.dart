@@ -95,7 +95,7 @@ class CourseTile extends StatelessWidget {
                   ),
                   const Gap(3),
                   Text(
-                    title.isEmpty ? '--' : title,
+                    title.isEmpty ? '--' : displayTitle(title),
                     style: TextStyle(
                       color: AppPalette.textSecondary(context),
                       fontSize: 11,
@@ -198,7 +198,10 @@ class CourseRow extends StatelessWidget {
               ),
               if (title.isNotEmpty) ...[
                 const Gap(2),
-                Text(title, style: TextStyle(color: secondary, fontSize: 11)),
+                Text(
+                  displayTitle(title),
+                  style: TextStyle(color: secondary, fontSize: 11),
+                ),
               ],
             ],
           ),

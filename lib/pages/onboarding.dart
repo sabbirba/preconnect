@@ -247,7 +247,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           style: TextStyle(
                             fontSize: 31,
                             height: 1.1,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: titleColor,
                             letterSpacing: -0.6,
                           ),

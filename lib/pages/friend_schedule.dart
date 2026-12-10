@@ -458,7 +458,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                       icon: Icons.qr_code_scanner,
                       title: 'Scan',
                       subtitle: 'Schedule',
-                      color: AppPalette.info,
+                      color: AppPalette.primary,
                       onTap: () async {
                         if (!mounted) return;
                         await _showScheduleToolSheet(
@@ -473,10 +473,10 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                     ),
                     FriendActionCard(
                       width: layout.itemWidth,
-                      icon: Icons.photo_library_rounded,
+                      icon: Icons.photo_library_outlined,
                       title: 'Gallery',
                       subtitle: 'Scan QR',
-                      color: AppPalette.warning,
+                      color: AppPalette.primary,
                       onTap: _scanFromGallery,
                     ),
                     FriendActionCard(
@@ -484,7 +484,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                       icon: Icons.qr_code_2,
                       title: 'Share',
                       subtitle: 'Schedule',
-                      color: AppPalette.accent,
+                      color: AppPalette.primary,
                       onTap: () async {
                         final isLoggedIn = await AuthService().isLoggedIn();
                         if (!context.mounted) return;
@@ -546,7 +546,11 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
             const Gap(12),
           ],
           if (_filteredSchedules.isEmpty && decodedSchedules.isEmpty)
-            const AppEmptyState(message: "No schedule found")
+            const AppEmptyState(
+              icon: Icons.people_outline_rounded,
+              title: 'No friend schedules yet.',
+              message: 'Scan a friend\'s QR code to add one.',
+            )
           else if (_filteredSchedules.isEmpty && _searchQuery.isNotEmpty)
             AppCard(
               child: Center(

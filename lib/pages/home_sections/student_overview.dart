@@ -55,8 +55,7 @@ class StudentOverviewCard extends StatelessWidget {
                     style: TextStyle(
                       color: titleColor,
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -121,11 +120,11 @@ class _OverviewLoadingCard extends StatelessWidget {
     ).withValues(alpha: isDark ? 0.35 : 0.18);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: AppGlass.decorate(
         context,
         BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           color: Colors.transparent,
           border: Border.all(color: borderColor),
         ),
@@ -320,7 +319,7 @@ class _OverviewHeader extends StatelessWidget {
         ? normalizedSemester
         : (fallbackSemester.isNotEmpty ? fallbackSemester : '');
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: _overviewCardDecoration(
         context,
         borderColor: baseBorderColor,
@@ -341,7 +340,6 @@ class _OverviewHeader extends StatelessWidget {
                     color: AppPalette.textPrimary(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
                   ),
                 ),
                 const Gap(2),
@@ -383,7 +381,7 @@ BoxDecoration _overviewCardDecoration(
   return AppGlass.decorate(
     context,
     BoxDecoration(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       color: Colors.transparent,
       border: Border.all(color: borderColor),
     ),

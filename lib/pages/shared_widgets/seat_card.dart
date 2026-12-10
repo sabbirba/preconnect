@@ -232,7 +232,7 @@ class SeatCard extends StatelessWidget {
                           style: TextStyle(
                             color: textPrimary,
                             fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       if (seatStatusFacultyMeta(faculty) case final meta

@@ -1040,7 +1040,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       printerSubtitle = 'Offline';
       subtitleColor = null;
     } else if (_discovering) {
-      printerSubtitle = 'Scanning..';
+      printerSubtitle = 'Scanning…';
       subtitleColor = null;
     } else if (_printerHost.isNotEmpty || _workerAvailable) {
       printerSubtitle = 'Connected';
@@ -1071,7 +1071,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       ],
       body: AppRefreshList(
         onRefresh: _refreshPrinterInfo,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
         children: [
           if (_studentName.trim().isNotEmpty ||
               _studentId.trim().isNotEmpty) ...[
@@ -1108,11 +1108,10 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                           foregroundColor: AppPalette.textPrimary(context),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
-                            vertical: 10,
+                            vertical: 9,
                           ),
                           borderRadius: 12,
-                          iconSize: 22,
-                          fontSize: 16,
+                          fontSize: 14,
                         ),
                       ),
                     ),
@@ -1374,7 +1373,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
           style: TextStyle(
             color: textPrimary,
             fontSize: 16,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         );
         Widget step(String number, String title, String body) =>
@@ -1528,7 +1527,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                       text: 'Note: ',
                       style: TextStyle(
                         color: textSecondary,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const TextSpan(
@@ -2174,7 +2173,7 @@ class _PrinterLayoutPreferencesPanel extends StatelessWidget {
         final compact = constraints.maxWidth < 420;
         final gap = compact ? 6.0 : 8.0;
         final buttonPadding = EdgeInsets.symmetric(
-          horizontal: compact ? 4 : 6,
+          horizontal: compact ? 6 : 8,
           vertical: compact ? 8 : 9,
         );
         final jobOffsetOn = jobOffset == 'On';
@@ -2182,16 +2181,13 @@ class _PrinterLayoutPreferencesPanel extends StatelessWidget {
 
         Widget toggle(String label, bool active, VoidCallback onPressed) =>
             Expanded(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: gap / 2),
-                child: _printerToggle(
-                  context,
-                  active: active,
-                  onPressed: onPressed,
-                  padding: buttonPadding,
-                  label: label,
-                  fontSize: compact ? 12.0 : 13.0,
-                ),
+              child: _printerToggle(
+                context,
+                active: active,
+                onPressed: onPressed,
+                padding: buttonPadding,
+                label: label,
+                fontSize: compact ? 13.0 : 14.0,
               ),
             );
 
@@ -2730,7 +2726,7 @@ Widget _printerToggle(
     onPressed: onPressed,
     outlined: true,
     backgroundColor: active
-        ? AppPalette.primary.withValues(alpha: 0.12)
+        ? AppPalette.textSecondary(context).withValues(alpha: 0.12)
         : Colors.transparent,
     foregroundColor: active
         ? AppPalette.primary

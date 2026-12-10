@@ -276,7 +276,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
 
           final filteredSlots = _filterSlotsBySearch(slots);
           final searchField = Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
             child: AppSearchField(
               controller: _searchController,
               query: _searchQuery,
@@ -711,36 +711,16 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
       onRefresh: _refresh,
       controller: _scrollController,
       children: [
-        const Gap(160),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              'Today\'s lab hours are over.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppPalette.textPrimary(context),
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const Gap(8),
-            Text(
-              'Show next day labs for $nextDateLabel?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppPalette.textSecondary(context),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Gap(12),
-            AppActionButton(
-              onPressed: _showNextDayLabs,
-              icon: Icons.arrow_forward_rounded,
-              label: 'Show Next Day Labs',
-            ),
-          ],
+        const Gap(120),
+        AppEmptyState(
+          icon: Icons.computer_outlined,
+          title: 'Today\'s lab hours are over.',
+          message: 'Show next day labs for $nextDateLabel?',
+          action: AppActionButton(
+            onPressed: _showNextDayLabs,
+            icon: Icons.arrow_forward_rounded,
+            label: 'Show Next Day Labs',
+          ),
         ),
       ],
     );
@@ -779,7 +759,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                               : ' (${slot.courses[index].code})',
                           style: const TextStyle(
                             color: AppPalette.primary,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       if (index < slot.courses.length - 1)
@@ -789,7 +769,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                 ),
                 style: TextStyle(
                   color: textSecondary,
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w500,
                   height: 1.35,
                 ),
@@ -804,7 +784,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                     style: TextStyle(
                       color: textPrimary,
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -813,7 +793,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                   style: TextStyle(
                     color: textPrimary,
                     fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -878,7 +858,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                       style: TextStyle(
                         color: textPrimary,
                         fontSize: 14,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),

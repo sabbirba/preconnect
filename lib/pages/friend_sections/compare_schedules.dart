@@ -558,7 +558,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
       icon: Icons.compare_arrows_rounded,
       body: ListView(
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
         children: scheduleWidgets,
       ),
     );

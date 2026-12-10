@@ -32,6 +32,22 @@ String normalizeCampusPhoneValue(String raw) {
   return value;
 }
 
+final _addressSpaceRegex = RegExp(r'\s+([,.])');
+final _addressRunRegex = RegExp(r'\s{2,}');
+
+String cleanCampusAddress(String raw) => raw
+    .replaceAllMapped(_addressSpaceRegex, (m) => m[1]!)
+    .replaceAll(_addressRunRegex, ' ')
+    .trim();
+
+String formatCampusPhone(String raw) {
+  final value = normalizeCampusPhoneValue(raw);
+  if (value.startsWith('+880') && value.length == 14) {
+    return '+880 ${value.substring(4, 8)}-${value.substring(8)}';
+  }
+  return raw.trim();
+}
+
 class CampusMapData {
   const CampusMapData({
     required this.campusName,
@@ -224,8 +240,13 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
       return FutureBuilder<List<dynamic>>(
         future: data,
         builder: (context, snapshot) {
+          final sheetScroll = bottomSheetScrollController(context);
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const SizedBox.shrink();
+            return ListView(
+              controller: sheetScroll,
+              physics: const ClampingScrollPhysics(),
+              children: const [AppLoading()],
+            );
           }
           final values = snapshot.data;
           final mapData = values != null && values.isNotEmpty
@@ -235,70 +256,73 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
               ? (values[1] as String?)
               : null;
           if (mapData == null) {
-            final sheetScroll = bottomSheetScrollController(context);
             return ListView(
               controller: sheetScroll,
               physics: const ClampingScrollPhysics(),
-              children: [
-                Text(
-                  'Campus map data is unavailable right now.',
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+              children: const [
+                Gap(24),
+                AppEmptyState(
+                  icon: Icons.map_outlined,
+                  message: 'Campus map is unavailable right now.',
                 ),
               ],
             );
           }
-          final sheetScroll = bottomSheetScrollController(context);
 
           Widget sectionTitle(String value) => Padding(
-            padding: const EdgeInsets.only(top: 16, bottom: 8),
-            child: Text(
-              value,
-              style: TextStyle(
-                color: textPrimary,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.2,
+            padding: const EdgeInsets.only(top: 20, bottom: 10),
+            child: AppSectionTitle(title: value),
+          );
+
+          final detailStyle = TextStyle(
+            color: textSecondary,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          );
+
+          Widget actionRow({
+            required IconData icon,
+            required String label,
+            required VoidCallback onTap,
+          }) => InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  AppIcon(icon, size: 18, color: AppPalette.primary),
+                  const Gap(10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           );
 
-          Widget minimalBlock({required Widget child}) {
-            return Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: AppGlass.decorate(
-                sheetContext,
-                BoxDecoration(
-                  color: AppPalette.card(sheetContext).withValues(alpha: 0.7),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: textSecondary.withValues(alpha: 0.16),
-                  ),
-                ),
-              ),
-              child: child,
-            );
-          }
-
-          final detailStyle = TextStyle(
-            color: textSecondary,
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
+          Widget emailRow(String email) => actionRow(
+            icon: Icons.mail_outline_rounded,
+            label: email,
+            onTap: () => openMailComposer(sheetContext, email),
           );
 
-          Widget emailRow(String email) => Row(
-            children: [
-              Expanded(child: Text(email, style: detailStyle)),
-              IconButton(
-                onPressed: () => openMailComposer(sheetContext, email),
-                icon: const AppIcon(Icons.email_rounded, size: 16),
-                tooltip: 'Email',
-              ),
-            ],
+          Widget phoneRow(String phone) => actionRow(
+            icon: Icons.phone_outlined,
+            label: formatCampusPhone(phone),
+            onTap: () async {
+              final normalized = normalizeCampusPhoneValue(phone);
+              if (normalized.isEmpty) return;
+              copyToClipboard(sheetContext, normalized);
+              await openPhoneDialer(sheetContext, normalized);
+            },
           );
 
           final resolvedTransportUrl = transportScheduleUrl?.trim() ?? '';
@@ -306,14 +330,14 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
             controller: sheetScroll,
             physics: const ClampingScrollPhysics(),
             children: [
-              minimalBlock(
+              AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (!kIsWeb && mapData.mapImageUrl.isNotEmpty) ...[
                       ImageCarousel(
                         imageUrls: <String>[mapData.mapImageUrl],
-                        borderRadius: 10,
+                        borderRadius: 12,
                         aspectRatio: 16 / 10,
                         imageFit: BoxFit.fitWidth,
                       ),
@@ -324,18 +348,14 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                       style: TextStyle(
                         color: textPrimary,
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (mapData.address.isNotEmpty) ...[
-                      const Gap(2),
+                      const Gap(4),
                       Text(
-                        mapData.address,
-                        style: TextStyle(
-                          color: textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        cleanCampusAddress(mapData.address),
+                        style: detailStyle,
                       ),
                     ],
                   ],
@@ -379,7 +399,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                       SizedBox(
                         width: buttonWidth,
                         child: AppActionButton(
-                          icon: Icons.email_rounded,
+                          icon: Icons.mail_outline_rounded,
                           label: 'Email',
                           onPressed: () => openMailComposer(
                             sheetContext,
@@ -406,128 +426,89 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
               ),
               if (mapData.images.isNotEmpty) ...[
                 sectionTitle('Campus Gallery'),
-                ImageCarousel(imageUrls: mapData.images, borderRadius: 12),
+                ImageCarousel(imageUrls: mapData.images, borderRadius: 18),
               ],
               if (mapData.emergencyContacts.isNotEmpty) ...[
                 sectionTitle('Emergency Contacts'),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: mapData.emergencyContacts
-                      .map((item) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: minimalBlock(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.name,
-                                  style: TextStyle(
-                                    color: textPrimary,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (item.services.isNotEmpty) ...[
-                                  const Gap(2),
-                                  Text(item.services, style: detailStyle),
-                                ],
-                                if (item.hours.isNotEmpty) ...[
-                                  const Gap(4),
-                                  Row(
-                                    children: [
-                                      AppIcon(
-                                        Icons.schedule_rounded,
-                                        size: 13,
-                                        color: textSecondary,
-                                      ),
-                                      const Gap(4),
-                                      Text(item.hours, style: detailStyle),
-                                    ],
-                                  ),
-                                ],
-                                if (item.email.isNotEmpty) ...[
-                                  const Gap(4),
-                                  emailRow(item.email),
-                                ],
-                                if (item.phones.isNotEmpty) ...[
-                                  const Gap(4),
-                                  ...item.phones.map(
-                                    (phone) => Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            phone,
-                                            style: detailStyle,
-                                          ),
-                                        ),
-                                        IconButton(
-                                          onPressed: () async {
-                                            final normalized =
-                                                normalizeCampusPhoneValue(
-                                                  phone,
-                                                );
-                                            if (normalized.isEmpty) return;
-                                            copyToClipboard(
-                                              sheetContext,
-                                              normalized,
-                                            );
-                                            await openPhoneDialer(
-                                              sheetContext,
-                                              normalized,
-                                            );
-                                          },
-                                          icon: const AppIcon(
-                                            Icons.phone_rounded,
-                                            size: 18,
-                                          ),
-                                          tooltip: 'Call',
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ],
+                for (final item in mapData.emergencyContacts)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppCard(
+                      padding: EdgeInsets.fromLTRB(
+                        14,
+                        14,
+                        14,
+                        item.email.isNotEmpty || item.phones.isNotEmpty
+                            ? 6
+                            : 14,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        );
-                      })
-                      .toList(growable: false),
-                ),
+                          if (item.services.isNotEmpty) ...[
+                            const Gap(4),
+                            Text(item.services, style: detailStyle),
+                          ],
+                          if (item.hours.isNotEmpty) ...[
+                            const Gap(6),
+                            Row(
+                              children: [
+                                AppIcon(
+                                  Icons.schedule_rounded,
+                                  size: 14,
+                                  color: textSecondary,
+                                ),
+                                const Gap(6),
+                                Text(item.hours, style: detailStyle),
+                              ],
+                            ),
+                          ],
+                          if (item.email.isNotEmpty || item.phones.isNotEmpty)
+                            const Gap(6),
+                          if (item.email.isNotEmpty) emailRow(item.email),
+                          for (final phone in item.phones) phoneRow(phone),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
               if (mapData.offices.isNotEmpty) ...[
                 sectionTitle('General Contacts'),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: mapData.offices
-                      .map((office) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: minimalBlock(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  office.office,
-                                  style: TextStyle(
-                                    color: textPrimary,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (office.emails.isNotEmpty) ...[
-                                  const Gap(6),
-                                  ...office.emails.map(
-                                    (email) => emailRow(email),
-                                  ),
-                                ],
-                              ],
+                for (final office in mapData.offices)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppCard(
+                      padding: EdgeInsets.fromLTRB(
+                        14,
+                        14,
+                        14,
+                        office.emails.isNotEmpty ? 6 : 14,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            office.office,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        );
-                      })
-                      .toList(growable: false),
-                ),
+                          if (office.emails.isNotEmpty) const Gap(6),
+                          for (final email in office.emails) emailRow(email),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ],
           );

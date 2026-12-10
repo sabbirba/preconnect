@@ -41,13 +41,17 @@ class _MetricTile extends StatelessWidget {
               ),
             ),
           if (title.isNotEmpty) const Gap(2),
-          Text(
-            value,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppPalette.textPrimary(context),
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppPalette.textPrimary(context),
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -60,8 +64,8 @@ class MetricStrip extends StatelessWidget {
   const MetricStrip({
     super.key,
     required this.stats,
-    this.tilePadding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    this.tileRadius = 18,
+    this.tilePadding = const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+    this.tileRadius = 14,
   });
 
   final List<({String title, String value})> stats;
@@ -70,25 +74,30 @@ class MetricStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: List.generate(stats.length, (index) {
-          final item = stats[index];
-          return Padding(
-            padding: EdgeInsets.only(right: index == stats.length - 1 ? 0 : 12),
-            child: SizedBox(
-              width: 96,
-              child: _MetricTile(
-                title: item.title,
-                value: item.value,
-                padding: tilePadding,
-                borderRadius: tileRadius,
+    const columns = 4;
+    final rows = <Widget>[];
+    for (var start = 0; start < stats.length; start += columns) {
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 8));
+      rows.add(
+        Row(
+          children: [
+            for (var column = 0; column < columns; column++) ...[
+              if (column > 0) const SizedBox(width: 8),
+              Expanded(
+                child: start + column < stats.length
+                    ? _MetricTile(
+                        title: stats[start + column].title,
+                        value: stats[start + column].value,
+                        padding: tilePadding,
+                        borderRadius: tileRadius,
+                      )
+                    : const SizedBox.shrink(),
               ),
-            ),
-          );
-        }),
-      ),
-    );
+            ],
+          ],
+        ),
+      );
+    }
+    return Column(mainAxisSize: MainAxisSize.min, children: rows);
   }
 }

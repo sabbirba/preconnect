@@ -566,7 +566,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
         selectedSemesterSessionId == currentSessionId;
 
     return AppPageScaffold(
-      title: 'Schedules',
+      title: 'Class Schedules',
       subtitle: subtitleText,
       icon: Icons.schedule_outlined,
       actions: [

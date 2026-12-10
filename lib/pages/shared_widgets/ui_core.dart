@@ -439,8 +439,10 @@ Widget buildInstructionStep(
           width: 20,
           height: 20,
           decoration: BoxDecoration(
-            color: AppPalette.primary.withValues(alpha: 0.12),
             shape: BoxShape.circle,
+            border: Border.all(
+              color: AppPalette.primary.withValues(alpha: 0.6),
+            ),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -448,7 +450,7 @@ Widget buildInstructionStep(
             style: const TextStyle(
               color: AppPalette.primary,
               fontSize: 10,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),

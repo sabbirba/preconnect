@@ -465,9 +465,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                   decoration: AppGlass.decorate(
                     context,
                     BoxDecoration(
-                      color: selected
-                          ? AppPalette.primary.withValues(alpha: 0.1)
-                          : textSecondary.withValues(alpha: 0.06),
+                      color: textSecondary.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: selected
@@ -721,7 +719,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                 style: TextStyle(
                   color: textPrimary,
                   fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const Gap(12),
@@ -742,7 +740,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                 style: TextStyle(
                   color: textPrimary,
                   fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const Gap(12),
@@ -804,7 +802,9 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: AppActionCard(
                       title: c.category,
-                      subtitle: '${c.count.toString()} documents',
+                      subtitle:
+                          '${NumberFormat.decimalPattern().format(c.count)} ${c.count == 1 ? 'document' : 'documents'}',
+                      leadingIcon: Icons.folder_outlined,
                       trailing: AppIcon(
                         Icons.chevron_right_rounded,
                         color: textSecondary,
@@ -1150,7 +1150,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
           ],
         ],
         body: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
           child: Column(
             children: [
               AppSearchField(controller: _searchController),
@@ -1184,7 +1184,7 @@ class _RemovableFilterChip extends StatelessWidget {
       decoration: AppGlass.decorate(
         context,
         BoxDecoration(
-          color: AppPalette.primary.withValues(alpha: 0.1),
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: AppPalette.primary.withValues(alpha: 0.3),

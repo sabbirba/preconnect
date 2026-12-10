@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/api_client.dart';
@@ -59,6 +60,7 @@ import 'package:preconnect/pages/shared_widgets/online_guard.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/time_utils.dart';
 import 'package:preconnect/pages/shared_widgets/permission_helper.dart';
+import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/pages/shared_widgets/exam_card.dart';
 import 'package:preconnect/pages/chat_pages.dart';
 
@@ -138,6 +140,7 @@ class _HomePageState extends State<HomePage> {
       _setTab(tab);
     });
     unawaited(_persistSelectedTab(selectedTab));
+    _prebuildTimer = Timer(const Duration(seconds: 2), _prebuildNext);
     if (!kIsWeb) {
       unawaited(QuietModeController.instance.refresh());
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -148,8 +151,34 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  static const _prebuildTabs = [
+    HomeTab.studentSchedule,
+    HomeTab.examSchedule,
+    HomeTab.profile,
+  ];
+
+  Timer? _prebuildTimer;
+
+  void _prebuildNext() {
+    if (!mounted) return;
+    final next = _prebuildTabs
+        .where((tab) => !_builtTabs.contains(tab))
+        .firstOrNull;
+    if (next == null) return;
+    final binding = SchedulerBinding.instance;
+    if (selectedTab != HomeTab.dashboard ||
+        binding.hasScheduledFrame ||
+        binding.schedulerPhase != SchedulerPhase.idle) {
+      _prebuildTimer = Timer(const Duration(milliseconds: 700), _prebuildNext);
+      return;
+    }
+    setState(() => _builtTabs.add(next));
+    _prebuildTimer = Timer(const Duration(milliseconds: 500), _prebuildNext);
+  }
+
   @override
   void dispose() {
+    _prebuildTimer?.cancel();
     _shortcutTabSubscription?.cancel();
     HomeTabRegistry.activeTab.removeListener(_onRegistryTabChanged);
     super.dispose();
@@ -360,7 +389,7 @@ class _RamadanHeroTime extends StatelessWidget {
           textAlign: alignRight ? TextAlign.right : TextAlign.left,
           style: TextStyle(
             fontSize: 19,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: AppPalette.textPrimary(context),
             height: 1.0,
           ),
@@ -713,6 +742,7 @@ class _ScheduleEntry {
     required this.sectionName,
     required this.roomNumber,
     required this.faculties,
+    this.courseType,
     this.startDate,
     this.endDate,
   });
@@ -724,6 +754,7 @@ class _ScheduleEntry {
   final String sectionName;
   final String? roomNumber;
   final String? faculties;
+  final String? courseType;
   final String? startDate;
   final String? endDate;
 
@@ -759,6 +790,7 @@ class _ScheduleEntry {
             sectionName: s.sectionName,
             roomNumber: s.roomNumber,
             faculties: s.faculties,
+            courseType: s.courseType,
             startDate: s.sectionSchedule.classStartDate,
             endDate: s.sectionSchedule.classEndDate,
           ),

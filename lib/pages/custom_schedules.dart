@@ -156,6 +156,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
       }
       return;
     }
+    if (isRefreshingFromAny(RefreshBus.outsideSchedules)) return;
     unawaited(_refresh(forceRefresh: false, notify: false));
   }
 
@@ -484,8 +485,8 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
   @override
   Widget build(BuildContext context) {
     return AppPageScaffold(
-      title: 'Personal',
-      subtitle: 'Schedules',
+      title: 'Custom Schedules',
+      subtitle: 'Personal',
       icon: Icons.event_note_outlined,
       actions: [
         IconButton(
@@ -513,37 +514,17 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
             return AppRefreshList(
               onRefresh: () => _refresh(forceRefresh: true),
               children: [
-                const Gap(160),
+                const Gap(120),
                 _MyContentWrap(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        'No custom schedule yet.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppPalette.textPrimary(context),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const Gap(8),
-                      Text(
-                        'Tap plus to add your first one.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppPalette.textSecondary(context),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const Gap(12),
-                      AppActionButton(
-                        onPressed: _openEditor,
-                        icon: Icons.add_rounded,
-                        label: 'Add Schedule',
-                      ),
-                    ],
+                  child: AppEmptyState(
+                    icon: Icons.edit_calendar_outlined,
+                    title: 'No custom schedules yet.',
+                    message: 'Add your own classes and events.',
+                    action: AppActionButton(
+                      onPressed: _openEditor,
+                      icon: Icons.add_rounded,
+                      label: 'Add Schedule',
+                    ),
                   ),
                 ),
               ],
@@ -552,7 +533,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
 
           return AppRefreshScroll(
             onRefresh: () => _refresh(forceRefresh: true),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
             child: _MyContentWrap(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

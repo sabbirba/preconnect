@@ -368,7 +368,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
   void _showHelpBottomSheet(BuildContext context) {
     showAppBottomSheet<void>(
       context,
-      title: 'Libsync Instructions',
+      title: 'LibSync Instructions',
       initialChildSize: 0.55,
       builder: (sheetContext, textPrimary, textSecondary) {
         final dragController = bottomSheetScrollController(sheetContext);
@@ -617,7 +617,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                                     style: TextStyle(
                                       fontSize: 16,
                                       color: textPrimary,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   const Gap(2),
@@ -689,9 +689,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                                   decoration: AppGlass.decorate(
                                     context,
                                     BoxDecoration(
-                                      color: AppPalette.primary.withValues(
-                                        alpha: 0.08,
-                                      ),
+                                      color: Colors.transparent,
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
                                         color: AppPalette.primary.withValues(
@@ -706,7 +704,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: AppPalette.primary,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),

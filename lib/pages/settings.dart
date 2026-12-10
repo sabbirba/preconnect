@@ -386,10 +386,11 @@ class _SettingsPageState extends State<SettingsPage>
                     decoration: AppGlass.decorate(
                       context,
                       BoxDecoration(
-                        color: AppPalette.primary.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: AppPalette.primary.withValues(alpha: 0.22),
+                          color: AppPalette.textSecondary(
+                            context,
+                          ).withValues(alpha: 0.2),
                         ),
                       ),
                     ),
@@ -419,21 +420,19 @@ class _SettingsPageState extends State<SettingsPage>
                     ),
                   ),
                 ],
+                divider,
+                _ToggleRow(
+                  title: 'App Lock',
+                  subtitle: 'System lock security for the app',
+                  value: _appLockEnabled,
+                  onChanged: _setAppLock,
+                ),
               ],
             ),
           ),
           const Gap(_sectionGap),
-          AppCard(
-            child: _ToggleRow(
-              title: 'App Lock',
-              subtitle: 'System lock security for the app',
-              value: _appLockEnabled,
-              onChanged: _setAppLock,
-            ),
-          ),
-          const Gap(_sectionGap),
           ActionBannerCard(
-            icon: Icons.shield_rounded,
+            icon: Icons.shield_outlined,
             title: 'Account Security',
             subtitle: 'Devices, sessions and two-factor sign in',
             showTrailingIcon: true,

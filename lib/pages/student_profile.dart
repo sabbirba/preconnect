@@ -409,13 +409,13 @@ class _StudentProfileState extends State<StudentProfile>
             const AppSectionTitle(title: 'Attendance'),
             const Gap(12),
             _attendances.isEmpty
-                ? const AppEmptyState(message: 'No attendance records found')
+                ? const AppEmptyState(message: 'No attendance records found.')
                 : AttendanceSummary(attendances: _attendances),
             const Gap(16),
             const AppSectionTitle(title: 'Payments'),
             const Gap(12),
             _payments.isEmpty
-                ? const AppEmptyState(message: 'No payments found')
+                ? const AppEmptyState(message: 'No payments found.')
                 : PaymentGraph(payments: _payments, shortCode: shortCode),
             if (_payments.isNotEmpty) const Gap(12),
             if (_payments.isNotEmpty) PaymentList(payments: _payments),

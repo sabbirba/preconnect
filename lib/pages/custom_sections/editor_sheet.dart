@@ -473,7 +473,6 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                 decoration: AppGlass.decorate(
                   context,
                   BoxDecoration(
-                    color: AppPalette.primary.withValues(alpha: 0.04),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: AppPalette.primary.withValues(alpha: 0.2),
@@ -483,17 +482,20 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                 child: Row(
                   children: [
                     InkWell(
-                      onTap: decreaseReminderMinutes,
+                      onTap: reminderMinutesBefore > 5
+                          ? decreaseReminderMinutes
+                          : null,
                       borderRadius: BorderRadius.circular(10),
-                      child: Container(
+                      child: Padding(
                         padding: const EdgeInsets.all(6),
-                        decoration: const BoxDecoration(
-                          color: Colors.transparent,
-                        ),
-                        child: const AppIcon(
+                        child: AppIcon(
                           Icons.remove,
                           size: 18,
-                          color: AppPalette.primary,
+                          color: reminderMinutesBefore > 5
+                              ? AppPalette.primary
+                              : AppPalette.textSecondary(
+                                  context,
+                                ).withValues(alpha: 0.4),
                         ),
                       ),
                     ),

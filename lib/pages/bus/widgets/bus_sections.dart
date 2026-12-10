@@ -7,27 +7,26 @@ class _OutboundTripsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasFirst = outbound.firstOutbound.isNotEmpty;
+    final hasSecond = outbound.secondOutbound.isNotEmpty;
     return _BusSectionFrame(
-      icon: Icons.directions_bus_filled_rounded,
       title: 'Outbound Drop-offs',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (outbound.firstOutbound.isNotEmpty) ...[
+          if (hasFirst)
             _TripGroupPanel(
               title: '1st Outbound',
               entries: outbound.firstOutbound,
             ),
-            const Gap(12),
-          ],
-          if (outbound.secondOutbound.isNotEmpty) ...[
+          if (hasFirst && hasSecond) const Gap(10),
+          if (hasSecond)
             _TripGroupPanel(
               title: '2nd Outbound',
               entries: outbound.secondOutbound,
             ),
-          ],
-          if (outbound.firstOutbound.isEmpty && outbound.secondOutbound.isEmpty)
-            _BusSectionEmptyText('No outbound drop-off data available.'),
+          if (!hasFirst && !hasSecond)
+            const _BusSectionEmptyText('No outbound drop-off data available.'),
         ],
       ),
     );
@@ -43,51 +42,78 @@ class _FareCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textPrimary = AppPalette.textPrimary(context);
     return _BusSectionFrame(
-      icon: Icons.payments_rounded,
       title: 'Fare',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ...fares.asMap().entries.map(
-            (entry) => _BusSectionSurface(
-              margin: EdgeInsets.only(
-                bottom: entry.key == fares.length - 1 ? 0 : 8,
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (index, fare) in fares.indexed) ...[
+              if (index > 0) const _BusDivider(),
+              Text(
+                fareLabel(fare.routeGroup),
+                style: TextStyle(
+                  color: textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const Gap(8),
+              Row(
                 children: [
-                  Text(
-                    fareLabel(entry.value.routeGroup),
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: _FareValue(
+                      label: 'One Way',
+                      value: fare.amountPerTrip,
                     ),
                   ),
-                  const Gap(6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _InfoChip(
-                          icon: Icons.login_rounded,
-                          text: 'Per: ${entry.value.amountPerTrip}',
-                        ),
-                      ),
-                      const Gap(8),
-                      Expanded(
-                        child: _InfoChip(
-                          icon: Icons.repeat_rounded,
-                          text: 'Round: ${entry.value.roundTrip}',
-                        ),
-                      ),
-                    ],
+                  const Gap(12),
+                  Expanded(
+                    child: _FareValue(
+                      label: 'Round Trip',
+                      value: fare.roundTrip,
+                    ),
                   ),
                 ],
               ),
-            ),
-          ),
-          if (fares.isEmpty) _BusSectionEmptyText('No fare data available.'),
-        ],
+            ],
+            if (fares.isEmpty)
+              const _BusSectionEmptyText('No fare data available.'),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _FareValue extends StatelessWidget {
+  const _FareValue({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: AppPalette.textSecondary(context),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const Gap(2),
+        Text(
+          value.trim().isEmpty ? '-' : value,
+          style: TextStyle(
+            color: AppPalette.textPrimary(context),
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -102,76 +128,55 @@ class _ContactsCard extends StatelessWidget {
     final textPrimary = AppPalette.textPrimary(context);
     final textSecondary = AppPalette.textSecondary(context);
     return _BusSectionFrame(
-      icon: Icons.support_agent_rounded,
       title: 'Transport Contacts',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ...contacts.asMap().entries.map(
-            (entry) => _BusSectionSurface(
-              margin: EdgeInsets.only(
-                bottom: entry.key == contacts.length - 1 ? 0 : 8,
+          for (final (index, contact) in contacts.indexed) ...[
+            if (index > 0) const Gap(10),
+            AppCard(
+              padding: EdgeInsets.fromLTRB(
+                14,
+                14,
+                14,
+                contact.email.isNotEmpty ? 6 : 14,
               ),
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: const BoxDecoration(color: Colors.transparent),
-                    alignment: Alignment.center,
-                    child: AppIcon(
-                      Icons.person_rounded,
-                      size: 16,
-                      color: AppPalette.primary,
+                  Text(
+                    contact.name,
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const Gap(8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          entry.value.name,
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (entry.value.role.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              entry.value.role,
-                              style: TextStyle(color: textSecondary),
-                            ),
-                          ),
-                        if (entry.value.email.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: InkWell(
-                              onTap: () =>
-                                  openMailComposer(context, entry.value.email),
-                              borderRadius: BorderRadius.circular(999),
-                              child: _InfoChip(
-                                iconWidget: const AppIcon(
-                                  Icons.email_rounded,
-                                  size: 12,
-                                  color: AppPalette.primary,
-                                ),
-                                text: entry.value.email,
-                              ),
-                            ),
-                          ),
-                      ],
+                  if (contact.role.isNotEmpty) ...[
+                    const Gap(4),
+                    Text(
+                      contact.role,
+                      style: TextStyle(
+                        color: textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
+                  ],
+                  if (contact.email.isNotEmpty) ...[
+                    const Gap(6),
+                    _BusActionRow(
+                      icon: Icons.mail_outline_rounded,
+                      label: contact.email,
+                      onTap: () => openMailComposer(context, contact.email),
+                    ),
+                  ],
                 ],
               ),
             ),
-          ),
+          ],
           if (contacts.isEmpty)
-            _BusSectionEmptyText('No contact data available.'),
+            const _BusSectionEmptyText('No contact data available.'),
         ],
       ),
     );
@@ -185,51 +190,48 @@ class _GeneralInstructionsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textSecondary = AppPalette.textSecondary(context);
+    final textPrimary = AppPalette.textPrimary(context);
     return _BusSectionFrame(
-      icon: Icons.rule_rounded,
       title: 'General Instructions',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ...instructions.asMap().entries.map(
-            (entry) => _BusSectionSurface(
-              margin: const EdgeInsets.only(bottom: 6),
-              child: Row(
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (index, line) in instructions.indexed) ...[
+              if (index > 0) const Gap(10),
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: Colors.transparent),
+                  SizedBox(
+                    width: 22,
                     child: Text(
-                      '${entry.key + 1}',
-                      style: TextStyle(
+                      '${index + 1}.',
+                      style: const TextStyle(
                         color: AppPalette.primary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
+                        fontSize: 14,
+                        height: 1.4,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  const Gap(8),
                   Expanded(
                     child: Text(
-                      entry.value,
+                      line,
                       style: TextStyle(
-                        color: textSecondary,
+                        color: textPrimary,
                         fontSize: 14,
-                        height: 1.35,
+                        height: 1.4,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-          if (instructions.isEmpty)
-            _BusSectionEmptyText('No instruction data available.'),
-        ],
+            ],
+            if (instructions.isEmpty)
+              const _BusSectionEmptyText('No instruction data available.'),
+          ],
+        ),
       ),
     );
   }
@@ -245,7 +247,7 @@ class _TripGroupPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final textPrimary = AppPalette.textPrimary(context);
     final textSecondary = AppPalette.textSecondary(context);
-    return _BusSectionSurface(
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -253,95 +255,119 @@ class _TripGroupPanel extends StatelessWidget {
             title,
             style: TextStyle(
               color: textPrimary,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const Gap(8),
-          ...entries.asMap().entries.map(
-            (entry) => Padding(
-              padding: EdgeInsets.only(
-                bottom: entry.key == entries.length - 1 ? 0 : 8,
-              ),
+          const Gap(6),
+          for (final entry in entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Text(
-                      entry.value.code.isEmpty
-                          ? entry.value.route
-                          : '${entry.value.route} (${entry.value.code})',
+                      entry.code.isEmpty
+                          ? entry.route
+                          : '${entry.route} (${entry.code})',
                       style: TextStyle(
-                        color: textSecondary,
+                        color: textPrimary,
                         fontSize: 14,
-                        height: 1.35,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
-                  const Gap(8),
-                  _InfoChip(
-                    icon: Icons.schedule_outlined,
-                    text: entry.value.time,
+                  const Gap(12),
+                  Text(
+                    entry.time,
+                    style: TextStyle(
+                      color: textSecondary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+class _BusActionRow extends StatelessWidget {
+  const _BusActionRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            AppIcon(icon, size: 18, color: AppPalette.primary),
+            const Gap(10),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: AppPalette.textPrimary(context),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BusDivider extends StatelessWidget {
+  const _BusDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Divider(
+        height: 1,
+        thickness: 1,
+        color: AppPalette.textSecondary(context).withValues(alpha: 0.14),
       ),
     );
   }
 }
 
 class _BusSectionFrame extends StatelessWidget {
-  const _BusSectionFrame({
-    required this.icon,
-    required this.title,
-    required this.child,
-  });
+  const _BusSectionFrame({required this.title, required this.child});
 
-  final IconData icon;
   final String title;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionHeader(icon: icon, title: title),
-          const Gap(8),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _BusSectionSurface extends StatelessWidget {
-  const _BusSectionSurface({
-    required this.child,
-    this.margin = EdgeInsets.zero,
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry margin;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: margin,
-      padding: const EdgeInsets.all(10),
-      decoration: AppGlass.decorate(
-        context,
-        BoxDecoration(
-          color: AppPalette.primary.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(10),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 10),
+          child: AppSectionTitle(title: title),
         ),
-      ),
-      child: child,
+        child,
+      ],
     );
   }
 }
@@ -355,7 +381,7 @@ class _BusSectionEmptyText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       message,
-      style: TextStyle(color: AppPalette.textSecondary(context)),
+      style: TextStyle(color: AppPalette.textSecondary(context), fontSize: 13),
     );
   }
 }

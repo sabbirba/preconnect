@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
-import 'package:intl/intl.dart';
 import 'package:preconnect/api/notification.dart';
 import 'package:preconnect/pages/notifications_sections/list_widgets.dart';
 import 'package:preconnect/pages/notifications_sections/text_formatter.dart';
@@ -11,15 +10,11 @@ class FeedDetailPanel extends StatelessWidget {
     : _parts = splitNotificationBodyParts(
         cleanNotificationBodyText(item.details, title: item.title),
       ),
-      _imageUrls = _resolveImageUrls(item),
-      _published = item.createdOn == null
-          ? item.module
-          : '${item.module}  •  ${DateFormat('EEEE, d MMMM yyyy, h:mm a').format(item.createdOn!.toLocal())}';
+      _imageUrls = _resolveImageUrls(item);
 
   final NotificationListItem item;
   final NotificationBodyParts _parts;
   final List<String> _imageUrls;
-  final String _published;
 
   static List<String> _resolveImageUrls(NotificationListItem item) {
     if (item.imageUrls.isNotEmpty) return item.imageUrls;
@@ -38,7 +33,6 @@ class FeedDetailPanel extends StatelessWidget {
       children: [
         ..._detailBody(
           context,
-          _published,
           _parts,
           media: [
             if (_imageUrls.isNotEmpty) ...[
@@ -138,38 +132,19 @@ class _ConnectNotificationDetailPanelState
           controller: dragController,
           physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
-          children: [..._detailBody(context, _detailMeta(detail), parts)],
+          children: [..._detailBody(context, parts)],
         );
       },
     );
-  }
-
-  String _detailMeta(ConnectNotificationDetail detail) {
-    final module = notificationModuleLabel(detail.module);
-    final createdOn = detail.createdOn;
-    if (createdOn == null) return module;
-    final fullTime = DateFormat(
-      'EEEE, d MMMM yyyy, h:mm:ss a',
-    ).format(createdOn.toLocal());
-    return '$module  •  $fullTime';
   }
 }
 
 List<Widget> _detailBody(
   BuildContext context,
-  String meta,
   NotificationBodyParts parts, {
   List<Widget> media = const [],
 }) {
   return [
-    Text(
-      meta,
-      style: TextStyle(
-        color: AppPalette.textSecondary(context),
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
     ...media,
     const Gap(16),
     Text(

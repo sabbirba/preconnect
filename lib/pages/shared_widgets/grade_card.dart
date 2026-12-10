@@ -34,7 +34,7 @@ class _GradeSheetCardState extends State<GradeSheetCard> {
   @override
   Widget build(BuildContext context) {
     return ActionBannerCard(
-      icon: Icons.picture_as_pdf_rounded,
+      icon: Icons.picture_as_pdf_outlined,
       title: widget.title,
       subtitle: 'Download your latest transcript',
       onTap: _isOpening ? () {} : _openGradeSheet,

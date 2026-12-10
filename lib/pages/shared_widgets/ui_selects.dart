@@ -71,10 +71,9 @@ class AppSelectChip extends StatelessWidget {
         ),
         decoration: AppGlass.enabled
             ? BoxDecoration(
-                color: selected
-                    ? AppPalette.primary.withValues(alpha: 0.14)
-                    : AppGlass.field(context),
+                color: AppGlass.field(context),
                 borderRadius: BorderRadius.circular(resolvedRadius),
+                border: selected ? Border.all(color: borderColor) : null,
               )
             : BoxDecoration(
                 color: backgroundColor,
@@ -95,7 +94,7 @@ class AppSelectChip extends StatelessWidget {
             ],
             if (label != null) Text(label!, style: labelStyle),
             if (showArrow) ...[
-              if (label != null && icon == null) Gap(compact ? 4 : 6),
+              if (label != null) Gap(compact ? 4 : 6),
               AppIcon(
                 Icons.expand_more_rounded,
                 size: compact ? 16 : 18,

@@ -14,6 +14,7 @@ import 'package:preconnect/tools/build_info.dart';
 import 'package:preconnect/tools/cached_image.dart';
 import 'package:preconnect/tools/cdn_cache.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
+import 'package:preconnect/tools/string_utils.dart';
 
 const String _githubToken = String.fromEnvironment('GITHUB_TOKEN');
 const String _contributorsRosterUrl =
@@ -382,7 +383,7 @@ class _DevsPageState extends State<DevsPage> {
           body: SelectionArea(
             child: AppRefreshList(
               onRefresh: _refreshContributors,
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
               children: [
                 const _IntroCard(),
                 const Gap(_sectionGap),
@@ -451,7 +452,7 @@ class _IntroCard extends StatelessWidget {
           style: TextStyle(
             color: AppPalette.textPrimary(context),
             fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const Gap(2),
@@ -534,7 +535,7 @@ class _ContributorsGrid extends StatelessWidget {
               url: contributor.avatarUrl,
               size: size,
             ),
-            name: contributor.name.trim(),
+            name: displayTitle(contributor.name),
             detail: contributor.role,
             onTap: () => openExternalUrl(context, contributor.url),
           ),
@@ -627,7 +628,7 @@ class _SponsoredTile extends StatelessWidget {
             Text(
               subtitle,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 color: AppPalette.textSecondary(context),
               ),
             ),

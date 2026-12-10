@@ -129,7 +129,7 @@ class CopyableCode extends StatelessWidget {
             code,
             style: TextStyle(
               color: AppPalette.textPrimary(context),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: 15,
               letterSpacing: 0.2,
             ),
@@ -796,7 +796,7 @@ class CommunityLink extends StatelessWidget {
       centered: centered,
       iconWidget: const PreConnectDiscordIcon(
         size: 22,
-        color: Color.fromRGBO(88, 101, 242, 1),
+        color: AppPalette.primary,
       ),
       title: title ?? (centered ? 'Discord' : _defaultTitle),
       subtitle: subtitle ?? (centered ? 'Community' : _defaultSubtitle),
@@ -910,7 +910,6 @@ class FundingShareButton extends StatelessWidget {
     return AppHeaderTextAction(
       label: 'Share',
       icon: Icons.share_outlined,
-      fontSize: 15,
       onTap: () => SharePlus.instance.share(
         ShareParams(
           uri: Uri.parse(ApiConfig.fundingUrl),

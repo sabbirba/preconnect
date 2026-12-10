@@ -121,7 +121,7 @@ Future<void> showFacultyScheduleSheet(
                   style: TextStyle(
                     color: textPrimary,
                     fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

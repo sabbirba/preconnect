@@ -295,8 +295,10 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
           width: 22,
           height: 22,
           decoration: BoxDecoration(
-            color: AppPalette.primary.withValues(alpha: 0.12),
             shape: BoxShape.circle,
+            border: Border.all(
+              color: AppPalette.primary.withValues(alpha: 0.6),
+            ),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -304,7 +306,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
             style: const TextStyle(
               color: AppPalette.primary,
               fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -326,7 +328,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
                 body,
                 style: TextStyle(
                   color: textSecondary,
-                  fontSize: 11.5,
+                  fontSize: 12,
                   height: 1.3,
                 ),
               ),

@@ -354,7 +354,7 @@ class _DeviceDiagnosticsPageState extends State<DeviceDiagnosticsPage> {
       body: _loading
           ? const Center(child: AppLoading())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+              padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
               children: items,
             ),
     );

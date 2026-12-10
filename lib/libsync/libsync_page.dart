@@ -437,14 +437,13 @@ class _LibSyncPageState extends State<LibSyncPage>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ValueListenableBuilder<LibSyncAuthState>(
       valueListenable: LibSyncAuthService.instance.state,
       builder: (context, state, child) {
         switch (state.status) {
           case LibSyncAuthStatus.loading:
             return const AppPageScaffold(
-              title: 'Library Libsync',
+              title: 'Library',
               subtitle: 'Ayesha Abed Library',
               icon: Icons.local_library_outlined,
               body: Center(child: AppLoading()),
@@ -452,9 +451,7 @@ class _LibSyncPageState extends State<LibSyncPage>
           case LibSyncAuthStatus.error:
             return _buildPromptScaffold(
               context: context,
-              isDark: isDark,
               icon: Icons.error_outline,
-              iconColor: AppPalette.danger,
               title: 'Authentication Error',
               message: _getFriendlyErrorMessage(state.errorMessage),
               buttonLabel: 'Sign In Again',
@@ -462,9 +459,7 @@ class _LibSyncPageState extends State<LibSyncPage>
           case LibSyncAuthStatus.unauthenticated:
             return _buildPromptScaffold(
               context: context,
-              isDark: isDark,
               icon: Icons.account_circle_outlined,
-              iconColor: const Color(0xFF0E4B75),
               title: 'LibSync Sign In',
               message:
                   state.errorMessage ??
@@ -476,7 +471,7 @@ class _LibSyncPageState extends State<LibSyncPage>
             if (profile == null) return const SizedBox.shrink();
 
             return AppPageScaffold(
-              title: 'Library Libsync',
+              title: 'Library',
               subtitle: 'Ayesha Abed Library',
               icon: Icons.local_library_outlined,
               actions: [
@@ -497,7 +492,7 @@ class _LibSyncPageState extends State<LibSyncPage>
                       icon: Icons.logout,
                       title: 'Confirm Sign Out?',
                       message:
-                          'Are you sure you want to sign out from Library Libsync?',
+                          'Are you sure you want to sign out from LibSync?',
                       confirmLabel: 'Sign Out',
                       confirmColor: AppPalette.danger,
                       onConfirm: () async {
@@ -716,58 +711,24 @@ class _LibSyncPageState extends State<LibSyncPage>
 
   Widget _buildPromptScaffold({
     required BuildContext context,
-    required bool isDark,
     required IconData icon,
-    required Color iconColor,
     required String title,
     required String message,
     required String buttonLabel,
   }) {
     return AppPageScaffold(
-      title: 'Library Libsync',
+      title: 'Library',
       subtitle: 'Ayesha Abed Library',
       icon: Icons.local_library_outlined,
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AppIcon(icon, size: 64, color: iconColor),
-              const Gap(16),
-              Text(
-                title,
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const Gap(8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppPalette.textSecondary(context)),
-              ),
-              const Gap(24),
-              AppActionButton(
-                onPressed: _googleSigningInProgress
-                    ? null
-                    : _handleGoogleSignIn,
-                label: buttonLabel,
-                backgroundColor: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.03),
-                borderRadius: 10,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                fontSize: 14,
-                isLoading: _googleSigningInProgress,
-              ),
-            ],
-          ),
+      body: AppEmptyState(
+        icon: icon,
+        title: title,
+        message: message,
+        action: AppActionButton(
+          onPressed: _googleSigningInProgress ? null : _handleGoogleSignIn,
+          icon: Icons.login_rounded,
+          label: buttonLabel,
+          isLoading: _googleSigningInProgress,
         ),
       ),
     );
@@ -1015,7 +976,7 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
         child: Center(
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
-            child: AppEmptyState(message: 'No recent reservation found'),
+            child: AppEmptyState(message: 'No recent reservations found.'),
           ),
         ),
       );

@@ -431,11 +431,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                         ),
                       ),
                       const Gap(12),
-                      MetricStrip(
-                        stats: summaryStats,
-                        tilePadding: const EdgeInsets.all(8),
-                        tileRadius: 14,
-                      ),
+                      MetricStrip(stats: summaryStats),
                       const Gap(12),
                       Row(
                         children: [
@@ -446,12 +442,16 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                             ),
                           ),
                           const Gap(12),
-                          Text(
-                            '${summaryPercent.toStringAsFixed(1)}%',
-                            style: TextStyle(
-                              color: AppPalette.textSecondary(context),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                          SizedBox(
+                            width: 44,
+                            child: Text(
+                              '${summaryPercent.toStringAsFixed(1)}%',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                color: AppPalette.textSecondary(context),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
@@ -587,16 +587,22 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                                   Expanded(
                                     child: SimpleProgressBar(
                                       value: item.percent,
-                                      color: AppPalette.accent,
+                                      color: AppPalette.primary,
                                     ),
                                   ),
                                   const Gap(12),
-                                  Text(
-                                    '${(item.percent * 100).toStringAsFixed(1)}%',
-                                    style: TextStyle(
-                                      color: AppPalette.textSecondary(context),
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
+                                  SizedBox(
+                                    width: 44,
+                                    child: Text(
+                                      '${(item.percent * 100).toStringAsFixed(1)}%',
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        color: AppPalette.textSecondary(
+                                          context,
+                                        ),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ],
