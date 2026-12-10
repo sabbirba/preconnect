@@ -30,6 +30,18 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
   static const _primary = AppPalette.primary;
 
   int _scheduleMinute = DateTime.now().minute;
+  int _dayOffset = 0;
+  static const int _maxDayOffset = 7;
+
+  bool get _canDayBack => _dayOffset > 0;
+  bool get _canDayForward => _dayOffset < _maxDayOffset;
+
+  void _changeDayOffset(int delta) {
+    final next = (_dayOffset + delta).clamp(0, _maxDayOffset);
+    if (next == _dayOffset) return;
+    setState(() => _dayOffset = next);
+  }
+
   Timer? _scheduleTimer;
   late final AppLifecycleListener _lifecycle;
   late Future<_HomeData> _future;

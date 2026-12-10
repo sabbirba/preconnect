@@ -36,6 +36,28 @@ extension _HomeDashboardView on _HomeDashboardState {
     );
   }
 
+  Widget _dayArrow(
+    BuildContext context,
+    IconData icon, {
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return InkResponse(
+      onTap: enabled ? onTap : null,
+      radius: 16,
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: AppIcon(
+          icon,
+          size: 18,
+          color: enabled
+              ? AppPalette.textPrimary(context)
+              : AppPalette.textSecondary(context).withValues(alpha: 0.4),
+        ),
+      ),
+    );
+  }
+
   Widget _content() {
     return FutureBuilder<_HomeData>(
       future: _future,
@@ -73,9 +95,14 @@ extension _HomeDashboardView on _HomeDashboardState {
           iftar: ramadan.iftarAt,
         );
         final derived = _deriveDashboardValues(data);
-        final schedule = derived.today;
+        final now = DateTime.now();
+        final schedule = _dayOffset == 0
+            ? derived.today
+            : _scheduleOn(
+                data,
+                DateTime(now.year, now.month, now.day + _dayOffset),
+              );
         final today = schedule.weekday;
-        final todayDate = schedule.date;
         final isExamWeekActive = schedule.isExamWeek;
         final todayScheduleStatus = schedule.status;
         final nextCountdown = derived.nextCountdown;
@@ -128,34 +155,47 @@ extension _HomeDashboardView on _HomeDashboardState {
               if (isTodayScheduleLoading) ...[
                 const Shimmer(child: _TodayScheduleLoadingSkeleton()),
               ] else if (cardVisibility.showTodaySchedule) ...[
-                InkWell(
-                  onTap: () => widget.onNavigate(
-                    (todayExams.isNotEmpty || isExamWeekActive)
-                        ? HomeTab.examSchedule
-                        : HomeTab.studentSchedule,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => widget.onNavigate(
+                          (todayExams.isNotEmpty || isExamWeekActive)
+                              ? HomeTab.examSchedule
+                              : HomeTab.studentSchedule,
+                        ),
                         child: Text(
-                          'Today is $today',
+                          _dayOffset == 0 ? 'Today is $today' : today,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: AppPalette.textPrimary(context),
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      Text(
-                        todayDate,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.textPrimary(context),
-                        ),
+                    ),
+                    _dayArrow(
+                      context,
+                      Icons.chevron_left_rounded,
+                      enabled: _canDayBack,
+                      onTap: () => _changeDayOffset(-1),
+                    ),
+                    Text(
+                      AppTime.formatDayMonth(schedule.day),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppPalette.textPrimary(context),
                       ),
-                    ],
-                  ),
+                    ),
+                    _dayArrow(
+                      context,
+                      Icons.chevron_right_rounded,
+                      enabled: _canDayForward,
+                      onTap: () => _changeDayOffset(1),
+                    ),
+                  ],
                 ),
                 const Gap(12),
                 if (todayExams.isNotEmpty)

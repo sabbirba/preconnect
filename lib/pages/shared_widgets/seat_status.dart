@@ -17,7 +17,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
       subtitle: _selectedArchive.isEmpty
           ? liveLabel
           : SeatStatusService.archiveSemesterLabel(_selectedArchive),
-      icon: Icons.insights_outlined,
+      icon: Icons.event_seat_outlined,
       pullToRefresh: true,
       actions: [
         AppSelectDropdownChip<String>(

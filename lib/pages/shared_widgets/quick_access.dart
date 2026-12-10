@@ -85,7 +85,7 @@ List<QuickAccessItem> defaultQuickAccessItems({
     onTap: () => onTap(HomeTab.freeLabs),
   ),
   QuickAccessItem(
-    icon: Icons.insights_outlined,
+    icon: Icons.event_seat_outlined,
     title: 'Seat',
     subtitle: 'Status',
     color: AppPalette.primary,

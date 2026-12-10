@@ -161,7 +161,7 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
   private func barItems(_ actions: [[String: Any]]) -> [UIBarButtonItem] {
     guard actions.count > 1 else { return actions.map(barItem) }
     let rest = actions.filter { $0["enabled"] as? Bool ?? true }
-    guard rest.count > 1 else { return rest.map(barItem) }
+    guard rest.count > 2 else { return rest.map(barItem) }
     let more = UIBarButtonItem(
       image: UIImage(systemName: "ellipsis"),
       menu: UIMenu(children: rest.map(menuElement))

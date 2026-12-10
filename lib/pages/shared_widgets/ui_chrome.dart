@@ -455,7 +455,7 @@ class _PageHeader extends StatelessWidget {
       for (final item in items)
         if (item.onTap != null || item.menu != null) item,
     ];
-    if (rest.length <= 1) {
+    if (rest.length <= 2) {
       return [for (final item in rest) _item(context, item)];
     }
     return [
