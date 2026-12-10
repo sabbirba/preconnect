@@ -251,7 +251,7 @@ class _WishlistPageState extends State<WishlistPage> {
       await action();
       await _refreshWishlistData();
     } catch (e) {
-      if (mounted) showAppSnackBar(context, advisingErrorMessage(e));
+      showAppBanner(advisingErrorMessage(e));
     } finally {
       if (mounted) setState(() => _pendingCodes.remove(row.code));
     }
@@ -293,10 +293,10 @@ class _WishlistPageState extends State<WishlistPage> {
     setState(() => _isConfirming = true);
     try {
       await _service.confirm(portfolioId, publicKey);
-      if (mounted) showAppSnackBar(context, 'Wishlist confirmed');
+      showAppBanner('Wishlist confirmed');
       await _refreshWishlistData();
     } catch (e) {
-      if (mounted) showAppSnackBar(context, advisingErrorMessage(e));
+      showAppBanner(advisingErrorMessage(e));
     } finally {
       if (mounted) setState(() => _isConfirming = false);
     }

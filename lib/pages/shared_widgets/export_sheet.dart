@@ -111,7 +111,7 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
 
       if (accessToken == null || refreshToken == null) {
         if (mounted) {
-          showAppSnackBar(context, 'No active session found.');
+          showAppBanner('No active session found.');
           Navigator.pop(context);
         }
         return;
@@ -137,7 +137,7 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
       }
     } catch (_) {
       if (mounted) {
-        showAppSnackBar(context, 'Failed to generate sync code.');
+        showAppBanner('Failed to generate sync code.');
         Navigator.pop(context);
       }
     }
@@ -153,7 +153,7 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
       _copied = true;
     });
 
-    showAppSnackBar(context, 'Session code copied.');
+    showAppBanner('Session code copied.');
   }
 
   @override

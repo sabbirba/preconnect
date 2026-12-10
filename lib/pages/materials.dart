@@ -465,7 +465,6 @@ class _MaterialsPageState extends State<MaterialsPage> {
                 );
                 if (sourceLink.isNotEmpty) {
                   openExternalUrl(
-                    context,
                     sourceLink,
                     failureMessage: 'Unable to open source.',
                   );
@@ -798,16 +797,11 @@ class _MaterialsPageState extends State<MaterialsPage> {
     });
   }
 
-  void _showMessage(String message) {
-    if (!mounted) return;
-    showAppSnackBar(context, message);
-  }
-
   Future<void> _openFile(MaterialFile file) async {
     final saved = _downloads.find(file);
     if (saved != null) {
       if (!await NativeFile.open(_downloads.localPath(saved))) {
-        _showMessage('Unable to open file.');
+        showAppBanner('Unable to open file.');
       }
       return;
     }
@@ -824,7 +818,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       source: _selectedSource ?? file.source,
       code: code,
     );
-    if (saved == null) _showMessage('Download failed.');
+    if (saved == null) showAppBanner('Download failed.');
   }
 
   Widget _deleteButton(VoidCallback onTap) => InkResponse(
@@ -892,7 +886,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
     setState(() {
       _downloadingFolders.remove(name);
     });
-    if (saved < total) _showMessage('${total - saved} of $total failed.');
+    if (saved < total) showAppBanner('${total - saved} of $total failed.');
   }
 
   Future<bool> _confirm({
@@ -1129,7 +1123,6 @@ class _MaterialsSubmissionCard extends StatelessWidget {
                   title: 'Submit',
                   subtitle: 'Via GitHub',
                   onTap: () => openExternalUrl(
-                    context,
                     kPreConnectMaterialsIssueUrl,
                     failureMessage: 'Unable to open GitHub Issues.',
                   ),
@@ -1147,7 +1140,6 @@ class _MaterialsSubmissionCard extends StatelessWidget {
                   title: 'Send',
                   subtitle: 'Via Email',
                   onTap: () => openMailComposer(
-                    context,
                     kPreConnectEmail,
                     subject: 'Course Materials Submission',
                     failureMessage: 'Unable to open email client.',

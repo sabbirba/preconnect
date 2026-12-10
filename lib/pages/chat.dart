@@ -53,7 +53,7 @@ class _ChatPageState extends State<ChatPage> {
       setState(() => _error = message);
       return;
     }
-    showAppSnackBar(context, message);
+    showAppBanner(message);
   }
 
   void _openPending(List<ChatRoom> rooms) {
@@ -124,7 +124,7 @@ class _ChatPageState extends State<ChatPage> {
         try {
           await _chat.clearChat(room.id);
         } catch (_) {
-          if (mounted) showAppSnackBar(context, 'Could not delete. Try again.');
+          showAppBanner('Could not delete. Try again.');
           rethrow;
         }
       },
@@ -188,7 +188,7 @@ class _ChatPageState extends State<ChatPage> {
     try {
       await _chat.markAllRead();
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Chats could not be marked read.');
+      showAppBanner('Chats could not be marked read.');
     }
   }
 
@@ -590,7 +590,7 @@ class _BlockedStudentsPageState extends State<_BlockedStudentsPage> {
       await _chat.unblock(student.id);
       if (mounted) setState(() {});
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Could not unblock. Try again.');
+      showAppBanner('Could not unblock. Try again.');
     }
   }
 

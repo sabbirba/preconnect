@@ -75,12 +75,9 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
     final success = await TodayWidget.requestPinWidget();
     if (!mounted) return;
     if (success) {
-      showAppSnackBar(context, 'Home screen widget prompt opened.');
+      showAppBanner('Home screen widget prompt opened.');
     } else {
-      showAppSnackBar(
-        context,
-        'Automatic pinning not supported on this launcher.',
-      );
+      showAppBanner('Automatic pinning not supported on this launcher.');
     }
   }
 
@@ -96,7 +93,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
       _widgetData = data;
       _isSyncing = false;
     });
-    showAppSnackBar(context, 'Widget schedule synced.');
+    showAppBanner('Widget schedule synced.');
   }
 
   @override
@@ -111,7 +108,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        _buildPreviewCard(context, textPrimary, textSecondary),
+        _buildPreviewCard(textPrimary, textSecondary),
         const Gap(16),
         if (isAndroid && _isPinSupported) ...[
           AppActionButton(
@@ -206,11 +203,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
     );
   }
 
-  Widget _buildPreviewCard(
-    BuildContext context,
-    Color textPrimary,
-    Color textSecondary,
-  ) {
+  Widget _buildPreviewCard(Color textPrimary, Color textSecondary) {
     final now = DateTime.now();
     final title = _widgetData?.title.isNotEmpty == true
         ? _widgetData!.title

@@ -110,21 +110,17 @@ class _RouteGoogleMapsLink extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: _RouteActionButton(
         label: 'Open in Google Maps',
-        onPressed: () => _openRouteInGoogleMaps(context, latitude, longitude),
+        onPressed: () => _openRouteInGoogleMaps(latitude, longitude),
       ),
     );
   }
 }
 
-Future<bool> _openRouteInGoogleMaps(
-  BuildContext context,
-  double latitude,
-  double longitude,
-) => openExternalUrl(
-  context,
-  'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
-  failureMessage: 'Unable to open Google Maps.',
-);
+Future<bool> _openRouteInGoogleMaps(double latitude, double longitude) =>
+    openExternalUrl(
+      'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
+      failureMessage: 'Unable to open Google Maps.',
+    );
 
 class _RouteLiveMapCard extends StatelessWidget {
   const _RouteLiveMapCard({required this.route});
@@ -176,7 +172,7 @@ class _RouteLiveMapCard extends StatelessWidget {
                 final latitude = live.latitudeValue;
                 final longitude = live.longitudeValue;
                 if (latitude == null || longitude == null) return;
-                _openRouteInGoogleMaps(context, latitude, longitude);
+                _openRouteInGoogleMaps(latitude, longitude);
               },
             ),
           ],
@@ -200,7 +196,7 @@ class _RouteAttendantFooter extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: _RouteActionButton(
         label: 'Call Attendant $normalizedPhone',
-        onPressed: () => openPhoneDialer(context, normalizedPhone),
+        onPressed: () => openPhoneDialer(normalizedPhone),
       ),
     );
   }

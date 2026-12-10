@@ -293,14 +293,14 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
       final room = await _chat.requestSwap(post.id);
       if (!mounted) return;
       if (room == null) {
-        showAppSnackBar(context, 'Could not open the chat. Try again.');
+        showAppBanner('Could not open the chat. Try again.');
       } else {
         await _openRoom(room);
       }
     } on ChatException catch (error) {
-      if (mounted) showAppSnackBar(context, error.message);
+      showAppBanner(error.message);
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Could not send the request.');
+      showAppBanner('Could not send the request.');
     } finally {
       if (mounted) setState(() => _requesting.remove(post.id));
     }
@@ -308,7 +308,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
 
   Future<void> _openCreate() async {
     if (_mine.isEmpty && _seats.isEmpty) {
-      showAppSnackBar(context, 'No sections found for this semester.');
+      showAppBanner('No sections found for this semester.');
       return;
     }
     final posted = await showAppBottomSheet<bool>(
@@ -325,7 +325,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
       ),
     );
     if (posted == true) {
-      if (mounted) showAppSnackBar(context, 'Swap posted.');
+      showAppBanner('Swap posted.');
       await _load();
     }
   }
@@ -378,7 +378,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
           if (sheetContext.mounted) Navigator.of(sheetContext).pop();
           await _load();
         } on ChatException catch (error) {
-          if (mounted) showAppSnackBar(context, error.message);
+          showAppBanner(error.message);
         }
       },
     );

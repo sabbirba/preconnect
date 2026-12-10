@@ -117,7 +117,7 @@ class _PaymentListState extends State<PaymentList> {
                             ),
                             const Gap(12),
                             GestureDetector(
-                              onTap: () => copyToClipboard(context, amount),
+                              onTap: () => copyToClipboard(amount),
                               child: Text(
                                 amount,
                                 style: TextStyle(

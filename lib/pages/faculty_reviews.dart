@@ -191,12 +191,12 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
     try {
       await action();
       unawaited(_chat.loadFacultyRatings(force: true));
-      if (mounted) showAppSnackBar(context, done);
+      showAppBanner(done);
       await _load();
     } on ChatException catch (error) {
-      if (mounted) showAppSnackBar(context, error.message);
+      showAppBanner(error.message);
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Please try again.');
+      showAppBanner('Please try again.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }

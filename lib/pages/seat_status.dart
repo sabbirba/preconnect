@@ -86,9 +86,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
       if (!mounted) return;
       setState(() => _archiveSemesters = semesters);
     } catch (_) {
-      if (!mounted) return;
-      showAppSnackBar(
-        context,
+      showAppBanner(
         'Could not load archived semesters. Pull to refresh to retry.',
       );
     }

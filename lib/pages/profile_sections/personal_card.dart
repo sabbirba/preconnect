@@ -186,7 +186,7 @@ class _ProfileInfoRow extends StatelessWidget {
         Expanded(
           flex: 6,
           child: GestureDetector(
-            onTap: enableCopy ? () => copyToClipboard(context, value) : null,
+            onTap: enableCopy ? () => copyToClipboard(value) : null,
             child: Text(
               value,
               textAlign: TextAlign.right,

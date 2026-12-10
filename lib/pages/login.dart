@@ -36,7 +36,7 @@ class LoginPage extends StatefulWidget {
 
   static Future<void> openAccountSecurity(BuildContext context) {
     if (kIsWeb) {
-      return openExternalUrl(context, ApiConfig.accountSecurityUrl);
+      return openExternalUrl(ApiConfig.accountSecurityUrl);
     }
     return Navigator.of(context).push(
       MaterialPageRoute(
@@ -183,7 +183,7 @@ class _LoginPageState extends State<LoginPage> {
           if (!mounted) return;
           setState(() => _isLoggingIn = false);
           if (!didLogin) {
-            showAppSnackBar(context, 'Login failed. Please try again.');
+            showAppBanner('Login failed. Please try again.');
             _handledRedirect = false;
           }
         })

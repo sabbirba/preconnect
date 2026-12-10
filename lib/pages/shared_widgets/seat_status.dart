@@ -149,16 +149,12 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          _buildSearchField(context),
-          const Gap(12),
-          _buildFilterActions(context),
-        ],
+        children: [_buildSearchField(), const Gap(12), _buildFilterActions()],
       ),
     );
   }
 
-  Widget _buildSearchField(BuildContext context) {
+  Widget _buildSearchField() {
     return AppSearchField(
       controller: _searchController,
       query: _filters.query,
@@ -166,7 +162,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
     );
   }
 
-  Widget _buildFilterActions(BuildContext context) {
+  Widget _buildFilterActions() {
     return SeatFilterBar.bound(
       filters: _filters,
       cards: _cards,

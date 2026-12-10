@@ -175,7 +175,7 @@ class _ExamScheduleState extends State<ExamSchedule>
   }
 
   Future<void> _handleRefresh({bool notify = true}) async {
-    if (!await ensureOnline(context, notify: notify)) {
+    if (!await ensureOnline(notify: notify)) {
       return;
     }
     if (!mounted) return;
@@ -458,7 +458,7 @@ class _ExamScheduleState extends State<ExamSchedule>
                           onTap: pdfUrl == null || pdfUrl.isEmpty
                               ? null
                               : () {
-                                  unawaited(openPdfUrl(context, pdfUrl));
+                                  unawaited(openPdfUrl(pdfUrl));
                                 },
                           child: RepaintBoundary(
                             child: ExamCard(

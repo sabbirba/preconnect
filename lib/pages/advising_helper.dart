@@ -408,15 +408,12 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
         phase: _phase,
       );
       if (mounted) {
-        showAppSnackBar(context, 'Advising confirmed successfully! 🎉');
+        showAppBanner('Advising confirmed successfully! 🎉');
       }
       await _refreshEnrolled();
     } catch (e) {
       if (mounted) {
-        showAppSnackBar(
-          context,
-          'Failed to confirm advising: ${advisingErrorMessage(e)}',
-        );
+        showAppBanner('Failed to confirm advising: ${advisingErrorMessage(e)}');
       }
     } finally {
       if (mounted) {
@@ -439,14 +436,11 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       );
       _engine.addLog('Dropped ${sec.courseCode} Sec ${sec.sectionName}');
       if (mounted) {
-        showAppSnackBar(
-          context,
-          'Dropped ${sec.courseCode} Sec ${sec.sectionName}',
-        );
+        showAppBanner('Dropped ${sec.courseCode} Sec ${sec.sectionName}');
       }
       await Future.wait([_refreshEnrolled(), _refreshSeats()]);
     } catch (e) {
-      if (mounted) showAppSnackBar(context, e.toString());
+      showAppBanner(e.toString());
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -463,12 +457,12 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     }
     final portfolioId = _portfolioId;
     if (portfolioId == null) {
-      showAppSnackBar(context, 'Student profile is loading. Try refreshing.');
+      showAppBanner('Student profile is loading. Try refreshing.');
       return;
     }
     _syncQueue();
     if (_engine.targetSections.isEmpty) {
-      showAppSnackBar(context, 'Plan sections with ➕ to auto-add.');
+      showAppBanner('Plan sections with ➕ to auto-add.');
       return;
     }
     final key = _publicKey ?? DateTime.now().millisecondsSinceEpoch.toString();

@@ -38,6 +38,14 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
           shared.dim(call.arguments as? [String: Any])
         }
         result(nil)
+      case "toast":
+        if isAvailable, let view = shared.install(registrar: registrar),
+          let window = view.window,
+          let message = (call.arguments as? [String: Any])?["message"] as? String
+        {
+          GlassBanner.shared.show(message, in: window)
+        }
+        result(nil)
       case "alert", "select", "time":
         guard isAvailable, let presenter = shared.presenter(registrar: registrar) else {
           result(nil)
@@ -494,5 +502,155 @@ final class GlassTimeController: UIViewController, UIAdaptivePresentationControl
 
   func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
     complete(nil)
+  }
+}
+
+final class GlassBanner: NSObject {
+  static let shared = GlassBanner()
+
+  private weak var current: UIView?
+  private var timer: Timer?
+
+  func show(_ message: String, in window: UIWindow) {
+    dismiss(animated: false)
+
+    let container = UIView()
+    container.translatesAutoresizingMaskIntoConstraints = false
+    container.layer.zPosition = 1000
+    container.layer.shadowColor = UIColor.black.cgColor
+    container.layer.shadowOpacity = 0.18
+    container.layer.shadowRadius = 18
+    container.layer.shadowOffset = CGSize(width: 0, height: 6)
+
+    let background: UIVisualEffectView
+    if #available(iOS 26, *) {
+      background = UIVisualEffectView(effect: UIGlassEffect())
+    } else {
+      background = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
+    }
+    background.translatesAutoresizingMaskIntoConstraints = false
+    background.layer.cornerRadius = 26
+    background.layer.cornerCurve = .continuous
+    background.clipsToBounds = true
+    container.addSubview(background)
+
+    let label = UILabel()
+    label.text = message
+    label.numberOfLines = 3
+    label.font = .preferredFont(forTextStyle: .subheadline)
+    label.adjustsFontForContentSizeCategory = true
+    label.textColor = .label
+    label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+    label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+    var config = UIButton.Configuration.plain()
+    config.title = "Close"
+    config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
+    config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+      var attributes = $0
+      attributes.font = UIFont.preferredFont(forTextStyle: .subheadline).withWeight(.semibold)
+      return attributes
+    }
+    let close = UIButton(configuration: config)
+    close.tintColor = .systemBlue
+    close.setContentHuggingPriority(.required, for: .horizontal)
+    close.setContentCompressionResistancePriority(.required, for: .horizontal)
+    close.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .touchUpInside)
+
+    let row = UIStackView(arrangedSubviews: [label, close])
+    row.translatesAutoresizingMaskIntoConstraints = false
+    row.axis = .horizontal
+    row.alignment = .center
+    row.spacing = 8
+    background.contentView.addSubview(row)
+
+    window.addSubview(container)
+    let width = container.widthAnchor.constraint(equalTo: window.widthAnchor, constant: -24)
+    width.priority = .required - 1
+    NSLayoutConstraint.activate([
+      container.topAnchor.constraint(
+        equalTo: window.safeAreaLayoutGuide.topAnchor, constant: 6),
+      container.centerXAnchor.constraint(equalTo: window.centerXAnchor),
+      container.leadingAnchor.constraint(greaterThanOrEqualTo: window.leadingAnchor, constant: 12),
+      width,
+      container.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
+      background.topAnchor.constraint(equalTo: container.topAnchor),
+      background.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+      background.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+      background.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+      row.topAnchor.constraint(equalTo: background.contentView.topAnchor, constant: 12),
+      row.bottomAnchor.constraint(equalTo: background.contentView.bottomAnchor, constant: -12),
+      row.leadingAnchor.constraint(equalTo: background.contentView.leadingAnchor, constant: 20),
+      row.trailingAnchor.constraint(equalTo: background.contentView.trailingAnchor, constant: -8),
+      row.heightAnchor.constraint(greaterThanOrEqualToConstant: 32),
+    ])
+
+    let pan = UIPanGestureRecognizer(target: self, action: #selector(onPan(_:)))
+    container.addGestureRecognizer(pan)
+
+    window.layoutIfNeeded()
+    let offset = container.frame.maxY + 12
+    container.transform = CGAffineTransform(translationX: 0, y: -offset)
+    current = container
+    UIView.animate(
+      withDuration: 0.5, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0.4
+    ) {
+      container.transform = .identity
+    }
+    UIAccessibility.post(notification: .announcement, argument: message)
+    schedule()
+  }
+
+  private func schedule() {
+    timer?.invalidate()
+    timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [weak self] _ in
+      self?.dismiss(animated: true)
+    }
+  }
+
+  func dismiss(animated: Bool) {
+    timer?.invalidate()
+    timer = nil
+    guard let view = current else { return }
+    current = nil
+    guard animated else {
+      view.removeFromSuperview()
+      return
+    }
+    let offset = view.frame.maxY + 12
+    UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseIn) {
+      view.transform = CGAffineTransform(translationX: 0, y: -offset)
+    } completion: { _ in
+      view.removeFromSuperview()
+    }
+  }
+
+  @objc private func onPan(_ gesture: UIPanGestureRecognizer) {
+    guard let view = gesture.view, view === current else { return }
+    let dy = gesture.translation(in: view.superview).y
+    switch gesture.state {
+    case .began:
+      timer?.invalidate()
+    case .changed:
+      view.transform = CGAffineTransform(translationX: 0, y: dy < 0 ? dy : dy * 0.2)
+    case .ended, .cancelled:
+      if dy < -20 || gesture.velocity(in: view.superview).y < -400 {
+        dismiss(animated: true)
+      } else {
+        UIView.animate(withDuration: 0.25) { view.transform = .identity }
+        schedule()
+      }
+    default:
+      break
+    }
+  }
+}
+
+private extension UIFont {
+  func withWeight(_ weight: UIFont.Weight) -> UIFont {
+    let descriptor = fontDescriptor.addingAttributes([
+      .traits: [UIFontDescriptor.TraitKey.weight: weight]
+    ])
+    return UIFont(descriptor: descriptor, size: pointSize)
   }
 }

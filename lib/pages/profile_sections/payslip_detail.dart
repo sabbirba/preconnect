@@ -90,7 +90,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
       if (!mounted) return;
 
       if (bytes == null || bytes.isEmpty) {
-        showAppSnackBar(context, 'Could not generate PDF payslip');
+        showAppBanner('Could not generate PDF payslip');
         return;
       }
 
@@ -107,12 +107,12 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
         await file.writeAsBytes(bytes);
         final opened = await NativeFile.open(file.path);
         if (!opened && mounted) {
-          showAppSnackBar(context, 'Saved payslip PDF to ${file.path}');
+          showAppBanner('Saved payslip PDF to ${file.path}');
         }
       }
     } catch (_) {
       if (mounted) {
-        showAppSnackBar(context, 'Error downloading payslip PDF');
+        showAppBanner('Error downloading payslip PDF');
       }
     } finally {
       if (mounted) {
@@ -484,7 +484,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                 ),
                 const Gap(3),
                 GestureDetector(
-                  onTap: () => copyToClipboard(context, b.accountNumber),
+                  onTap: () => copyToClipboard(b.accountNumber),
                   child: Row(
                     children: [
                       Text(
@@ -542,7 +542,7 @@ class _DetailRow extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: enableCopy
                 ? GestureDetector(
-                    onTap: () => copyToClipboard(context, value),
+                    onTap: () => copyToClipboard(value),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

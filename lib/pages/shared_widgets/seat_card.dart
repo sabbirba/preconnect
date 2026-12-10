@@ -251,7 +251,7 @@ class SeatCard extends StatelessWidget {
                         const Gap(2),
                         InkWell(
                           borderRadius: BorderRadius.circular(6),
-                          onTap: () => openMailComposer(context, facultyEmail),
+                          onTap: () => openMailComposer(facultyEmail),
                           child: Text(
                             facultyEmail,
                             style: TextStyle(

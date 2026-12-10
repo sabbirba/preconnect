@@ -84,11 +84,9 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
       widget.onSaved();
       _controller.stop();
     } on FormatException {
-      if (!mounted) return;
-      showAppSnackBar(context, 'Invalid friend schedule code');
+      showAppBanner('Invalid friend schedule code');
     } catch (_) {
-      if (!mounted) return;
-      showAppSnackBar(context, 'Could not save friend schedule');
+      showAppBanner('Could not save friend schedule');
     } finally {
       _isSaving = false;
     }
@@ -111,7 +109,7 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
       text = await picked.readAsString();
     } catch (_) {
       if (!mounted) return;
-      showAppSnackBar(context, 'Could not read the file');
+      showAppBanner('Could not read the file');
       return;
     }
     await _acceptScannedValue(text);
@@ -135,7 +133,7 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
 
     if (text == null || text.trim().isEmpty) {
       if (!mounted) return;
-      showAppSnackBar(context, 'Clipboard is empty');
+      showAppBanner('Clipboard is empty');
       return;
     }
     final value = text.trim();

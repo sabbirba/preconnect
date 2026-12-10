@@ -168,7 +168,7 @@ class _ContactsCard extends StatelessWidget {
                     _BusActionRow(
                       icon: Icons.mail_outline_rounded,
                       label: contact.email,
-                      onTap: () => openMailComposer(context, contact.email),
+                      onTap: () => openMailComposer(contact.email),
                     ),
                   ],
                 ],

@@ -761,7 +761,6 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                     iconColor: AppPalette.primary,
                     showTrailingIcon: true,
                     onTap: () => openExternalUrl(
-                      context,
                       item.locked
                           ? ApiConfig.dspaceItemUrl(item.handle)
                           : file.url,
@@ -908,7 +907,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     );
   }
 
-  Widget _buildItemsView(BuildContext context) {
+  Widget _buildItemsView() {
     if (_isLoadingItems) {
       return const Expanded(child: AppLoading());
     }
@@ -1161,7 +1160,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
               if (_selectedCategory == null)
                 _buildCategoriesView(context)
               else
-                _buildItemsView(context),
+                _buildItemsView(),
             ],
           ),
         ),

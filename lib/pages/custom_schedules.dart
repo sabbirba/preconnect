@@ -293,8 +293,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
           notes: draft.notes,
           isDone: draft.isDone,
         );
-        if (!currentContext.mounted) return;
-        showAppSnackBar(currentContext, '$kindLabel added');
+        showAppBanner('$kindLabel added');
       } else {
         await CustomSchedulesService().updateItem(
           itemId: item.itemId,
@@ -310,17 +309,12 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
           notes: draft.notes,
           isDone: draft.isDone,
         );
-        if (!currentContext.mounted) return;
-        showAppSnackBar(currentContext, '$kindLabel updated');
+        showAppBanner('$kindLabel updated');
       }
       RefreshBus.instance.notify(reason: 'schedule');
       await _refresh(forceRefresh: true, notify: false);
     } catch (_) {
-      if (!currentContext.mounted) return;
-      showAppSnackBar(
-        currentContext,
-        'Unable to save ${kindLabel.toLowerCase()}',
-      );
+      showAppBanner('Unable to save ${kindLabel.toLowerCase()}');
     }
   }
 
@@ -360,10 +354,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
         });
       }
       if (!currentContext.mounted) return;
-      showAppSnackBar(
-        currentContext,
-        done ? 'Marked as done' : 'Marked as pending',
-      );
+      showAppBanner(done ? 'Marked as done' : 'Marked as pending');
       RefreshBus.instance.notify(reason: 'schedule');
       await _refresh(forceRefresh: false, notify: false);
     } catch (_) {
@@ -372,9 +363,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
           _latestItems = previousItems;
         });
       }
-      if (!currentContext.mounted) return;
-      showAppSnackBar(
-        currentContext,
+      showAppBanner(
         'Unable to update ${personalSchedulesFormatKind(item.kind).toLowerCase()}',
       );
     } finally {
@@ -405,15 +394,11 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
     if (!deleted || !currentContext.mounted) return;
 
     try {
-      showAppSnackBar(
-        currentContext,
-        '${personalSchedulesFormatKind(item.kind)} deleted',
-      );
+      showAppBanner('${personalSchedulesFormatKind(item.kind)} deleted');
       RefreshBus.instance.notify(reason: 'schedule');
       await _refresh(forceRefresh: true, notify: false);
     } catch (_) {
-      if (!currentContext.mounted) return;
-      showAppSnackBar(currentContext, 'Unable to refresh after delete');
+      showAppBanner('Unable to refresh after delete');
     }
   }
 
@@ -425,7 +410,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
   }) async {
     if (kIsWeb) {
       if (!context.mounted) return;
-      showAppSnackBar(context, 'Alarm setup is not available on web.');
+      showAppBanner('Alarm setup is not available on web.');
       return;
     }
     if (reminderAt.isBefore(DateTime.now())) return;
@@ -449,18 +434,12 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
         );
         final success = await Add2Reminder.addReminder(event);
         if (success) {
-          if (!context.mounted) return;
-          showAppSnackBar(context, 'Reminder added to Apple Reminders.');
+          showAppBanner('Reminder added to Apple Reminders.');
         } else {
-          if (!context.mounted) return;
-          showAppSnackBar(
-            context,
-            'Unable to add reminder to Apple Reminders.',
-          );
+          showAppBanner('Unable to add reminder to Apple Reminders.');
         }
       } catch (_) {
-        if (!context.mounted) return;
-        showAppSnackBar(context, 'Unable to add reminder to Apple Reminders.');
+        showAppBanner('Unable to add reminder to Apple Reminders.');
       }
       return;
     }
@@ -474,11 +453,9 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
       if (opened != true) {
         throw Exception('Unable to open alarm on Android.');
       }
-      if (!context.mounted) return;
-      showAppSnackBar(context, 'Alarm opened in Clock app.');
+      showAppBanner('Alarm opened in Clock app.');
     } catch (_) {
-      if (!context.mounted) return;
-      showAppSnackBar(context, 'Unable to open alarm on Android.');
+      showAppBanner('Unable to open alarm on Android.');
     }
   }
 

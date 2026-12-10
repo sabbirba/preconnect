@@ -134,7 +134,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
       setState(() => _error = message);
       return;
     }
-    showAppSnackBar(context, message);
+    showAppBanner(message);
   }
 
   bool _mine(LostFoundPost post) => post.studentId == _meId;
@@ -221,14 +221,14 @@ class _LostFoundPageState extends State<LostFoundPage> {
       final room = await _chat.messageLostFound(post.id);
       if (!mounted) return;
       if (room == null) {
-        showAppSnackBar(context, 'Could not open the chat. Try again.');
+        showAppBanner('Could not open the chat. Try again.');
       } else {
         await _openRoom(room);
       }
     } on ChatException catch (error) {
-      if (mounted) showAppSnackBar(context, error.message);
+      showAppBanner(error.message);
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Could not open the chat.');
+      showAppBanner('Could not open the chat.');
     } finally {
       if (mounted) setState(() => _busy.remove(post.id));
     }
@@ -248,8 +248,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
         ? 0
         : _posts.where((post) => lostFoundMatches(posted, post)).length;
     setState(() => _filter = matches > 0 ? _Filter.matches : _Filter.all);
-    showAppSnackBar(
-      context,
+    showAppBanner(
       matches > 0
           ? '$matches possible ${matches == 1 ? 'match' : 'matches'} found.'
           : 'Posted.',
@@ -295,7 +294,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
           if (sheetContext.mounted) Navigator.of(sheetContext).pop();
           await _load();
         } on ChatException catch (error) {
-          if (mounted) showAppSnackBar(context, error.message);
+          showAppBanner(error.message);
         }
       },
     );

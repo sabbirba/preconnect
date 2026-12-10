@@ -323,7 +323,7 @@ class _AlarmPageState extends State<AlarmPage>
   Future<void> _handleRefresh({bool notify = true}) async {
     await _loadExtras();
     if (!mounted) return;
-    if (!await ensureOnline(context, notify: notify)) {
+    if (!await ensureOnline(notify: notify)) {
       return;
     }
     if (!mounted) return;
@@ -339,9 +339,9 @@ class _AlarmPageState extends State<AlarmPage>
     }
   }
 
-  bool _alarmUnavailableOnWeb(BuildContext context) {
+  bool _alarmUnavailableOnWeb() {
     if (!kIsWeb) return false;
-    showAppSnackBar(context, 'Alarm setup is not available on web.');
+    showAppBanner('Alarm setup is not available on web.');
     return true;
   }
 
@@ -365,14 +365,12 @@ class _AlarmPageState extends State<AlarmPage>
     } catch (_) {}
     if (!context.mounted) return;
     if (!added) {
-      showAppSnackBar(
-        context,
+      showAppBanner(
         'Unable to add ${plural ? 'reminders' : 'reminder'} to Apple Reminders.',
       );
       return;
     }
-    showAppSnackBar(
-      context,
+    showAppBanner(
       '${plural ? 'Reminders' : 'Reminder'} added to Apple Reminders.',
     );
     await _markAlarmDone(alarmKey);
@@ -396,11 +394,10 @@ class _AlarmPageState extends State<AlarmPage>
       );
       if (opened != true) throw Exception('Unable to open alarm on Android.');
       if (!context.mounted) return;
-      showAppSnackBar(context, openedMessage);
+      showAppBanner(openedMessage);
       await _markAlarmDone(alarmKey);
     } catch (_) {
-      if (!context.mounted) return;
-      showAppSnackBar(context, 'Unable to open alarm on Android.');
+      showAppBanner('Unable to open alarm on Android.');
     }
   }
 
@@ -412,10 +409,10 @@ class _AlarmPageState extends State<AlarmPage>
     int minutesBefore, {
     required String alarmKey,
   }) async {
-    if (_alarmUnavailableOnWeb(context)) return;
+    if (_alarmUnavailableOnWeb()) return;
     final parsed = AppTime.parseHourMinute(startTime);
     if (parsed == null) {
-      showAppSnackBar(context, 'Unable to parse class time.');
+      showAppBanner('Unable to parse class time.');
       return;
     }
     final classTime = DateTime(2025, 1, 2, parsed.$1, parsed.$2);
@@ -479,9 +476,9 @@ class _AlarmPageState extends State<AlarmPage>
     required String overMessage,
     List<int>? days,
   }) async {
-    if (_alarmUnavailableOnWeb(context)) return;
+    if (_alarmUnavailableOnWeb()) return;
     if (fireAt.isBefore(DateTime.now())) {
-      showAppSnackBar(context, overMessage);
+      showAppBanner(overMessage);
       return;
     }
     final description = '$label ($minutesBefore min before)';
@@ -686,10 +683,7 @@ class _AlarmPageState extends State<AlarmPage>
             onConfirm: () => AppStorage.instance.remove('alarm_done_$alarmKey'),
           );
           if (!confirmed || !context.mounted) return;
-          showAppSnackBar(
-            context,
-            removedMessage ?? 'Alarm removed for $name.',
-          );
+          showAppBanner(removedMessage ?? 'Alarm removed for $name.');
           setState(() {});
         },
         icon: isDone

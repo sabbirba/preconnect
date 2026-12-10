@@ -105,13 +105,13 @@ class _SettingsPageState extends State<SettingsPage>
     } catch (_) {
       await _loadSettings();
       if (mounted) {
-        showAppSnackBar(context, 'Could not save $label setting.');
+        showAppBanner('Could not save $label setting.');
       }
       return;
     }
     RefreshBus.instance.notify(reason: 'home_card_settings_changed');
     if (mounted) {
-      showAppSnackBar(context, '$label ${value ? 'enabled' : 'disabled'}');
+      showAppBanner('$label ${value ? 'enabled' : 'disabled'}');
     }
   }
 
@@ -119,8 +119,7 @@ class _SettingsPageState extends State<SettingsPage>
     final confirmed = await AppLockService().authenticate();
     if (!confirmed) {
       if (mounted) {
-        showAppSnackBar(
-          context,
+        showAppBanner(
           'Verification failed. App lock not ${value ? 'enabled' : 'disabled'}',
         );
       }
@@ -133,10 +132,7 @@ class _SettingsPageState extends State<SettingsPage>
     });
     RefreshBus.instance.notify(reason: 'app_lock_settings_changed');
     if (mounted) {
-      showAppSnackBar(
-        context,
-        value ? 'App lock enabled' : 'App lock disabled',
-      );
+      showAppBanner(value ? 'App lock enabled' : 'App lock disabled');
     }
   }
 
@@ -163,13 +159,13 @@ class _SettingsPageState extends State<SettingsPage>
         return;
       }
       if (result.message != null && result.message!.trim().isNotEmpty) {
-        showAppSnackBar(context, result.message!);
+        showAppBanner(result.message!);
         return;
       }
       if (value) {
-        showAppSnackBar(context, 'Quiet Mode on.');
+        showAppBanner('Quiet Mode on.');
       } else {
-        showAppSnackBar(context, 'Quiet Mode off.');
+        showAppBanner('Quiet Mode off.');
       }
     }
   }
@@ -476,7 +472,6 @@ class _SettingsPageState extends State<SettingsPage>
             subtitle: 'Open preconnect.app',
             showTrailingIcon: true,
             onTap: () => openExternalUrl(
-              context,
               ApiConfig.websiteBase,
               failureMessage: 'Unable to open preconnect.app.',
             ),

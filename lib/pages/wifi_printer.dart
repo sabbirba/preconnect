@@ -251,16 +251,16 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   static const String _historyKey = CampusPrinterPage.historyKey;
   static const int _maxHistoryEntries = 100;
   static const String _copiesKey = CampusPrinterPage.copiesKey;
-  static const String _snackFileReadFailed =
+  static const String _msgFileReadFailed =
       'Only PDF, JPG and PNG files can be printed.';
-  static const String _snackChooseFile =
+  static const String _msgChooseFile =
       'Please select a document file to print.';
-  static const String _snackIdentityRequired =
+  static const String _msgIdentityRequired =
       'Student ID and profile data are required to submit print jobs.';
-  static const String _snackPrintSent = 'Sent to campus printer successfully.';
-  static const String _snackPrintFailed =
+  static const String _msgPrintSent = 'Sent to campus printer successfully.';
+  static const String _msgPrintFailed =
       'Unable to complete print job. Please check your connection.';
-  static const String _snackPrinterConnectionFailed =
+  static const String _msgPrinterConnectionFailed =
       'Failed to connect to printer. Connect to Student-WiFi or check your internet connection.';
 
   List<_SelectedFile> _selectedFiles = const <_SelectedFile>[];
@@ -378,7 +378,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
     String snack,
   ) async {
     await _addPrintHistory(fileName, host, copies, 'Failed', message);
-    if (mounted) showAppSnackBar(context, '$fileName: $snack');
+    showAppBanner('$fileName: $snack');
   }
 
   Future<void> _bootstrap() async {
@@ -607,7 +607,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
     );
     final withoutPort = withoutIp.replaceAll(RegExp(r':\d{2,5}\b'), '');
     final cleaned = withoutPort.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (cleaned.isEmpty) return _snackPrinterConnectionFailed;
+    if (cleaned.isEmpty) return _msgPrinterConnectionFailed;
 
     final lowered = cleaned.toLowerCase();
     if (lowered.contains('socketexception') ||
@@ -615,7 +615,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
         lowered.contains('timed out') ||
         lowered.contains('connection reset') ||
         lowered.contains('broken pipe')) {
-      return _snackPrinterConnectionFailed;
+      return _msgPrinterConnectionFailed;
     }
     return cleaned;
   }
@@ -685,7 +685,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
         nextFiles.add(selected);
       }
       if (nextFiles.length < picked.length && mounted) {
-        showAppSnackBar(context, _snackFileReadFailed);
+        showAppBanner(_msgFileReadFailed);
       }
       if (nextFiles.isEmpty) return;
       setState(() {
@@ -921,15 +921,15 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
         : studentId;
 
     if (_selectedFiles.isEmpty) {
-      showAppSnackBar(context, _snackChooseFile);
+      showAppBanner(_msgChooseFile);
       return;
     }
     if (studentId.isEmpty) {
-      showAppSnackBar(context, _snackIdentityRequired);
+      showAppBanner(_msgIdentityRequired);
       return;
     }
     if (clientName.isEmpty) {
-      showAppSnackBar(context, _snackIdentityRequired);
+      showAppBanner(_msgIdentityRequired);
       return;
     }
 
@@ -1004,13 +1004,13 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
             file.name,
             host,
             copies,
-            _snackPrintFailed,
-            _snackPrintFailed,
+            _msgPrintFailed,
+            _msgPrintFailed,
           );
         }
       }
       if (mounted) {
-        showAppSnackBar(context, _snackPrintSent);
+        showAppBanner(_msgPrintSent);
       }
     } finally {
       if (mounted) {
@@ -1274,7 +1274,6 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
           link: true,
           child: InkWell(
             onTap: () => openMailComposer(
-              context,
               'campus.printer@g.bracu.ac.bd',
               subject: subject,
             ),
@@ -1312,7 +1311,6 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                 icon: const AppIcon(Icons.mail_outline_rounded),
                 color: AppPalette.primary,
                 onPressed: () => openMailComposer(
-                  context,
                   'campus.printer@g.bracu.ac.bd',
                   subject: 'Print documents',
                 ),
@@ -1890,7 +1888,7 @@ class _LprPrintClient {
               throw _LprPrintException(serverErr);
             }
             throw const _LprPrintException(
-              _CampusPrinterPageState._snackPrinterConnectionFailed,
+              _CampusPrinterPageState._msgPrinterConnectionFailed,
             );
           }
           unawaited(
@@ -1960,7 +1958,7 @@ class _LprPrintClient {
       } catch (e) {
         if (e is _LprPrintException) rethrow;
         throw const _LprPrintException(
-          _CampusPrinterPageState._snackPrinterConnectionFailed,
+          _CampusPrinterPageState._msgPrinterConnectionFailed,
         );
       }
     } finally {
@@ -2601,7 +2599,7 @@ class _PrintPreviewSheetState extends State<_PrintPreviewSheet> {
     super.dispose();
   }
 
-  Widget _placeholder(BuildContext context) {
+  Widget _placeholder() {
     return Center(
       child: AspectRatio(
         aspectRatio: PrintLayout.a4Width / PrintLayout.a4Height,
@@ -2631,7 +2629,7 @@ class _PrintPreviewSheetState extends State<_PrintPreviewSheet> {
       children: [
         Expanded(
           child: _pages.isEmpty
-              ? _placeholder(context)
+              ? _placeholder()
               : PageView.builder(
                   controller: _controller,
                   physics: _zoomed

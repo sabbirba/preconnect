@@ -64,8 +64,7 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
       }
     });
     await CoursePinStore.save(_pinScope, _pinnedCodes);
-    if (!mounted) return;
-    showAppSnackBar(context, willPin ? '$key pinned to top' : '$key unpinned');
+    showAppBanner(willPin ? '$key pinned to top' : '$key unpinned');
   }
 
   Future<void> _pickFilter(BuildContext anchorContext) async {

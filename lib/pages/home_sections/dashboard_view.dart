@@ -48,7 +48,7 @@ extension _HomeDashboardView on _HomeDashboardState {
             onRefresh: _handleRefresh,
             padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
             child: _HomeDashboardLoadingShell(
-              onOpenSupport: () => showFundingSupportSheet(context),
+              onOpenSupport: () => showFundingSupportSheet(),
               onOpenSettings: () => widget.onNavigate(HomeTab.settings),
             ),
           );
@@ -106,7 +106,7 @@ extension _HomeDashboardView on _HomeDashboardState {
                 currentSemester: profile['currentSemester'] ?? '',
                 currentSessionSemesterId:
                     profile['currentSessionSemesterId'] ?? '',
-                onOpenSupport: () => showFundingSupportSheet(context),
+                onOpenSupport: () => showFundingSupportSheet(),
                 onOpenSettings: () => widget.onNavigate(HomeTab.settings),
                 isLoading: isOverviewLoading,
                 showSupportButton: cardVisibility.showFundingSection,

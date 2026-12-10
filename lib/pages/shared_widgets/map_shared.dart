@@ -311,7 +311,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
           Widget emailRow(String email) => actionRow(
             icon: Icons.mail_outline_rounded,
             label: email,
-            onTap: () => openMailComposer(sheetContext, email),
+            onTap: () => openMailComposer(email),
           );
 
           Widget phoneRow(String phone) => actionRow(
@@ -320,8 +320,8 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
             onTap: () async {
               final normalized = normalizeCampusPhoneValue(phone);
               if (normalized.isEmpty) return;
-              copyToClipboard(sheetContext, normalized);
-              await openPhoneDialer(sheetContext, normalized);
+              copyToClipboard(normalized);
+              await openPhoneDialer(normalized);
             },
           );
 
@@ -377,10 +377,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                           label: 'Open Map',
                           onPressed: mapData.googleMapsUrl.isEmpty
                               ? null
-                              : () => openExternalUrl(
-                                  sheetContext,
-                                  mapData.googleMapsUrl,
-                                ),
+                              : () => openExternalUrl(mapData.googleMapsUrl),
                         ),
                       ),
                       SizedBox(
@@ -390,10 +387,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                           label: 'Campus Life',
                           onPressed: mapData.sourceUrl.isEmpty
                               ? null
-                              : () => openExternalUrl(
-                                  sheetContext,
-                                  mapData.sourceUrl,
-                                ),
+                              : () => openExternalUrl(mapData.sourceUrl),
                         ),
                       ),
                       SizedBox(
@@ -401,10 +395,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                         child: AppActionButton(
                           icon: Icons.mail_outline_rounded,
                           label: 'Email',
-                          onPressed: () => openMailComposer(
-                            sheetContext,
-                            'info@bracu.ac.bd',
-                          ),
+                          onPressed: () => openMailComposer('info@bracu.ac.bd'),
                         ),
                       ),
                       SizedBox(
@@ -414,10 +405,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                           label: 'Transport',
                           onPressed: resolvedTransportUrl.isEmpty
                               ? null
-                              : () => openExternalUrl(
-                                  sheetContext,
-                                  resolvedTransportUrl,
-                                ),
+                              : () => openExternalUrl(resolvedTransportUrl),
                         ),
                       ),
                     ],

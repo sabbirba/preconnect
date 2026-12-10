@@ -228,14 +228,12 @@ class _SupportButtonState extends State<_SupportButton>
       switch (currentLabel) {
         case 'Join Discord':
           await openExternalUrl(
-            context,
             kPreConnectDiscordUrl,
             failureMessage: 'Unable to open Discord.',
           );
           break;
         case 'Report Issue':
           await openExternalUrl(
-            context,
             '$kPreConnectRepositoryUrl/issues/new/choose',
             failureMessage: 'Unable to open issue reporter.',
           );

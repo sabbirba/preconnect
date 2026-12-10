@@ -30,8 +30,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   static const Duration _loginBackoff = Duration(seconds: 2);
   static const int _maxLoginAttempts = 4;
   final TextEditingController _passwordController = TextEditingController();
-  final GlobalKey<ScaffoldMessengerState> _pageMessengerKey =
-      GlobalKey<ScaffoldMessengerState>();
 
   bool _isConnecting = false;
   bool _isDisconnecting = false;
@@ -245,7 +243,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     }
 
     if (!_validateRequiredInputs()) {
-      _showLocalSnackBar('Please enter your Student ID and Password.');
+      showAppBanner('Please enter your Student ID and Password.');
       return;
     }
 
@@ -275,7 +273,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
 
       if (!mounted) return;
       if (suggestion == 'permission-required' || suggestion == 'invalid') {
-        _showLocalSnackBar('Wi-Fi setup skipped: $suggestion');
+        showAppBanner('Wi-Fi setup skipped: $suggestion');
       }
 
       var loggedIn = false;
@@ -336,11 +334,11 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   Future<void> _savePassword() async {
     final password = _passwordController.text;
     if (password.isEmpty) {
-      _showLocalSnackBar('Password is empty.');
+      showAppBanner('Password is empty.');
       return;
     }
     await CaptiveLoginStore.instance.save(password: password);
-    _showLocalSnackBar('Password saved successfully.');
+    showAppBanner('Password saved successfully.');
   }
 
   Future<void> _runDisconnect() async {
@@ -361,14 +359,14 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     try {
       final status = await AndroidNetworkAssist.getNetworkStatus();
       if (status == null) {
-        _showLocalSnackBar('Not connected to Wi-Fi.');
+        showAppBanner('Not connected to Wi-Fi.');
         return;
       }
 
       final captiveWifiUrl = CaptiveWifiHttp.resolvePortalUri(status);
 
       if (captiveWifiUrl == null) {
-        _showLocalSnackBar('Could not resolve captive portal URL.');
+        showAppBanner('Could not resolve captive portal URL.');
         return;
       }
 
@@ -545,12 +543,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     }
   }
 
-  void _showLocalSnackBar(String message) {
-    final messenger = _pageMessengerKey.currentState;
-    if (messenger == null) return;
-    showAppSnackBar(context, message, messenger: messenger);
-  }
-
   @override
   Widget build(BuildContext context) {
     final status = _currentStatus;
@@ -595,224 +587,209 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
             tooltip: 'Help',
           ),
         ],
-        body: ScaffoldMessenger(
-          key: _pageMessengerKey,
-          child: Scaffold(
-            backgroundColor: Colors.transparent,
-            body: AppRefreshList(
-              onRefresh: _loadStoredCredentials,
+        body: AppRefreshList(
+          onRefresh: _loadStoredCredentials,
+          children: [
+            Column(
               children: [
-                Column(
+                AutofillGroup(
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        initialValue: CaptiveLoginStore.defaultCampusSsid,
+                        readOnly: true,
+                        style: TextStyle(
+                          color: AppPalette.textPrimary(context),
+                        ),
+                        decoration: appInputDecoration(
+                          context,
+                          labelText: 'SSID',
+                          borderRadius: 14,
+                        ),
+                      ),
+                      const Gap(12),
+                      TextField(
+                        controller: _studentIdController,
+                        style: TextStyle(
+                          color: AppPalette.textPrimary(context),
+                        ),
+                        decoration: appInputDecoration(
+                          context,
+                          labelText: 'Student ID',
+                          borderRadius: 14,
+                        ),
+                      ),
+                      const Gap(12),
+                      TextField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        autofillHints: const <String>[AutofillHints.password],
+                        style: TextStyle(
+                          color: AppPalette.textPrimary(context),
+                        ),
+                        decoration: appInputDecoration(
+                          context,
+                          labelText: 'Password',
+                          borderRadius: 14,
+                          suffixIcon: IconButton(
+                            icon: AppIcon(
+                              _obscurePassword
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              color: AppPalette.textSecondary(context),
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Gap(12),
+                Row(
                   children: [
-                    AutofillGroup(
-                      child: Column(
-                        children: [
-                          TextFormField(
-                            initialValue: CaptiveLoginStore.defaultCampusSsid,
-                            readOnly: true,
-                            style: TextStyle(
-                              color: AppPalette.textPrimary(context),
-                            ),
-                            decoration: appInputDecoration(
-                              context,
-                              labelText: 'SSID',
-                              borderRadius: 14,
-                            ),
-                          ),
-                          const Gap(12),
-                          TextField(
-                            controller: _studentIdController,
-                            style: TextStyle(
-                              color: AppPalette.textPrimary(context),
-                            ),
-                            decoration: appInputDecoration(
-                              context,
-                              labelText: 'Student ID',
-                              borderRadius: 14,
-                            ),
-                          ),
-                          const Gap(12),
-                          TextField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            autofillHints: const <String>[
-                              AutofillHints.password,
-                            ],
-                            style: TextStyle(
-                              color: AppPalette.textPrimary(context),
-                            ),
-                            decoration: appInputDecoration(
-                              context,
-                              labelText: 'Password',
-                              borderRadius: 14,
-                              suffixIcon: IconButton(
-                                icon: AppIcon(
-                                  _obscurePassword
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
-                                  color: AppPalette.textSecondary(context),
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _obscurePassword = !_obscurePassword;
-                                  });
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
+                    Expanded(
+                      child: AppActionButton(
+                        onPressed: _isConnecting || _isDisconnecting
+                            ? null
+                            : () => unawaited(_savePassword()),
+                        icon: Icons.save_rounded,
+                        label: 'Save',
                       ),
                     ),
-                    const Gap(12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppActionButton(
-                            onPressed: _isConnecting || _isDisconnecting
-                                ? null
-                                : () => unawaited(_savePassword()),
-                            icon: Icons.save_rounded,
-                            label: 'Save',
-                          ),
-                        ),
-                        if (isBehindPortal ||
-                            isSessionActive ||
-                            _isConnecting) ...[
-                          const Gap(12),
-                          Expanded(
-                            child: AppActionButton(
-                              onPressed: _isDisconnecting
-                                  ? null
-                                  : (_isConnecting
-                                        ? () => unawaited(_runDisconnect())
-                                        : (isSessionActive
-                                              ? () =>
-                                                    unawaited(_runDisconnect())
-                                              : () => unawaited(
-                                                  _runOneTapConnect(
-                                                    isManual: true,
-                                                  ),
-                                                ))),
-                              icon: _isConnecting
-                                  ? Icons.stop_rounded
-                                  : (isSessionActive
-                                        ? Icons.wifi_off_rounded
-                                        : Icons.wifi_rounded),
-                              label: _isConnecting
-                                  ? 'Cancel'
-                                  : (isSessionActive
-                                        ? 'Disconnect'
-                                        : 'Connect'),
-                              isLoading: isSessionActive && _isDisconnecting,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (isBehindPortal) ...[
+                    if (isBehindPortal || isSessionActive || _isConnecting) ...[
                       const Gap(12),
-                      SizedBox(
-                        width: double.infinity,
+                      Expanded(
                         child: AppActionButton(
-                          onPressed: () async {
-                            final status =
-                                await AndroidNetworkAssist.getNetworkStatus();
-                            Uri? url;
-                            if (status != null) {
-                              url = CaptiveWifiHttp.resolvePortalUri(status);
-                            }
-                            if (url == null ||
-                                url == CaptiveWifiHttp.defaultProbeUri) {
-                              url = _detectedPortalUri;
-                            }
-                            if (url == null ||
-                                url == CaptiveWifiHttp.defaultProbeUri) {
-                              final saved = await CaptiveLoginStore.instance
-                                  .readLastPortalUrl();
-                              if (saved != null && saved.isNotEmpty) {
-                                url = Uri.tryParse(saved);
-                              }
-                            }
-                            url ??= CaptiveWifiHttp.defaultProbeUri;
-                            if (!context.mounted) return;
-                            if (kIsWeb) {
-                              unawaited(openCaptivePortalFlow(url.toString()));
-                              return;
-                            }
-                            await Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (context) =>
-                                    CaptivePortalWebView(portalUrl: url!),
-                              ),
-                            );
-                          },
-                          icon: Icons.language_rounded,
-                          label: 'Open Portal In App',
+                          onPressed: _isDisconnecting
+                              ? null
+                              : (_isConnecting
+                                    ? () => unawaited(_runDisconnect())
+                                    : (isSessionActive
+                                          ? () => unawaited(_runDisconnect())
+                                          : () => unawaited(
+                                              _runOneTapConnect(isManual: true),
+                                            ))),
+                          icon: _isConnecting
+                              ? Icons.stop_rounded
+                              : (isSessionActive
+                                    ? Icons.wifi_off_rounded
+                                    : Icons.wifi_rounded),
+                          label: _isConnecting
+                              ? 'Cancel'
+                              : (isSessionActive ? 'Disconnect' : 'Connect'),
+                          isLoading: isSessionActive && _isDisconnecting,
                         ),
                       ),
-                    ],
-                    const Gap(12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Auto Extend Session',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppPalette.textPrimary(context),
-                                ),
-                              ),
-                              const Gap(2),
-                              Text(
-                                'Automatically keep session active.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppPalette.textSecondary(context),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Gap(12),
-                        Switch.adaptive(
-                          value: _autoExtendEnabled,
-                          onChanged: _setAutoExtendEnabled,
-                          activeThumbColor: AppGlass.enabled
-                              ? null
-                              : AppPalette.primary,
-                          activeTrackColor: AppGlass.enabled
-                              ? AppPalette.primary
-                              : AppPalette.primary.withValues(alpha: 0.2),
-                          inactiveThumbColor: AppGlass.enabled
-                              ? null
-                              : AppPalette.textSecondary(context),
-                          inactiveTrackColor: AppGlass.enabled
-                              ? null
-                              : AppPalette.textSecondary(
-                                  context,
-                                ).withValues(alpha: 0.1),
-                        ),
-                      ],
-                    ),
-                    if ((_extractedParams != null &&
-                            _extractedParams!.isNotEmpty) ||
-                        _currentStatus != null) ...[
-                      const Gap(12),
-                      _buildPortalParamsCard(context),
-                    ],
-                    if (_rawResponseLog != null) ...[
-                      const Gap(12),
-                      _buildRawResponseCard(context),
                     ],
                   ],
                 ),
+                if (isBehindPortal) ...[
+                  const Gap(12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: AppActionButton(
+                      onPressed: () async {
+                        final status =
+                            await AndroidNetworkAssist.getNetworkStatus();
+                        Uri? url;
+                        if (status != null) {
+                          url = CaptiveWifiHttp.resolvePortalUri(status);
+                        }
+                        if (url == null ||
+                            url == CaptiveWifiHttp.defaultProbeUri) {
+                          url = _detectedPortalUri;
+                        }
+                        if (url == null ||
+                            url == CaptiveWifiHttp.defaultProbeUri) {
+                          final saved = await CaptiveLoginStore.instance
+                              .readLastPortalUrl();
+                          if (saved != null && saved.isNotEmpty) {
+                            url = Uri.tryParse(saved);
+                          }
+                        }
+                        url ??= CaptiveWifiHttp.defaultProbeUri;
+                        if (!context.mounted) return;
+                        if (kIsWeb) {
+                          unawaited(openCaptivePortalFlow(url.toString()));
+                          return;
+                        }
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (context) =>
+                                CaptivePortalWebView(portalUrl: url!),
+                          ),
+                        );
+                      },
+                      icon: Icons.language_rounded,
+                      label: 'Open Portal In App',
+                    ),
+                  ),
+                ],
+                const Gap(12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Auto Extend Session',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppPalette.textPrimary(context),
+                            ),
+                          ),
+                          const Gap(2),
+                          Text(
+                            'Automatically keep session active.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppPalette.textSecondary(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Gap(12),
+                    Switch.adaptive(
+                      value: _autoExtendEnabled,
+                      onChanged: _setAutoExtendEnabled,
+                      activeThumbColor: AppGlass.enabled
+                          ? null
+                          : AppPalette.primary,
+                      activeTrackColor: AppGlass.enabled
+                          ? AppPalette.primary
+                          : AppPalette.primary.withValues(alpha: 0.2),
+                      inactiveThumbColor: AppGlass.enabled
+                          ? null
+                          : AppPalette.textSecondary(context),
+                      inactiveTrackColor: AppGlass.enabled
+                          ? null
+                          : AppPalette.textSecondary(
+                              context,
+                            ).withValues(alpha: 0.1),
+                    ),
+                  ],
+                ),
+                if ((_extractedParams != null &&
+                        _extractedParams!.isNotEmpty) ||
+                    _currentStatus != null) ...[
+                  const Gap(12),
+                  _buildPortalParamsCard(),
+                ],
+                if (_rawResponseLog != null) ...[
+                  const Gap(12),
+                  _buildRawResponseCard(context),
+                ],
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -832,7 +809,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     );
   }
 
-  Widget _buildPortalParamsCard(BuildContext context) {
+  Widget _buildPortalParamsCard() {
     final params = Map<String, String>.from(_extractedParams ?? {});
     if (_currentStatus != null) {
       if (!params.containsKey('uaddress') &&
@@ -1171,7 +1148,7 @@ class _CaptivePortalWebViewState extends State<CaptivePortalWebView> {
     if (isOnline == true && !_successHandled && mounted) {
       _successHandled = true;
       unawaited(AndroidNetworkAssist.reportCaptivePortalDismissed());
-      showAppSnackBar(context, 'Connected to the internet.');
+      showAppBanner('Connected to the internet.');
       Navigator.of(context).pop(true);
     }
   }

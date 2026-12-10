@@ -201,7 +201,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
     return encoder.convert(claims);
   }
 
-  Widget _buildAccessTokenSnapshot(BuildContext context) {
+  Widget _buildAccessTokenSnapshot() {
     final snapshot = _snapshotJwt(_accessToken);
     final claims = _formatClaims(snapshot.claims);
     if (claims.isEmpty) return const SizedBox.shrink();
@@ -288,7 +288,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
         children: [
           _buildDeveloperTools(context),
           const Gap(16),
-          _buildAccessTokenSnapshot(context),
+          _buildAccessTokenSnapshot(),
           const Gap(12),
           _TokenField(label: 'Access Token', value: _accessToken),
           const Gap(12),

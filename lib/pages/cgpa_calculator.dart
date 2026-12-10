@@ -165,7 +165,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       }
     });
     _saveToStorage();
-    _showCalculatorSnackBar('Current course grades reset to A');
+    showAppBanner('Current course grades reset to A');
   }
 
   void _resetCompletedRetakes() {
@@ -175,7 +175,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       }
     });
     _saveToStorage();
-    _showCalculatorSnackBar('All retake courses reset');
+    showAppBanner('All retake courses reset');
   }
 
   @override
@@ -503,20 +503,28 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       draft.grade = selected;
     });
     _saveToStorage();
-    _showCalculatorSnackBar(
+    showAppBanner(
       wasReset
           ? '${draft.codeValue} reset to A'
           : '${draft.codeValue} grade set to $selected',
     );
   }
 
-  void _removePlanned(_PlannedCourseDraft draft) {
-    setState(() {
-      _plannedCourses.remove(draft);
-    });
-    draft.dispose();
-    _saveToStorage();
-    _showCalculatorSnackBar('Removed ${draft.codeValue}');
+  Future<bool> _removePlanned(_PlannedCourseDraft draft) {
+    return showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.delete_outline_rounded,
+      title: 'Remove Course',
+      message: 'Remove ${draft.codeValue} from planned courses?',
+      confirmLabel: 'Remove',
+      confirmColor: AppPalette.danger,
+      onConfirm: () async {
+        setState(() => _plannedCourses.remove(draft));
+        draft.dispose();
+        _saveToStorage();
+        showAppBanner('Removed ${draft.codeValue}');
+      },
+    );
   }
 
   Widget _sheetTextField(
@@ -586,7 +594,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       onTap: () => _pickDraftGrade(draft, isRetake: isRetake),
       child: AppCard(
         child: _buildCourseCard(
-          context,
           badgeLabel: draft.grade,
           codeLine: draft.codeValue,
           titleLine: draft.titleValue,
@@ -610,7 +617,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     return Dismissible(
       key: ValueKey(draft),
       direction: DismissDirection.endToStart,
-      onDismissed: (_) => _removePlanned(draft),
+      confirmDismiss: (_) => _removePlanned(draft),
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
@@ -807,7 +814,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                       });
                       _saveToStorage();
                       Navigator.of(sheetContext).pop();
-                      _showCalculatorSnackBar('Added $code to planner');
+                      showAppBanner('Added $code to planner');
                     },
                     outlined: false,
                     label: 'Add Course',
@@ -821,7 +828,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                   InkWell(
                     borderRadius: BorderRadius.circular(14),
                     onTap: () => openExternalUrl(
-                      sheetContext,
                       'https://www.bracu.ac.bd/academics/policies-and-procedures',
                     ),
                     child: Container(
@@ -908,7 +914,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
               : selected;
         });
         _saveToStorage();
-        _showCalculatorSnackBar(
+        showAppBanner(
           wasReset
               ? '${draft.codeValue} retake reset'
               : '${draft.codeValue} retake set to $selected',
@@ -916,7 +922,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       },
       child: AppCard(
         child: _buildCourseCard(
-          context,
           badgeLabel: draft.completedGrade,
           codeLine: draft.semesterValue.isEmpty
               ? draft.codeValue
@@ -935,13 +940,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     );
   }
 
-  void _showCalculatorSnackBar(String message) {
-    if (!mounted) return;
-    showAppSnackBar(context, message);
-  }
-
-  Widget _buildCourseCard(
-    BuildContext context, {
+  Widget _buildCourseCard({
     required String badgeLabel,
     required String codeLine,
     required String titleLine,

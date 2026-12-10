@@ -265,7 +265,7 @@ NativeAction? _nativeAction(
       return NativeAction(
         label: 'Open in Browser',
         icon: Icons.open_in_new_rounded,
-        onTap: () => openExternalUrl(context, url),
+        onTap: () => openExternalUrl(url),
       );
     case AppSelectDropdownChip():
       return widget.nativeAction;

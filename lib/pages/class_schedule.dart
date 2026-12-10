@@ -92,10 +92,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
         selectedSemesterSessionId ?? await resolveCurrentSessionSemesterId();
     if (!mounted) return;
     if (semesterId == null) {
-      showAppSnackBar(
-        context,
-        'Select a semester before adding extra classes.',
-      );
+      showAppBanner('Select a semester before adding extra classes.');
       return;
     }
     await Navigator.of(context).push(
@@ -382,7 +379,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
   }
 
   Future<void> _handleRefresh({bool notify = true}) async {
-    if (!await ensureOnline(context, notify: notify)) {
+    if (!await ensureOnline(notify: notify)) {
       return;
     }
     if (!mounted) return;

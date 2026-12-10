@@ -154,7 +154,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
       final myCourses = await _loadMyCourses();
       if (!mounted) return;
       if (myCourses == null || myCourses.isEmpty) {
-        showAppSnackBar(context, 'Please log in to compare schedules');
+        showAppBanner('Please log in to compare schedules');
         return;
       }
       final myPhotoPath =
@@ -172,8 +172,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
         ),
       );
     } catch (_) {
-      if (!mounted) return;
-      showAppSnackBar(context, 'Could not parse schedule data.');
+      showAppBanner('Could not parse schedule data.');
     }
   }
 
@@ -343,15 +342,15 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
               ),
             )
           else ...[
-            ..._buildScheduleByDay(context),
-            ..._buildExamSchedule(context),
+            ..._buildScheduleByDay(),
+            ..._buildExamSchedule(),
           ],
         ],
       ),
     );
   }
 
-  List<Widget> _buildScheduleByDay(BuildContext context) {
+  List<Widget> _buildScheduleByDay() {
     final Map<String, List<Map<String, dynamic>>> grouped = {};
     final flatEntries = <Map<String, dynamic>>[];
 
@@ -482,7 +481,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
     return widgets;
   }
 
-  List<Widget> _buildExamSchedule(BuildContext context) {
+  List<Widget> _buildExamSchedule() {
     if (_loadingExamOverrides) {
       return const [Gap(16), Center(child: AppSpinner())];
     }

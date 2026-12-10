@@ -626,7 +626,7 @@ class _LibSyncPageState extends State<LibSyncPage>
                       );
                       if (booked == true) {
                         if (context.mounted) {
-                          showAppSnackBar(context, 'Booking successful!');
+                          showAppBanner('Booking successful!');
                         }
                         await _loadReservationData(force: true);
                       } else {
@@ -1126,18 +1126,14 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                                       .cancelReservation(uniqueToken);
                                   if (context.mounted) {
                                     Navigator.of(context).pop();
-                                    showAppSnackBar(
-                                      context,
-                                      'Reservation cancelled',
-                                    );
+                                    showAppBanner('Reservation cancelled');
                                     widget.onRefresh();
                                   }
                                 }
                               } catch (e) {
                                 if (context.mounted) {
                                   Navigator.of(context).pop();
-                                  showAppSnackBar(
-                                    context,
+                                  showAppBanner(
                                     e.toString().replaceAll('Exception: ', ''),
                                   );
                                 }
@@ -1176,15 +1172,14 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                                     .checkInAttendance(intCode);
                                 if (context.mounted) {
                                   Navigator.of(context).pop();
-                                  showAppSnackBar(context, message);
+                                  showAppBanner(message);
                                   widget.onRefresh();
                                 }
                               }
                             } catch (e) {
                               if (context.mounted) {
                                 Navigator.of(context).pop();
-                                showAppSnackBar(
-                                  context,
+                                showAppBanner(
                                   e.toString().replaceAll('Exception: ', ''),
                                 );
                               }

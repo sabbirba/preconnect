@@ -11,10 +11,7 @@ import 'package:preconnect/pages/shared_widgets/seat_card.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/routine_clash.dart';
 
-Future<void> togglePlannedSection(
-  BuildContext context,
-  SeatCardData card,
-) async {
+Future<void> togglePlannedSection(SeatCardData card) async {
   final planner = PlannerController.instance;
   final planned = planner.isPlanned(card.courseCode, card.sectionId);
   final label = '${card.courseCode} Section ${card.sectionName}';
@@ -25,25 +22,21 @@ Future<void> togglePlannedSection(
       await planner.plan(card.courseCode, card.sectionId);
     }
   } catch (_) {
-    if (context.mounted) showAppSnackBar(context, 'Could not save. Try again.');
+    showAppBanner('Could not save. Try again.');
     return;
   }
-  if (!context.mounted) return;
-  showAppSnackBar(
-    context,
+  showAppBanner(
     planned ? '$label removed from planner' : '$label added to planner',
   );
 }
 
-Future<void> toggleSeatAlert(BuildContext context, SeatCardData card) async {
+Future<void> toggleSeatAlert(SeatCardData card) async {
   final result = await SeatPins.instance.toggle(
     card.sectionId,
     courseCode: card.courseCode,
     sectionName: card.sectionName,
   );
-  if (!context.mounted) return;
-  showAppSnackBar(
-    context,
+  showAppBanner(
     seatPinMessage(
       result,
       courseCode: card.courseCode,
@@ -99,29 +92,23 @@ class PlannerConflictCache {
 void loadPlannerAndPins(BuildContext context) {
   unawaited(
     _loadOrNotify(
-      context,
       PlannerController.instance.load,
       'Could not load your planner.',
     ),
   );
   unawaited(
-    _loadOrNotify(
-      context,
-      SeatPins.instance.load,
-      'Could not load seat alerts.',
-    ),
+    _loadOrNotify(SeatPins.instance.load, 'Could not load seat alerts.'),
   );
 }
 
 Future<void> _loadOrNotify(
-  BuildContext context,
   Future<void> Function() load,
   String failureMessage,
 ) async {
   try {
     await load();
   } catch (_) {
-    if (context.mounted) showAppSnackBar(context, failureMessage);
+    showAppBanner(failureMessage);
   }
 }
 
@@ -201,10 +188,10 @@ class PlannerSeatCard extends StatelessWidget {
         footer: footer,
         highlighted: enrolled || planned || conflict,
         highlightColor: conflict ? AppPalette.warning : AppPalette.accent,
-        onPinTap: active ? () => toggleSeatAlert(context, item) : null,
+        onPinTap: active ? () => toggleSeatAlert(item) : null,
         pinned: active && SeatPins.instance.contains(item.sectionId),
         planned: planned,
-        onPlanTap: active ? () => togglePlannedSection(context, item) : null,
+        onPlanTap: active ? () => togglePlannedSection(item) : null,
         onTap: onTap,
       ),
     );

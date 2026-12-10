@@ -76,10 +76,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
     });
     await CoursePinStore.save('all_courses', current);
     if (mounted) {
-      showAppSnackBar(
-        context,
-        willPin ? '$key pinned to top' : '$key unpinned',
-      );
+      showAppBanner(willPin ? '$key pinned to top' : '$key unpinned');
     }
   }
 
@@ -125,7 +122,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
           itemCount: 1 + (filtered.isEmpty ? 1 : filtered.length),
           itemBuilder: (context, index) {
             if (index == 0) {
-              return _buildHeader(context, query);
+              return _buildHeader(query);
             }
             if (filtered.isEmpty) {
               return const AppCard(
@@ -148,7 +145,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, String query) {
+  Widget _buildHeader(String query) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

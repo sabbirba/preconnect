@@ -509,7 +509,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
 
   Future<void> _handleRefresh({bool notify = true}) async {
     if (_isRefreshing) return;
-    if (!await ensureOnline(context, notify: notify)) {
+    if (!await ensureOnline(notify: notify)) {
       return;
     }
     if (!mounted) return;

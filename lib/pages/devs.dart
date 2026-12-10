@@ -495,7 +495,7 @@ class _RepoButton extends StatelessWidget {
       iconWidget: const PreConnectGitHubIcon(size: 22),
       title: 'GitHub',
       subtitle: 'Repository',
-      onTap: () => openExternalUrl(context, kPreConnectRepositoryUrl),
+      onTap: () => openExternalUrl(kPreConnectRepositoryUrl),
     );
   }
 }
@@ -511,7 +511,6 @@ class _ApiButton extends StatelessWidget {
       title: 'Swagger Docs',
       subtitle: 'api.preconnect.app',
       onTap: () => openExternalUrl(
-        context,
         ApiConfig.realtimeApiBase,
         failureMessage: 'Unable to open api.preconnect.app.',
       ),
@@ -537,7 +536,7 @@ class _ContributorsGrid extends StatelessWidget {
             ),
             name: displayTitle(contributor.name),
             detail: contributor.role,
-            onTap: () => openExternalUrl(context, contributor.url),
+            onTap: () => openExternalUrl(contributor.url),
           ),
       ],
     );
@@ -647,7 +646,7 @@ class _SponsoredTile extends StatelessWidget {
         width: width,
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: url == null ? null : () => openExternalUrl(context, url!),
+          onTap: url == null ? null : () => openExternalUrl(url!),
           child: content,
         ),
       );
@@ -655,7 +654,7 @@ class _SponsoredTile extends StatelessWidget {
 
     return InkWell(
       borderRadius: BorderRadius.circular(10),
-      onTap: url == null ? null : () => openExternalUrl(context, url!),
+      onTap: url == null ? null : () => openExternalUrl(url!),
       child: content,
     );
   }
@@ -697,13 +696,13 @@ class _ContributorAvatar extends StatelessWidget {
   final String url;
   final double size;
 
-  Widget _placeholder(BuildContext context) {
+  Widget _placeholder() {
     return const SizedBox.shrink();
   }
 
   @override
   Widget build(BuildContext context) {
-    final fallback = _placeholder(context);
+    final fallback = _placeholder();
     return SizedBox(
       width: size,
       height: size,

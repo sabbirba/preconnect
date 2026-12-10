@@ -340,7 +340,7 @@ class _StudentProfileState extends State<StudentProfile>
 
   Future<void> _refreshProfile({bool notify = true}) async {
     if (_isRefreshing) return;
-    if (!await ensureOnline(context, notify: notify)) {
+    if (!await ensureOnline(notify: notify)) {
       return;
     }
     if (!mounted) return;

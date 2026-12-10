@@ -41,11 +41,11 @@ Future<void> openCachedPdf(
       await file.copy(named.path);
     }
     if (!await NativeFile.open(named.path) && context.mounted) {
-      showAppSnackBar(context, 'No app could open this PDF.');
+      showAppBanner('No app could open this PDF.');
     }
   } catch (_) {
     if (context.mounted) {
-      showAppSnackBar(context, 'The PDF could not be opened.');
+      showAppBanner('The PDF could not be opened.');
     }
   }
 }
@@ -194,7 +194,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
         ];
       });
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Could not save your vote.');
+      showAppBanner('Could not save your vote.');
     }
   }
 

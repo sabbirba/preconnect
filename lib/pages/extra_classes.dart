@@ -195,7 +195,7 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
       RefreshBus.instance.notify(reason: 'extra_classes');
     } catch (_) {
       if (mounted) {
-        showAppSnackBar(context, 'Could not save extra classes.');
+        showAppBanner('Could not save extra classes.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);

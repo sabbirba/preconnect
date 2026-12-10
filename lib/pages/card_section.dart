@@ -297,7 +297,7 @@ class _CardBack extends StatelessWidget {
                   ),
                 ),
                 InkWell(
-                  onTap: () => openMailComposer(context, 'idcard@bracu.ac.bd'),
+                  onTap: () => openMailComposer('idcard@bracu.ac.bd'),
                   borderRadius: BorderRadius.circular(4),
                   child: const Padding(
                     padding: EdgeInsets.only(top: 2),
@@ -384,7 +384,7 @@ class _CardInfoRow extends StatelessWidget {
                 )
               : enableCopy
               ? GestureDetector(
-                  onTap: () => copyToClipboard(context, value),
+                  onTap: () => copyToClipboard(value),
                   child: Text(value, style: textStyle),
                 )
               : Text(value, style: textStyle),

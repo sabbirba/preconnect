@@ -264,7 +264,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       setState(() => _error = message);
       return;
     }
-    showAppSnackBar(context, message);
+    showAppBanner(message);
   }
 
   Future<void> _loadExtras(List<ChatMessage> messages) async {
@@ -427,7 +427,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       });
       unawaited(_loadExtras(newer));
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Newer messages could not load.');
+      showAppBanner('Newer messages could not load.');
     } finally {
       if (mounted) setState(() => _loadingNewer = false);
     }
@@ -553,7 +553,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _votes = current);
-      showAppSnackBar(context, 'Your vote could not be saved.');
+      showAppBanner('Your vote could not be saved.');
     }
   }
 
@@ -621,7 +621,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       unawaited(_loadExtras(older));
       _loadOlderIfAllHidden();
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Older messages could not load.');
+      showAppBanner('Older messages could not load.');
     } finally {
       if (mounted) setState(() => _loadingOlder = false);
     }
@@ -748,7 +748,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             onError: (Object error) {
               _upsert(pending.copyWith(status: ChatMessageStatus.failed));
               if (error is ChatCooldownException || !mounted) return;
-              showAppSnackBar(context, switch (error) {
+              showAppBanner(switch (error) {
                 ChatException(:final message) => message,
                 FormatException(:final message) => message,
                 _ => 'Message could not be sent.',
@@ -855,7 +855,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                     unawaited(
                       Clipboard.setData(ClipboardData(text: message.text)),
                     );
-                    showAppSnackBar(context, 'Copied.');
+                    showAppBanner('Copied.');
                   }),
                 if (!isMine)
                   action(Icons.flag_outlined, 'Report', () {
@@ -892,7 +892,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     try {
       await _chat.toggleReaction(message.id, emoji, _reactions);
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Reaction could not be saved.');
+      showAppBanner('Reaction could not be saved.');
     }
   }
 
@@ -910,12 +910,12 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
           try {
             await _chat.report(message.id, reason);
             if (mounted) {
-              showAppSnackBar(context, 'Reported to the moderators.');
+              showAppBanner('Reported to the moderators.');
             }
           } on ChatException catch (error) {
-            if (mounted) showAppSnackBar(context, error.message);
+            showAppBanner(error.message);
           } catch (_) {
-            if (mounted) showAppSnackBar(context, 'Report could not be sent.');
+            showAppBanner('Report could not be sent.');
           }
         },
       ),
@@ -951,7 +951,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         try {
           await _chat.clearChat(_room.id);
         } catch (_) {
-          if (mounted) showAppSnackBar(context, 'Could not delete. Try again.');
+          showAppBanner('Could not delete. Try again.');
           rethrow;
         }
       },
@@ -1057,8 +1057,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         trimmed ? text.substring(0, ChatService.pinMaxLength) : text,
       );
       if (mounted) {
-        showAppSnackBar(
-          context,
+        showAppBanner(
           text.isEmpty
               ? 'Unpinned.'
               : trimmed
@@ -1067,9 +1066,9 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         );
       }
     } on ChatException catch (error) {
-      if (mounted) showAppSnackBar(context, error.message);
+      showAppBanner(error.message);
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Could not update the pin.');
+      showAppBanner('Could not update the pin.');
     }
   }
 
@@ -1095,8 +1094,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _messages = before);
-      showAppSnackBar(
-        context,
+      showAppBanner(
         error is ChatException ? error.message : 'Message could not be unsent.',
       );
     }
@@ -1209,8 +1207,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       ));
     }
     if (staged.length < picked.length) {
-      showAppSnackBar(
-        context,
+      showAppBanner(
         'Only PDFs can be sent, up to ${_chat.settings.value.maxFiles} '
         'at once and ${_chat.settings.value.maxFileMB} MB each.',
       );
@@ -1293,7 +1290,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     try {
       await _chat.setMuted(_room.id, value);
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Could not update notifications.');
+      showAppBanner('Could not update notifications.');
     }
   }
 
@@ -1686,7 +1683,7 @@ class _SearchSheetState extends State<_SearchSheet> {
         _searched = text;
       });
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Search is unavailable right now.');
+      showAppBanner('Search is unavailable right now.');
     } finally {
       if (mounted) setState(() => _searching = false);
     }
@@ -2582,7 +2579,7 @@ class _ChatImageState extends State<_ChatImage> {
       );
     } catch (_) {
       if (buttonContext.mounted) {
-        showAppSnackBar(buttonContext, 'Photo could not be saved.');
+        showAppBanner('Photo could not be saved.');
       }
     }
   }
@@ -2939,15 +2936,14 @@ class _EventCardState extends State<_EventCard> {
         await _chat.addToSchedule(widget.event);
       }
       if (mounted) {
-        showAppSnackBar(
-          context,
+        showAppBanner(
           _added
               ? '$label removed from your schedule.'
               : '$label added to your schedule.',
         );
       }
     } catch (_) {
-      if (mounted) showAppSnackBar(context, 'Could not update your schedule.');
+      showAppBanner('Could not update your schedule.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -3157,7 +3153,7 @@ class _LinkTextState extends State<_LinkText> {
         spans.add(TextSpan(text: widget.text.substring(start, match.start)));
       }
       final recognizer = TapGestureRecognizer()
-        ..onTap = () => openExternalUrl(context, url);
+        ..onTap = () => openExternalUrl(url);
       _recognizers.add(recognizer);
       spans.add(
         TextSpan(
@@ -3190,7 +3186,7 @@ class _LinkPreviewCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: GestureDetector(
-        onTap: () => openExternalUrl(context, preview.url),
+        onTap: () => openExternalUrl(preview.url),
         child: Container(
           width: _cardWidth(context),
           clipBehavior: Clip.antiAlias,

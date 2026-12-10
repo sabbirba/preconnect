@@ -29,6 +29,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/tools/native_shell.dart';
+import 'package:preconnect/tools/app_navigator.dart';
 import 'package:preconnect/tools/app_icons.dart';
 import 'package:preconnect/pages/shared_widgets/session_selector.dart';
 import 'package:preconnect/model/section_info.dart';
@@ -105,11 +106,11 @@ String formatDateTimeRange(DateTime start, DateTime end) {
   }
 }
 
-void copyToClipboard(BuildContext context, String text) {
+void copyToClipboard(String text) {
   final value = text.trim();
   if (value.isEmpty) return;
   Clipboard.setData(ClipboardData(text: value));
-  showAppSnackBar(context, 'Copied to clipboard');
+  showAppBanner('Copied to clipboard');
 }
 
 class CopyableCode extends StatelessWidget {
@@ -119,7 +120,7 @@ class CopyableCode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void copy() => copyToClipboard(context, code);
+    void copy() => copyToClipboard(code);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -271,73 +272,220 @@ class _ImageErrorFallback extends StatelessWidget {
   }
 }
 
-DateTime? _lastSnackAt;
-String? _lastSnackMessage;
+DateTime? _lastBannerAt;
+String? _lastBannerMessage;
+OverlayEntry? _bannerEntry;
 
-void showAppSnackBar(
-  BuildContext context,
-  String message, {
-  String actionLabel = 'Close',
-  VoidCallback? onAction,
-  Duration duration = const Duration(seconds: 2),
-  ScaffoldMessengerState? messenger,
-}) {
+void showAppBanner(String message) {
   if (kIsWeb) return;
   final trimmed = message.trim();
   if (trimmed.isEmpty) return;
   final now = DateTime.now();
-  if (_lastSnackMessage == trimmed &&
-      _lastSnackAt != null &&
-      now.difference(_lastSnackAt!) < const Duration(milliseconds: 1200)) {
+  if (_lastBannerMessage == trimmed &&
+      _lastBannerAt != null &&
+      now.difference(_lastBannerAt!) < const Duration(milliseconds: 1200)) {
     return;
   }
-  _lastSnackMessage = trimmed;
-  _lastSnackAt = now;
-  final target = messenger ?? ScaffoldMessenger.of(context);
-  target.clearSnackBars();
-  target.showSnackBar(
-    SnackBar(
-      content: Text(trimmed, style: const TextStyle(color: Colors.white)),
-      backgroundColor: AppGlass.enabled
-          ? AppPalette.primary.withValues(alpha: 0.88)
-          : AppPalette.primary,
-      duration: duration,
-      behavior: SnackBarBehavior.floating,
-      shape: AppGlass.enabled
-          ? StadiumBorder(
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-            )
-          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      action: SnackBarAction(
-        label: actionLabel,
-        textColor: Colors.white,
-        onPressed: () {
-          try {
-            target.hideCurrentSnackBar();
-          } catch (_) {}
-          if (onAction != null) {
-            onAction();
-          }
-        },
-      ),
+  _lastBannerMessage = trimmed;
+  _lastBannerAt = now;
+  if (NativeShell.enabled) {
+    NativeShell.toast(trimmed);
+    return;
+  }
+  final overlay = AppNavigator.key.currentState?.overlay;
+  if (overlay == null) return;
+  _bannerEntry?.remove();
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _TopBanner(
+      key: UniqueKey(),
+      message: trimmed,
+      onDone: () {
+        if (!identical(_bannerEntry, entry)) return;
+        _bannerEntry = null;
+        entry.remove();
+      },
     ),
   );
+  _bannerEntry = entry;
+  overlay.insert(entry);
+}
+
+class _TopBanner extends StatefulWidget {
+  const _TopBanner({super.key, required this.message, required this.onDone});
+
+  final String message;
+  final VoidCallback onDone;
+
+  @override
+  State<_TopBanner> createState() => _TopBannerState();
+}
+
+class _TopBannerState extends State<_TopBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    reverseDuration: const Duration(milliseconds: 240),
+  )..forward();
+  Timer? _timer;
+  double _drag = 0;
+  bool _closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    _timer = Timer(const Duration(seconds: 3), _close);
+  }
+
+  Future<void> _close() async {
+    if (_closing) return;
+    _closing = true;
+    _timer?.cancel();
+    await _controller.reverse();
+    widget.onDone();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final slide = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutBack,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return Positioned(
+      top: top + 6,
+      left: 12,
+      right: 12,
+      child: Align(
+        alignment: Alignment.topCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: AnimatedBuilder(
+            animation: slide,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(0, (slide.value - 1) * (top + 90) + _drag),
+              child: child,
+            ),
+            child: GestureDetector(
+              onVerticalDragStart: (_) => _timer?.cancel(),
+              onVerticalDragUpdate: (details) => setState(() {
+                final next = _drag + details.delta.dy;
+                _drag = next > 0 ? next * 0.2 : next;
+              }),
+              onVerticalDragEnd: (details) {
+                if (_drag < -20 || details.velocity.pixelsPerSecond.dy < -400) {
+                  _close();
+                  return;
+                }
+                setState(() => _drag = 0);
+                _schedule();
+              },
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(26),
+                  child: BackdropFilter(
+                    filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: dark
+                            ? const Color(0xCC2C2C2E)
+                            : const Color(0xE6F2F2F7),
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(
+                          color: (dark ? Colors.white : Colors.black)
+                              .withValues(alpha: 0.08),
+                        ),
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    widget.message,
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                      color: dark ? Colors.white : Colors.black,
+                                    ),
+                                  ),
+                                ),
+                                const Gap(8),
+                                TextButton(
+                                  onPressed: _close,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppPalette.primary,
+                                    shape: const StadiumBorder(),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    minimumSize: const Size(44, 44),
+                                  ),
+                                  child: const Text(
+                                    'Close',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> openGradeSheet(BuildContext context) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final isDark = Theme.of(context).brightness == Brightness.dark;
   try {
     if (kIsWeb) {
       final bytes = await GradeSheetService().fetchGradeSheetBytes();
       if (!context.mounted) return;
       if (bytes == null || bytes.isEmpty) {
-        _showPdfSnackBar(
-          messenger,
-          'Could not fetch the latest grade sheet',
-          isDark: isDark,
-        );
+        showAppBanner('Could not fetch the latest grade sheet');
         return;
       }
       final fileName = await GradeSheetService().gradeSheetFileName();
@@ -348,57 +496,22 @@ Future<void> openGradeSheet(BuildContext context) async {
     final gradeSheet = await GradeSheetService().fetchGradeSheet();
     if (!context.mounted) return;
     if (gradeSheet == null) {
-      _showPdfSnackBar(
-        messenger,
-        'Could not fetch the latest grade sheet',
-        isDark: isDark,
-      );
+      showAppBanner('Could not fetch the latest grade sheet');
       return;
     }
     final opened = await NativeFile.open(gradeSheet.file.path);
     if (opened) return;
-    _showPdfSnackBar(
-      messenger,
-      'No app found to open this PDF.',
-      isDark: isDark,
-    );
+    showAppBanner('No app found to open this PDF.');
   } on PlatformException catch (error) {
     final message = switch (error.code) {
       'NO_APP_FOUND' => 'No app found to open this PDF.',
       'FILE_NOT_FOUND' => 'The PDF file was not found.',
       _ => error.message ?? 'Could not open the PDF.',
     };
-    _showPdfSnackBar(messenger, message, isDark: isDark);
+    showAppBanner(message);
   } catch (_) {
-    _showPdfSnackBar(messenger, 'Could not open the PDF.', isDark: isDark);
+    showAppBanner('Could not open the PDF.');
   }
-}
-
-void _showPdfSnackBar(
-  ScaffoldMessengerState messenger,
-  String message, {
-  required bool isDark,
-}) {
-  messenger.clearSnackBars();
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(message, style: const TextStyle(color: Colors.white)),
-      backgroundColor: AppPalette.primary,
-      duration: const Duration(seconds: 2),
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      action: SnackBarAction(
-        label: 'Close',
-        textColor: Colors.white,
-        onPressed: () {
-          try {
-            messenger.hideCurrentSnackBar();
-          } catch (_) {}
-        },
-      ),
-    ),
-  );
 }
 
 class ActionBannerCard extends StatelessWidget {
@@ -511,9 +624,8 @@ class ActionBannerCard extends StatelessWidget {
   }
 }
 
-Future<void> showFundingSupportSheet(BuildContext context) async {
+Future<void> showFundingSupportSheet() async {
   await openExternalUrl(
-    context,
     ApiConfig.fundingUrl,
     failureMessage: 'Unable to open funding link.',
   );
@@ -785,7 +897,6 @@ class CommunityLink extends StatelessWidget {
         ),
         label: _label,
         onTap: () => openExternalUrl(
-          context,
           kPreConnectDiscordUrl,
           failureMessage: 'Unable to open Discord.',
         ),
@@ -802,11 +913,10 @@ class CommunityLink extends StatelessWidget {
       subtitle: subtitle ?? (centered ? 'Community' : _defaultSubtitle),
       onTap: () {
         openExternalUrl(
-          context,
           kPreConnectDiscordUrl,
           failureMessage: 'Unable to open Discord.',
         );
-        showAppSnackBar(context, 'Opened server link.');
+        showAppBanner('Opened server link.');
       },
     );
   }
@@ -841,7 +951,6 @@ class EmailLink extends StatelessWidget {
         ),
         label: _label,
         onTap: () => openMailComposer(
-          context,
           kPreConnectEmail,
           failureMessage: 'Unable to open email client.',
         ),
@@ -854,7 +963,6 @@ class EmailLink extends StatelessWidget {
       title: title ?? (centered ? 'Email' : _defaultTitle),
       subtitle: subtitle ?? (centered ? 'Reach & Support' : _defaultSubtitle),
       onTap: () => openMailComposer(
-        context,
         kPreConnectEmail,
         failureMessage: 'Unable to open email client.',
       ),
@@ -988,7 +1096,7 @@ class FundingTap extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => showFundingSupportSheet(context),
+        onTap: () => showFundingSupportSheet(),
         child: child,
       ),
     );
@@ -1069,7 +1177,7 @@ class _SupportersGridState extends State<SupportersGrid>
                 avatar: (size) => _SupporterAvatar(item: item, size: size),
                 name: item.name,
                 detail: '৳${item.amount}',
-                onTap: () => showFundingSupportSheet(context),
+                onTap: () => showFundingSupportSheet(),
               ),
           ],
         ),
@@ -1277,7 +1385,7 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
                   color: AppPalette.primary,
                 ),
                 label: 'Support PreConnect',
-                onTap: () => showFundingSupportSheet(context),
+                onTap: () => showFundingSupportSheet(),
               ),
               _SponsorActionChip(
                 iconWidget: const AppIcon(
@@ -1287,7 +1395,6 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
                 ),
                 label: 'WhatsApp',
                 onTap: () => openExternalUrl(
-                  context,
                   _kPreConnectWhatsAppUrl,
                   failureMessage: 'Unable to open WhatsApp.',
                 ),
@@ -1300,7 +1407,6 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
                 ),
                 label: 'Discord',
                 onTap: () => openExternalUrl(
-                  context,
                   kPreConnectDiscordUrl,
                   failureMessage: 'Unable to open Discord.',
                 ),
@@ -1311,7 +1417,7 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
                   color: AppPalette.primary,
                 ),
                 label: 'GitHub',
-                onTap: () => openExternalUrl(context, kPreConnectRepositoryUrl),
+                onTap: () => openExternalUrl(kPreConnectRepositoryUrl),
               ),
             ],
           ),

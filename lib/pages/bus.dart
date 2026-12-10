@@ -166,7 +166,7 @@ class _BusPageState extends State<BusPage> {
           tooltip: 'Open official schedule',
           onPressed: schedulePdfUrl.isEmpty
               ? null
-              : () => openPdfUrl(context, schedulePdfUrl),
+              : () => openPdfUrl(schedulePdfUrl),
           icon: const AppIcon(Icons.picture_as_pdf_outlined),
         ),
       ],

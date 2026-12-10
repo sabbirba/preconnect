@@ -111,10 +111,10 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
   }) async {
     final message = error.toString().replaceAll('Exception: ', '');
     if (!isLibSyncSessionError(message)) {
-      showAppSnackBar(context, message);
+      showAppBanner(message);
       return;
     }
-    showAppSnackBar(context, libSyncSessionExpired);
+    showAppBanner(libSyncSessionExpired);
     final navigator = Navigator.of(context, rootNavigator: true);
     if (closeDialog && navigator.canPop()) navigator.pop();
     if (await LibSyncPage.startSignIn(context) && mounted) {

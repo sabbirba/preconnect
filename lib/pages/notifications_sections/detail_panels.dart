@@ -47,7 +47,7 @@ class FeedDetailPanel extends StatelessWidget {
             width: double.infinity,
             child: AppActionButton(
               onPressed: () async {
-                await openExternalUrl(context, item.url!);
+                await openExternalUrl(item.url!);
               },
               icon: Icons.open_in_new,
               label: 'Open Source',
@@ -173,7 +173,7 @@ List<Widget> _detailBody(
           child: Align(
             alignment: Alignment.centerLeft,
             child: InkWell(
-              onTap: () => openExternalUrl(context, link),
+              onTap: () => openExternalUrl(link),
               borderRadius: BorderRadius.circular(6),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),

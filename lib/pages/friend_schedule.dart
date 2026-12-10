@@ -119,7 +119,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       );
     } catch (error) {
       if (mounted && decodedSchedules.isEmpty) {
-        showAppSnackBar(context, 'Could not load friends. Pull to refresh.');
+        showAppBanner('Could not load friends. Pull to refresh.');
       }
     } finally {
       _isLoadingSchedules = false;
@@ -149,7 +149,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       final value = await pickQrFromSystemImage();
       if (value == null || value.trim().isEmpty) {
         if (!mounted) return;
-        showAppSnackBar(context, 'No QR code found in image');
+        showAppBanner('No QR code found in image');
         return;
       }
       try {
@@ -165,11 +165,9 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           ),
         );
       } on FormatException {
-        if (!mounted) return;
-        showAppSnackBar(context, 'Invalid friend schedule code');
+        showAppBanner('Invalid friend schedule code');
       } catch (_) {
-        if (!mounted) return;
-        showAppSnackBar(context, 'Could not save friend schedule');
+        showAppBanner('Could not save friend schedule');
       }
     } finally {
       if (mounted) {
@@ -222,7 +220,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       final snapshot = await _store.loadSnapshot();
       if (snapshot.encodedSchedules.isEmpty) {
         if (!mounted) return;
-        showAppSnackBar(context, 'No friend schedule to export');
+        showAppBanner('No friend schedule to export');
         return;
       }
       final exportJson = {
@@ -242,7 +240,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           fileName: 'friends_export.txt',
         );
         if (!mounted) return;
-        showAppSnackBar(context, 'Export complete');
+        showAppBanner('Export complete');
         return;
       }
 
@@ -257,8 +255,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
         ),
       );
     } catch (_) {
-      if (!mounted) return;
-      showAppSnackBar(context, 'Failed to export friends');
+      showAppBanner('Failed to export friends');
     }
   }
 
@@ -278,7 +275,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           await _store.removeByEncoded(item.encoded);
         } catch (_) {
           if (mounted) {
-            showAppSnackBar(context, 'Could not remove friend schedule');
+            showAppBanner('Could not remove friend schedule');
           }
           rethrow;
         }
@@ -320,8 +317,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
         _applyMetadataToDecodedSchedules();
       });
     } catch (_) {
-      if (!mounted) return;
-      showAppSnackBar(context, 'Could not update favorite');
+      showAppBanner('Could not update favorite');
     }
   }
 
@@ -400,7 +396,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       });
     } catch (_) {
       if (!mounted) return null;
-      showAppSnackBar(context, 'Could not update nickname');
+      showAppBanner('Could not update nickname');
       return null;
     }
     return newMetadata.nickname?.trim().isNotEmpty == true
@@ -489,8 +485,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                         final isLoggedIn = await AuthService().isLoggedIn();
                         if (!context.mounted) return;
                         if (!isLoggedIn) {
-                          showAppSnackBar(
-                            context,
+                          showAppBanner(
                             'Please log in to share your schedule.',
                           );
                           return;

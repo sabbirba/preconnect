@@ -46,7 +46,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
     setState(() {
       _copied = true;
     });
-    showAppSnackBar(context, 'Schedule code copied.');
+    showAppBanner('Schedule code copied.');
   }
 
   void _safeSetState(VoidCallback fn) {
@@ -76,7 +76,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
   }
 
   Future<void> _refreshIfOnline({bool notify = false}) async {
-    if (!await ensureOnline(context, notify: notify)) {
+    if (!await ensureOnline(notify: notify)) {
       return;
     }
     if (!mounted) return;
@@ -247,7 +247,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
   Future<void> _shareQrCode() async {
     if (_base64Data == null) {
       if (!mounted) return;
-      showAppSnackBar(context, 'No QR data available to share');
+      showAppBanner('No QR data available to share');
       return;
     }
 
@@ -256,7 +256,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
           _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) {
         if (!mounted) return;
-        showAppSnackBar(context, 'Unable to capture QR code');
+        showAppBanner('Unable to capture QR code');
         return;
       }
 
@@ -264,7 +264,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
       final byteData = await image.toByteData(format: ImageByteFormat.png);
       if (byteData == null) {
         if (!mounted) return;
-        showAppSnackBar(context, 'Unable to capture QR code');
+        showAppBanner('Unable to capture QR code');
         return;
       }
 
@@ -278,7 +278,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
       if (kIsWeb) {
         await openImageInBrowser(bytes: bytes, fileName: fileName);
         if (!mounted) return;
-        showAppSnackBar(context, 'Share sheet opened');
+        showAppBanner('Share sheet opened');
         return;
       }
 
@@ -294,8 +294,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
         ),
       );
     } catch (e) {
-      if (!mounted) return;
-      showAppSnackBar(context, 'Unable to share QR code');
+      showAppBanner('Unable to share QR code');
     }
   }
 

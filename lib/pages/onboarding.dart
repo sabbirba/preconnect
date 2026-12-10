@@ -72,8 +72,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       );
     } catch (e) {
       if (mounted) {
-        showAppSnackBar(
-          context,
+        showAppBanner(
           'Google sign-in failed: ${e.toString().replaceAll('Exception: ', '')}',
         );
       }
@@ -165,9 +164,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       MyApp.warmStartupCaches();
       await BrowserLogin.start(idp: idp);
     } catch (error) {
-      if (!mounted) return;
-      showAppSnackBar(
-        context,
+      showAppBanner(
         'Sign in failed: ${error.toString().replaceAll('Bad state: ', '')}',
       );
     } finally {
@@ -175,8 +172,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     }
   }
 
-  Future<void> _openLink(BuildContext context, String url) async {
-    await openExternalUrl(context, url);
+  Future<void> _openLink(String url) async {
+    await openExternalUrl(url);
   }
 
   Future<void> _openOnboardingQuickPage(Widget page) async {
@@ -305,8 +302,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           iconWidget: const PreConnectGitHubIcon(size: 24),
                           title: 'Open GitHub Repository',
                           subtitle: 'Explore the source code and contribute',
-                          onTap: () =>
-                              _openLink(context, kPreConnectRepositoryUrl),
+                          onTap: () => _openLink(kPreConnectRepositoryUrl),
                         ),
                         const Gap(12),
                         ActionBannerCard(
@@ -314,8 +310,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           iconColor: AppPalette.accent,
                           title: 'Open PreConnect Website',
                           subtitle: 'Visit our website for more services',
-                          onTap: () =>
-                              _openLink(context, ApiConfig.websiteBase),
+                          onTap: () => _openLink(ApiConfig.websiteBase),
                         ),
                       ],
                     ),

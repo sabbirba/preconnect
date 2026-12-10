@@ -148,6 +148,12 @@ class NativeShell {
     return result ?? false;
   }
 
+  static void toast(String message) {
+    _channel
+        .invokeMethod<void>('toast', {'message': message})
+        .catchError((_) {});
+  }
+
   static Future<int?> select({
     String? title,
     required List<({String label, String? subtitle, bool checked})> options,

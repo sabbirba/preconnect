@@ -238,7 +238,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
               picked.minute,
             );
             if (nextEndAt.isBefore(startTime)) {
-              showAppSnackBar(context, 'End time must be after start time');
+              showAppBanner('End time must be after start time');
               return false;
             }
             setState(() {
@@ -299,7 +299,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
 
           void save() {
             if (endTime != null && endTime!.isBefore(startTime)) {
-              showAppSnackBar(context, 'End time must be after start time');
+              showAppBanner('End time must be after start time');
               return;
             }
             final reminderAt = startTime.subtract(
@@ -325,11 +325,11 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
               suffix: titleSuffix,
             );
             if (courseCode.isEmpty) {
-              showAppSnackBar(context, 'Select a course');
+              showAppBanner('Select a course');
               return;
             }
             if (sectionName.isEmpty) {
-              showAppSnackBar(context, 'Select a section');
+              showAppBanner('Select a section');
               return;
             }
             Navigator.of(context).pop((
@@ -563,11 +563,11 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                           )
                         : titleValue.trim();
                     if (courseCode.isEmpty) {
-                      showAppSnackBar(context, 'Select a course');
+                      showAppBanner('Select a course');
                       return;
                     }
                     if (onSetAlarm == null) {
-                      showAppSnackBar(context, 'Alarm action unavailable.');
+                      showAppBanner('Alarm action unavailable.');
                       return;
                     }
                     await onSetAlarm(
