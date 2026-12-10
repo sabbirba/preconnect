@@ -6,7 +6,6 @@ import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/profile.dart';
 import 'package:preconnect/api/progress.dart';
 import 'package:preconnect/api/wishlist_engine.dart';
-import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
@@ -349,6 +348,7 @@ class _WishlistPageState extends State<WishlistPage> {
     }
 
     return AppPageScaffold(
+      pullToRefresh: true,
       title: 'Advising',
       subtitle: 'Wishlist',
       icon: Icons.star_outline_rounded,

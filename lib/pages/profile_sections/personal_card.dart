@@ -99,23 +99,26 @@ class ProfileCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppPalette.card(context),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppPalette.textSecondary(
-            context,
-          ).withValues(alpha: isDark ? 0.35 : 0.18),
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          color: AppPalette.card(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: AppPalette.textSecondary(
+              context,
+            ).withValues(alpha: isDark ? 0.35 : 0.18),
+          ),
+          boxShadow: isDark
+              ? const []
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 16,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
         ),
-        boxShadow: isDark
-            ? const []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 16,
-                  offset: const Offset(0, 8),
-                ),
-              ],
       ),
       child: child,
     );

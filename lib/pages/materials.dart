@@ -415,7 +415,6 @@ class _MaterialsPageState extends State<MaterialsPage> {
   Widget build(BuildContext context) {
     final selectedCol = _selectedCollection;
     final selectedSrc = _selectedSource;
-    final searching = _searchController.text.trim().isNotEmpty;
     final String title;
     final String subtitle;
     if (_showDownloads) {
@@ -440,13 +439,14 @@ class _MaterialsPageState extends State<MaterialsPage> {
         title: title,
         subtitle: subtitle,
         icon: Icons.folder_copy_outlined,
+        pullToRefresh: true,
         showBack: true,
         actions: [
           if (!kIsWeb && !_showDownloads && selectedSrc == null)
             IconButton(
               tooltip: 'Downloaded',
               onPressed: _openDownloads,
-              icon: Icon(
+              icon: AppIcon(
                 _downloads.items.isEmpty
                     ? Icons.download_for_offline_outlined
                     : Icons.download_for_offline_rounded,
@@ -480,7 +480,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
             IconButton(
               tooltip: 'Delete All',
               onPressed: _confirmDeleteAll,
-              icon: const Icon(
+              icon: const AppIcon(
                 Icons.delete_sweep_outlined,
                 size: HeaderActionButton.iconSize,
                 color: AppPalette.primary,
@@ -500,11 +500,6 @@ class _MaterialsPageState extends State<MaterialsPage> {
               AppSearchField(controller: _searchController),
               const Gap(12),
               _buildBody(),
-              if (selectedSrc == null && !searching && !_showDownloads)
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: _MaterialsSubmissionCard(),
-                ),
             ],
           ),
         ),
@@ -534,7 +529,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
     if (_selectedSource == null) {
       final sources = _filteredSources;
       final courses = _filteredCourses;
-      final chevron = Icon(
+      final chevron = AppIcon(
         Icons.chevron_right_rounded,
         color: AppPalette.textSecondary(context),
       );
@@ -545,8 +540,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
               ChatService.instance.settings.value.materialsEnabled)
             AppActionCard(
               title: 'From Classmates',
-              subtitle: 'Shared in your course and section chats',
-              leadingIcon: Icons.groups_outlined,
+              leadingIcon: Icons.people_outline_rounded,
               trailing: chevron,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -582,6 +576,11 @@ class _MaterialsPageState extends State<MaterialsPage> {
               onTap: () => _openCourse(item.source, item.course),
             ),
           ..._stepButtons('courses', courses.length),
+          if (_searchController.text.trim().isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: _MaterialsSubmissionCard(),
+            ),
         ],
         builder: (widget) => widget,
       );
@@ -598,7 +597,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
                   ? null
                   : collection.title,
               leadingIcon: Icons.folder_outlined,
-              trailing: Icon(
+              trailing: AppIcon(
                 Icons.chevron_right_rounded,
                 color: AppPalette.textSecondary(context),
               ),
@@ -714,7 +713,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
                   AnimatedRotation(
                     turns: isExpanded ? 0.5 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: Icon(
+                    child: AppIcon(
                       Icons.expand_more_rounded,
                       color: AppPalette.textSecondary(context),
                     ),
@@ -758,13 +757,13 @@ class _MaterialsPageState extends State<MaterialsPage> {
   Widget _fileTrailing(MaterialFile file) {
     final color = AppPalette.textSecondary(context);
     if (!MaterialDownloads.canDownload(file)) {
-      return Icon(Icons.open_in_new_rounded, size: 19, color: color);
+      return AppIcon(Icons.open_in_new_rounded, size: 19, color: color);
     }
     if (_showDownloads) {
       return _deleteButton(() => _confirmDelete(file));
     }
     if (_downloads.isDownloaded(file)) {
-      return const Icon(
+      return const AppIcon(
         Icons.download_done_rounded,
         size: 20,
         color: AppPalette.primary,
@@ -785,7 +784,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       onTap: code == null ? null : () => _download(file, code),
       child: Padding(
         padding: const EdgeInsets.only(left: 12),
-        child: Icon(Icons.download_rounded, size: 20, color: color),
+        child: AppIcon(Icons.download_rounded, size: 20, color: color),
       ),
     );
   }
@@ -801,9 +800,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showAppSnackBar(context, message);
   }
 
   Future<void> _openFile(MaterialFile file) async {
@@ -835,7 +832,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
     onTap: onTap,
     child: const Padding(
       padding: EdgeInsets.symmetric(horizontal: 8),
-      child: Icon(
+      child: AppIcon(
         Icons.delete_outline_rounded,
         size: 20,
         color: AppPalette.danger,
@@ -858,13 +855,13 @@ class _MaterialsPageState extends State<MaterialsPage> {
     if (_downloadingFolders.contains(category.name)) {
       icon = const AppSpinner(size: 20);
     } else if (files.every(_downloads.isDownloaded)) {
-      icon = const Icon(
+      icon = const AppIcon(
         Icons.download_done_rounded,
         size: 20,
         color: AppPalette.primary,
       );
     } else {
-      icon = Icon(
+      icon = AppIcon(
         Icons.download_rounded,
         size: 20,
         color: AppPalette.textSecondary(context),
@@ -1104,13 +1101,7 @@ class _MaterialsSubmissionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = AppPalette.textSecondary(
-      context,
-    ).withValues(alpha: isDark ? 0.22 : 0.16);
-
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
@@ -1125,55 +1116,45 @@ class _MaterialsSubmissionCard extends StatelessWidget {
             ),
           ),
         ),
-        Container(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: borderColor),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: ActionBannerCard(
-                    centered: true,
-                    showBorder: false,
-                    showTrailingIcon: false,
-                    iconWidget: const PreConnectGitHubIcon(size: 22),
-                    title: 'Submit',
-                    subtitle: 'Via GitHub',
-                    onTap: () => openExternalUrl(
-                      context,
-                      kPreConnectMaterialsIssueUrl,
-                      failureMessage: 'Unable to open GitHub Issues.',
-                    ),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              Expanded(
+                child: ActionBannerCard(
+                  centered: true,
+                  showTrailingIcon: false,
+                  iconWidget: const PreConnectGitHubIcon(size: 22),
+                  title: 'Submit',
+                  subtitle: 'Via GitHub',
+                  onTap: () => openExternalUrl(
+                    context,
+                    kPreConnectMaterialsIssueUrl,
+                    failureMessage: 'Unable to open GitHub Issues.',
                   ),
                 ),
-                Container(width: 1, color: borderColor),
-                Expanded(
-                  child: ActionBannerCard(
-                    centered: true,
-                    showBorder: false,
-                    showTrailingIcon: false,
-                    iconWidget: const Icon(
-                      Icons.mail_outline_rounded,
-                      size: 22,
-                      color: AppPalette.primary,
-                    ),
-                    title: 'Send',
-                    subtitle: 'Via Email',
-                    onTap: () => openMailComposer(
-                      context,
-                      kPreConnectEmail,
-                      subject: 'Course Materials Submission',
-                      failureMessage: 'Unable to open email client.',
-                    ),
+              ),
+              Expanded(
+                child: ActionBannerCard(
+                  centered: true,
+                  showTrailingIcon: false,
+                  iconWidget: const AppIcon(
+                    Icons.mail_outline_rounded,
+                    size: 22,
+                    color: AppPalette.primary,
+                  ),
+                  title: 'Send',
+                  subtitle: 'Via Email',
+                  onTap: () => openMailComposer(
+                    context,
+                    kPreConnectEmail,
+                    subject: 'Course Materials Submission',
+                    failureMessage: 'Unable to open email client.',
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],

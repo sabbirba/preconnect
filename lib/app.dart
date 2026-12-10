@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:preconnect/api/api_config.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:preconnect/tools/app_log.dart';
+import 'package:preconnect/tools/native_shell.dart';
 import 'package:preconnect/tools/runtime_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/tools/runtime_web.dart';
 
@@ -212,15 +213,15 @@ class _MyAppState extends State<MyApp>
   late final ThemeData _cachedLightTheme = _buildTheme(
     brightness: Brightness.light,
     scaffoldBackgroundColor: Colors.white,
-    primary: const Color(0xFF1E6BE3),
-    secondary: const Color(0xFF22B573),
+    primary: AppPalette.primary,
+    secondary: AppPalette.accent,
     foreground: Colors.black87,
   );
   late final ThemeData _cachedDarkTheme = _buildTheme(
     brightness: Brightness.dark,
     scaffoldBackgroundColor: Colors.black,
-    primary: const Color(0xFF1E6BE3),
-    secondary: const Color(0xFF22B573),
+    primary: AppPalette.primary,
+    secondary: AppPalette.accent,
     foreground: Colors.white,
     surface: Colors.black,
     onSurface: Colors.white,
@@ -925,13 +926,16 @@ class _MyAppState extends State<MyApp>
             const Gap(120),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppPalette.card(context),
-                borderRadius: BorderRadius.circular(18),
+              decoration: AppGlass.decorate(
+                context,
+                BoxDecoration(
+                  color: AppPalette.card(context),
+                  borderRadius: BorderRadius.circular(18),
+                ),
               ),
               child: Column(
                 children: [
-                  Icon(
+                  AppIcon(
                     Icons.lock_outline_rounded,
                     size: 42,
                     color: AppPalette.textPrimary(context),
@@ -1026,11 +1030,27 @@ class _MyAppState extends State<MyApp>
             onSurface: onSurface ?? Colors.white,
           )
         : ColorScheme.light(primary: primary, secondary: secondary);
+    final glass = AppGlass.enabled;
+    final dark = brightness == Brightness.dark;
+    final glassFill = Colors.white.withValues(alpha: dark ? 0.08 : 0.5);
+    final glassRim = Colors.white.withValues(alpha: dark ? 0.18 : 0.9);
+    final glassSolid = dark
+        ? const Color(0xF21C1C1E)
+        : Colors.white.withValues(alpha: 0.95);
     return ThemeData(
       brightness: brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: scaffoldBackgroundColor,
-      dialogTheme: dialogTheme,
+      dialogTheme: glass
+          ? (dialogTheme ?? const DialogThemeData()).copyWith(
+              surfaceTintColor: Colors.transparent,
+              backgroundColor: glassSolid,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(28),
+                side: BorderSide(color: glassRim),
+              ),
+            )
+          : dialogTheme,
       useMaterial3: true,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -1044,6 +1064,122 @@ class _MyAppState extends State<MyApp>
       highlightColor: Colors.transparent,
       hoverColor: Colors.transparent,
       focusColor: Colors.transparent,
+      cardTheme: glass
+          ? CardThemeData(
+              color: glassFill,
+              elevation: 0,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: glassRim),
+              ),
+            )
+          : null,
+      chipTheme: glass
+          ? ChipThemeData(
+              backgroundColor: glassFill,
+              selectedColor: primary.withValues(alpha: 0.16),
+              secondarySelectedColor: primary.withValues(alpha: 0.16),
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              pressElevation: 0,
+              side: BorderSide(color: glassRim),
+              shape: const StadiumBorder(),
+            )
+          : null,
+      popupMenuTheme: glass
+          ? PopupMenuThemeData(
+              color: glassSolid,
+              surfaceTintColor: Colors.transparent,
+              elevation: 6,
+              shadowColor: Colors.black.withValues(alpha: 0.2),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: glassRim),
+              ),
+            )
+          : null,
+      menuTheme: glass
+          ? MenuThemeData(
+              style: MenuStyle(
+                backgroundColor: WidgetStatePropertyAll(glassSolid),
+                surfaceTintColor: const WidgetStatePropertyAll(
+                  Colors.transparent,
+                ),
+                elevation: const WidgetStatePropertyAll(6),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: glassRim),
+                  ),
+                ),
+              ),
+            )
+          : null,
+      bottomSheetTheme: glass
+          ? const BottomSheetThemeData(
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+            )
+          : null,
+      tooltipTheme: glass
+          ? TooltipThemeData(
+              decoration: ShapeDecoration(
+                color: dark ? const Color(0xE62C2C2E) : const Color(0xE61C1C1E),
+                shape: StadiumBorder(
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                ),
+              ),
+              textStyle: const TextStyle(color: Colors.white, fontSize: 12),
+            )
+          : null,
+      dividerTheme: glass
+          ? DividerThemeData(
+              color: dark
+                  ? Colors.white.withValues(alpha: 0.10)
+                  : Colors.black.withValues(alpha: 0.07),
+              thickness: 0.5,
+              space: 1,
+            )
+          : null,
+      progressIndicatorTheme: glass
+          ? ProgressIndicatorThemeData(
+              color: primary,
+              linearTrackColor: primary.withValues(alpha: 0.12),
+              circularTrackColor: Colors.transparent,
+              borderRadius: BorderRadius.circular(4),
+            )
+          : null,
+      listTileTheme: glass
+          ? const ListTileThemeData(tileColor: Colors.transparent)
+          : null,
+      filledButtonTheme: glass
+          ? FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                elevation: 0,
+                surfaceTintColor: Colors.transparent,
+                shape: const StadiumBorder(),
+                side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
+              ),
+            )
+          : null,
+      elevatedButtonTheme: glass
+          ? ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: glassFill,
+                elevation: 0,
+                surfaceTintColor: Colors.transparent,
+                side: BorderSide(color: glassRim),
+                shape: const StadiumBorder(),
+              ),
+            )
+          : null,
+      checkboxTheme: glass
+          ? CheckboxThemeData(
+              shape: const CircleBorder(),
+              side: BorderSide(color: glassRim, width: 1.5),
+            )
+          : null,
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: brightness == Brightness.dark
@@ -1055,9 +1191,20 @@ class _MyAppState extends State<MyApp>
           splashFactory: NoSplash.splashFactory,
           overlayColor: Colors.transparent,
           enableFeedback: false,
+          backgroundColor: AppGlass.enabled
+              ? Colors.white.withValues(
+                  alpha: brightness == Brightness.dark ? 0.08 : 0.6,
+                )
+              : null,
+          elevation: AppGlass.enabled ? 0 : null,
+          surfaceTintColor: Colors.transparent,
           side: BorderSide(
-            color: (brightness == Brightness.dark ? Colors.white : primary)
-                .withValues(alpha: 0.30),
+            color: AppGlass.enabled
+                ? Colors.white.withValues(
+                    alpha: brightness == Brightness.dark ? 0.16 : 0.85,
+                  )
+                : (brightness == Brightness.dark ? Colors.white : primary)
+                      .withValues(alpha: 0.30),
           ),
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1103,9 +1250,8 @@ class _MyAppState extends State<MyApp>
             themeAnimationCurve: Curves.easeOutCubic,
             scrollBehavior: const _SmoothScrollBehavior(),
             navigatorKey: AppNavigator.key,
-            navigatorObservers: [_routeObserver],
+            navigatorObservers: [_routeObserver, NativeShell.observer],
             builder: (context, child) {
-              final mediaQuery = MediaQuery.of(context);
               final overlayStyle = AppPalette.overlayStyle(context);
               final content = Stack(
                 children: [
@@ -1118,53 +1264,26 @@ class _MyAppState extends State<MyApp>
               );
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlayStyle,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final shellWidth = constraints.maxWidth;
-                    final shellHeight = mediaQuery.size.height;
-                    final shellSize = Size(shellWidth, shellHeight);
-                    final shellMediaQuery = mediaQuery.copyWith(
-                      size: shellSize,
-                    );
-                    return ValueListenableBuilder(
-                      valueListenable: HomeCardPreferences.decorationNotifier,
-                      builder: (context, decorationsEnabled, child) {
-                        return Stack(
-                          children: [
-                            Positioned.fill(
-                              child: Container(
-                                decoration: AppPalette.backdrop(
-                                  context,
-                                  decorated: decorationsEnabled,
-                                ),
-                              ),
-                            ),
-                            Center(
-                              child: Container(
-                                width: shellWidth,
-                                height: shellHeight,
-                                margin: const EdgeInsets.symmetric(vertical: 0),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).scaffoldBackgroundColor,
-                                  borderRadius: BorderRadius.zero,
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: MediaQuery(
-                                  data: shellMediaQuery,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(top: 6),
-                                    child: content,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    );
-                  },
+                child: ValueListenableBuilder(
+                  valueListenable: HomeCardPreferences.decorationNotifier,
+                  builder: (context, decorationsEnabled, _) => Stack(
+                    children: [
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: AppPalette.backdrop(
+                            context,
+                            decorated: decorationsEnabled,
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: ColoredBox(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          child: content,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               );
             },
@@ -1192,20 +1311,27 @@ class _RouteTrackingObserver extends NavigatorObserver {
     _currentRoute = route;
   }
 
+  void _clearShell(Route<dynamic>? route) {
+    if (route is PageRoute) NativeShell.clear();
+  }
+
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _clearShell(route);
     _update(route);
     super.didPush(route, previousRoute);
   }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _clearShell(route);
     _update(previousRoute);
     super.didPop(route, previousRoute);
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _clearShell(newRoute);
     _update(newRoute);
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
   }

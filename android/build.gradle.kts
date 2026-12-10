@@ -28,6 +28,9 @@ subprojects {
 
 subprojects {
     plugins.withId("com.android.library") {
+        if (file("src/main/kotlin").isDirectory) {
+            apply(plugin = "org.jetbrains.kotlin.android")
+        }
         extensions.configure<LibraryExtension> {
             lint {
                 checkReleaseBuilds = false

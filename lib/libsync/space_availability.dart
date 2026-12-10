@@ -459,7 +459,8 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
       subtitle: 'Ayesha Abed Library',
       actions: [
         IconButton(
-          icon: const Icon(Icons.help_outline_rounded),
+          tooltip: 'Help',
+          icon: const AppIcon(Icons.help_outline_rounded),
           onPressed: () => _showHelpBottomSheet(context),
         ),
       ],
@@ -638,7 +639,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                                       fac['icon_class']?.toString() ?? '';
                                   return Padding(
                                     padding: const EdgeInsets.only(left: 6),
-                                    child: Icon(
+                                    child: AppIcon(
                                       _getFacilityIcon(iconClass),
                                       size: 16,
                                       color: textSecondary,
@@ -685,17 +686,21 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                                     horizontal: 10,
                                     vertical: 6,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: AppPalette.primary.withValues(
-                                      alpha: 0.08,
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
+                                  decoration: AppGlass.decorate(
+                                    context,
+                                    BoxDecoration(
                                       color: AppPalette.primary.withValues(
-                                        alpha: 0.15,
+                                        alpha: 0.08,
                                       ),
-                                      width: 1,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: AppPalette.primary.withValues(
+                                          alpha: 0.15,
+                                        ),
+                                        width: 1,
+                                      ),
                                     ),
+                                    shadow: false,
                                   ),
                                   child: Text(
                                     "${_formatTime(start)} - ${_formatTime(end)}",
@@ -985,9 +990,11 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                                 : Icons.shield_outlined,
                             outlined: !isVerified,
                             backgroundColor: isVerified
-                                ? Colors.green.withValues(alpha: 0.12)
+                                ? AppPalette.accent.withValues(alpha: 0.12)
                                 : null,
-                            foregroundColor: isVerified ? Colors.green : null,
+                            foregroundColor: isVerified
+                                ? AppPalette.accent
+                                : null,
                             borderRadius: 8,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                           ),
@@ -1003,8 +1010,8 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                           color:
                               error.toLowerCase().contains('invitation') ||
                                   error.toLowerCase().contains('approve')
-                              ? Colors.amber[700]
-                              : Colors.red,
+                              ? AppPalette.favorite
+                              : AppPalette.danger,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1021,7 +1028,7 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
           Text(
             _generalError!,
             style: const TextStyle(
-              color: Colors.red,
+              color: AppPalette.danger,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),

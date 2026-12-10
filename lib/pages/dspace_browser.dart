@@ -462,21 +462,24 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                     horizontal: 14,
                     vertical: 12,
                   ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? AppPalette.primary.withValues(alpha: 0.1)
-                        : textSecondary.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
+                  decoration: AppGlass.decorate(
+                    context,
+                    BoxDecoration(
                       color: selected
-                          ? AppPalette.primary.withValues(alpha: 0.4)
-                          : Colors.transparent,
-                      width: 1.5,
+                          ? AppPalette.primary.withValues(alpha: 0.1)
+                          : textSecondary.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected
+                            ? AppPalette.primary.withValues(alpha: 0.4)
+                            : Colors.transparent,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                   child: Row(
                     children: [
-                      Icon(
+                      AppIcon(
                         icon,
                         size: 18,
                         color: selected ? AppPalette.primary : textSecondary,
@@ -494,12 +497,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                           ),
                         ),
                       ),
-                      if (selected)
-                        Icon(
-                          Icons.check_circle_rounded,
-                          size: 18,
-                          color: AppPalette.primary,
-                        ),
+                      PickTick(selected: selected),
                     ],
                   ),
                 ),
@@ -807,7 +805,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                     child: AppActionCard(
                       title: c.category,
                       subtitle: '${c.count.toString()} documents',
-                      trailing: Icon(
+                      trailing: AppIcon(
                         Icons.chevron_right_rounded,
                         color: textSecondary,
                       ),
@@ -1049,7 +1047,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppPalette.primary, size: 20),
+        AppIcon(icon, color: AppPalette.primary, size: 20),
         const Gap(12),
         Expanded(
           child: Column(
@@ -1100,6 +1098,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
         }
       },
       child: AppPageScaffold(
+        pullToRefresh: true,
         title: title,
         subtitle: subtitle,
         icon: Icons.library_books_rounded,
@@ -1109,7 +1108,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
             IconButton(
               tooltip: 'Help',
               onPressed: () => _showHelpBottomSheet(context),
-              icon: const Icon(
+              icon: const AppIcon(
                 Icons.help_outline_rounded,
                 color: AppPalette.primary,
               ),
@@ -1122,7 +1121,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                   onPressed: _items != null && _items!.isNotEmpty
                       ? () => _showFilterSheet(context)
                       : null,
-                  icon: Icon(
+                  icon: AppIcon(
                     Icons.tune_rounded,
                     color: _hasActiveFilters
                         ? AppPalette.primary
@@ -1182,13 +1181,17 @@ class _RemovableFilterChip extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(right: 8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppPalette.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppPalette.primary.withValues(alpha: 0.3),
-          width: 1,
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          color: AppPalette.primary.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: AppPalette.primary.withValues(alpha: 0.3),
+            width: 1,
+          ),
         ),
+        shadow: false,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1204,7 +1207,7 @@ class _RemovableFilterChip extends StatelessWidget {
           const Gap(5),
           GestureDetector(
             onTap: onRemove,
-            child: const Icon(
+            child: const AppIcon(
               Icons.close_rounded,
               size: 14,
               color: AppPalette.primary,

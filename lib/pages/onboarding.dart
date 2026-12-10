@@ -345,28 +345,28 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             children: [
                               _CompactQuickAccessCard(
                                 icon: Icons.people_outline_rounded,
-                                color: const Color(0xFF5B8DEF),
+                                color: AppPalette.primary,
                                 onTap: () => _openOnboardingQuickPage(
                                   const FriendSchedulePage(),
                                 ),
                               ),
                               _CompactQuickAccessCard(
                                 icon: Icons.science_outlined,
-                                color: const Color(0xFF22B573),
+                                color: AppPalette.accent,
                                 onTap: () => _openOnboardingQuickPage(
                                   const FreeLabsPage(),
                                 ),
                               ),
                               _CompactQuickAccessCard(
                                 icon: Icons.insights_outlined,
-                                color: const Color(0xFF00A8E8),
+                                color: AppPalette.info,
                                 onTap: () => _openOnboardingQuickPage(
                                   const SeatStatusPage(),
                                 ),
                               ),
                               _CompactQuickAccessCard(
                                 icon: Icons.library_books_outlined,
-                                color: const Color(0xFF3CA947),
+                                color: AppPalette.accent,
                                 onTap: () => _openOnboardingQuickPage(
                                   const DSpaceBrowserPage(),
                                 ),
@@ -375,9 +375,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 icon: Icons.developer_mode_outlined,
                                 iconWidget: const PreConnectGitHubIcon(
                                   size: 24,
-                                  color: Color(0xFF5B8DEF),
+                                  color: AppPalette.primary,
                                 ),
-                                color: const Color(0xFF5B8DEF),
+                                color: AppPalette.primary,
                                 onTap: () =>
                                     _openOnboardingQuickPage(const DevsPage()),
                               ),
@@ -560,7 +560,7 @@ class _InfoCard extends StatelessWidget {
               color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 18, color: color),
+            child: AppIcon(icon, size: 18, color: color),
           ),
           const Gap(12),
           Expanded(
@@ -614,7 +614,7 @@ class _CompactQuickAccessCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6.0),
-          child: iconWidget ?? Icon(icon, color: color, size: 24),
+          child: iconWidget ?? AppIcon(icon, color: color, size: 24),
         ),
       ),
     );

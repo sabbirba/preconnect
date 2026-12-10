@@ -10,7 +10,6 @@ Future<T?> showAppBottomSheet<T>(
   bool draggable = true,
   bool isScrollControlled = true,
   bool fitContent = false,
-  bool showClose = true,
   bool dismissible = true,
   required Widget Function(
     BuildContext sheetContext,
@@ -38,8 +37,14 @@ Future<T?> showAppBottomSheet<T>(
       final textSecondary = AppPalette.textSecondary(sheetContext);
       return SafeArea(
         top: false,
+        bottom: !AppGlass.enabled,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+          padding: EdgeInsets.fromLTRB(
+            18,
+            6,
+            18,
+            AppGlass.enabled ? AppGlass.sheetBottom(sheetContext) : 10,
+          ),
           child: ClipRect(
             child: Column(
               mainAxisSize: isScrollControlled && !fitContent
@@ -52,7 +57,6 @@ Future<T?> showAppBottomSheet<T>(
                   liveTitle: liveTitle,
                   subtitle: subtitle,
                   actions: actions,
-                  showClose: showClose,
                   showHandle: dismissible,
                 ),
                 if (isScrollControlled && !fitContent)
@@ -91,20 +95,36 @@ Future<T?> showAppCustomBottomSheet<T>({
   bool closeOnMinExtent = true,
   bool dismissible = true,
 }) {
+  final glass = AppGlass.enabled;
+  Widget wrap(BuildContext innerContext) => glass
+      ? AppGlass.sheet(innerContext, Builder(builder: builder))
+      : builder(innerContext);
+  final media = MediaQuery.of(context);
   return showModalBottomSheet<T>(
     context: context,
-    backgroundColor: backgroundColor,
+    constraints: NativeShell.enabled
+        ? BoxConstraints(
+            maxHeight:
+                media.size.height -
+                media.viewPadding.top -
+                NativeShell.barHeight.value -
+                6,
+          )
+        : null,
+    backgroundColor: glass ? Colors.transparent : backgroundColor,
+    elevation: glass ? 0 : null,
     isScrollControlled: isScrollControlled,
     useSafeArea: useSafeArea,
     useRootNavigator: useRootNavigator,
     isDismissible: dismissible,
     enableDrag: dismissible && (!draggable || !isScrollControlled),
-    clipBehavior: clipBehavior ?? Clip.antiAlias,
-    shape:
-        shape ??
-        const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
+    clipBehavior: glass ? Clip.none : clipBehavior ?? Clip.antiAlias,
+    shape: glass
+        ? const RoundedRectangleBorder()
+        : shape ??
+              const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
     builder: (sheetContext) {
       final isDark = Theme.of(sheetContext).brightness == Brightness.dark;
       final overlayStyle = SystemUiOverlayStyle(
@@ -120,7 +140,7 @@ Future<T?> showAppCustomBottomSheet<T>({
 
       late final Widget sheetBody;
       if (!draggable || !isScrollControlled) {
-        sheetBody = Builder(builder: (innerContext) => builder(innerContext));
+        sheetBody = Builder(builder: wrap);
       } else {
         final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
         final screenHeight = MediaQuery.sizeOf(sheetContext).height;
@@ -152,9 +172,7 @@ Future<T?> showAppCustomBottomSheet<T>({
                     controller: scrollController,
                     child: PrimaryScrollController(
                       controller: scrollController,
-                      child: Builder(
-                        builder: (innerContext) => builder(innerContext),
-                      ),
+                      child: Builder(builder: wrap),
                     ),
                   );
                 },
@@ -207,6 +225,22 @@ Future<bool> showAppConfirmationWithActionDialog(
   Color confirmColor = AppPalette.primary,
   required Future<void> Function() onConfirm,
 }) async {
+  if (NativeShell.enabled) {
+    final confirmed = await NativeShell.alert(
+      title: title,
+      message: message,
+      cancel: cancelLabel,
+      confirm: confirmLabel,
+      destructive: confirmColor == AppPalette.danger,
+    );
+    if (!confirmed) return false;
+    try {
+      await onConfirm();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
   final result = await showDialog<bool>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.25),
@@ -271,89 +305,126 @@ class _AppConfirmationActionDialogState
 
   @override
   Widget build(BuildContext context) {
+    final glass = AppGlass.enabled;
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: glass ? Colors.transparent : null,
+      surfaceTintColor: glass ? Colors.transparent : null,
+      shadowColor: glass ? Colors.transparent : null,
+      elevation: glass ? 0 : null,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: AppPalette.card(context),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.18),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(widget.icon, color: widget.confirmColor),
-                  const Gap(8),
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      style: TextStyle(
-                        color: AppPalette.textPrimary(context),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+      child: AppGlass.wrap(
+        context,
+        radius: BorderRadius.circular(28),
+        Container(
+          decoration: glass
+              ? null
+              : BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: AppPalette.card(context),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
                     ),
-                  ),
-                ],
-              ),
-              const Gap(12),
-              Text(
-                widget.message,
-                style: TextStyle(
-                  color: AppPalette.textSecondary(context),
-                  fontSize: 13,
+                  ],
                 ),
-              ),
-              const Gap(16),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppActionButton(
-                      onPressed: _isLoading
-                          ? null
-                          : () => Navigator.of(context).pop(false),
-                      outlined: true,
-                      label: widget.cancelLabel,
-                      borderRadius: 12,
-                    ),
-                  ),
-                  const Gap(12),
-                  Expanded(
-                    child: AppActionButton(
-                      onPressed: _isLoading ? null : _handleConfirm,
-                      outlined: true,
-                      isLoading: _isLoading,
-                      label: widget.confirmLabel,
-                      foregroundColor: widget.confirmColor,
-                      backgroundColor: Colors.transparent,
-                      borderRadius: 12,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    AppIcon(widget.icon, color: widget.confirmColor),
+                    const Gap(8),
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        style: TextStyle(
+                          color: AppPalette.textPrimary(context),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      iconSize: 20,
                     ),
+                  ],
+                ),
+                const Gap(12),
+                Text(
+                  widget.message,
+                  style: TextStyle(
+                    color: AppPalette.textSecondary(context),
+                    fontSize: 13,
                   ),
-                ],
-              ),
-            ],
+                ),
+                const Gap(16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppActionButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () => Navigator.of(context).pop(false),
+                        outlined: true,
+                        label: widget.cancelLabel,
+                        borderRadius: 12,
+                      ),
+                    ),
+                    const Gap(12),
+                    Expanded(
+                      child: AppActionButton(
+                        onPressed: _isLoading ? null : _handleConfirm,
+                        outlined: true,
+                        isLoading: _isLoading,
+                        label: widget.confirmLabel,
+                        foregroundColor: widget.confirmColor,
+                        backgroundColor: Colors.transparent,
+                        borderRadius: 12,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        iconSize: 20,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+Future<T?> _nativeSelect<T>(
+  BuildContext context,
+  String? title,
+  List<AppSelectOption<T>> options,
+  T? selectedValue,
+  bool anchored,
+) async {
+  final box = anchored ? context.findRenderObject() as RenderBox? : null;
+  final index = await NativeShell.select(
+    title: title,
+    options: [
+      for (final option in options)
+        (
+          label: option.label,
+          subtitle: option.subtitle,
+          checked: option.value == selectedValue,
+        ),
+    ],
+    anchor: box == null || !box.hasSize
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size,
+  );
+  if (index == null || index < 0 || index >= options.length) return null;
+  return options[index].value;
 }
 
 Future<T?> showAppSelectSheet<T>(
@@ -362,16 +433,21 @@ Future<T?> showAppSelectSheet<T>(
   String? subtitle,
   required List<AppSelectOption<T>> options,
   T? selectedValue,
-}) {
+  bool choice = true,
+}) async {
+  if (NativeShell.enabled) {
+    return _nativeSelect(context, title, options, selectedValue, false);
+  }
   return showAppBottomSheet<T>(
     context,
     title: title,
     subtitle: subtitle,
+    draggable: false,
+    fitContent: true,
     builder: (sheetContext, textPrimary, textSecondary) {
-      final dragController = bottomSheetScrollController(sheetContext);
       return ListView.separated(
-        controller: dragController,
-        physics: const ClampingScrollPhysics(),
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
         shrinkWrap: true,
         itemCount: options.length,
         separatorBuilder: (_, _) => const Gap(12),
@@ -388,20 +464,24 @@ Future<T?> showAppSelectSheet<T>(
                   horizontal: 14,
                   vertical: 13,
                 ),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppPalette.primary.withValues(alpha: 0.12)
-                      : AppPalette.card(sheetContext).withValues(alpha: 0.72),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
+                decoration: AppGlass.decorate(
+                  context,
+                  BoxDecoration(
                     color: selected
-                        ? AppPalette.primary.withValues(alpha: 0.70)
-                        : textSecondary.withValues(alpha: 0.18),
+                        ? AppPalette.primary.withValues(alpha: 0.12)
+                        : AppPalette.card(sheetContext).withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: selected
+                          ? AppPalette.primary.withValues(alpha: 0.70)
+                          : textSecondary.withValues(alpha: 0.18),
+                    ),
                   ),
+                  shadow: false,
                 ),
                 child: Row(
                   children: [
-                    if (option.showLeadingIcon) ...[
+                    if (option.showLeadingIcon && option.icon != null) ...[
                       Container(
                         width: 36,
                         height: 36,
@@ -412,11 +492,8 @@ Future<T?> showAppSelectSheet<T>(
                           borderRadius: BorderRadius.circular(12),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(
-                          option.icon ??
-                              (selected
-                                  ? Icons.check_rounded
-                                  : Icons.tune_rounded),
+                        child: AppIcon(
+                          option.icon,
                           size: 18,
                           color: selected ? AppPalette.primary : textSecondary,
                         ),
@@ -450,16 +527,10 @@ Future<T?> showAppSelectSheet<T>(
                         ],
                       ),
                     ),
-                    const Gap(12),
-                    Icon(
-                      selected
-                          ? Icons.check_circle_rounded
-                          : Icons.chevron_right_rounded,
-                      size: selected ? 20 : 18,
-                      color: selected
-                          ? AppPalette.primary
-                          : textSecondary.withValues(alpha: 0.7),
-                    ),
+                    if (choice) ...[
+                      const Gap(12),
+                      PickTick(selected: selected),
+                    ],
                   ],
                 ),
               ),
@@ -483,6 +554,9 @@ Future<T?> showAppSelectDropdown<T>(
     vertical: 6,
   ),
 }) async {
+  if (NativeShell.enabled) {
+    return _nativeSelect(context, title, options, selectedValue, true);
+  }
   final renderBox = context.findRenderObject() as RenderBox?;
   final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
   if (renderBox == null || overlay == null) {
@@ -502,7 +576,7 @@ Future<T?> showAppSelectDropdown<T>(
   final maxWidth = overlay.size.width - 24;
   final estimatedWidth = options.fold<double>(
     88,
-    (current, option) => math.max(current, 26 + (option.label.length * 10)),
+    (current, option) => math.max(current, 54 + (option.label.length * 10)),
   );
   final menuWidth = estimatedWidth.clamp(88, maxWidth);
 
@@ -540,69 +614,70 @@ Future<T?> showAppSelectDropdown<T>(
             top: menuTop,
             child: Material(
               color: Colors.transparent,
-              child: Container(
-                constraints: BoxConstraints(maxWidth: maxWidth),
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: const [
-                    BoxShadow(
-                      blurRadius: 18,
-                      offset: Offset(0, 8),
-                      color: Color(0x33000000),
+              child: AppGlass.wrap(
+                context,
+                radius: BorderRadius.circular(14),
+                Container(
+                  constraints: BoxConstraints(maxWidth: maxWidth),
+                  decoration: AppGlass.enabled
+                      ? null
+                      : BoxDecoration(
+                          color: cardColor,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: const [
+                            BoxShadow(
+                              blurRadius: 18,
+                              offset: Offset(0, 8),
+                              color: Color(0x33000000),
+                            ),
+                          ],
+                        ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: 260,
+                      maxHeight: estimatedHeight,
                     ),
-                  ],
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: 215,
-                    maxHeight: estimatedHeight,
-                  ),
-                  child: Material(
-                    color: cardColor,
-                    borderRadius: BorderRadius.circular(14),
-                    clipBehavior: Clip.antiAlias,
-                    child: SingleChildScrollView(
-                      child: IntrinsicWidth(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: options.map((option) {
-                            final selected = option.value == selectedValue;
+                    child: Material(
+                      color: AppGlass.enabled ? Colors.transparent : cardColor,
+                      borderRadius: BorderRadius.circular(14),
+                      clipBehavior: Clip.antiAlias,
+                      child: SingleChildScrollView(
+                        child: IntrinsicWidth(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: options.map((option) {
+                              final selected = option.value == selectedValue;
 
-                            return InkWell(
-                              onTap: () =>
-                                  Navigator.of(dialogContext).pop(option.value),
-                              child: Padding(
-                                padding: optionPadding,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        option.label,
-                                        style: TextStyle(
-                                          color: textPrimary,
-                                          fontSize: optionFontSize,
-                                          fontWeight: selected
-                                              ? FontWeight.w800
-                                              : FontWeight.w600,
+                              return InkWell(
+                                onTap: () => Navigator.of(
+                                  dialogContext,
+                                ).pop(option.value),
+                                child: Padding(
+                                  padding: optionPadding,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          option.label,
+                                          style: TextStyle(
+                                            color: textPrimary,
+                                            fontSize: optionFontSize,
+                                            fontWeight: selected
+                                                ? FontWeight.w800
+                                                : FontWeight.w600,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    if (selected) ...[
-                                      const Gap(8),
-                                      Icon(
-                                        Icons.check_rounded,
-                                        size: 18,
-                                        color: AppPalette.primary,
-                                      ),
+                                      const Gap(10),
+                                      PickTick(selected: selected, size: 18),
                                     ],
-                                  ],
+                                  ),
                                 ),
-                              ),
-                            );
-                          }).toList(),
+                              );
+                            }).toList(),
+                          ),
                         ),
                       ),
                     ),
@@ -645,6 +720,34 @@ Future<DateTime?> showAppDatePicker(
         DateTime(today.year, today.month, today.day + (past ? -index : index)),
   );
 
+  String label(DateTime date) {
+    final day = switch (date.difference(today).inDays) {
+      0 => 'Today',
+      1 => 'Tomorrow',
+      -1 => 'Yesterday',
+      _ => null,
+    };
+    return day == null
+        ? DateFormat('EEEE, d MMMM yyyy').format(date)
+        : '$day - ${AppTime.formatDayMonthYear(date)}';
+  }
+
+  if (NativeShell.enabled) {
+    return _nativeSelect(
+      context,
+      'Select Date',
+      [
+        for (final date in dates)
+          AppSelectOption(value: date, label: label(date)),
+      ],
+      dates.firstWhere(
+        (date) => DateUtils.isSameDay(date, initialDate),
+        orElse: () => initialDate,
+      ),
+      false,
+    );
+  }
+
   return await showAppBottomSheet<DateTime>(
     context,
     title: 'Select Date',
@@ -659,22 +762,13 @@ Future<DateTime?> showAppDatePicker(
         itemBuilder: (context, index) {
           final date = dates[index];
           final isSelected = DateUtils.isSameDay(date, initialDate);
-          final day = switch (date.difference(today).inDays) {
-            0 => 'Today',
-            1 => 'Tomorrow',
-            -1 => 'Yesterday',
-            _ => null,
-          };
-          final label = day == null
-              ? DateFormat('EEEE, d MMMM yyyy').format(date)
-              : '$day - ${AppTime.formatDayMonthYear(date)}';
 
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: AppActionButton(
               onPressed: () => Navigator.pop(sheetContext, date),
               outlined: !isSelected,
-              label: label,
+              label: label(date),
               borderRadius: 12,
               fontSize: 14,
               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -690,6 +784,15 @@ Future<TimeOfDay?> showAppTimePicker(
   BuildContext context, {
   required TimeOfDay initialTime,
 }) async {
+  if (NativeShell.enabled) {
+    final picked = await NativeShell.time(
+      hour: initialTime.hour,
+      minute: initialTime.minute,
+    );
+    return picked == null
+        ? null
+        : TimeOfDay(hour: picked.hour, minute: picked.minute);
+  }
   return await showAppBottomSheet<TimeOfDay>(
     context,
     title: 'Select Time',
@@ -869,20 +972,26 @@ void showAppLoadingDialog(BuildContext context) {
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.black.withValues(alpha: 0.35),
-    builder: (context) => const Center(
-      child: Card(
-        color: Color(0xFF1E1E1E),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [AppLoading()],
-          ),
-        ),
-      ),
+    builder: (context) => Center(
+      child: AppGlass.enabled
+          ? AppGlass.panel(
+              context,
+              radius: BorderRadius.circular(24),
+              const Padding(padding: EdgeInsets.all(24), child: AppLoading()),
+            )
+          : const Card(
+              color: Color(0xFF1E1E1E),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(16)),
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [AppLoading()],
+                ),
+              ),
+            ),
     ),
   );
 }
@@ -912,7 +1021,6 @@ class AppSheetHeader extends StatelessWidget {
     this.liveTitle,
     this.subtitle,
     this.actions = const <Widget>[],
-    this.showClose = true,
     this.showHandle = true,
   });
 
@@ -920,7 +1028,6 @@ class AppSheetHeader extends StatelessWidget {
   final ValueListenable<String>? liveTitle;
   final String? subtitle;
   final List<Widget> actions;
-  final bool showClose;
   final bool showHandle;
 
   @override
@@ -931,14 +1038,17 @@ class AppSheetHeader extends StatelessWidget {
     final subtitle = this.subtitle;
     Widget titleText(String value) => Text(
       value,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
       style: TextStyle(
         color: textPrimary,
         fontSize: 16.5,
         fontWeight: FontWeight.w700,
       ),
     );
+    final lead = actions.isEmpty
+        ? 0.0
+        : actions.length * AppSheetIconButton.size + (actions.length - 1) * 6;
+    final side = lead;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -946,12 +1056,20 @@ class AppSheetHeader extends StatelessWidget {
         const Gap(6),
         Row(
           children: [
+            SizedBox(
+              width: side,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: actions,
+              ),
+            ),
+            const Gap(8),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (liveTitle == null)
                       titleText(title)
@@ -964,6 +1082,7 @@ class AppSheetHeader extends StatelessWidget {
                       const Gap(4),
                       Text(
                         subtitle,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           color: textSecondary,
                           fontSize: 12,
@@ -976,12 +1095,7 @@ class AppSheetHeader extends StatelessWidget {
               ),
             ),
             const Gap(8),
-            ...actions,
-            if (actions.isNotEmpty && showClose) const Gap(6),
-            if (showClose)
-              AppSheetCloseButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
+            SizedBox(width: side),
           ],
         ),
         const Gap(4),
@@ -990,21 +1104,41 @@ class AppSheetHeader extends StatelessWidget {
   }
 }
 
-class AppSheetCloseButton extends StatelessWidget {
-  const AppSheetCloseButton({super.key, required this.onPressed});
+class AppSheetIconButton extends StatelessWidget {
+  const AppSheetIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
 
-  final VoidCallback onPressed;
+  static const double size = 36;
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    final button = IconButton(
       onPressed: onPressed,
-      icon: const Icon(Icons.close_rounded, size: 20),
+      tooltip: tooltip,
+      icon: AppIcon(icon, size: 19, color: AppPalette.textPrimary(context)),
       style: IconButton.styleFrom(
         padding: EdgeInsets.zero,
-        minimumSize: const Size(36, 36),
+        fixedSize: const Size.square(size),
+        minimumSize: const Size.square(size),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
+    );
+    if (!AppGlass.enabled) return button;
+    return DecoratedBox(
+      decoration: AppGlass.decorate(
+        context,
+        const BoxDecoration(shape: BoxShape.circle),
+        shadow: false,
+      ),
+      child: button,
     );
   }
 }

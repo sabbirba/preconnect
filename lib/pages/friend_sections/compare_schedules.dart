@@ -585,7 +585,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Icon(
+            child: AppIcon(
               Icons.compare_arrows_rounded,
               color: AppPalette.primary.withValues(alpha: 0.7),
               size: 24,
@@ -723,7 +723,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
             IconButton(
               tooltip: isPinned ? 'Unpin' : 'Pin to top',
               onPressed: () => _togglePin(item.key),
-              icon: Icon(
+              icon: AppIcon(
                 isPinned ? Icons.star_rounded : Icons.star_outline_rounded,
                 color: isPinned ? AppPalette.favorite : color,
               ),

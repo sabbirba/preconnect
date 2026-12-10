@@ -611,13 +611,21 @@ class _AlarmPageState extends State<AlarmPage>
   }
 
   Widget _minutesStepper(BuildContext context, String alarmKey) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Builder(builder: (context) => _stepper(context, alarmKey));
+  }
+
+  Widget _stepper(BuildContext context, String alarmKey) {
+    final glass = AppGlass.enabled;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0B0B0B) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.primary.withValues(alpha: 0.2)),
+        color: glass ? AppGlass.buttonFill(context) : null,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: glass
+              ? AppGlass.rim(context)
+              : AppPalette.textSecondary(context).withValues(alpha: 0.18),
+        ),
       ),
       child: Row(
         children: [
@@ -651,11 +659,7 @@ class _AlarmPageState extends State<AlarmPage>
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: AppPalette.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(icon, size: 18, color: AppPalette.primary),
+        child: AppIcon(icon, size: 18, color: AppPalette.primary),
       ),
     );
   }
@@ -707,6 +711,7 @@ class _AlarmPageState extends State<AlarmPage>
       actions: [
         AppSelectChip(
           icon: Icons.history_rounded,
+          tooltip: 'Show Completed',
           selected: _showDoneAlarms,
           compact: true,
           showArrow: false,
@@ -1116,9 +1121,7 @@ class _AlarmPageState extends State<AlarmPage>
                           const Gap(12),
                           _alarmChips(context, [
                             AppTime.formatLongDate(exam.dateTime),
-                            DateFormat(
-                              'EEEE',
-                            ).format(exam.dateTime).toUpperCase(),
+                            DateFormat('EEEE').format(exam.dateTime),
                           ]),
                           const Gap(12),
                           _minutesStepper(context, alarmKey),
@@ -1179,7 +1182,7 @@ class _AlarmPageState extends State<AlarmPage>
                     ),
                     const Gap(12),
                     _alarmChips(context, [
-                      for (final s in schedules) s.day.toUpperCase(),
+                      for (final s in schedules) titleCaseWords(s.day),
                     ], singleLine: true),
                     const Gap(12),
                     _minutesStepper(context, alarmKey),

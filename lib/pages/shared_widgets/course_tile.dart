@@ -69,7 +69,7 @@ class CourseTile extends StatelessWidget {
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(999),
                                       onTap: onTogglePin,
-                                      child: Icon(
+                                      child: AppIcon(
                                         isPinned
                                             ? Icons.star_rounded
                                             : Icons.star_outline_rounded,

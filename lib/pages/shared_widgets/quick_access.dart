@@ -25,135 +25,131 @@ List<QuickAccessItem> defaultQuickAccessItems({
     icon: Icons.person_outline,
     title: 'Profile',
     subtitle: 'Info & ID',
-    color: const Color(0xFF1E6BE3),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.profile),
   ),
   QuickAccessItem(
     icon: Icons.chat_bubble_outline_rounded,
     title: 'Chat',
     subtitle: 'Lounge',
-    color: const Color(0xFF00A86B),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.chat),
   ),
   QuickAccessItem(
     icon: Icons.schedule_outlined,
     title: 'Class',
     subtitle: 'Schedules',
-    color: const Color(0xFF22B573),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.studentSchedule),
   ),
   QuickAccessItem(
     icon: Icons.event_note_outlined,
     title: 'Exam',
     subtitle: 'Schedules',
-    color: const Color(0xFF7C56FF),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.examSchedule),
   ),
   QuickAccessItem(
     icon: Icons.alarm_outlined,
     title: 'Alarm',
     subtitle: 'Reminders',
-    color: const Color(0xFFFF8A34),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.alarms),
   ),
   QuickAccessItem(
-    icon: Icons.event_note_outlined,
+    icon: Icons.edit_calendar_outlined,
     title: 'Custom',
     subtitle: 'Schedules',
-    color: const Color(0xFF1E6BE3),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.personalSchedules),
   ),
   QuickAccessItem(
     icon: Icons.people_outline_rounded,
     title: 'Friends',
     subtitle: 'Schedules',
-    color: const Color(0xFF5B8DEF),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.friendSchedule),
   ),
   QuickAccessItem(
     icon: Icons.trending_up_rounded,
     title: 'Degree',
     subtitle: 'Progress',
-    color: const Color(0xFF2C9DFF),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.degreeProgress),
   ),
   QuickAccessItem(
     icon: Icons.local_library_outlined,
     title: 'Library',
     subtitle: 'Libsync',
-    color: const Color(0xFF007ACC),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.libSync),
   ),
   QuickAccessItem(
     icon: Icons.computer_outlined,
     title: 'Free',
     subtitle: 'Labs',
-    color: const Color(0xFF00A8E8),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.freeLabs),
   ),
   QuickAccessItem(
     icon: Icons.insights_outlined,
     title: 'Seat',
     subtitle: 'Status',
-    color: const Color(0xFF00A8E8),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.seatStatus),
   ),
   QuickAccessItem(
     icon: Icons.directions_bus_rounded,
     title: 'Bus',
     subtitle: 'Routes',
-    color: const Color(0xFF00A8E8),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.bus),
   ),
   QuickAccessItem(
     icon: Icons.local_printshop_outlined,
     title: 'Printer',
     subtitle: 'Campus',
-    color: const Color(0xFF22B573),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.campusPrinter),
   ),
   QuickAccessItem(
     icon: Icons.folder_copy_outlined,
     title: 'Course',
     subtitle: 'Materials',
-    color: const Color(0xFF7C56FF),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.materials),
   ),
   QuickAccessItem(
     icon: Icons.library_books_outlined,
     title: 'DSpace',
     subtitle: 'Repository',
-    color: const Color(0xFF3CA947),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.dspace),
   ),
   QuickAccessItem(
     icon: Icons.calendar_today_outlined,
     title: 'Events',
     subtitle: 'Academic',
-    color: const Color(0xFF00A86B),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.calendar),
   ),
   QuickAccessItem(
     icon: Icons.developer_mode_outlined,
-    iconWidget: const PreConnectGitHubIcon(size: 22, color: Color(0xFF2C9DFF)),
+    iconWidget: const PreConnectGitHubIcon(size: 22, color: AppPalette.primary),
     title: 'Devs',
     subtitle: 'Support',
-    color: const Color(0xFF2C9DFF),
+    color: AppPalette.primary,
     onTap: () => onTap(HomeTab.devs),
   ),
 ];
 
 class QuickAccessGrid extends StatefulWidget {
-  const QuickAccessGrid({
-    super.key,
-    required this.items,
-    this.initialVisibleCount = 8,
-    this.collapsedPreviewCount = 4,
-  });
+  const QuickAccessGrid({super.key, required this.items});
+
+  static const int initialVisibleCount = 8;
+  static const int collapsedPreviewCount = 4;
 
   final List<QuickAccessItem> items;
-  final int initialVisibleCount;
-  final int collapsedPreviewCount;
 
   @override
   State<QuickAccessGrid> createState() => _QuickAccessGridState();
@@ -170,9 +166,11 @@ class _QuickAccessGridState extends State<QuickAccessGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final staticItems = widget.items.take(widget.initialVisibleCount).toList();
+    final staticItems = widget.items
+        .take(QuickAccessGrid.initialVisibleCount)
+        .toList();
     final expandableItems = widget.items
-        .skip(widget.initialVisibleCount)
+        .skip(QuickAccessGrid.initialVisibleCount)
         .toList();
 
     return LayoutBuilder(
@@ -254,7 +252,7 @@ class _QuickAccessGridState extends State<QuickAccessGrid> {
                                           Colors.black,
                                           Colors.transparent,
                                         ],
-                                        stops: [0.0, 1.0],
+                                        stops: [0.0, 0.5],
                                       ).createShader(
                                         Rect.fromLTRB(
                                           0,
@@ -267,7 +265,10 @@ class _QuickAccessGridState extends State<QuickAccessGrid> {
                                     blendMode: BlendMode.dstIn,
                                     child: buildWrap(
                                       expandableItems
-                                          .take(widget.collapsedPreviewCount)
+                                          .take(
+                                            QuickAccessGrid
+                                                .collapsedPreviewCount,
+                                          )
                                           .toList(),
                                       onTap: () {},
                                     ),

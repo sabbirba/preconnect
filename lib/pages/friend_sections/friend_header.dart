@@ -63,7 +63,7 @@ class FriendHeaderCard extends StatelessWidget {
                                   alignment: PlaceholderAlignment.middle,
                                   child: Padding(
                                     padding: EdgeInsets.only(left: 4),
-                                    child: Icon(
+                                    child: AppIcon(
                                       Icons.star_rounded,
                                       color: AppPalette.favorite,
                                       size: 14,
@@ -97,7 +97,7 @@ class FriendHeaderCard extends StatelessWidget {
                     ? 'Remove from favorites'
                     : 'Add to favorites',
                 onPressed: onToggleFavorite,
-                icon: Icon(
+                icon: AppIcon(
                   isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
                   color: isFavorite ? AppPalette.favorite : null,
                 ),
@@ -106,13 +106,13 @@ class FriendHeaderCard extends StatelessWidget {
               IconButton(
                 tooltip: 'Edit nickname',
                 onPressed: onEditNickname,
-                icon: const Icon(Icons.edit_outlined),
+                icon: const AppIcon(Icons.edit_outlined),
               ),
             if (showActions && onDelete != null)
               IconButton(
                 tooltip: 'Remove schedule',
                 onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: const AppIcon(Icons.delete_outline_rounded),
               ),
           ],
         ),
@@ -152,9 +152,13 @@ class FriendAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppPalette.primary.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(radius),
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          color: AppPalette.primary.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        shadow: false,
       ),
       child: Text(
         letter,

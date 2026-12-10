@@ -270,11 +270,14 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
             return Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppPalette.card(sheetContext).withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: textSecondary.withValues(alpha: 0.16),
+              decoration: AppGlass.decorate(
+                sheetContext,
+                BoxDecoration(
+                  color: AppPalette.card(sheetContext).withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: textSecondary.withValues(alpha: 0.16),
+                  ),
                 ),
               ),
               child: child,
@@ -292,7 +295,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
               Expanded(child: Text(email, style: detailStyle)),
               IconButton(
                 onPressed: () => openMailComposer(sheetContext, email),
-                icon: const Icon(Icons.email_rounded, size: 16),
+                icon: const AppIcon(Icons.email_rounded, size: 16),
                 tooltip: 'Email',
               ),
             ],
@@ -433,7 +436,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                                   const Gap(4),
                                   Row(
                                     children: [
-                                      Icon(
+                                      AppIcon(
                                         Icons.schedule_rounded,
                                         size: 13,
                                         color: textSecondary,
@@ -474,7 +477,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                                               normalized,
                                             );
                                           },
-                                          icon: const Icon(
+                                          icon: const AppIcon(
                                             Icons.phone_rounded,
                                             size: 18,
                                           ),

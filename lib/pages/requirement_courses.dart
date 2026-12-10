@@ -144,6 +144,7 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
         Builder(
           builder: (chipContext) => AppSelectChip(
             icon: Icons.filter_list_rounded,
+            tooltip: 'Filter',
             selected: _filter != _CourseFilter.all,
             compact: true,
             showArrow: false,

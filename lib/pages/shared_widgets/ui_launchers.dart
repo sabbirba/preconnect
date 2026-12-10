@@ -195,7 +195,10 @@ Widget buildScrollToTopButton({required ScrollController controller}) {
     padding: const EdgeInsets.only(top: 16, bottom: 8),
     child: Center(
       child: IconButton(
-        icon: const Icon(Icons.arrow_upward_rounded, color: AppPalette.primary),
+        icon: const AppIcon(
+          Icons.arrow_upward_rounded,
+          color: AppPalette.primary,
+        ),
         onPressed: () {
           controller.animateTo(
             0,
@@ -217,7 +220,7 @@ class AppOpenInBrowserButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: 'Open in Browser',
-      icon: const Icon(Icons.open_in_new_rounded),
+      icon: const AppIcon(Icons.open_in_new_rounded),
       onPressed: () => openExternalUrl(context, url),
     );
   }

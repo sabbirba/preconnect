@@ -28,7 +28,7 @@ class _HomeDashboard extends StatefulWidget {
 class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
   static const _bgTop = Colors.white;
   static const _bgBottom = Colors.white;
-  static const _primary = Color(0xFF1E6BE3);
+  static const _primary = AppPalette.primary;
 
   int _scheduleMinute = DateTime.now().minute;
   Timer? _scheduleTimer;

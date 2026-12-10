@@ -231,11 +231,14 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
               const Gap(16),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppPalette.danger.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppPalette.danger.withValues(alpha: 0.16),
+                decoration: AppGlass.decorate(
+                  context,
+                  BoxDecoration(
+                    color: AppPalette.danger.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppPalette.danger.withValues(alpha: 0.16),
+                    ),
                   ),
                 ),
                 child: Text(

@@ -27,13 +27,22 @@ ButtonStyle appOutlinedButtonStyle(
   ),
   double borderRadius = 12,
 }) {
+  final glass = AppGlass.enabled;
+  final neutral = backgroundColor == null || AppGlass.faint(backgroundColor);
   return OutlinedButton.styleFrom(
     foregroundColor: foregroundColor ?? AppPalette.textPrimary(context),
-    backgroundColor: backgroundColor ?? Colors.transparent,
+    backgroundColor: glass && neutral
+        ? AppGlass.buttonFill(context)
+        : backgroundColor ?? Colors.transparent,
+    elevation: 0,
+    shadowColor: Colors.black.withValues(alpha: 0.12),
+    surfaceTintColor: Colors.transparent,
     side: BorderSide(
       color:
           borderColor ??
-          AppPalette.textSecondary(context).withValues(alpha: 0.18),
+          (glass
+              ? AppGlass.rim(context)
+              : AppPalette.textSecondary(context).withValues(alpha: 0.18)),
     ),
     splashFactory: NoSplash.splashFactory,
     overlayColor: Colors.transparent,
@@ -115,7 +124,7 @@ class AppActionButton extends StatelessWidget {
                   icon: icon != null ? Icons.sync_rounded : null,
                 )
               else
-                iconWidget ?? Icon(icon!, size: iconSize),
+                iconWidget ?? AppIcon(icon!, size: iconSize),
               Gap(iconGap),
               _label(),
             ],
@@ -134,11 +143,17 @@ class AppActionButton extends StatelessWidget {
         child: child,
       );
     }
+    final bg = backgroundColor;
+    final glassy = AppGlass.enabled && bg != null && AppGlass.faint(bg);
     return TextButton(
       onPressed: handler,
       style: TextButton.styleFrom(
         foregroundColor: foregroundColor ?? AppPalette.textPrimary(context),
-        backgroundColor: backgroundColor,
+        backgroundColor: glassy ? AppGlass.buttonFill(context) : bg,
+        side: glassy ? BorderSide(color: AppGlass.rim(context)) : null,
+        elevation: 0,
+        shadowColor: Colors.black.withValues(alpha: 0.12),
+        surfaceTintColor: Colors.transparent,
         splashFactory: NoSplash.splashFactory,
         overlayColor: Colors.transparent,
         enableFeedback: false,
@@ -193,14 +208,17 @@ class AppActionCard extends StatelessWidget {
         onLongPress: onLongPress,
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(color: borderColor),
+          decoration: AppGlass.decorate(
+            context,
+            BoxDecoration(
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: Border.all(color: borderColor),
+            ),
           ),
           child: Row(
             children: [
               if (leadingIcon != null) ...[
-                Icon(leadingIcon, size: 20),
+                AppIcon(leadingIcon, size: 22, color: AppPalette.primary),
                 const Gap(12),
               ],
               Expanded(
@@ -277,8 +295,17 @@ class _AppSpinnerState extends State<AppSpinner>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.icon == null && appCupertino) {
+      return SizedBox.square(
+        dimension: widget.size,
+        child: CupertinoActivityIndicator(
+          radius: widget.size / 2,
+          color: widget.color,
+        ),
+      );
+    }
     final spinnerChild = widget.icon != null
-        ? Icon(widget.icon, size: widget.size, color: widget.color)
+        ? AppIcon(widget.icon, size: widget.size, color: widget.color)
         : SizedBox(
             width: widget.size,
             height: widget.size,
@@ -324,7 +351,7 @@ class AppRefreshButton extends StatelessWidget {
               color: themeColor,
               icon: icon,
             )
-          : Icon(icon, color: themeColor),
+          : AppIcon(icon, color: themeColor),
     );
   }
 }
@@ -360,11 +387,15 @@ InputDecoration appInputDecoration(
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
     suffixIconConstraints: suffixIconConstraints,
+    filled: AppGlass.enabled ? true : null,
+    fillColor: AppGlass.enabled ? AppGlass.field(context) : null,
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(borderRadius),
-      borderSide: BorderSide(
-        color: AppPalette.textSecondary(context).withValues(alpha: 0.2),
-      ),
+      borderSide: AppGlass.enabled
+          ? BorderSide.none
+          : BorderSide(
+              color: AppPalette.textSecondary(context).withValues(alpha: 0.2),
+            ),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(borderRadius),
@@ -373,13 +404,13 @@ InputDecoration appInputDecoration(
     errorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(borderRadius),
       borderSide: BorderSide(
-        color: Colors.red.withValues(alpha: 0.5),
+        color: AppPalette.danger.withValues(alpha: 0.5),
         width: 1,
       ),
     ),
     focusedErrorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(borderRadius),
-      borderSide: const BorderSide(color: Colors.red, width: 1.5),
+      borderSide: const BorderSide(color: AppPalette.danger, width: 1.5),
     ),
     isDense: isDense,
     contentPadding:
@@ -451,4 +482,32 @@ Widget buildInstructionStep(
       ),
     ],
   );
+}
+
+class PickTick extends StatelessWidget {
+  const PickTick({
+    super.key,
+    required this.selected,
+    this.color = AppPalette.primary,
+    this.tooltip,
+    this.size,
+  });
+
+  final bool selected;
+  final Color color;
+  final String? tooltip;
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = AppIcon(
+      selected
+          ? Icons.check_circle_rounded
+          : Icons.radio_button_unchecked_rounded,
+      size: size,
+      color: selected ? color : AppPalette.textSecondary(context),
+    );
+    final message = tooltip;
+    return message == null ? icon : Tooltip(message: message, child: icon);
+  }
 }

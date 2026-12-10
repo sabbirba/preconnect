@@ -42,9 +42,7 @@ class _PaymentListState extends State<PaymentList> {
           final status = payment.paymentStatus;
           final isPaid = status == 'PAID';
           final amount = _formatAmount(payment.totalAmount);
-          final statusColor = isPaid
-              ? AppPalette.accent
-              : const Color(0xFFFF8A34);
+          final statusColor = isPaid ? AppPalette.accent : AppPalette.warning;
           final statusBg = statusColor.withValues(alpha: 0.14);
           final semester = formatSemesterFromSessionIdInt(
             payment.semesterSessionId,
@@ -54,9 +52,7 @@ class _PaymentListState extends State<PaymentList> {
           final cardBorder = isPaid
               ? AppPalette.primary.withValues(alpha: 0.08)
               : statusBg.withValues(alpha: 0.6);
-          final iconColor = isPaid
-              ? AppPalette.accent
-              : const Color(0xFFFF8A34);
+          final iconColor = isPaid ? AppPalette.accent : AppPalette.warning;
           final iconBg = Colors.transparent;
           return GestureDetector(
             onTap: () {
@@ -76,10 +72,13 @@ class _PaymentListState extends State<PaymentList> {
               decoration: const BoxDecoration(),
               child: Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: cardTint,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: cardBorder),
+                decoration: AppGlass.decorate(
+                  context,
+                  BoxDecoration(
+                    color: cardTint,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: cardBorder),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,12 +94,16 @@ class _PaymentListState extends State<PaymentList> {
                                   Container(
                                     width: 26,
                                     height: 26,
-                                    decoration: BoxDecoration(
-                                      color: iconBg,
-                                      borderRadius: BorderRadius.circular(8),
+                                    decoration: AppGlass.decorate(
+                                      context,
+                                      BoxDecoration(
+                                        color: iconBg,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      shadow: false,
                                     ),
                                     alignment: Alignment.center,
-                                    child: Icon(
+                                    child: AppIcon(
                                       Icons.credit_card_rounded,
                                       size: 14,
                                       color: iconColor,

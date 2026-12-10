@@ -91,10 +91,14 @@ class _InlineAttendanceStat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 8),
-      decoration: BoxDecoration(
-        color: AppPalette.card(context),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppPalette.primary.withValues(alpha: 0.14)),
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          color: AppPalette.card(context),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppPalette.primary.withValues(alpha: 0.14)),
+        ),
+        shadow: false,
       ),
       child: RichText(
         text: TextSpan(

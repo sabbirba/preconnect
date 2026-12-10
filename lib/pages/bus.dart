@@ -87,20 +87,13 @@ class _BusLive {
   }
 }
 
-class _BusSyncButton extends StatelessWidget {
-  const _BusSyncButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: _BusLive.syncing,
-      builder: (_, syncing, _) => AppRefreshButton(
-        onPressed: () => unawaited(_BusLive.reconnect()),
-        isLoading: syncing,
-      ),
-    );
-  }
-}
+final Widget _busSyncButton = ValueListenableBuilder<bool>(
+  valueListenable: _BusLive.syncing,
+  builder: (_, syncing, _) => AppRefreshButton(
+    onPressed: () => unawaited(_BusLive.reconnect()),
+    isLoading: syncing,
+  ),
+);
 
 class BusPage extends StatefulWidget {
   const BusPage({super.key});
@@ -168,13 +161,13 @@ class _BusPageState extends State<BusPage> {
       subtitle: 'Routes',
       icon: Icons.directions_bus_filled_rounded,
       actions: [
-        const _BusSyncButton(),
+        _busSyncButton,
         IconButton(
           tooltip: 'Open official schedule',
           onPressed: schedulePdfUrl.isEmpty
               ? null
               : () => openPdfUrl(context, schedulePdfUrl),
-          icon: const Icon(Icons.picture_as_pdf_outlined),
+          icon: const AppIcon(Icons.picture_as_pdf_outlined),
         ),
       ],
       body: AppRefreshList(
@@ -277,7 +270,7 @@ class _SectionHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(13),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, size: 16, color: AppPalette.primary),
+          child: AppIcon(icon, size: 16, color: AppPalette.primary),
         ),
         const Gap(12),
         Expanded(
@@ -321,7 +314,7 @@ class _InfoChip extends StatelessWidget {
           if (iconWidget != null)
             iconWidget!
           else if (icon != null)
-            Icon(icon, size: 12, color: AppPalette.primary),
+            AppIcon(icon, size: 12, color: AppPalette.primary),
           const Gap(4),
           Text(
             text,

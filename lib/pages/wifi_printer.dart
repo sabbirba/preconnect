@@ -854,8 +854,14 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       builder: (sheetContext) {
         return SafeArea(
           top: false,
+          bottom: !AppGlass.enabled,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+            padding: EdgeInsets.fromLTRB(
+              18,
+              6,
+              18,
+              AppGlass.enabled ? AppGlass.sheetBottom(sheetContext) : 10,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1038,7 +1044,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       subtitleColor = null;
     } else if (_printerHost.isNotEmpty || _workerAvailable) {
       printerSubtitle = 'Connected';
-      subtitleColor = const Color(0xFF22B573);
+      subtitleColor = AppPalette.accent;
     } else {
       printerSubtitle = 'Not found';
       subtitleColor = null;
@@ -1056,7 +1062,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
         ),
         IconButton(
           onPressed: () => _showHelpBottomSheet(context),
-          icon: const Icon(
+          icon: const AppIcon(
             Icons.help_outline_rounded,
             color: AppPalette.primary,
           ),
@@ -1099,8 +1105,6 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                         child: AppActionButton(
                           onPressed: _busy ? null : _loadBlankPage,
                           label: 'Blank Page',
-                          icon: Icons.download_rounded,
-                          iconGap: 0,
                           foregroundColor: AppPalette.textPrimary(context),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -1306,7 +1310,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
               ),
               IconButton(
                 tooltip: 'Compose Email',
-                icon: const Icon(Icons.mail_outline_rounded),
+                icon: const AppIcon(Icons.mail_outline_rounded),
                 color: AppPalette.primary,
                 onPressed: () => openMailComposer(
                   context,
@@ -1629,7 +1633,7 @@ class _PrinterFileCard extends StatelessWidget {
   ) {
     return IconButton(
       onPressed: onPressed,
-      icon: Icon(icon),
+      icon: AppIcon(icon),
       tooltip: tooltip,
       color: AppPalette.textSecondary(context),
       iconSize: 20,
@@ -1662,8 +1666,6 @@ class _PrinterFileCard extends StatelessWidget {
                 const Gap(2),
                 Text(
                   title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: isEmpty
                         ? AppPalette.textSecondary(context)
@@ -2611,10 +2613,7 @@ class _PrintPreviewSheetState extends State<_PrintPreviewSheet> {
           color: Colors.white,
           child: Center(
             child: _message == null
-                ? const SizedBox.square(
-                    dimension: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
+                ? const AppSpinner(size: 22, color: Colors.black54)
                 : Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(

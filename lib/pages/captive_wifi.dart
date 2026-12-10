@@ -548,18 +548,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   void _showLocalSnackBar(String message) {
     final messenger = _pageMessengerKey.currentState;
     if (messenger == null) return;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    messenger.clearSnackBars();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(message, style: const TextStyle(color: Colors.white)),
-        backgroundColor: isDark ? const Color(0xFF1E6BE3) : AppPalette.primary,
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      ),
-    );
+    showAppSnackBar(context, message, messenger: messenger);
   }
 
   @override
@@ -599,7 +588,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
         actions: [
           IconButton(
             onPressed: () => _showHelpBottomSheet(context),
-            icon: const Icon(
+            icon: const AppIcon(
               Icons.help_outline_rounded,
               color: AppPalette.primary,
             ),
@@ -657,7 +646,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                               labelText: 'Password',
                               borderRadius: 14,
                               suffixIcon: IconButton(
-                                icon: Icon(
+                                icon: AppIcon(
                                   _obscurePassword
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined,
@@ -789,17 +778,23 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                           ),
                         ),
                         const Gap(12),
-                        Switch(
+                        Switch.adaptive(
                           value: _autoExtendEnabled,
                           onChanged: _setAutoExtendEnabled,
-                          activeThumbColor: AppPalette.primary,
-                          activeTrackColor: AppPalette.primary.withValues(
-                            alpha: 0.2,
-                          ),
-                          inactiveThumbColor: AppPalette.textSecondary(context),
-                          inactiveTrackColor: AppPalette.textSecondary(
-                            context,
-                          ).withValues(alpha: 0.1),
+                          activeThumbColor: AppGlass.enabled
+                              ? null
+                              : AppPalette.primary,
+                          activeTrackColor: AppGlass.enabled
+                              ? AppPalette.primary
+                              : AppPalette.primary.withValues(alpha: 0.2),
+                          inactiveThumbColor: AppGlass.enabled
+                              ? null
+                              : AppPalette.textSecondary(context),
+                          inactiveTrackColor: AppGlass.enabled
+                              ? null
+                              : AppPalette.textSecondary(
+                                  context,
+                                ).withValues(alpha: 0.1),
                         ),
                       ],
                     ),
@@ -832,10 +827,13 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppPalette.card(context),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          color: AppPalette.card(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: borderColor),
+        ),
       ),
       child: SelectableText(
         _rawResponseLog ?? '',

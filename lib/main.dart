@@ -12,6 +12,7 @@ import 'app.dart';
 
 import 'tools/app_log.dart';
 import 'tools/app_storage.dart';
+import 'tools/native_shell.dart';
 import 'tools/token_storage.dart';
 import 'tools/wifi_tile.dart';
 
@@ -74,7 +75,11 @@ Future<void> main() async {
         return true;
       };
 
-      await Future.wait<void>([_initStorage(), _initWidgets()]);
+      await Future.wait<void>([
+        _initStorage(),
+        _initWidgets(),
+        NativeShell.init(),
+      ]);
 
       unawaited(CaptiveLoginStore.instance.publishTileReady());
 

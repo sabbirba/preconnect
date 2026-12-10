@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/schedule.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/native_shell.dart';
 import 'package:preconnect/tools/holiday.dart';
 
-class SemesterSessionSelector extends StatefulWidget {
+class SemesterSessionSelector extends StatelessWidget {
   const SemesterSessionSelector({
     super.key,
     required this.selectedSemesterSessionId,
@@ -15,85 +16,105 @@ class SemesterSessionSelector extends StatefulWidget {
   final ValueChanged<SemesterSessionItem> onSessionChanged;
   final bool iconOnly;
 
-  @override
-  State<SemesterSessionSelector> createState() =>
-      _SemesterSessionSelectorState();
-}
+  static final ValueNotifier<List<SemesterSessionItem>> sessions =
+      ValueNotifier(const []);
+  static Future<void>? _loading;
 
-class _SemesterSessionSelectorState extends State<SemesterSessionSelector> {
-  List<SemesterSessionItem> _sessions = <SemesterSessionItem>[];
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadSessions();
+  static void _load() {
+    _loading ??= ScheduleService()
+        .fetchSemesterSessions()
+        .then((value) => sessions.value = value)
+        .catchError((_) {
+          _loading = null;
+          return const <SemesterSessionItem>[];
+        });
   }
 
-  Future<void> _loadSessions() async {
-    final sessions = await ScheduleService().fetchSemesterSessions();
-    if (!mounted) return;
-    setState(() {
-      _sessions = sessions;
-      _loading = false;
-    });
+  int get _selectedId =>
+      selectedSemesterSessionId ?? sessions.value.first.semesterSessionId;
+
+  List<AppSelectOption<int>> get _options => [
+    for (final session in sessions.value)
+      AppSelectOption<int>(
+        value: session.semesterSessionId,
+        label: session.description,
+        icon: Icons.calendar_month_rounded,
+      ),
+  ];
+
+  void _select(int id) {
+    onSessionChanged(
+      sessions.value.firstWhere((s) => s.semesterSessionId == id),
+    );
+  }
+
+  NativeAction get nativeAction {
+    _load();
+    if (sessions.value.isEmpty) {
+      return const NativeAction(
+        label: 'Select Semester',
+        icon: Icons.filter_list_rounded,
+      );
+    }
+    final selectedId = _selectedId;
+    return NativeAction(
+      label: 'Select Semester',
+      icon: Icons.filter_list_rounded,
+      selected: selectedId != sessions.value.first.semesterSessionId,
+      menuTitle: 'Select Semester',
+      menu: [
+        for (final option in _options)
+          NativeMenuOption(
+            label: option.label,
+            checked: option.value == selectedId,
+            onSelected: () => _select(option.value),
+          ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading || _sessions.isEmpty) return const SizedBox.shrink();
-    final selectedId =
-        widget.selectedSemesterSessionId ?? _sessions.first.semesterSessionId;
-    final current = _sessions.firstWhere(
-      (s) => s.semesterSessionId == selectedId,
-      orElse: () => _sessions.first,
-    );
-
-    final options = _sessions
-        .map(
-          (session) => AppSelectOption<int>(
-            value: session.semesterSessionId,
-            label: session.description,
-            icon: Icons.calendar_month_rounded,
-          ),
-        )
-        .toList();
-
-    if (widget.iconOnly) {
-      return AppSelectChip(
-        icon: Icons.filter_list_rounded,
-        selected: selectedId != _sessions.first.semesterSessionId,
-        compact: true,
-        showArrow: false,
-        showBorder: false,
-        onTap: () async {
-          final value = await showAppSelectDropdown<int>(
-            context,
-            title: 'Select Semester',
-            options: options,
-            selectedValue: selectedId,
+    _load();
+    return ValueListenableBuilder<List<SemesterSessionItem>>(
+      valueListenable: sessions,
+      builder: (context, list, _) {
+        if (list.isEmpty) return const SizedBox.shrink();
+        final selectedId = _selectedId;
+        final current = list.firstWhere(
+          (s) => s.semesterSessionId == selectedId,
+          orElse: () => list.first,
+        );
+        final selected = selectedId != list.first.semesterSessionId;
+        if (iconOnly) {
+          return AppSelectChip(
+            icon: Icons.filter_list_rounded,
+            selected: selected,
+            compact: true,
+            showArrow: false,
+            showBorder: false,
+            onTap: () async {
+              final value = await showAppSelectDropdown<int>(
+                context,
+                title: 'Select Semester',
+                options: _options,
+                selectedValue: selectedId,
+              );
+              if (value != null) _select(value);
+            },
           );
-          if (value == null) return;
-          final found = _sessions.firstWhere(
-            (s) => s.semesterSessionId == value,
-          );
-          widget.onSessionChanged(found);
-        },
-      );
-    }
-
-    return AppSelectDropdownChip<int>(
-      title: 'Select Semester',
-      label: current.description,
-      options: options,
-      selectedValue: selectedId,
-      compact: true,
-      showBorder: false,
-      showArrow: true,
-      selected: selectedId != _sessions.first.semesterSessionId,
-      onSelected: (id) {
-        final found = _sessions.firstWhere((s) => s.semesterSessionId == id);
-        widget.onSessionChanged(found);
+        }
+        return AppSelectDropdownChip<int>(
+          title: 'Select Semester',
+          label: current.description,
+          options: _options,
+          selectedValue: selectedId,
+          compact: true,
+          showBorder: false,
+          showArrow: true,
+          selected: selected,
+          onSelected: _select,
+        );
       },
     );
   }

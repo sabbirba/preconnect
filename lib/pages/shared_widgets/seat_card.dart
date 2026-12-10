@@ -406,7 +406,7 @@ class SeatIconButton extends StatelessWidget {
       constraints: const BoxConstraints.tightFor(width: 44, height: 44),
       visualDensity: VisualDensity.compact,
       splashRadius: 22,
-      icon: Icon(
+      icon: AppIcon(
         icon,
         size: 28,
         color: active ? activeColor : AppPalette.textSecondary(context),

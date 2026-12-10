@@ -243,7 +243,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
             setState(() => _isFavorite = !_isFavorite);
             await widget.onToggleFavorite();
           },
-          icon: Icon(
+          icon: AppIcon(
             _isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
             color: _isFavorite ? AppPalette.favorite : null,
           ),
@@ -255,7 +255,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
             if (!mounted || updated == null) return;
             setState(() => _displayName = updated);
           },
-          icon: const Icon(Icons.edit_outlined),
+          icon: const AppIcon(Icons.edit_outlined),
         ),
         IconButton(
           tooltip: 'Remove schedule',
@@ -265,7 +265,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
             if (!mounted || !deleted) return;
             navigator.maybePop();
           },
-          icon: const Icon(Icons.delete_outline_rounded),
+          icon: const AppIcon(Icons.delete_outline_rounded),
         ),
       ],
       body: ListView(
@@ -327,7 +327,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
                       borderRadius: 12,
                     ),
                     onPressed: _openCompare,
-                    icon: const Icon(Icons.compare_arrows_rounded),
+                    icon: const AppIcon(Icons.compare_arrows_rounded),
                   ),
               ],
             ),

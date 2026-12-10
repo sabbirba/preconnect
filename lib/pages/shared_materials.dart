@@ -224,7 +224,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
       child: AppPageScaffold(
         title: course ?? 'From Classmates',
         subtitle: course == null ? 'Course Materials' : 'From Classmates',
-        icon: Icons.groups_outlined,
+        icon: Icons.people_outline_rounded,
         body: _buildBody(),
       ),
     );
@@ -266,7 +266,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
           title: entry.key,
           subtitle: _courseTitles[entry.key],
           leadingIcon: Icons.folder_outlined,
-          trailing: Icon(Icons.chevron_right_rounded, color: textSecondary),
+          trailing: AppIcon(Icons.chevron_right_rounded, color: textSecondary),
           onTap: () => _openCourse(entry.key),
         ),
         const Gap(12),
@@ -335,7 +335,7 @@ class _MaterialTile extends StatelessWidget {
                 ),
                 child: opening
                     ? const Center(child: AppSpinner(size: 18))
-                    : const Icon(
+                    : const AppIcon(
                         Icons.picture_as_pdf_outlined,
                         color: AppPalette.primary,
                       ),
@@ -347,8 +347,6 @@ class _MaterialTile extends StatelessWidget {
                   children: [
                     Text(
                       material.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -364,16 +362,16 @@ class _MaterialTile extends StatelessWidget {
                   ],
                 ),
               ),
-              TextButton.icon(
-                onPressed: onHelpful,
-                style: TextButton.styleFrom(
-                  foregroundColor: helpful ? AppPalette.primary : textSecondary,
-                ),
-                icon: Icon(
-                  helpful ? Icons.thumb_up_rounded : Icons.thumb_up_outlined,
-                  size: 18,
-                ),
-                label: Text('${material.helpful}'),
+              AppSelectChip(
+                icon: helpful
+                    ? Icons.thumb_up_rounded
+                    : Icons.thumb_up_outlined,
+                label: '${material.helpful}',
+                selected: helpful,
+                compact: true,
+                showArrow: false,
+                showBorder: false,
+                onTap: onHelpful,
               ),
             ],
           ),

@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/pages/chat_room.dart';
-import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/pages/shared_widgets/info_line.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
@@ -446,7 +445,7 @@ class _PostCard extends StatelessWidget {
           ],
           Row(
             children: [
-              Icon(lostFoundIcon(post.category), size: 16, color: color),
+              AppIcon(lostFoundIcon(post.category), size: 16, color: color),
               const Gap(6),
               Text(
                 match

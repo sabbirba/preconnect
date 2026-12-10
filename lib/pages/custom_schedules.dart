@@ -491,7 +491,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
         IconButton(
           tooltip: 'Add custom schedule',
           onPressed: _openEditor,
-          icon: const Icon(Icons.add_rounded),
+          icon: const AppIcon(Icons.add_rounded),
         ),
       ],
       body: FutureBuilder<List<CustomSchedule>>(

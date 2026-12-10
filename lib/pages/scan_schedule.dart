@@ -158,7 +158,7 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, color: Colors.white, size: 34),
+          const AppIcon(Icons.error_outline, color: Colors.white, size: 34),
           const Gap(12),
           const Text(
             'Camera unavailable',
@@ -306,7 +306,7 @@ class FriendsAddedView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Gap(8),
-          const Icon(
+          const AppIcon(
             Icons.check_circle_rounded,
             size: 56,
             color: AppPalette.accent,

@@ -11,9 +11,11 @@ class AppSelectChip extends StatelessWidget {
     this.compact = false,
     this.borderRadius = 18,
     this.showBorder = true,
+    this.tooltip,
   });
 
   final String? label;
+  final String? tooltip;
   final IconData? icon;
   final bool selected;
   final VoidCallback? onTap;
@@ -41,15 +43,18 @@ class AppSelectChip extends StatelessWidget {
 
     final chipIcon = icon;
     if (chipIcon != null && label == null && !showArrow && !showBorder) {
-      return InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(HeaderActionButton.size / 2),
-        child: SizedBox.square(
-          dimension: HeaderActionButton.size,
-          child: Icon(
-            chipIcon,
-            size: HeaderActionButton.iconSize,
-            color: primaryColor,
+      return Tooltip(
+        message: tooltip ?? '',
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(HeaderActionButton.size / 2),
+          child: SizedBox.square(
+            dimension: HeaderActionButton.size,
+            child: AppIcon(
+              chipIcon,
+              size: HeaderActionButton.iconSize,
+              color: primaryColor,
+            ),
           ),
         ),
       );
@@ -64,16 +69,24 @@ class AppSelectChip extends StatelessWidget {
           horizontal: horizontalPadding,
           vertical: verticalPadding,
         ),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(resolvedRadius),
-          border: showBorder ? Border.all(color: borderColor) : null,
-        ),
+        decoration: AppGlass.enabled
+            ? BoxDecoration(
+                color: selected
+                    ? AppPalette.primary.withValues(alpha: 0.14)
+                    : AppGlass.field(context),
+                borderRadius: BorderRadius.circular(resolvedRadius),
+              )
+            : BoxDecoration(
+                color: backgroundColor,
+                borderRadius: BorderRadius.circular(resolvedRadius),
+                border: showBorder ? Border.all(color: borderColor) : null,
+              ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(
+              AppIcon(
                 icon,
                 size: label == null ? (compact ? 22 : 24) : (compact ? 15 : 16),
                 color: primaryColor,
@@ -83,7 +96,7 @@ class AppSelectChip extends StatelessWidget {
             if (label != null) Text(label!, style: labelStyle),
             if (showArrow) ...[
               if (label != null && icon == null) Gap(compact ? 4 : 6),
-              Icon(
+              AppIcon(
                 Icons.expand_more_rounded,
                 size: compact ? 16 : 18,
                 color: primaryColor,
@@ -125,6 +138,23 @@ class AppSelectDropdownChip<T> extends StatelessWidget {
   final double borderRadius;
   final bool showArrow;
   final bool showBorder;
+
+  NativeAction get nativeAction => NativeAction(
+    label: title ?? label,
+    text: label,
+    icon: icon,
+    selected: selected,
+    menuTitle: title,
+    menu: [
+      for (final option in options)
+        NativeMenuOption(
+          label: option.label,
+          subtitle: option.subtitle,
+          checked: option.value == selectedValue,
+          onSelected: () => onSelected(option.value),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -316,21 +346,25 @@ class AppSearchField extends StatelessWidget {
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: TextStyle(color: hintColor),
-        prefixIcon: Icon(Icons.search, color: hintColor),
+        prefixIcon: AppIcon(Icons.search, color: hintColor),
         suffixIcon: query.trim().isEmpty
             ? null
             : IconButton(
                 onPressed: onClear ?? controller.clear,
-                icon: Icon(Icons.close, color: hintColor),
+                icon: AppIcon(Icons.close, color: hintColor),
               ),
         isDense: true,
         contentPadding: contentPadding,
+        filled: AppGlass.enabled ? true : null,
+        fillColor: AppGlass.enabled ? AppGlass.field(context) : null,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(borderRadius),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(borderRadius),
-          borderSide: BorderSide(color: borderColor),
+          borderSide: AppGlass.enabled
+              ? BorderSide.none
+              : BorderSide(color: borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(borderRadius),

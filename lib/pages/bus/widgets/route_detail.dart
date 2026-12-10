@@ -56,7 +56,7 @@ class _BusRouteDetailPageState extends State<BusRouteDetailPage> {
       title: title,
       subtitle: subtitle,
       icon: Icons.directions_bus_filled_rounded,
-      actions: const [_BusSyncButton()],
+      actions: [_busSyncButton],
       body: AppRefreshList(
         onRefresh: _BusLive.reconnect,
         children: [
@@ -485,7 +485,7 @@ class _NextStopHighlightCard extends StatelessWidget {
                 color: AppPalette.primary.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
+              child: AppIcon(
                 Icons.location_on_rounded,
                 color: AppPalette.primary,
                 size: 22,
@@ -638,17 +638,20 @@ class _RouteStopTimelineTile extends StatelessWidget {
           Expanded(
             child: Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: isHighlighted
-                    ? AppPalette.primary.withValues(alpha: 0.12)
-                    : AppPalette.primary.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(14),
-                border: isHighlighted
-                    ? Border.all(
-                        color: AppPalette.primary.withValues(alpha: 0.35),
-                        width: 1.5,
-                      )
-                    : null,
+              decoration: AppGlass.decorate(
+                context,
+                BoxDecoration(
+                  color: isHighlighted
+                      ? AppPalette.primary.withValues(alpha: 0.12)
+                      : AppPalette.primary.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(14),
+                  border: isHighlighted
+                      ? Border.all(
+                          color: AppPalette.primary.withValues(alpha: 0.35),
+                          width: 1.5,
+                        )
+                      : null,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,14 +676,18 @@ class _RouteStopTimelineTile extends StatelessWidget {
                             horizontal: 8,
                             vertical: 3,
                           ),
-                          decoration: BoxDecoration(
-                            color: AppPalette.primary.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(20),
+                          decoration: AppGlass.decorate(
+                            context,
+                            BoxDecoration(
+                              color: AppPalette.primary.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            shadow: false,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
+                              AppIcon(
                                 Icons.directions_bus_rounded,
                                 color: AppPalette.primary,
                                 size: 12,

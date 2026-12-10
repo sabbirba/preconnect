@@ -226,7 +226,7 @@ class _SettingsPageState extends State<SettingsPage>
                 context,
                 isDark ? ThemeMode.light : ThemeMode.dark,
               ),
-              icon: Icon(
+              icon: AppIcon(
                 isDark ? Icons.wb_sunny_outlined : Icons.dark_mode_outlined,
                 color: AppPalette.primary,
               ),
@@ -364,11 +364,14 @@ class _SettingsPageState extends State<SettingsPage>
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppPalette.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppPalette.primary.withValues(alpha: 0.22),
+                    decoration: AppGlass.decorate(
+                      context,
+                      BoxDecoration(
+                        color: AppPalette.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppPalette.primary.withValues(alpha: 0.22),
+                        ),
                       ),
                     ),
                     child: Row(
@@ -500,10 +503,11 @@ class _ToggleRow extends StatelessWidget {
           ),
         ),
         const Gap(12),
-        Switch(
+        Switch.adaptive(
           value: value,
           onChanged: onChanged,
-          activeThumbColor: AppPalette.primary,
+          activeThumbColor: AppGlass.enabled ? null : AppPalette.primary,
+          activeTrackColor: AppGlass.enabled ? AppPalette.primary : null,
         ),
       ],
     );

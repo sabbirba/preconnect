@@ -5,8 +5,10 @@ import 'dart:ui' as ui;
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:flutter/foundation.dart'
-    show ValueListenable, TargetPlatform, kIsWeb;
+    show ValueListenable, TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoActivityIndicator, CupertinoSliverRefreshControl;
 import 'package:gap/gap.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -26,12 +28,16 @@ import 'package:preconnect/tools/web_shared.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:preconnect/pages/home_tab.dart';
+import 'package:preconnect/tools/native_shell.dart';
+import 'package:preconnect/tools/app_icons.dart';
+import 'package:preconnect/pages/shared_widgets/session_selector.dart';
 import 'package:preconnect/model/section_info.dart';
 import 'package:preconnect/tools/string_utils.dart';
 
 export 'package:preconnect/tools/web_shared.dart';
 
 part 'shared_widgets/ui_core.dart';
+part 'shared_widgets/ui_icons.dart';
 part 'shared_widgets/ui_dialogs.dart';
 part 'shared_widgets/ui_selects.dart';
 part 'shared_widgets/ui_refresh.dart';
@@ -132,7 +138,7 @@ class CopyableCode extends StatelessWidget {
         const Gap(4),
         GestureDetector(
           onTap: copy,
-          child: Icon(
+          child: AppIcon(
             Icons.copy_rounded,
             size: 15,
             color: AppPalette.textSecondary(context),
@@ -274,6 +280,7 @@ void showAppSnackBar(
   String actionLabel = 'Close',
   VoidCallback? onAction,
   Duration duration = const Duration(seconds: 2),
+  ScaffoldMessengerState? messenger,
 }) {
   if (kIsWeb) return;
   final trimmed = message.trim();
@@ -286,23 +293,28 @@ void showAppSnackBar(
   }
   _lastSnackMessage = trimmed;
   _lastSnackAt = now;
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  final messenger = ScaffoldMessenger.of(context);
-  messenger.clearSnackBars();
-  messenger.showSnackBar(
+  final target = messenger ?? ScaffoldMessenger.of(context);
+  target.clearSnackBars();
+  target.showSnackBar(
     SnackBar(
       content: Text(trimmed, style: const TextStyle(color: Colors.white)),
-      backgroundColor: isDark ? const Color(0xFF1E6BE3) : AppPalette.primary,
+      backgroundColor: AppGlass.enabled
+          ? AppPalette.primary.withValues(alpha: 0.88)
+          : AppPalette.primary,
       duration: duration,
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: AppGlass.enabled
+          ? StadiumBorder(
+              side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+            )
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       action: SnackBarAction(
         label: actionLabel,
         textColor: Colors.white,
         onPressed: () {
           try {
-            messenger.hideCurrentSnackBar();
+            target.hideCurrentSnackBar();
           } catch (_) {}
           if (onAction != null) {
             onAction();
@@ -371,7 +383,7 @@ void _showPdfSnackBar(
   messenger.showSnackBar(
     SnackBar(
       content: Text(message, style: const TextStyle(color: Colors.white)),
-      backgroundColor: isDark ? const Color(0xFF1E6BE3) : AppPalette.primary,
+      backgroundColor: AppPalette.primary,
       duration: const Duration(seconds: 2),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -398,7 +410,6 @@ class ActionBannerCard extends StatelessWidget {
     this.subtitle,
     required this.onTap,
     this.iconColor = AppPalette.primary,
-    this.iconDecoration = false,
     this.showTrailingIcon = true,
     this.showBorder = true,
     this.centered = false,
@@ -411,7 +422,6 @@ class ActionBannerCard extends StatelessWidget {
   final String? subtitle;
   final VoidCallback onTap;
   final Color iconColor;
-  final bool iconDecoration;
   final bool showTrailingIcon;
   final bool showBorder;
   final bool centered;
@@ -424,8 +434,6 @@ class ActionBannerCard extends StatelessWidget {
     Widget label(String text, double size, FontWeight weight, Color color) =>
         Text(
           text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: size, fontWeight: weight, color: color),
         );
     final texts = Column(
@@ -454,26 +462,32 @@ class ActionBannerCard extends StatelessWidget {
           horizontal: centered ? 12 : 14,
           vertical: 12,
         ),
-        decoration: BoxDecoration(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-          border: showBorder
-              ? Border.all(
-                  color: secondary.withValues(
-                    alpha: Theme.of(context).brightness == Brightness.dark
-                        ? 0.22
-                        : 0.16,
-                  ),
-                )
-              : null,
+        decoration: AppGlass.decorate(
+          context,
+          BoxDecoration(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            border: showBorder
+                ? Border.all(
+                    color: secondary.withValues(
+                      alpha: Theme.of(context).brightness == Brightness.dark
+                          ? 0.22
+                          : 0.16,
+                    ),
+                  )
+                : null,
+          ),
         ),
         child: Row(
+          mainAxisAlignment: centered
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.start,
           children: centered
               ? [
                   if (iconWidget != null)
                     iconWidget!
                   else if (icon != null)
-                    Icon(icon, color: iconColor, size: 22),
+                    AppIcon(icon, color: iconColor, size: 22),
                   const Gap(10),
                   Flexible(child: texts),
                 ]
@@ -482,21 +496,14 @@ class ActionBannerCard extends StatelessWidget {
                     iconWidget!,
                     const Gap(12),
                   ] else if (icon != null) ...[
-                    if (iconDecoration)
-                      SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: Icon(icon, color: iconColor, size: 18),
-                      )
-                    else
-                      Icon(icon, color: iconColor, size: 30),
+                    AppIcon(icon, color: iconColor, size: 30),
                     const Gap(12),
                   ],
                   Expanded(child: texts),
                   if (trailing != null)
                     trailing!
                   else if (showTrailingIcon)
-                    Icon(Icons.chevron_right, color: secondary),
+                    AppIcon(Icons.chevron_right, color: secondary),
                 ],
         ),
       ),
@@ -672,7 +679,7 @@ class PreConnectDiscordIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Icon(
+    return AppIcon(
       Icons.discord,
       size: size,
       color: color ?? const Color.fromRGBO(88, 101, 242, 1),
@@ -827,7 +834,7 @@ class EmailLink extends StatelessWidget {
   Widget build(BuildContext context) {
     if (compact) {
       return _SponsorActionChip(
-        iconWidget: const Icon(
+        iconWidget: const AppIcon(
           Icons.mail_outline_rounded,
           size: 18,
           color: AppPalette.primary,
@@ -1017,7 +1024,7 @@ class _SupporterAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
       ),
-      child: Icon(
+      child: AppIcon(
         Icons.person_rounded,
         size: size * 0.52,
         color: AppPalette.textPrimary(context),
@@ -1265,7 +1272,7 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
             runSpacing: 8,
             children: [
               _SponsorActionChip(
-                iconWidget: const Icon(
+                iconWidget: const AppIcon(
                   Icons.volunteer_activism_rounded,
                   size: 18,
                   color: AppPalette.primary,
@@ -1274,7 +1281,7 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
                 onTap: () => showFundingSupportSheet(context),
               ),
               _SponsorActionChip(
-                iconWidget: const Icon(
+                iconWidget: const AppIcon(
                   Icons.chat_rounded,
                   size: 18,
                   color: AppPalette.primary,
@@ -1334,14 +1341,21 @@ class _SponsorActionChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: AppPalette.textSecondary(context).withValues(alpha: 0.18),
+          decoration: AppGlass.decorate(
+            context,
+            BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: AppPalette.textSecondary(
+                  context,
+                ).withValues(alpha: 0.18),
+              ),
             ),
+            shadow: false,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               iconWidget!,
               const Gap(8),

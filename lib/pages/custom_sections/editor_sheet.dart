@@ -470,11 +470,14 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                   horizontal: 10,
                   vertical: 8,
                 ),
-                decoration: BoxDecoration(
-                  color: AppPalette.primary.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppPalette.primary.withValues(alpha: 0.2),
+                decoration: AppGlass.decorate(
+                  context,
+                  BoxDecoration(
+                    color: AppPalette.primary.withValues(alpha: 0.04),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppPalette.primary.withValues(alpha: 0.2),
+                    ),
                   ),
                 ),
                 child: Row(
@@ -487,7 +490,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                         decoration: const BoxDecoration(
                           color: Colors.transparent,
                         ),
-                        child: const Icon(
+                        child: const AppIcon(
                           Icons.remove,
                           size: 18,
                           color: AppPalette.primary,
@@ -529,7 +532,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                         decoration: const BoxDecoration(
                           color: Colors.transparent,
                         ),
-                        child: const Icon(
+                        child: const AppIcon(
                           Icons.add,
                           size: 18,
                           color: AppPalette.primary,

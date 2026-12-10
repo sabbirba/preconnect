@@ -235,7 +235,7 @@ class _ExamScheduleState extends State<ExamSchedule>
 
   @override
   Widget build(BuildContext context) {
-    final subtitleText = selectedSemesterName ?? '';
+    final subtitleText = titleCaseWords(selectedSemesterName ?? '');
 
     final isCurrentSemester =
         selectedSemesterSessionId == null ||
@@ -250,6 +250,7 @@ class _ExamScheduleState extends State<ExamSchedule>
         if (isCurrentSemester)
           AppSelectChip(
             icon: Icons.history_rounded,
+            tooltip: 'Show Completed',
             selected: _showDoneExams,
             compact: true,
             showArrow: false,

@@ -800,7 +800,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 22, color: AppPalette.primary),
+                    AppIcon(icon, size: 22, color: AppPalette.primary),
                     const Gap(6),
                     Text(
                       label,
@@ -1456,7 +1456,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
               IconButton(
                 tooltip: 'Share',
                 onPressed: _coolingDown ? null : _showAttachMenu,
-                icon: const Icon(
+                icon: const AppIcon(
                   Icons.add_circle_outline_rounded,
                   size: 26,
                   color: AppPalette.primary,
@@ -1493,7 +1493,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                   return IconButton(
                     tooltip: 'Send',
                     onPressed: canSend ? _send : null,
-                    icon: Icon(
+                    icon: AppIcon(
                       Icons.send_rounded,
                       color: canSend ? AppPalette.primary : textSecondary,
                     ),
@@ -1796,15 +1796,19 @@ class _JumpToLatest extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Material(
-          color: Theme.of(context).colorScheme.surface,
+          color: AppGlass.enabled
+              ? AppGlass.solid(context)
+              : Theme.of(context).colorScheme.surface,
           elevation: 3,
-          shape: const CircleBorder(),
+          shape: AppGlass.enabled
+              ? CircleBorder(side: BorderSide(color: AppGlass.rim(context)))
+              : const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: const SizedBox.square(
               dimension: HeaderActionButton.size,
-              child: Icon(
+              child: AppIcon(
                 Icons.keyboard_arrow_down_rounded,
                 size: HeaderActionButton.iconSize,
                 color: AppPalette.primary,
@@ -1837,7 +1841,7 @@ class _ComposerBanner extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Icon(icon, size: 16, color: AppPalette.primary),
+          child: AppIcon(icon, size: 16, color: AppPalette.primary),
         ),
         Expanded(
           child: Text(
@@ -1851,7 +1855,7 @@ class _ComposerBanner extends StatelessWidget {
           tooltip: 'Remove',
           visualDensity: VisualDensity.compact,
           onPressed: onClear,
-          icon: Icon(Icons.close_rounded, size: 18, color: textSecondary),
+          icon: AppIcon(Icons.close_rounded, size: 18, color: textSecondary),
         ),
       ],
     );
@@ -2022,7 +2026,7 @@ class AttachedPhotos extends StatelessWidget {
                             shape: BoxShape.circle,
                             border: Border.all(color: card, width: 1.5),
                           ),
-                          child: Icon(
+                          child: AppIcon(
                             Icons.close_rounded,
                             size: 13,
                             color: card,
@@ -2061,14 +2065,18 @@ class _AttachedFiles extends StatelessWidget {
           separatorBuilder: (context, index) => const Gap(8),
           itemBuilder: (context, index) => Container(
             padding: const EdgeInsets.only(left: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: textSecondary.withValues(alpha: 0.3)),
+            decoration: AppGlass.decorate(
+              context,
+              BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: textSecondary.withValues(alpha: 0.3)),
+              ),
+              shadow: false,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                const AppIcon(
                   Icons.picture_as_pdf_outlined,
                   size: 16,
                   color: AppPalette.primary,
@@ -2091,7 +2099,7 @@ class _AttachedFiles extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   iconSize: 16,
                   onPressed: () => onRemove(index),
-                  icon: Icon(Icons.close_rounded, color: textSecondary),
+                  icon: AppIcon(Icons.close_rounded, color: textSecondary),
                 ),
               ],
             ),
@@ -2217,9 +2225,12 @@ class _MessageBubble extends StatelessWidget {
                 horizontal: _inset,
                 vertical: 8,
               ),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(_ChatPhotos.radius),
-                border: Border.all(color: borderColor),
+              decoration: AppGlass.decorate(
+                context,
+                BoxDecoration(
+                  borderRadius: BorderRadius.circular(_ChatPhotos.radius),
+                  border: Border.all(color: borderColor),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2336,16 +2347,22 @@ class _MessageBubble extends StatelessWidget {
                                 horizontal: 7,
                                 vertical: 2,
                               ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                color: mine.contains(entry.key)
-                                    ? AppPalette.primary.withValues(alpha: 0.18)
-                                    : AppPalette.card(context),
-                                border: Border.all(
+                              decoration: AppGlass.decorate(
+                                context,
+                                BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
                                   color: mine.contains(entry.key)
-                                      ? AppPalette.primary
-                                      : textSecondary.withValues(alpha: 0.2),
+                                      ? AppPalette.primary.withValues(
+                                          alpha: 0.18,
+                                        )
+                                      : AppPalette.card(context),
+                                  border: Border.all(
+                                    color: mine.contains(entry.key)
+                                        ? AppPalette.primary
+                                        : textSecondary.withValues(alpha: 0.2),
+                                  ),
                                 ),
+                                shadow: false,
                               ),
                               child: Text(
                                 '${entry.key} ${entry.value}',
@@ -2368,7 +2385,7 @@ class _MessageBubble extends StatelessWidget {
                           ),
                         if (isMine &&
                             message.status == ChatMessageStatus.sending)
-                          Icon(
+                          AppIcon(
                             Icons.schedule_rounded,
                             size: 12,
                             color: textSecondary,
@@ -2380,7 +2397,7 @@ class _MessageBubble extends StatelessWidget {
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                AppIcon(
                                   Icons.error_outline_rounded,
                                   size: 12,
                                   color: AppPalette.danger,
@@ -2523,12 +2540,9 @@ class _ChatImageState extends State<_ChatImage> {
       draggable: false,
       actions: [
         Builder(
-          builder: (buttonContext) => IconButton(
+          builder: (buttonContext) => AppSheetIconButton(
             tooltip: 'Save',
-            icon: Icon(
-              Icons.adaptive.share,
-              color: AppPalette.textSecondary(buttonContext),
-            ),
+            icon: Icons.adaptive.share,
             onPressed: () => _save(
               buttonContext,
               urls[page.value],
@@ -2645,7 +2659,7 @@ class _PinnedNote extends StatelessWidget {
                 tooltip: 'Unpin',
                 visualDensity: VisualDensity.compact,
                 onPressed: onUnpin,
-                icon: Icon(
+                icon: AppIcon(
                   Icons.close_rounded,
                   size: 18,
                   color: AppPalette.textSecondary(context),
@@ -2693,14 +2707,10 @@ class _AttachOption extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
-              Container(
+              SizedBox(
                 width: 52,
                 height: 52,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color.withValues(alpha: 0.14),
-                ),
-                child: Icon(icon, color: color, size: 24),
+                child: AppIcon(icon, color: color, size: 24),
               ),
               const Gap(6),
               Text(
@@ -3056,9 +3066,12 @@ class _FileCardState extends State<_FileCard> {
       child: Container(
         width: _cardWidth(context),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(_ChatPhotos.radius - 4),
-          border: Border.all(color: textSecondary.withValues(alpha: 0.25)),
+        decoration: AppGlass.decorate(
+          context,
+          BoxDecoration(
+            borderRadius: BorderRadius.circular(_ChatPhotos.radius - 4),
+            border: Border.all(color: textSecondary.withValues(alpha: 0.25)),
+          ),
         ),
         child: Row(
           children: [
@@ -3069,7 +3082,7 @@ class _FileCardState extends State<_FileCard> {
                 color: AppPalette.primary.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: const Icon(
+              child: const AppIcon(
                 Icons.picture_as_pdf_outlined,
                 size: 20,
                 color: AppPalette.primary,
@@ -3082,8 +3095,6 @@ class _FileCardState extends State<_FileCard> {
                 children: [
                   Text(
                     widget.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -3361,7 +3372,7 @@ class _PollOption extends StatelessWidget {
                   if (selected)
                     const Padding(
                       padding: EdgeInsets.only(right: 6),
-                      child: Icon(
+                      child: AppIcon(
                         Icons.check_circle_rounded,
                         size: 14,
                         color: AppPalette.primary,
@@ -3526,7 +3537,7 @@ class _PollSheetState extends State<_PollSheet> {
                           tooltip: 'Remove Option',
                           visualDensity: VisualDensity.compact,
                           onPressed: () => _removeOption(index),
-                          icon: Icon(
+                          icon: AppIcon(
                             Icons.close_rounded,
                             size: 18,
                             color: AppPalette.textSecondary(context),
@@ -3548,13 +3559,10 @@ class _PollSheetState extends State<_PollSheet> {
             if (_options.length < _maxOptions)
               Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppPalette.primary,
-                  ),
+                child: AppActionButton(
                   onPressed: _addOption,
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add Option'),
+                  icon: Icons.add_rounded,
+                  label: 'Add Option',
                 ),
               ),
             const Gap(8),

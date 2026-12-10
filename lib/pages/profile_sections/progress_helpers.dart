@@ -162,9 +162,13 @@ class _OptionWrap extends StatelessWidget {
           children: items.map((item) {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppPalette.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(999),
+              decoration: AppGlass.decorate(
+                context,
+                BoxDecoration(
+                  color: AppPalette.accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                shadow: false,
               ),
               child: Text(
                 item,

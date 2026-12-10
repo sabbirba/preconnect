@@ -321,6 +321,7 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
     return AppPageScaffold(
       title: 'Extra Classes',
       subtitle: 'Personal Routine',
+      pullToRefresh: true,
       actions: [
         AppRefreshButton(
           isLoading: _catalogueLoading,
@@ -329,7 +330,7 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
         IconButton(
           tooltip: 'Help',
           onPressed: _showHelp,
-          icon: const Icon(
+          icon: const AppIcon(
             Icons.help_outline_rounded,
             color: AppPalette.primary,
           ),
@@ -344,11 +345,14 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
                   child: AppSearchField(controller: _search, query: _query),
                 ),
                 if (_storageError != null)
-                  ListTile(
-                    title: Text(_storageError!),
-                    trailing: AppActionButton(
-                      onPressed: _loadSaved,
-                      label: 'Retry',
+                  Padding(
+                    padding: kPageListPadding.copyWith(top: 0, bottom: 12),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(_storageError!)),
+                        const Gap(12),
+                        AppActionButton(onPressed: _loadSaved, label: 'Retry'),
+                      ],
                     ),
                   ),
                 if (_catalogueError != null)
@@ -357,7 +361,8 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
                     child: Text(_catalogueError!),
                   ),
                 Expanded(
-                  child: ListView.builder(
+                  child: AppRefreshList.builder(
+                    onRefresh: () => _loadCatalogue(forceRefresh: true),
                     padding: kPageListPadding.copyWith(top: 0),
                     itemCount: _extras.length + results.length,
                     itemBuilder: (context, index) {

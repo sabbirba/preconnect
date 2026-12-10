@@ -82,7 +82,10 @@ class _FacultyRatingBadgeState extends State<FacultyRatingBadge> {
             title: 'Student Reviews',
             subtitle: label,
             leadingIcon: Icons.star_outline_rounded,
-            trailing: Icon(Icons.chevron_right_rounded, color: textSecondary),
+            trailing: AppIcon(
+              Icons.chevron_right_rounded,
+              color: textSecondary,
+            ),
             onTap: () => showFacultyReviews(
               context,
               initial: widget.initial,
@@ -391,7 +394,7 @@ class _Stars extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 1; i <= 5; i++)
-          Icon(
+          AppIcon(
             value >= i - 0.25
                 ? Icons.star_rounded
                 : value >= i - 0.75
@@ -436,7 +439,7 @@ class _StarRow extends StatelessWidget {
               tooltip: '$i of 5',
               visualDensity: VisualDensity.compact,
               onPressed: () => onChanged(i),
-              icon: Icon(
+              icon: AppIcon(
                 i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
                 color: i <= value
                     ? AppPalette.primary
@@ -482,7 +485,7 @@ class _ReviewCard extends StatelessWidget {
                     tooltip: 'Report',
                     visualDensity: VisualDensity.compact,
                     onPressed: onReport,
-                    icon: Icon(
+                    icon: AppIcon(
                       Icons.flag_outlined,
                       size: 18,
                       color: textSecondary,

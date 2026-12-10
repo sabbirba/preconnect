@@ -262,10 +262,8 @@ void main() {
         expect(card.left, search.left);
         expect(card.top - search.bottom, 12);
         expect(find.byType(Divider), findsNothing);
-        expect(
-          tester.getCenter(find.byTooltip('Help')).dx,
-          greaterThan(tester.getCenter(find.byTooltip('Refresh')).dx),
-        );
+        expect(find.byTooltip('Refresh'), findsNothing);
+        expect(find.byTooltip('Help'), findsOneWidget);
         await tester.tap(find.byTooltip('Help'));
         await tester.pumpAndSettle();
         expect(find.text('Extra Classes Help'), findsOneWidget);
@@ -286,7 +284,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Local Routine'), findsOneWidget);
-        await tester.tap(find.byIcon(Icons.close_rounded));
+        Navigator.of(tester.element(find.text('Local Routine'))).pop();
         await tester.pumpAndSettle();
 
         expect(

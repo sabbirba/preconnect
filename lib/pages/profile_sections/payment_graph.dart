@@ -66,7 +66,7 @@ class PaymentGraph extends StatelessWidget {
             label: 'Due',
             value: dueRatio,
             amount: dueTotal,
-            color: const Color(0xFFFF8A34),
+            color: AppPalette.warning,
           ),
           const Gap(6),
           Text(

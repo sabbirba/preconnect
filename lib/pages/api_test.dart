@@ -231,7 +231,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
                 icon: Icons.star_outline_rounded,
                 title: 'Wishlist',
                 subtitle: 'Advising',
-                color: const Color(0xFFFF8A34),
+                color: AppPalette.warning,
                 onTap: () {
                   Navigator.push(
                     context,
@@ -260,7 +260,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
                 icon: Icons.science_outlined,
                 title: 'Lab',
                 subtitle: 'Sections',
-                color: const Color(0xFF00A8E8),
+                color: AppPalette.info,
                 onTap: () {
                   Navigator.push(
                     context,
@@ -296,23 +296,14 @@ class _ApiTestPageState extends State<ApiTestPage> {
           const Gap(12),
           _TokenField(label: 'ID Token', value: _idToken),
           const Gap(16),
-          DropdownButtonFormField<String>(
-            initialValue: _method,
-            style: TextStyle(
-              color: AppPalette.textPrimary(context),
-              fontSize: 14,
-            ),
-            dropdownColor: const Color(0xFF1E1E1E),
-            decoration: appInputDecoration(context),
-            items: _methods
-                .map((m) => DropdownMenuItem<String>(value: m, child: Text(m)))
-                .toList(),
-            onChanged: (value) {
-              if (value == null) return;
-              setState(() {
-                _method = value;
-              });
-            },
+          AppSelectDropdownChip<String>(
+            label: _method,
+            title: 'Method',
+            options: [
+              for (final m in _methods) AppSelectOption(value: m, label: m),
+            ],
+            selectedValue: _method,
+            onSelected: (value) => setState(() => _method = value),
           ),
           const Gap(12),
           TextField(
@@ -382,12 +373,17 @@ class _TokenField extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: AppPalette.textSecondary(context).withValues(alpha: 0.22),
+          decoration: AppGlass.decorate(
+            context,
+            BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppPalette.textSecondary(
+                  context,
+                ).withValues(alpha: 0.22),
+              ),
+              color: AppPalette.card(context).withValues(alpha: 0.35),
             ),
-            color: AppPalette.card(context).withValues(alpha: 0.35),
           ),
           child: SelectableText(
             displayValue,

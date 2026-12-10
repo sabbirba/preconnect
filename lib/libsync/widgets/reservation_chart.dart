@@ -18,12 +18,12 @@ class _ChartPainter extends CustomPainter {
       ..strokeWidth = 1
       ..style = PaintingStyle.stroke;
     final barPaint = Paint()
-      ..color = const Color(0xFFF05A28)
+      ..color = AppPalette.warning
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
     final highlightPaint = Paint()
-      ..color = const Color(0xFFF05A28)
+      ..color = AppPalette.warning
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
@@ -146,7 +146,7 @@ class _ChartPainter extends CustomPainter {
         Rect.fromLTWH(left, top, width, height),
         const Radius.circular(6),
       ),
-      Paint()..color = const Color(0xFFF05A28),
+      Paint()..color = AppPalette.warning,
     );
     painter.paint(canvas, Offset(left + 6, top + 4));
   }

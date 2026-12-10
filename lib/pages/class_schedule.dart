@@ -511,7 +511,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
 
   @override
   Widget build(BuildContext context) {
-    final subtitleText = selectedSemesterName ?? '';
+    final subtitleText = titleCaseWords(selectedSemesterName ?? '');
 
     final currentSessionId = AppStorage.instance.getIntSync(
       StorageKeys.currentSessionSemesterId,
@@ -534,6 +534,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
         if (isCurrentSemester)
           AppSelectChip(
             icon: Icons.history_rounded,
+            tooltip: 'Show Completed',
             selected: _showDoneSections,
             compact: true,
             showArrow: false,

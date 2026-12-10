@@ -454,7 +454,7 @@ class _LibSyncPageState extends State<LibSyncPage>
               context: context,
               isDark: isDark,
               icon: Icons.error_outline,
-              iconColor: Colors.red,
+              iconColor: AppPalette.danger,
               title: 'Authentication Error',
               message: _getFriendlyErrorMessage(state.errorMessage),
               buttonLabel: 'Sign In Again',
@@ -487,7 +487,8 @@ class _LibSyncPageState extends State<LibSyncPage>
                   icon: Icons.sync_rounded,
                 ),
                 IconButton(
-                  icon: const Icon(Icons.logout),
+                  tooltip: 'Sign Out',
+                  icon: const AppIcon(Icons.logout),
                   onPressed: () async {
                     final logoutContext = context;
                     if (!logoutContext.mounted) return;
@@ -732,7 +733,7 @@ class _LibSyncPageState extends State<LibSyncPage>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 64, color: iconColor),
+              AppIcon(icon, size: 64, color: iconColor),
               const Gap(16),
               Text(
                 title,
@@ -901,7 +902,7 @@ class _StatsGrid extends StatelessWidget {
                 label: 'Confirmed',
                 value: confirmedRatio,
                 count: confirmed.toInt(),
-                color: Colors.green,
+                color: AppPalette.accent,
               ),
             ),
             const Gap(16),
@@ -910,7 +911,7 @@ class _StatsGrid extends StatelessWidget {
                 label: 'Cancelled',
                 value: cancelledRatio,
                 count: cancelled.toInt(),
-                color: Colors.red,
+                color: AppPalette.danger,
               ),
             ),
           ],
@@ -923,7 +924,7 @@ class _StatsGrid extends StatelessWidget {
                 label: 'Total',
                 value: total == 0 ? 0.0 : 1.0,
                 count: total.toInt(),
-                color: const Color(0xFF1E6BE3),
+                color: AppPalette.primary,
               ),
             ),
             const Gap(16),
@@ -932,7 +933,7 @@ class _StatsGrid extends StatelessWidget {
                 label: 'Today',
                 value: todayRatio,
                 count: today,
-                color: Colors.orange,
+                color: AppPalette.warning,
               ),
             ),
           ],
@@ -1044,13 +1045,13 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
             switch (status.toLowerCase()) {
               case 'confirmed':
               case 'presented':
-                statusColor = Colors.green;
+                statusColor = AppPalette.accent;
                 break;
               case 'cancelled':
-                statusColor = Colors.red;
+                statusColor = AppPalette.danger;
                 break;
               default:
-                statusColor = Colors.orange;
+                statusColor = AppPalette.warning;
             }
           }
 
@@ -1059,10 +1060,13 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
           return Container(
             margin: const EdgeInsets.symmetric(vertical: 6),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cardBorder),
+            decoration: AppGlass.decorate(
+              context,
+              BoxDecoration(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: cardBorder),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1073,7 +1077,7 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                     Expanded(
                       child: Row(
                         children: [
-                          Icon(
+                          AppIcon(
                             Icons.bookmark_outline_rounded,
                             size: 18,
                             color: statusColor,
@@ -1139,7 +1143,7 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                       Expanded(
                         child: AppActionButton(
                           label: 'Cancel',
-                          foregroundColor: Colors.red,
+                          foregroundColor: AppPalette.danger,
                           onPressed: () async {
                             final confirm =
                                 await showAppConfirmationWithActionDialog(
@@ -1149,7 +1153,7 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                                   message:
                                       'Are you sure you want to cancel this booking?',
                                   confirmLabel: 'Cancel',
-                                  confirmColor: Colors.red,
+                                  confirmColor: AppPalette.danger,
                                   onConfirm: () async {},
                                 );
                             if (confirm == true) {

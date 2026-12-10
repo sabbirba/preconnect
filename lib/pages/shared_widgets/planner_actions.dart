@@ -233,7 +233,9 @@ class PlannerScheduleButton extends StatelessWidget {
       bottom: 20,
       child: Center(
         child: Material(
-          color: AppPalette.card(context),
+          color: AppGlass.enabled
+              ? AppGlass.solid(context)
+              : AppPalette.card(context),
           elevation: 6,
           shape: StadiumBorder(
             side: BorderSide(color: AppPalette.accent.withValues(alpha: 0.6)),
@@ -255,7 +257,7 @@ class PlannerScheduleButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  const AppIcon(
                     Icons.calendar_month_rounded,
                     size: 18,
                     color: AppPalette.accent,
@@ -275,9 +277,13 @@ class PlannerScheduleButton extends StatelessWidget {
                       horizontal: 8,
                       vertical: 2,
                     ),
-                    decoration: BoxDecoration(
-                      color: AppPalette.accent.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(999),
+                    decoration: AppGlass.decorate(
+                      context,
+                      BoxDecoration(
+                        color: AppPalette.accent.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      shadow: false,
                     ),
                     child: Text(
                       '${picked.length}',

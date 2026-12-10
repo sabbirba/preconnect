@@ -17,9 +17,11 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
           ? 'Current'
           : SeatStatusService.archiveSemesterLabel(_selectedArchive),
       icon: Icons.insights_outlined,
+      pullToRefresh: true,
       actions: [
         AppSelectDropdownChip<String>(
           title: 'Select Semester',
+          icon: Icons.calendar_month_rounded,
           label: _selectedArchive.isEmpty
               ? 'Current'
               : SeatStatusService.archiveSemesterLabel(_selectedArchive),

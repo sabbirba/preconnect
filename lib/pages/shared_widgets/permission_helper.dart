@@ -144,9 +144,7 @@ class AppPermissionHelper {
       title: 'Permissions',
       subtitle:
           'Allow what you need now. You can change these anytime in Settings.',
-      actions: _closeAction,
       initialChildSize: 0.52,
-      showClose: false,
       dismissible: false,
       builder: (sheetContext, textPrimary, textSecondary) {
         return _AppPermissionBottomSheetContent(requirements: pending);
@@ -166,9 +164,7 @@ class AppPermissionHelper {
       context,
       title: 'Permissions',
       subtitle: 'Review what PreConnect can access.',
-      actions: _closeAction,
       initialChildSize: 0.7,
-      showClose: false,
       dismissible: false,
       builder: (sheetContext, textPrimary, textSecondary) {
         return _AppPermissionBottomSheetContent(requirements: requirements);
@@ -177,14 +173,6 @@ class AppPermissionHelper {
 
     _initNotificationsIfGranted();
   }
-
-  static final List<Widget> _closeAction = [
-    Builder(
-      builder: (sheetContext) => AppSheetCloseButton(
-        onPressed: () => Navigator.of(sheetContext).pop(),
-      ),
-    ),
-  ];
 
   static void _initNotificationsIfGranted() {
     Permission.notification.status.then((status) {
@@ -316,22 +304,25 @@ class _AppPermissionBottomSheetContentState
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: isGranted
-                ? AppPalette.primary.withValues(alpha: 0.08)
-                : textSecondary.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
+          decoration: AppGlass.decorate(
+            context,
+            BoxDecoration(
               color: isGranted
-                  ? AppPalette.primary.withValues(alpha: 0.16)
-                  : Colors.transparent,
-              width: 0.8,
+                  ? AppPalette.primary.withValues(alpha: 0.08)
+                  : textSecondary.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isGranted
+                    ? AppPalette.primary.withValues(alpha: 0.16)
+                    : Colors.transparent,
+                width: 0.8,
+              ),
             ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Icon(
+              AppIcon(
                 req.icon,
                 color: isGranted ? AppPalette.primary : textSecondary,
                 size: 32,
@@ -359,7 +350,7 @@ class _AppPermissionBottomSheetContentState
               ),
               const Gap(8),
               isGranted
-                  ? const Icon(
+                  ? const AppIcon(
                       Icons.check_circle_rounded,
                       color: AppPalette.primary,
                       size: 20,

@@ -195,6 +195,12 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       builder: (sheetContext) {
         return SafeArea(
           top: false,
+          bottom: !AppGlass.enabled,
+          minimum: EdgeInsets.only(
+            bottom: AppGlass.enabled
+                ? AppGlass.sheetBottom(sheetContext) - 6
+                : 0,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -424,11 +430,12 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       subtitle: 'Schedules',
       icon: Icons.people_outline,
       actions: [
-        IconButton(
-          onPressed: _exportAllFriendSchedules,
-          icon: const Icon(Icons.ios_share_rounded),
-          tooltip: 'Export Friend Codes',
-        ),
+        if (totalFriends > 0)
+          IconButton(
+            onPressed: _exportAllFriendSchedules,
+            icon: const AppIcon(Icons.ios_share_rounded),
+            tooltip: 'Export Friend Codes',
+          ),
       ],
       body: AppRefreshList(
         onRefresh: _handleRefresh,

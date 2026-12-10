@@ -373,30 +373,27 @@ class _DevsPageState extends State<DevsPage> {
                   ),
                 );
               },
-              icon: const Icon(
+              icon: const AppIcon(
                 Icons.settings_outlined,
                 color: AppPalette.primary,
               ),
             ),
           ],
-          body: RefreshIndicator(
-            onRefresh: _refreshContributors,
-            child: SelectionArea(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  const _IntroCard(),
+          body: SelectionArea(
+            child: AppRefreshList(
+              onRefresh: _refreshContributors,
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
+              children: [
+                const _IntroCard(),
+                const Gap(_sectionGap),
+                _buildPeopleSection(),
+                if (_sponsors.isNotEmpty) ...[
                   const Gap(_sectionGap),
-                  _buildPeopleSection(),
-                  if (_sponsors.isNotEmpty) ...[
-                    const Gap(_sectionGap),
-                    _buildSponsoredSection(),
-                  ],
-                  const Gap(_sectionGap),
-                  _buildFundingSection(),
+                  _buildSponsoredSection(),
                 ],
-              ),
+                const Gap(_sectionGap),
+                _buildFundingSection(),
+              ],
             ),
           ),
         );
@@ -565,7 +562,7 @@ class _SponsoredStrip extends StatelessWidget {
               title: sponsor.title,
               subtitle: sponsor.subtitle,
               iconWidget: sponsor.iconUrl.isEmpty
-                  ? const Icon(
+                  ? const AppIcon(
                       Icons.favorite_rounded,
                       size: 22,
                       color: AppPalette.primary,
@@ -577,7 +574,7 @@ class _SponsoredStrip extends StatelessWidget {
                         width: 22,
                         height: 22,
                         fit: BoxFit.cover,
-                        error: const Icon(
+                        error: const AppIcon(
                           Icons.favorite_rounded,
                           size: 22,
                           color: AppPalette.primary,
@@ -620,8 +617,6 @@ class _SponsoredTile extends StatelessWidget {
           children: [
             Text(
               title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -631,8 +626,6 @@ class _SponsoredTile extends StatelessWidget {
             const Gap(2),
             Text(
               subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11.5,
                 color: AppPalette.textSecondary(context),

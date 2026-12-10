@@ -10,11 +10,14 @@ class AppEmptyCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: AppPalette.card(context).withValues(alpha: 0.35),
-        border: Border.all(
-          color: AppPalette.textSecondary(context).withValues(alpha: 0.22),
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: AppPalette.card(context).withValues(alpha: 0.35),
+          border: Border.all(
+            color: AppPalette.textSecondary(context).withValues(alpha: 0.22),
+          ),
         ),
       ),
       child: Text(
@@ -48,7 +51,7 @@ class AppErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AppIcon(
               Icons.error_outline_rounded,
               size: 40,
               color: AppPalette.textSecondary(context),
@@ -117,10 +120,13 @@ class SectionListCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: cardColor,
-        border: Border.all(color: borderColor),
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: cardColor,
+          border: Border.all(color: borderColor),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

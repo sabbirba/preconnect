@@ -66,6 +66,9 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectGlassShell") {
+      GlassShell.register(registrar: registrar)
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectQuietMode") {
       registerQuietModeChannel(binaryMessenger: registrar.messenger())
     }

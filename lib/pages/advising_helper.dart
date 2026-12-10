@@ -532,6 +532,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     }
 
     return AppPageScaffold(
+      pullToRefresh: true,
       title: 'Advising',
       subtitle: 'Helper',
       icon: Icons.bolt_rounded,
@@ -563,7 +564,6 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
   }
 
   Widget _buildPhaseChips() {
-    final textSecondary = AppPalette.textSecondary(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       child: SingleChildScrollView(
@@ -573,18 +573,12 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
             for (final phase in AdvisingPhase.values)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(phase.label),
+                child: AppSelectChip(
+                  label: phase.label,
                   selected: _phase == phase,
-                  onSelected: (selected) {
-                    if (selected) _selectPhase(phase);
-                  },
-                  selectedColor: AppPalette.primary.withValues(alpha: 0.15),
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _phase == phase ? AppPalette.primary : textSecondary,
-                  ),
+                  compact: true,
+                  showArrow: false,
+                  onTap: () => _selectPhase(phase),
                 ),
               ),
           ],

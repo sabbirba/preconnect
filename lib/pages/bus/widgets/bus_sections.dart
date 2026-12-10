@@ -120,7 +120,7 @@ class _ContactsCard extends StatelessWidget {
                     height: 28,
                     decoration: const BoxDecoration(color: Colors.transparent),
                     alignment: Alignment.center,
-                    child: Icon(
+                    child: AppIcon(
                       Icons.person_rounded,
                       size: 16,
                       color: AppPalette.primary,
@@ -154,7 +154,7 @@ class _ContactsCard extends StatelessWidget {
                                   openMailComposer(context, entry.value.email),
                               borderRadius: BorderRadius.circular(999),
                               child: _InfoChip(
-                                iconWidget: const Icon(
+                                iconWidget: const AppIcon(
                                   Icons.email_rounded,
                                   size: 12,
                                   color: AppPalette.primary,
@@ -334,9 +334,12 @@ class _BusSectionSurface extends StatelessWidget {
     return Container(
       margin: margin,
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppPalette.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          color: AppPalette.primary.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(10),
+        ),
       ),
       child: child,
     );

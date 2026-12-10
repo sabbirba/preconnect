@@ -18,6 +18,14 @@ String formatSectionBadge(String? sectionName) {
 
 const EdgeInsets kPageListPadding = EdgeInsets.fromLTRB(14, 8, 14, 28);
 
+EdgeInsets appScrollPadding(BuildContext context, EdgeInsets padding) {
+  if (!AppGlass.enabled) return padding;
+  final inset = MediaQuery.paddingOf(context).bottom;
+  return inset == 0
+      ? padding
+      : padding.copyWith(bottom: padding.bottom + inset);
+}
+
 ({double itemWidth, double spacing}) quickAccessGridLayout(
   double maxWidth, {
   int targetColumns = 4,
@@ -44,6 +52,34 @@ const EdgeInsets kPageListPadding = EdgeInsets.fromLTRB(14, 8, 14, 28);
 }
 
 const double kListCacheExtent = 600;
+
+bool get appCupertino => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+Widget appRefreshView({
+  required RefreshCallback onRefresh,
+  required Widget sliver,
+  required EdgeInsets padding,
+  ScrollController? controller,
+  required Widget Function(ScrollPhysics physics) material,
+}) {
+  if (!appCupertino) {
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: material(const AlwaysScrollableScrollPhysics()),
+    );
+  }
+  return CustomScrollView(
+    controller: controller,
+    physics: const AlwaysScrollableScrollPhysics(
+      parent: BouncingScrollPhysics(),
+    ),
+    scrollCacheExtent: const ScrollCacheExtent.pixels(kListCacheExtent),
+    slivers: [
+      CupertinoSliverRefreshControl(onRefresh: onRefresh),
+      SliverPadding(padding: padding, sliver: sliver),
+    ],
+  );
+}
 
 class AppRefreshList extends StatefulWidget {
   const AppRefreshList({
@@ -88,14 +124,23 @@ class _AppRefreshListState extends State<AppRefreshList> {
   Widget build(BuildContext context) {
     final controller =
         widget.controller ?? (_ownController ??= ScrollController());
-    const physics = AlwaysScrollableScrollPhysics();
     const cacheExtent = ScrollCacheExtent.pixels(kListCacheExtent);
-    return RefreshIndicator(
+    final padding = appScrollPadding(context, widget.padding);
+    final children = widget.children;
+    return appRefreshView(
       onRefresh: widget.onRefresh,
-      child: widget.children == null
+      controller: controller,
+      padding: padding,
+      sliver: children == null
+          ? SliverList.builder(
+              itemCount: widget.itemCount,
+              itemBuilder: widget.itemBuilder!,
+            )
+          : SliverList.list(children: children),
+      material: (physics) => children == null
           ? ListView.builder(
               controller: controller,
-              padding: widget.padding,
+              padding: padding,
               physics: physics,
               scrollCacheExtent: cacheExtent,
               itemCount: widget.itemCount,
@@ -104,9 +149,9 @@ class _AppRefreshListState extends State<AppRefreshList> {
           : ListView(
               controller: controller,
               physics: physics,
-              padding: widget.padding,
+              padding: padding,
               scrollCacheExtent: cacheExtent,
-              children: widget.children!,
+              children: children,
             ),
     );
   }
@@ -222,12 +267,16 @@ class _AppRefreshScrollState extends State<AppRefreshScroll> {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    final padding = appScrollPadding(context, widget.padding);
+    return appRefreshView(
       onRefresh: widget.onRefresh,
-      child: SingleChildScrollView(
+      controller: _effectiveController,
+      padding: padding,
+      sliver: SliverToBoxAdapter(child: widget.child),
+      material: (physics) => SingleChildScrollView(
         controller: _effectiveController,
-        padding: widget.padding,
-        physics: const AlwaysScrollableScrollPhysics(),
+        padding: padding,
+        physics: physics,
         child: widget.child,
       ),
     );

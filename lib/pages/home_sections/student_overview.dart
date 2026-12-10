@@ -136,10 +136,13 @@ class _OverviewLoadingCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        color: Colors.transparent,
-        border: Border.all(color: borderColor),
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: Colors.transparent,
+          border: Border.all(color: borderColor),
+        ),
       ),
       child: SizedBox(
         height: 54,
@@ -179,7 +182,7 @@ class _IconButton extends StatelessWidget {
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, size: 18, color: AppPalette.primary),
+        child: AppIcon(icon, size: 18, color: AppPalette.primary),
       ),
     );
   }
@@ -275,17 +278,14 @@ class _SupportButtonState extends State<_SupportButton>
   Widget build(BuildContext context) {
     return InkWell(
       onTap: _isLoading ? null : _handleTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(15),
       child: Container(
         height: 30,
         padding: const EdgeInsets.symmetric(horizontal: 9),
-        decoration: BoxDecoration(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppPalette.primary.withValues(alpha: 0.35),
-            width: 0.8,
-          ),
+        decoration: AppGlass.decorate(
+          context,
+          BoxDecoration(borderRadius: BorderRadius.circular(15)),
+          shadow: false,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -395,9 +395,12 @@ BoxDecoration _overviewCardDecoration(
   BuildContext context, {
   required Color borderColor,
 }) {
-  return BoxDecoration(
-    borderRadius: BorderRadius.circular(14),
-    color: Colors.transparent,
-    border: Border.all(color: borderColor),
+  return AppGlass.decorate(
+    context,
+    BoxDecoration(
+      borderRadius: BorderRadius.circular(14),
+      color: Colors.transparent,
+      border: Border.all(color: borderColor),
+    ),
   );
 }

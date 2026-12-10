@@ -288,18 +288,16 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Center(
-                child: OutlinedButton.icon(
+                child: AppActionButton(
                   onPressed: _resetCurrentCourses,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Reset'),
-                  style: appOutlinedButtonStyle(
-                    context,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 9,
-                    ),
-                    borderRadius: 14,
+                  icon: Icons.refresh_rounded,
+                  iconSize: 16,
+                  label: 'Reset',
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
                   ),
+                  borderRadius: 14,
                 ),
               ),
             ),
@@ -308,18 +306,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const AppSectionTitle(title: 'Planned Courses'),
-              TextButton.icon(
+              AppActionButton(
                 onPressed: _showAddPlannedCourseSheet,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add Course'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppPalette.primary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                icon: Icons.add_rounded,
+                label: 'Add Course',
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
               ),
             ],
@@ -336,7 +329,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        AppIcon(
                           Icons.add_circle_outline_rounded,
                           size: 18,
                           color: AppPalette.primary,
@@ -376,18 +369,16 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Center(
-                child: OutlinedButton.icon(
+                child: AppActionButton(
                   onPressed: _resetCompletedRetakes,
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Reset Retake Courses'),
-                  style: appOutlinedButtonStyle(
-                    context,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 9,
-                    ),
-                    borderRadius: 14,
+                  icon: Icons.refresh_rounded,
+                  iconSize: 16,
+                  label: 'Reset Retake Courses',
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
                   ),
+                  borderRadius: 14,
                 ),
               ),
             ),
@@ -521,10 +512,16 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         labelStyle: TextStyle(color: textSecondary),
         hintStyle: TextStyle(color: textSecondary.withValues(alpha: 0.6)),
         isDense: true,
+        filled: AppGlass.enabled ? true : null,
+        fillColor: AppGlass.enabled ? AppGlass.fill(context) : null,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: textSecondary.withValues(alpha: 0.24)),
+          borderSide: BorderSide(
+            color: AppGlass.enabled
+                ? AppGlass.rim(context)
+                : textSecondary.withValues(alpha: 0.24),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -535,36 +532,20 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   }
 
   Widget _choiceWrap(
-    BuildContext sheetContext,
     Iterable<String> options, {
     required String? selected,
     required ValueChanged<String> onSelected,
-    required Color textPrimary,
-    required Color textSecondary,
   }) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
         for (final option in options)
-          ChoiceChip(
-            label: Text(option),
+          AppSelectChip(
+            label: option,
             selected: selected == option,
-            showCheckmark: false,
-            labelStyle: TextStyle(
-              color: selected == option ? AppPalette.primary : textPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-            backgroundColor: AppPalette.card(
-              sheetContext,
-            ).withValues(alpha: 0.92),
-            selectedColor: AppPalette.primary.withValues(alpha: 0.14),
-            side: BorderSide(
-              color: selected == option
-                  ? AppPalette.primary
-                  : textSecondary.withValues(alpha: 0.24),
-            ),
-            onSelected: (_) => onSelected(option),
+            showArrow: false,
+            onTap: () => onSelected(option),
           ),
       ],
     );
@@ -612,7 +593,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           color: AppPalette.danger.withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(18),
         ),
-        child: const Icon(
+        child: const AppIcon(
           Icons.delete_outline_rounded,
           color: AppPalette.danger,
         ),
@@ -684,7 +665,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
               const Gap(4),
               IconButton(
                 onPressed: () => _removePlanned(draft),
-                icon: Icon(
+                icon: AppIcon(
                   Icons.delete_outline_rounded,
                   size: 20,
                   color: AppPalette.textSecondary(context),
@@ -760,13 +741,10 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                   ),
                   const Gap(8),
                   _choiceWrap(
-                    sheetContext,
                     creditOptions,
                     selected: selectedCredit,
                     onSelected: (value) =>
                         setDialogState(() => selectedCredit = value),
-                    textPrimary: textPrimary,
-                    textSecondary: textSecondary,
                   ),
                   const Gap(16),
                   Text(
@@ -779,16 +757,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                   ),
                   const Gap(8),
                   _choiceWrap(
-                    sheetContext,
                     _gradeOptions.take(13),
                     selected: selectedGrade,
                     onSelected: (value) =>
                         setDialogState(() => selectedGrade = value),
-                    textPrimary: textPrimary,
-                    textSecondary: textSecondary,
                   ),
                   const Gap(24),
-                  FilledButton(
+                  AppActionButton(
                     onPressed: () {
                       final rawCode = codeController.text.trim();
                       final code = rawCode.isEmpty
@@ -809,21 +784,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                       Navigator.of(sheetContext).pop();
                       _showCalculatorSnackBar('Added $code to planner');
                     },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppPalette.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Add Course',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    outlined: false,
+                    label: 'Add Course',
+                    backgroundColor: AppPalette.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    borderRadius: 14,
+                    fontSize: 15,
                   ),
                   const Gap(16),
                   InkWell(
@@ -837,11 +804,14 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                         horizontal: 14,
                         vertical: 12,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: textSecondary.withValues(alpha: 0.24),
+                      decoration: AppGlass.decorate(
+                        context,
+                        BoxDecoration(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: textSecondary.withValues(alpha: 0.24),
+                          ),
                         ),
                       ),
                       child: Column(
@@ -1094,12 +1064,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       subtitle: subtitle,
       initialChildSize: 0.64,
       actions: [
-        IconButton(
+        AppSheetIconButton(
           onPressed: () => Navigator.of(context).pop(resetGrade),
-          icon: Icon(
-            Icons.refresh_rounded,
-            color: AppPalette.textSecondary(context),
-          ),
+          icon: Icons.refresh_rounded,
           tooltip: 'Reset',
         ),
       ],
@@ -1111,12 +1078,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             _choiceWrap(
-              sheetContext,
               _gradeOptions,
               selected: currentGrade,
               onSelected: (value) => Navigator.of(sheetContext).pop(value),
-              textPrimary: textPrimary,
-              textSecondary: textSecondary,
             ),
             const Gap(12),
             _buildGradeGuideLegend(sheetContext, textPrimary, textSecondary),

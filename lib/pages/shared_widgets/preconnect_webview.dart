@@ -113,7 +113,7 @@ class _PreConnectWebViewPageState extends State<PreConnectWebViewPage> {
                     children: [
                       IconButton(
                         tooltip: 'Back',
-                        icon: const Icon(
+                        icon: const AppIcon(
                           Icons.arrow_back_rounded,
                           color: AppPalette.primary,
                         ),

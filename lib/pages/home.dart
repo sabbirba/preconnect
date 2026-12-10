@@ -34,6 +34,7 @@ import 'package:preconnect/pages/materials.dart';
 import 'package:preconnect/pages/wishlist.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:preconnect/pages/home_tab.dart';
+import 'package:preconnect/tools/native_shell.dart';
 import 'package:preconnect/pages/home_sections/exam_countdown.dart';
 import 'package:preconnect/pages/home_sections/student_overview.dart';
 import 'package:preconnect/features/schedule/application/today_widget.dart';
@@ -174,6 +175,7 @@ class _HomePageState extends State<HomePage> {
     }
     final shouldJumpClass = tab == HomeTab.studentSchedule;
     final shouldJumpExam = tab == HomeTab.examSchedule;
+    NativeShell.clear();
     setState(() {
       selectedTab = tab;
     });
@@ -373,7 +375,7 @@ class _RamadanHeroTime extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: AppPalette.textSecondary(context)),
+            AppIcon(icon, size: 14, color: AppPalette.textSecondary(context)),
             const Gap(5),
             Text(
               label,

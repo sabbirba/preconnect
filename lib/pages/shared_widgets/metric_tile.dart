@@ -19,9 +19,12 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: AppPalette.textSecondary(context).withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(borderRadius),
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          color: AppPalette.textSecondary(context).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(borderRadius),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

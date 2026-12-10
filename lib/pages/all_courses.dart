@@ -165,31 +165,12 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
             runSpacing: 6,
             children: _headers.map((header) {
               final selected = _selectedHeader == header;
-              return ChoiceChip(
-                label: Text(header),
-                showCheckmark: false,
-                labelStyle: TextStyle(
-                  color: selected
-                      ? AppPalette.primary
-                      : AppPalette.textPrimary(context),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-                side: BorderSide(
-                  color: selected
-                      ? AppPalette.primary.withValues(alpha: 0.8)
-                      : AppPalette.textSecondary(
-                          context,
-                        ).withValues(alpha: 0.24),
-                ),
-                backgroundColor: Colors.transparent,
-                selectedColor: Colors.transparent,
+              return AppSelectChip(
+                label: header,
                 selected: selected,
-                onSelected: (_) {
-                  setState(() {
-                    _selectedHeader = header;
-                  });
-                },
+                compact: true,
+                showArrow: false,
+                onTap: () => setState(() => _selectedHeader = header),
               );
             }).toList(),
           ),
@@ -201,63 +182,25 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              FilterChip(
-                label: const Text('Mandatory'),
-                showCheckmark: false,
-                labelStyle: TextStyle(
-                  color: _mandatoryOnly
-                      ? AppPalette.primary
-                      : AppPalette.textPrimary(context),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-                side: BorderSide(
-                  color: _mandatoryOnly
-                      ? AppPalette.primary.withValues(alpha: 0.8)
-                      : AppPalette.textSecondary(
-                          context,
-                        ).withValues(alpha: 0.24),
-                ),
-                backgroundColor: Colors.transparent,
-                selectedColor: Colors.transparent,
+              AppSelectChip(
+                label: 'Mandatory',
                 selected: _mandatoryOnly,
-                onSelected: (value) {
-                  setState(() {
-                    _mandatoryOnly = value;
-                    if (value) {
-                      _optionalOnly = false;
-                    }
-                  });
-                },
+                compact: true,
+                showArrow: false,
+                onTap: () => setState(() {
+                  _mandatoryOnly = !_mandatoryOnly;
+                  if (_mandatoryOnly) _optionalOnly = false;
+                }),
               ),
-              FilterChip(
-                label: const Text('Optional'),
-                showCheckmark: false,
-                labelStyle: TextStyle(
-                  color: _optionalOnly
-                      ? AppPalette.primary
-                      : AppPalette.textPrimary(context),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-                side: BorderSide(
-                  color: _optionalOnly
-                      ? AppPalette.primary.withValues(alpha: 0.8)
-                      : AppPalette.textSecondary(
-                          context,
-                        ).withValues(alpha: 0.24),
-                ),
-                backgroundColor: Colors.transparent,
-                selectedColor: Colors.transparent,
+              AppSelectChip(
+                label: 'Optional',
                 selected: _optionalOnly,
-                onSelected: (value) {
-                  setState(() {
-                    _optionalOnly = value;
-                    if (value) {
-                      _mandatoryOnly = false;
-                    }
-                  });
-                },
+                compact: true,
+                showArrow: false,
+                onTap: () => setState(() {
+                  _optionalOnly = !_optionalOnly;
+                  if (_optionalOnly) _mandatoryOnly = false;
+                }),
               ),
             ],
           ),

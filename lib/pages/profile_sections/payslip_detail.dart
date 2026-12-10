@@ -90,9 +90,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
       if (!mounted) return;
 
       if (bytes == null || bytes.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not generate PDF payslip')),
-        );
+        showAppSnackBar(context, 'Could not generate PDF payslip');
         return;
       }
 
@@ -109,16 +107,12 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
         await file.writeAsBytes(bytes);
         final opened = await NativeFile.open(file.path);
         if (!opened && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Saved payslip PDF to ${file.path}')),
-          );
+          showAppSnackBar(context, 'Saved payslip PDF to ${file.path}');
         }
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Error downloading payslip PDF')),
-        );
+        showAppSnackBar(context, 'Error downloading payslip PDF');
       }
     } finally {
       if (mounted) {
@@ -176,7 +170,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
     final textPrimary = AppPalette.textPrimary(context);
     final textSecondary = AppPalette.textSecondary(context);
     final isPaid = detail.isPaid;
-    final statusColor = isPaid ? AppPalette.accent : const Color(0xFFFF8A34);
+    final statusColor = isPaid ? AppPalette.accent : AppPalette.warning;
 
     return AppCard(
       padding: const EdgeInsets.all(14),
@@ -217,9 +211,13 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                   horizontal: 10,
                   vertical: 4,
                 ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20),
+                decoration: AppGlass.decorate(
+                  context,
+                  BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  shadow: false,
                 ),
                 child: Text(
                   isPaid ? 'Paid' : 'Due',
@@ -253,39 +251,13 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
           const Gap(14),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton(
+            child: AppActionButton(
               onPressed: _isDownloadingPdf ? null : _downloadPdf,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                side: BorderSide(
-                  color: AppPalette.primary.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (_isDownloadingPdf)
-                    const AppSpinner(size: 16)
-                  else
-                    Icon(
-                      Icons.picture_as_pdf_rounded,
-                      size: 16,
-                      color: textPrimary,
-                    ),
-                  const Gap(8),
-                  Text(
-                    _isDownloadingPdf ? 'Downloading' : 'Download Payslip',
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
+              isLoading: _isDownloadingPdf,
+              icon: Icons.picture_as_pdf_rounded,
+              iconSize: 16,
+              label: _isDownloadingPdf ? 'Downloading' : 'Download Payslip',
+              fontSize: 14,
             ),
           ),
         ],
@@ -401,7 +373,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
           final isLab = c.courseCode.endsWith('L');
           return _rowCard(
             isLab ? Icons.science_rounded : Icons.book_rounded,
-            isLab ? const Color(0xFFFF8A34) : AppPalette.accent,
+            isLab ? AppPalette.warning : AppPalette.accent,
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -462,7 +434,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
           children: [
             SizedBox.square(
               dimension: 26,
-              child: Center(child: Icon(icon, size: 14, color: color)),
+              child: Center(child: AppIcon(icon, size: 14, color: color)),
             ),
             const Gap(10),
             Expanded(child: content),
@@ -525,7 +497,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                         ),
                       ),
                       const Gap(4),
-                      Icon(
+                      AppIcon(
                         Icons.copy_rounded,
                         size: 11.5,
                         color: textSecondary,
@@ -589,7 +561,7 @@ class _DetailRow extends StatelessWidget {
                           ),
                         ),
                         const Gap(4),
-                        Icon(
+                        AppIcon(
                           Icons.copy_rounded,
                           size: 12.5,
                           color: textSecondary,

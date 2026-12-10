@@ -280,9 +280,12 @@ Widget _buildGradeGuideLegend(
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
-            color: textSecondary.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(14),
+          decoration: AppGlass.decorate(
+            context,
+            BoxDecoration(
+              color: textSecondary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
           child: Row(
             children: [

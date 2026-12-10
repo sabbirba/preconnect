@@ -206,7 +206,7 @@ class _SeatTrendIcon extends StatelessWidget {
       message: dropped ? 'Seat Dropped' : 'Seat Booked',
       child: SizedBox(
         width: 18,
-        child: Icon(
+        child: AppIcon(
           dropped ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
           size: 15,
           color: dropped ? AppPalette.accent : AppPalette.danger,

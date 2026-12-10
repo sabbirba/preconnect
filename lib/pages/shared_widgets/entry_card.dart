@@ -104,31 +104,6 @@ class ScheduleEntryCard extends StatelessWidget {
   }
 }
 
-class PickTick extends StatelessWidget {
-  const PickTick({
-    super.key,
-    required this.selected,
-    this.color = AppPalette.primary,
-    this.tooltip,
-  });
-
-  final bool selected;
-  final Color color;
-  final String? tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    final icon = Icon(
-      selected
-          ? Icons.check_circle_rounded
-          : Icons.radio_button_unchecked_rounded,
-      color: selected ? color : AppPalette.textSecondary(context),
-    );
-    final message = tooltip;
-    return message == null ? icon : Tooltip(message: message, child: icon);
-  }
-}
-
 class EntryRow extends StatelessWidget {
   const EntryRow({
     super.key,

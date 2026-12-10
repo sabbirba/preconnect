@@ -84,6 +84,7 @@ class AppPageScaffold extends StatelessWidget {
     this.showBack = true,
     this.onHeaderTap,
     this.subtitleColor,
+    this.pullToRefresh = false,
   });
 
   final String title;
@@ -91,6 +92,7 @@ class AppPageScaffold extends StatelessWidget {
   final IconData? icon;
   final Widget? iconWidget;
   final Widget body;
+  final bool pullToRefresh;
   final List<Widget> actions;
   final bool showMenu;
   final bool showBack;
@@ -99,6 +101,54 @@ class AppPageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final listen = <Listenable>[];
+    final converted = nativeHeaderActions(context, actions, listen) != null;
+    final native = NativeShell.enabled && converted;
+    Widget publish(BuildContext context) {
+      if (NativeShell.enabled) _publish(context, native);
+      return _scaffold(context, native);
+    }
+
+    if (listen.isEmpty) return Builder(builder: publish);
+    return ListenableBuilder(
+      listenable: Listenable.merge(listen),
+      builder: (context, _) => publish(context),
+    );
+  }
+
+  void _publish(BuildContext context, bool native) {
+    if (!native) {
+      NativeShell.page(context, null);
+      return;
+    }
+    final scope = AppBackScope.maybeOf(context);
+    final navigator = Navigator.maybeOf(context, rootNavigator: true);
+    VoidCallback? onBack;
+    if (showBack) {
+      if (scope?.canGoBack ?? false) {
+        onBack = scope!.onBack;
+      } else if (navigator?.canPop() ?? false) {
+        onBack = () => navigator!.maybePop();
+      }
+    }
+    NativeShell.page(
+      context,
+      NativeHeader(
+        title: title,
+        subtitle: subtitle,
+        onBack: onBack,
+        actions: arrangeHeaderActions(
+          nativeHeaderActions(context, actions, [])!,
+          pullToRefresh: _pulls,
+        ),
+      ),
+    );
+  }
+
+  bool get _pulls =>
+      pullToRefresh || body is AppRefreshList || body is AppRefreshScroll;
+
+  Widget _scaffold(BuildContext context, bool native) {
     final overlayStyle = AppPalette.overlayStyle(context);
     return ValueListenableBuilder(
       valueListenable: HomeCardPreferences.decorationNotifier,
@@ -120,28 +170,50 @@ class AppPageScaffold extends StatelessWidget {
                 child: Material(
                   type: MaterialType.transparency,
                   child: SafeArea(
+                    bottom: !AppGlass.enabled,
                     child: Stack(
+                      clipBehavior: Clip.none,
                       children: [
                         if (decorationsEnabled) ...pageDecorations(context),
                         Column(
                           children: [
-                            Padding(
-                              padding: showBack
-                                  ? const EdgeInsets.fromLTRB(10, 2, 14, 2)
-                                  : const EdgeInsets.fromLTRB(14, 2, 14, 2),
-                              child: _PageHeader(
-                                title: title,
-                                subtitle: subtitle,
-                                icon: icon,
-                                iconWidget: iconWidget,
-                                actions: actions,
-                                showMenu: showMenu,
-                                showBack: showBack,
-                                onHeaderTap: onHeaderTap,
-                                subtitleColor: subtitleColor,
+                            if (native)
+                              ValueListenableBuilder<double>(
+                                valueListenable: NativeShell.barHeight,
+                                builder: (context, height, _) =>
+                                    SizedBox(height: height),
+                              )
+                            else
+                              Padding(
+                                padding: showBack
+                                    ? const EdgeInsets.fromLTRB(10, 2, 14, 2)
+                                    : const EdgeInsets.fromLTRB(14, 2, 14, 2),
+                                child: _PageHeader(
+                                  title: title,
+                                  subtitle: subtitle,
+                                  icon: icon,
+                                  iconWidget: iconWidget,
+                                  actions: actions,
+                                  pullToRefresh: _pulls,
+                                  showMenu: showMenu,
+                                  showBack: showBack,
+                                  onHeaderTap: onHeaderTap,
+                                  subtitleColor: subtitleColor,
+                                ),
                               ),
+                            Expanded(
+                              child: !AppGlass.enabled
+                                  ? body
+                                  : body is AppRefreshList ||
+                                        body is AppRefreshScroll
+                                  ? AppGlass.edges(body)
+                                  : SafeArea(
+                                      top: false,
+                                      left: false,
+                                      right: false,
+                                      child: AppGlass.edges(body),
+                                    ),
                             ),
-                            Expanded(child: body),
                           ],
                         ),
                       ],
@@ -157,6 +229,171 @@ class AppPageScaffold extends StatelessWidget {
   }
 }
 
+List<NativeAction>? nativeHeaderActions(
+  BuildContext context,
+  List<Widget> actions,
+  List<Listenable> listen,
+) {
+  final result = <NativeAction>[];
+  for (final widget in actions) {
+    final action = _nativeAction(context, widget, listen);
+    if (action == null) return null;
+    result.add(action);
+  }
+  return result;
+}
+
+NativeAction? _nativeAction(
+  BuildContext context,
+  Widget widget,
+  List<Listenable> listen,
+) {
+  switch (widget) {
+    case HeaderActionButton(:final icon, :final tooltip, :final onTap):
+      return NativeAction(label: tooltip, icon: icon, onTap: onTap);
+    case AppRefreshButton(:final icon, :final onPressed, :final isLoading):
+      return NativeAction(
+        label: 'Refresh',
+        icon: icon,
+        onTap: isLoading ? null : onPressed,
+        loading: isLoading,
+      );
+    case AppOpenInBrowserButton(:final url):
+      return NativeAction(
+        label: 'Open in Browser',
+        icon: Icons.open_in_new_rounded,
+        onTap: () => openExternalUrl(context, url),
+      );
+    case AppSelectDropdownChip():
+      return widget.nativeAction;
+    case SemesterSessionSelector():
+      listen.add(SemesterSessionSelector.sessions);
+      return widget.nativeAction;
+    case AppSelectChip(
+      :final label,
+      :final tooltip,
+      :final icon,
+      :final selected,
+      :final onTap,
+    ):
+      return NativeAction(
+        label: label ?? tooltip ?? '',
+        text: label,
+        icon: icon,
+        selected: selected,
+        onTap: onTap,
+      );
+    case IconButton(:final AppIcon icon, :final tooltip, :final onPressed):
+      return NativeAction(
+        label: tooltip ?? '',
+        icon: icon.icon,
+        onTap: onPressed,
+      );
+    case IconButton(:final Icon icon, :final tooltip, :final onPressed):
+      return NativeAction(
+        label: tooltip ?? '',
+        icon: icon.icon,
+        onTap: onPressed,
+      );
+    case IconButton(:final tooltip, :final onPressed):
+      return NativeAction(
+        label: tooltip ?? '',
+        text: tooltip,
+        onTap: onPressed,
+      );
+    case ValueListenableBuilder():
+      final dynamic builder = widget;
+      listen.add(widget.valueListenable);
+      return _nativeAction(
+        context,
+        builder.builder(context, widget.valueListenable.value, widget.child)
+            as Widget,
+        listen,
+      );
+    case Builder(:final builder):
+      return _nativeAction(context, builder(context), listen);
+    case Stack(:final children) when children.isNotEmpty:
+      final action = _nativeAction(context, children.first, listen);
+      if (action == null || children.length == 1) return action;
+      return NativeAction(
+        label: action.label,
+        icon: action.icon,
+        onTap: action.onTap,
+        selected: true,
+      );
+    default:
+      return null;
+  }
+}
+
+List<NativeAction> arrangeHeaderActions(
+  List<NativeAction> items, {
+  required bool pullToRefresh,
+}) {
+  if (!pullToRefresh || items.length < 2) return items;
+  return [
+    for (final item in items)
+      if (item.label != 'Refresh') item,
+  ];
+}
+
+Future<void> _showActionMenu(BuildContext context, NativeAction action) async {
+  final menu = action.menu;
+  if (menu == null) return;
+  final option = await showAppSelectSheet<int>(
+    context,
+    title: action.menuTitle ?? action.label,
+    options: [
+      for (var i = 0; i < menu.length; i++)
+        AppSelectOption(
+          value: i,
+          label: menu[i].label,
+          subtitle: menu[i].subtitle,
+          showLeadingIcon: false,
+        ),
+    ],
+    selectedValue: menu.indexWhere((option) => option.checked),
+  );
+  if (option != null) menu[option].onSelected();
+}
+
+Future<void> _showMoreActions(
+  BuildContext context,
+  List<NativeAction> items,
+) async {
+  final index = await showAppSelectSheet<int>(
+    context,
+    title: 'More',
+    options: [
+      for (var i = 0; i < items.length; i++)
+        AppSelectOption(
+          value: i,
+          label: items[i].label.isEmpty ? items[i].text ?? '' : items[i].label,
+          icon: items[i].icon,
+        ),
+    ],
+    choice: false,
+  );
+  if (index == null || !context.mounted) return;
+  final action = items[index];
+  if (action.menu != null) {
+    await _showActionMenu(context, action);
+  } else {
+    action.onTap?.call();
+  }
+}
+
+Widget _glassCircle(BuildContext context, Widget child) {
+  if (!AppGlass.enabled) return child;
+  return DecoratedBox(
+    decoration: AppGlass.decorate(
+      context,
+      const BoxDecoration(shape: BoxShape.circle),
+    ),
+    child: child,
+  );
+}
+
 class _PageHeader extends StatelessWidget {
   const _PageHeader({
     required this.title,
@@ -168,6 +405,7 @@ class _PageHeader extends StatelessWidget {
     required this.showBack,
     this.onHeaderTap,
     this.subtitleColor,
+    this.pullToRefresh = false,
   });
 
   final String title;
@@ -175,10 +413,108 @@ class _PageHeader extends StatelessWidget {
   final IconData? icon;
   final Widget? iconWidget;
   final List<Widget> actions;
+  final bool pullToRefresh;
   final bool showMenu;
   final bool showBack;
   final VoidCallback? onHeaderTap;
   final Color? subtitleColor;
+
+  List<Widget> _trailing(BuildContext context) {
+    final converted = nativeHeaderActions(context, actions, []);
+    if (converted == null) {
+      return [
+        for (final action in actions)
+          action is IconButton ||
+                  action is AppRefreshButton ||
+                  action is AppOpenInBrowserButton
+              ? _glassCircle(context, action)
+              : action,
+      ];
+    }
+    final items = arrangeHeaderActions(converted, pullToRefresh: pullToRefresh);
+    final total = items.fold(0, (sum, a) => sum + (a.icon == null ? 2 : 1));
+    if (total <= 2) return [for (final item in items) _item(context, item)];
+    final pinned = items.first.icon == null ? null : items.first;
+    final rest = [
+      for (final item in pinned == null ? items : items.sublist(1))
+        if (item.onTap != null || item.menu != null) item,
+    ];
+    return [
+      if (pinned != null) _item(context, pinned),
+      if (rest.isNotEmpty)
+        _glassCircle(
+          context,
+          IconButton(
+            tooltip: 'More',
+            onPressed: () => _showMoreActions(context, rest),
+            icon: AppIcon(
+              Icons.more_horiz_rounded,
+              color: AppPalette.textPrimary(context),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Widget _item(BuildContext context, NativeAction action) {
+    if (action.loading) {
+      return _glassCircle(
+        context,
+        SizedBox.square(
+          dimension: HeaderActionButton.size,
+          child: Center(
+            child: AppSpinner(size: 20, color: AppPalette.textPrimary(context)),
+          ),
+        ),
+      );
+    }
+    final onTap = action.menu != null
+        ? () => _showActionMenu(context, action)
+        : action.onTap;
+    final color = onTap == null
+        ? AppPalette.textSecondary(context)
+        : action.selected
+        ? AppPalette.primary
+        : AppPalette.textPrimary(context);
+    final icon = action.icon;
+    if (icon == null) {
+      return DecoratedBox(
+        decoration: AppGlass.enabled
+            ? AppGlass.decorate(
+                context,
+                BoxDecoration(
+                  borderRadius: BorderRadius.circular(
+                    HeaderActionButton.size / 2,
+                  ),
+                ),
+              )
+            : const BoxDecoration(),
+        child: SizedBox(
+          height: HeaderActionButton.size,
+          child: TextButton(
+            onPressed: onTap,
+            style: TextButton.styleFrom(
+              foregroundColor: color,
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
+            child: Text(
+              action.text ?? action.label,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      );
+    }
+    return _glassCircle(
+      context,
+      IconButton(
+        tooltip: action.label,
+        onPressed: onTap,
+        icon: AppIcon(icon, color: color),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -187,74 +523,344 @@ class _PageHeader extends StatelessWidget {
     final backScope = AppBackScope.maybeOf(context);
     final canScopeBack = backScope?.canGoBack ?? false;
     final hasBack = showBack && (canPop || canScopeBack);
-    final row = Row(
-      children: [
-        if (showMenu) const SizedBox(width: 0, height: 0),
-        if (hasBack)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              if (canScopeBack && backScope != null) {
-                backScope.onBack();
-                return;
-              }
-              if (canPop && navigator != null) {
-                navigator.maybePop();
-              }
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(2),
-              child: Icon(
-                Icons.chevron_left_rounded,
-                size: 28,
-                color: AppPalette.textPrimary(context),
-              ),
-            ),
-          ),
-        if (hasBack) const Gap(3),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final buttonTheme = IconButtonThemeData(
+      style: IconButton.styleFrom(
+        padding: EdgeInsets.zero,
+        fixedSize: const Size.square(HeaderActionButton.size),
+        minimumSize: const Size.square(HeaderActionButton.size),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        iconSize: HeaderActionButton.iconSize,
+        shape: const CircleBorder(),
+      ),
+    );
+    final row = SizedBox(
+      height: HeaderActionButton.size,
+      child: IconButtonTheme(
+        data: buttonTheme,
+        child: NavigationToolbar(
+          middleSpacing: 8,
+          leading: hasBack
+              ? _glassCircle(
+                  context,
+                  IconButton(
+                    onPressed: () {
+                      if (canScopeBack && backScope != null) {
+                        backScope.onBack();
+                        return;
+                      }
+                      if (canPop && navigator != null) {
+                        navigator.maybePop();
+                      }
+                    },
+                    icon: AppIcon(
+                      Icons.chevron_left_rounded,
+                      size: 28,
+                      color: AppPalette.textPrimary(context),
+                    ),
+                  ),
+                )
+              : null,
+          middle: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: subtitleColor ?? AppPalette.textSecondary(context),
-                ),
-              ),
-              const Gap(2),
-              Text(
                 title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   color: AppPalette.textPrimary(context),
                 ),
               ),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: subtitleColor ?? AppPalette.textSecondary(context),
+                ),
+              ),
             ],
           ),
+          trailing: actions.isEmpty
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 8,
+                  children: [..._trailing(context)],
+                ),
         ),
-        if (actions.isNotEmpty)
-          IconButtonTheme(
-            data: IconButtonThemeData(
-              style: IconButton.styleFrom(
-                padding: EdgeInsets.zero,
-                fixedSize: const Size.square(HeaderActionButton.size),
-                minimumSize: const Size.square(HeaderActionButton.size),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                iconSize: HeaderActionButton.iconSize,
-              ),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: actions),
-          ),
-      ],
+      ),
     );
     if (onHeaderTap == null) return row;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onHeaderTap,
       child: row,
+    );
+  }
+}
+
+abstract final class AppGlass {
+  static bool get enabled =>
+      NativeShell.enabled ||
+      (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+  static bool _dark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static bool nested(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_GlassLayer>() != null;
+
+  static bool _tinted(Color color) =>
+      color.a > 0 && HSLColor.fromColor(color).saturation > 0.25;
+
+  static Color rim(BuildContext context) => _dark(context)
+      ? Colors.white.withValues(alpha: 0.16)
+      : Colors.black.withValues(alpha: 0.08);
+
+  static Color fill(BuildContext context) {
+    final dark = _dark(context);
+    if (nested(context)) {
+      return Colors.white.withValues(alpha: dark ? 0.06 : 0.38);
+    }
+    return Colors.white.withValues(alpha: dark ? 0.08 : 0.5);
+  }
+
+  static Color solid(BuildContext context) => _dark(context)
+      ? const Color(0xE61C1C1E)
+      : Colors.white.withValues(alpha: 0.9);
+
+  static double sheetBottom(BuildContext context) {
+    if (defaultTargetPlatform == TargetPlatform.iOS) return 18;
+    return math.max(18, MediaQuery.viewPaddingOf(context).bottom - 2);
+  }
+
+  static Widget sheet(BuildContext context, Widget child) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      child: panel(context, child, radius: BorderRadius.circular(34)),
+    );
+  }
+
+  static Widget wrap(
+    BuildContext context,
+    Widget child, {
+    required BorderRadius radius,
+  }) => enabled ? panel(context, child, radius: radius) : child;
+
+  static Widget panel(
+    BuildContext context,
+    Widget child, {
+    required BorderRadius radius,
+  }) {
+    final dark = _dark(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: shadows(context),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: dark
+                    ? const [Color(0xD62C2C2E), Color(0xC71C1C1E)]
+                    : [
+                        Colors.white.withValues(alpha: 0.84),
+                        Colors.white.withValues(alpha: 0.72),
+                      ],
+              ),
+              borderRadius: radius,
+              border: _GlassRim(dark: dark),
+            ),
+            child: _GlassLayer(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static List<BoxShadow> shadows(BuildContext context) => [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: _dark(context) ? 0.32 : 0.06),
+      blurRadius: 24,
+      offset: const Offset(0, 8),
+    ),
+  ];
+
+  static BoxDecoration decorate(
+    BuildContext context,
+    BoxDecoration decoration, {
+    bool shadow = true,
+  }) {
+    if (!enabled) return decoration;
+    final dark = _dark(context);
+    final inner = nested(context);
+    final base = decoration.color;
+    final tinted = base != null && _tinted(base);
+    final top = tinted
+        ? Color.lerp(base, Colors.white, dark ? 0.08 : 0.3)!
+        : Colors.white.withValues(
+            alpha: dark ? (inner ? 0.08 : 0.11) : (inner ? 0.5 : 0.62),
+          );
+    final bottom = tinted
+        ? base
+        : Colors.white.withValues(
+            alpha: dark ? (inner ? 0.03 : 0.05) : (inner ? 0.22 : 0.34),
+          );
+    final border = decoration.border;
+    final side = border is Border ? border.top : null;
+    final keep =
+        side != null &&
+        side.width > 0 &&
+        side.color.a > 0.3 &&
+        _tinted(side.color);
+    return BoxDecoration(
+      gradient:
+          decoration.gradient ??
+          LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [top, bottom],
+          ),
+      borderRadius: decoration.borderRadius,
+      shape: decoration.shape,
+      border: keep ? border : _GlassRim(dark: dark),
+      boxShadow:
+          decoration.boxShadow ?? (shadow && !inner ? shadows(context) : null),
+    );
+  }
+
+  static Color field(BuildContext context) =>
+      _dark(context) ? const Color(0x3D767680) : const Color(0x1F767680);
+
+  static bool faint(Color color) =>
+      color.a < 0.2 && HSLColor.fromColor(color).saturation < 0.25;
+
+  static Widget layer(Widget child) =>
+      enabled ? _GlassLayer(child: child) : child;
+
+  static Color buttonFill(BuildContext context) => field(context);
+
+  static Widget edges(Widget child) {
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) {
+        final h = rect.height <= 0 ? 1.0 : rect.height;
+        final fade = (16 / h).clamp(0.0, 0.5);
+        final tail = (36 / h).clamp(0.0, 0.5);
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [
+            Colors.transparent,
+            Colors.black,
+            Colors.black,
+            Colors.transparent,
+          ],
+          stops: [0, fade, 1 - tail, 1],
+        ).createShader(rect);
+      },
+      child: child,
+    );
+  }
+}
+
+class _GlassLayer extends InheritedWidget {
+  const _GlassLayer({required super.child});
+
+  @override
+  bool updateShouldNotify(_GlassLayer oldWidget) => false;
+}
+
+class _GlassRim extends BoxBorder {
+  const _GlassRim({required this.dark});
+
+  final bool dark;
+
+  @override
+  BorderSide get top => BorderSide.none;
+
+  @override
+  BorderSide get bottom => BorderSide.none;
+
+  @override
+  bool get isUniform => true;
+
+  @override
+  EdgeInsetsGeometry get dimensions => const EdgeInsets.all(1);
+
+  @override
+  ShapeBorder scale(double t) => this;
+
+  @override
+  bool operator ==(Object other) => other is _GlassRim && other.dark == dark;
+
+  @override
+  int get hashCode => dark.hashCode;
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    ui.TextDirection? textDirection,
+    BoxShape shape = BoxShape.rectangle,
+    BorderRadius? borderRadius,
+  }) {
+    final outer = rect.deflate(0.5);
+    final path = Path();
+    if (shape == BoxShape.circle) {
+      path.addOval(
+        Rect.fromCircle(
+          center: rect.center,
+          radius: rect.shortestSide / 2 - 0.5,
+        ),
+      );
+    } else if (borderRadius != null) {
+      path.addRRect(borderRadius.toRRect(outer));
+    } else {
+      path.addRect(outer);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = dark
+            ? Colors.black.withValues(alpha: 0.35)
+            : Colors.black.withValues(alpha: 0.06),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? [
+                  Colors.white.withValues(alpha: 0.34),
+                  Colors.white.withValues(alpha: 0.04),
+                  Colors.white.withValues(alpha: 0.16),
+                ]
+              : [
+                  Colors.white,
+                  Colors.white.withValues(alpha: 0.35),
+                  Colors.white.withValues(alpha: 0.8),
+                ],
+          stops: const [0, 0.55, 1],
+        ).createShader(rect),
     );
   }
 }
@@ -303,15 +909,18 @@ class AppGlassContainer extends StatelessWidget {
 
     Widget content = Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: effectiveBg,
-        borderRadius: effectiveRadius,
-        border: Border.all(
-          color: effectiveBorderColor,
-          width: isHighlighted ? 1.6 : 1,
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          color: effectiveBg,
+          borderRadius: effectiveRadius,
+          border: Border.all(
+            color: effectiveBorderColor,
+            width: isHighlighted ? 1.6 : 1,
+          ),
         ),
       ),
-      child: child,
+      child: AppGlass.layer(child),
     );
 
     if (blurSigma > 0) {
@@ -357,17 +966,20 @@ class AppCard extends StatelessWidget {
     ).withValues(alpha: isDark ? 0.22 : 0.16);
     return Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: backgroundColor ?? AppPalette.card(context),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isHighlighted
-              ? highlight.withValues(alpha: isDark ? 0.7 : 0.9)
-              : baseBorderColor,
-          width: isHighlighted ? 1.6 : 1,
+      decoration: AppGlass.decorate(
+        context,
+        BoxDecoration(
+          color: backgroundColor ?? AppPalette.card(context),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isHighlighted
+                ? highlight.withValues(alpha: isDark ? 0.7 : 0.9)
+                : baseBorderColor,
+            width: isHighlighted ? 1.6 : 1,
+          ),
         ),
       ),
-      child: child,
+      child: AppGlass.layer(child),
     );
   }
 }
@@ -395,14 +1007,21 @@ class HeaderActionButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(size / 2),
-        child: SizedBox.square(
-          dimension: size,
-          child: Icon(
+        child: Container(
+          width: size,
+          height: size,
+          decoration: AppGlass.enabled
+              ? AppGlass.decorate(
+                  context,
+                  const BoxDecoration(shape: BoxShape.circle),
+                )
+              : null,
+          child: AppIcon(
             icon,
             size: iconSize,
             color: onTap == null
                 ? AppPalette.textSecondary(context)
-                : AppPalette.primary,
+                : AppPalette.textPrimary(context),
           ),
         ),
       ),
@@ -489,7 +1108,7 @@ class AppEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AppIcon(
               icon,
               size: 44,
               color: AppPalette.textSecondary(context).withValues(alpha: 0.4),
@@ -917,8 +1536,6 @@ class AppScheduleTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -928,8 +1545,6 @@ class AppScheduleTile extends StatelessWidget {
                     const Gap(4),
                     Text(
                       subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
@@ -1030,12 +1645,19 @@ class _DividerPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textPrimary = AppPalette.textPrimary(context);
+    final glass = AppGlass.enabled;
     return Material(
-      color: Color.alphaBlend(
-        AppPalette.textSecondary(context).withValues(alpha: 0.07),
-        AppPalette.card(context),
+      color: glass
+          ? AppGlass.solid(context)
+          : Color.alphaBlend(
+              AppPalette.textSecondary(context).withValues(alpha: 0.07),
+              AppPalette.card(context),
+            ),
+      elevation: glass ? 3 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.3),
+      shape: StadiumBorder(
+        side: BorderSide(color: glass ? AppGlass.rim(context) : borderColor),
       ),
-      shape: StadiumBorder(side: BorderSide(color: borderColor)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: action.onPressed,
@@ -1056,7 +1678,7 @@ class _DividerPill extends StatelessWidget {
               AnimatedRotation(
                 turns: action.pointsUp ? 0.5 : 0,
                 duration: const Duration(milliseconds: 200),
-                child: Icon(
+                child: AppIcon(
                   Icons.keyboard_arrow_down_rounded,
                   size: 18,
                   color: textPrimary,
@@ -1110,7 +1732,7 @@ class QuickAccessCard extends StatelessWidget {
               decoration: const BoxDecoration(color: Colors.transparent),
               child: isLoading
                   ? AppSpinner(size: 22, color: color, strokeWidth: 2.2)
-                  : (iconWidget ?? Icon(icon, color: color, size: 22)),
+                  : (iconWidget ?? AppIcon(icon, color: color, size: 22)),
             ),
 
             const Gap(4),
@@ -1168,7 +1790,7 @@ class FriendActionCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(7),
               decoration: const BoxDecoration(color: Colors.transparent),
-              child: Icon(icon, color: color, size: 20),
+              child: AppIcon(icon, color: color, size: 20),
             ),
             const Gap(8),
             _scaledLine(
@@ -1349,7 +1971,7 @@ class AppHeaderTextAction extends StatelessWidget {
             if (icon != null) ...[
               SizedBox(
                 width: 16,
-                child: Icon(icon, size: iconSize, color: color),
+                child: AppIcon(icon, size: iconSize, color: color),
               ),
               const Gap(6),
             ],

@@ -103,7 +103,7 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
                     children: [
                       Text(_isCgpaRevealed ? cgpa : '', style: valueStyle),
                       const Gap(4),
-                      Icon(
+                      AppIcon(
                         _isCgpaRevealed
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,

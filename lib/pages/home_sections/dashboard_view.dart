@@ -22,403 +22,333 @@ extension _HomeDashboardView on _HomeDashboardState {
                 )
               : BoxDecoration(color: baseColor),
           child: SafeArea(
+            bottom: !AppGlass.enabled,
             child: Stack(
+              clipBehavior: Clip.none,
               children: [
                 if (decorationsEnabled) ...pageDecorations(context),
                 Column(
                   children: [
                     Expanded(
-                      child: FutureBuilder<_HomeData>(
-                        future: _future,
-                        builder: (context, snapshot) {
-                          final data = _latestData ?? snapshot.data;
-                          final isLoading =
-                              snapshot.connectionState ==
-                                  ConnectionState.waiting &&
-                              data == null;
-                          if (isLoading) {
-                            return AppRefreshScroll(
-                              onRefresh: _handleRefresh,
-                              padding: const EdgeInsets.fromLTRB(
-                                20,
-                                16,
-                                20,
-                                28,
-                              ),
-                              child: _HomeDashboardLoadingShell(
-                                onOpenSupport: () =>
-                                    showFundingSupportSheet(context),
-                                onOpenSettings: () =>
-                                    widget.onNavigate(HomeTab.settings),
-                                onLogout: widget.onLogout,
-                              ),
-                            );
-                          }
-
-                          final profile =
-                              data?.profile ?? const <String, String?>{};
-                          final photoUrl = data?.photoUrl;
-                          if (photoUrl != null && photoUrl.isNotEmpty) {
-                            CachedImage.precache(context, photoUrl);
-                          }
-                          final cardVisibility =
-                              data?.cardVisibility ??
-                              HomeCardPreferences.defaults;
-                          final fullName = (profile['fullName'] ?? '').trim();
-                          final isOverviewLoading = data == null;
-                          final isTopBarLoading = data == null;
-                          final isTodayScheduleLoading =
-                              cardVisibility.showTodaySchedule && data == null;
-                          final ramadan =
-                              data?.ramadan ??
-                              const RamadanStatus(isRamadan: false);
-                          final isRamadan = ramadan.isRamadan;
-                          final nextCountdownTarget = _nextRamadanTarget(
-                            sehri: ramadan.sehriEndsAt,
-                            iftar: ramadan.iftarAt,
-                          );
-                          final derived = _deriveDashboardValues(data);
-                          final schedule = derived.today;
-                          final today = schedule.weekday;
-                          final todayDate = schedule.date;
-                          final isExamWeekActive = schedule.isExamWeek;
-                          final todayScheduleStatus = schedule.status;
-                          final nextCountdown = derived.nextCountdown;
-                          final todayExams = schedule.exams;
-                          final visibleEntries = schedule.classes;
-                          return AppRefreshScroll(
-                            onRefresh: _handleRefresh,
-                            padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (isTopBarLoading)
-                                  const Shimmer(
-                                    child: _HomeTopBarLoadingSkeleton(),
-                                  )
-                                else
-                                  _TopBar(
-                                    name: fullName,
-                                    photoUrl: photoUrl,
-                                    showNotificationsIcon:
-                                        cardVisibility.showNotificationsIcon,
-                                    onOpenNotifications: () => widget
-                                        .onNavigate(HomeTab.notifications),
-                                    onProfileTap: () =>
-                                        widget.onNavigate(HomeTab.profile),
-                                  ),
-                                const Gap(12),
-                                StudentOverviewCard(
-                                  studentId: profile['studentId'] ?? '',
-                                  shortCode: profile['shortCode'] ?? '',
-                                  department: profile['departmentName'] ?? '',
-                                  currentSemester:
-                                      profile['currentSemester'] ?? '',
-                                  currentSessionSemesterId:
-                                      profile['currentSessionSemesterId'] ?? '',
-                                  onOpenSupport: () =>
-                                      showFundingSupportSheet(context),
-                                  onOpenSettings: () =>
-                                      widget.onNavigate(HomeTab.settings),
-                                  onLogout: widget.onLogout,
-                                  isLoading: isOverviewLoading,
-                                  showSupportButton:
-                                      cardVisibility.showFundingSection,
-                                  countdown:
-                                      !cardVisibility.showExamCountdownCard ||
-                                          nextCountdown == null
-                                      ? null
-                                      : InkWell(
-                                          borderRadius: BorderRadius.circular(
-                                            18,
-                                          ),
-                                          onTap: () => widget.onNavigate(
-                                            nextCountdown.tab,
-                                          ),
-                                          child: ExamCountdownCard(
-                                            title: nextCountdown.title,
-                                            targetDateTime:
-                                                nextCountdown.targetDateTime,
-                                            subtitle: nextCountdown.subtitle,
-                                          ),
-                                        ),
-                                ),
-                                const Gap(12),
-                                if (isTodayScheduleLoading) ...[
-                                  const Shimmer(
-                                    child: _TodayScheduleLoadingSkeleton(),
-                                  ),
-                                ] else if (cardVisibility
-                                    .showTodaySchedule) ...[
-                                  InkWell(
-                                    onTap: () => widget.onNavigate(
-                                      (todayExams.isNotEmpty ||
-                                              isExamWeekActive)
-                                          ? HomeTab.examSchedule
-                                          : HomeTab.studentSchedule,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            'Today is $today',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppPalette.textPrimary(
-                                                context,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Text(
-                                          todayDate,
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600,
-                                            color: AppPalette.textPrimary(
-                                              context,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const Gap(12),
-                                  if (todayExams.isNotEmpty)
-                                    ...todayExams.map(
-                                      (exam) => Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 12,
-                                        ),
-                                        child: InkWell(
-                                          onTap: () => widget.onNavigate(
-                                            HomeTab.examSchedule,
-                                          ),
-                                          child: _ScheduleTile(
-                                            title:
-                                                '${exam.courseCode} ${exam.type}',
-                                            subtitle: formatTimeRange(
-                                              exam.startTime,
-                                              exam.endTime,
-                                            ),
-                                            trailing: exam.room,
-                                            trailingSub: exam.faculties,
-                                            badge: formatSectionBadge(
-                                              exam.sectionName,
-                                            ),
-                                            color: ExamCard.typeColor(
-                                              isFinal: exam.type == 'Final',
-                                            ),
-                                            isHighlighted:
-                                                AppTime.isCurrentOrNextSlot(
-                                                  exam.startTime,
-                                                  exam.endTime,
-                                                  todayExams.map(
-                                                    (item) => (
-                                                      item.startTime,
-                                                      item.endTime,
-                                                    ),
-                                                  ),
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  if (todayExams.isEmpty &&
-                                      visibleEntries.isEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        bottom: 12,
-                                      ),
-                                      child: InkWell(
-                                        onTap: () => widget.onNavigate(
-                                          isExamWeekActive
-                                              ? HomeTab.examSchedule
-                                              : HomeTab.studentSchedule,
-                                        ),
-                                        child: _ScheduleTile(
-                                          title: todayScheduleStatus.title,
-                                          subtitle:
-                                              todayScheduleStatus.subtitle,
-                                          badge: todayScheduleStatus.badge,
-                                          color: _HomeDashboardState._primary,
-                                        ),
-                                      ),
-                                    )
-                                  else if (visibleEntries.isNotEmpty)
-                                    ...visibleEntries.map(
-                                      (entry) => Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 12,
-                                        ),
-                                        child: InkWell(
-                                          onTap: () => widget.onNavigate(
-                                            HomeTab.studentSchedule,
-                                          ),
-                                          child: _ScheduleTile(
-                                            title: entry.courseCode,
-                                            subtitle: formatTimeRange(
-                                              entry.startTime,
-                                              entry.endTime,
-                                            ),
-                                            trailing: entry.roomNumber,
-                                            trailingSub: entry.faculties,
-                                            badge: formatSectionBadge(
-                                              entry.sectionName,
-                                            ),
-                                            color: _HomeDashboardState._primary,
-                                            isHighlighted:
-                                                AppTime.isCurrentOrNextSlot(
-                                                  entry.startTime,
-                                                  entry.endTime,
-                                                  visibleEntries.map(
-                                                    (item) => (
-                                                      item.startTime,
-                                                      item.endTime,
-                                                    ),
-                                                  ),
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                                if (cardVisibility.showRamadanCard && isRamadan)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: AppCard(
-                                      backgroundColor: Colors.transparent,
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          if (nextCountdownTarget != null) ...[
-                                            _RamadanTopCountdown(
-                                              ramadanDay: ramadan.ramadanDay,
-                                              targetLabel: nextCountdownTarget,
-                                              targetTime:
-                                                  nextCountdownTarget == 'Sehri'
-                                                  ? ramadan.sehriEndsAt
-                                                  : ramadan.iftarAt,
-                                            ),
-                                            Divider(
-                                              height: 14,
-                                              thickness: 1,
-                                              color:
-                                                  AppPalette.textSecondary(
-                                                    context,
-                                                  ).withValues(
-                                                    alpha:
-                                                        Theme.of(
-                                                              context,
-                                                            ).brightness ==
-                                                            Brightness.dark
-                                                        ? 0.20
-                                                        : 0.12,
-                                                  ),
-                                            ),
-                                          ],
-                                          if (ramadan.sehriEndsAt != null ||
-                                              ramadan.iftarAt != null) ...[
-                                            Row(
-                                              children: [
-                                                if (ramadan.sehriEndsAt != null)
-                                                  Expanded(
-                                                    child: _RamadanHeroTime(
-                                                      label: 'Sehri',
-                                                      value: AppTime.format(
-                                                        ramadan.sehriEndsAt,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                if (ramadan.sehriEndsAt !=
-                                                        null &&
-                                                    ramadan.iftarAt != null)
-                                                  const Gap(12),
-                                                if (ramadan.iftarAt != null)
-                                                  Expanded(
-                                                    child: _RamadanHeroTime(
-                                                      label: 'Iftar',
-                                                      value: AppTime.format(
-                                                        ramadan.iftarAt,
-                                                      ),
-                                                      alignRight: true,
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                            const Gap(2),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                if (cardVisibility.showQuickAccessSection) ...[
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: [
-                                      const Expanded(
-                                        child: AppSectionTitle(
-                                          title: 'Quick Access',
-                                        ),
-                                      ),
-                                      AppHeaderTextAction(
-                                        label: 'Rate',
-                                        icon: Icons.star_border_rounded,
-                                        iconSize: 17,
-                                        onTap: InAppReviewPrompt.rate,
-                                      ),
-                                      const Gap(4),
-                                      AppHeaderTextAction(
-                                        label: 'Share',
-                                        icon: Icons.share_outlined,
-                                        onTap: () => SharePlus.instance.share(
-                                          ShareParams(
-                                            text:
-                                                'PreConnect • Prepare. Connect. Succeed.\n\n'
-                                                '${ApiConfig.storeLinksText}',
-                                            subject:
-                                                'PreConnect • Prepare. Connect. Succeed.',
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const Gap(12),
-                                  QuickAccessGrid(
-                                    items: defaultQuickAccessItems(
-                                      onTap: widget.onNavigate,
-                                    ),
-                                  ),
-                                ],
-                                const Gap(12),
-                                if (data == null)
-                                  const Padding(
-                                    padding: EdgeInsets.only(bottom: 12),
-                                    child: _CampusMapLoadingSkeleton(),
-                                  ),
-                                if (cardVisibility.showCampusMapContacts) ...[
-                                  ActionBannerCard(
-                                    icon: Icons.location_on_rounded,
-                                    title: 'Campus Map & Contacts',
-                                    subtitle: 'Location and emergency contacts',
-                                    iconColor: const Color(0xFF22B573),
-                                    onTap: () =>
-                                        showCampusMapBottomSheet(context),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          );
-                        },
-                      ),
+                      child: AppGlass.enabled
+                          ? AppGlass.edges(_content())
+                          : _content(),
                     ),
                   ],
                 ),
               ],
             ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _content() {
+    return FutureBuilder<_HomeData>(
+      future: _future,
+      builder: (context, snapshot) {
+        final data = _latestData ?? snapshot.data;
+        final isLoading =
+            snapshot.connectionState == ConnectionState.waiting && data == null;
+        if (isLoading) {
+          return AppRefreshScroll(
+            onRefresh: _handleRefresh,
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            child: _HomeDashboardLoadingShell(
+              onOpenSupport: () => showFundingSupportSheet(context),
+              onOpenSettings: () => widget.onNavigate(HomeTab.settings),
+              onLogout: widget.onLogout,
+            ),
+          );
+        }
+
+        final profile = data?.profile ?? const <String, String?>{};
+        final photoUrl = data?.photoUrl;
+        if (photoUrl != null && photoUrl.isNotEmpty) {
+          CachedImage.precache(context, photoUrl);
+        }
+        final cardVisibility =
+            data?.cardVisibility ?? HomeCardPreferences.defaults;
+        final fullName = (profile['fullName'] ?? '').trim();
+        final isOverviewLoading = data == null;
+        final isTopBarLoading = data == null;
+        final isTodayScheduleLoading =
+            cardVisibility.showTodaySchedule && data == null;
+        final ramadan = data?.ramadan ?? const RamadanStatus(isRamadan: false);
+        final isRamadan = ramadan.isRamadan;
+        final nextCountdownTarget = _nextRamadanTarget(
+          sehri: ramadan.sehriEndsAt,
+          iftar: ramadan.iftarAt,
+        );
+        final derived = _deriveDashboardValues(data);
+        final schedule = derived.today;
+        final today = schedule.weekday;
+        final todayDate = schedule.date;
+        final isExamWeekActive = schedule.isExamWeek;
+        final todayScheduleStatus = schedule.status;
+        final nextCountdown = derived.nextCountdown;
+        final todayExams = schedule.exams;
+        final visibleEntries = schedule.classes;
+        return AppRefreshScroll(
+          onRefresh: _handleRefresh,
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isTopBarLoading)
+                const Shimmer(child: _HomeTopBarLoadingSkeleton())
+              else
+                _TopBar(
+                  name: fullName,
+                  photoUrl: photoUrl,
+                  showNotificationsIcon: cardVisibility.showNotificationsIcon,
+                  onOpenNotifications: () =>
+                      widget.onNavigate(HomeTab.notifications),
+                  onProfileTap: () => widget.onNavigate(HomeTab.profile),
+                ),
+              const Gap(12),
+              StudentOverviewCard(
+                studentId: profile['studentId'] ?? '',
+                shortCode: profile['shortCode'] ?? '',
+                department: profile['departmentName'] ?? '',
+                currentSemester: profile['currentSemester'] ?? '',
+                currentSessionSemesterId:
+                    profile['currentSessionSemesterId'] ?? '',
+                onOpenSupport: () => showFundingSupportSheet(context),
+                onOpenSettings: () => widget.onNavigate(HomeTab.settings),
+                onLogout: widget.onLogout,
+                isLoading: isOverviewLoading,
+                showSupportButton: cardVisibility.showFundingSection,
+                countdown:
+                    !cardVisibility.showExamCountdownCard ||
+                        nextCountdown == null
+                    ? null
+                    : InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => widget.onNavigate(nextCountdown.tab),
+                        child: ExamCountdownCard(
+                          title: nextCountdown.title,
+                          targetDateTime: nextCountdown.targetDateTime,
+                          subtitle: nextCountdown.subtitle,
+                        ),
+                      ),
+              ),
+              const Gap(12),
+              if (isTodayScheduleLoading) ...[
+                const Shimmer(child: _TodayScheduleLoadingSkeleton()),
+              ] else if (cardVisibility.showTodaySchedule) ...[
+                InkWell(
+                  onTap: () => widget.onNavigate(
+                    (todayExams.isNotEmpty || isExamWeekActive)
+                        ? HomeTab.examSchedule
+                        : HomeTab.studentSchedule,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Today is $today',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppPalette.textPrimary(context),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        todayDate,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppPalette.textPrimary(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Gap(12),
+                if (todayExams.isNotEmpty)
+                  ...todayExams.map(
+                    (exam) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: InkWell(
+                        onTap: () => widget.onNavigate(HomeTab.examSchedule),
+                        child: _ScheduleTile(
+                          title: '${exam.courseCode} ${exam.type}',
+                          subtitle: formatTimeRange(
+                            exam.startTime,
+                            exam.endTime,
+                          ),
+                          trailing: exam.room,
+                          trailingSub: exam.faculties,
+                          badge: formatSectionBadge(exam.sectionName),
+                          color: ExamCard.typeColor(
+                            isFinal: exam.type == 'Final',
+                          ),
+                          isHighlighted: AppTime.isCurrentOrNextSlot(
+                            exam.startTime,
+                            exam.endTime,
+                            todayExams.map(
+                              (item) => (item.startTime, item.endTime),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (todayExams.isEmpty && visibleEntries.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: InkWell(
+                      onTap: () => widget.onNavigate(
+                        isExamWeekActive
+                            ? HomeTab.examSchedule
+                            : HomeTab.studentSchedule,
+                      ),
+                      child: _ScheduleTile(
+                        title: todayScheduleStatus.title,
+                        subtitle: todayScheduleStatus.subtitle,
+                        badge: todayScheduleStatus.badge,
+                        color: _HomeDashboardState._primary,
+                      ),
+                    ),
+                  )
+                else if (visibleEntries.isNotEmpty)
+                  ...visibleEntries.map(
+                    (entry) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: InkWell(
+                        onTap: () => widget.onNavigate(HomeTab.studentSchedule),
+                        child: _ScheduleTile(
+                          title: entry.courseCode,
+                          subtitle: formatTimeRange(
+                            entry.startTime,
+                            entry.endTime,
+                          ),
+                          trailing: entry.roomNumber,
+                          trailingSub: entry.faculties,
+                          badge: formatSectionBadge(entry.sectionName),
+                          color: _HomeDashboardState._primary,
+                          isHighlighted: AppTime.isCurrentOrNextSlot(
+                            entry.startTime,
+                            entry.endTime,
+                            visibleEntries.map(
+                              (item) => (item.startTime, item.endTime),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+              if (cardVisibility.showRamadanCard && isRamadan)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: AppCard(
+                    backgroundColor: Colors.transparent,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (nextCountdownTarget != null) ...[
+                          _RamadanTopCountdown(
+                            ramadanDay: ramadan.ramadanDay,
+                            targetLabel: nextCountdownTarget,
+                            targetTime: nextCountdownTarget == 'Sehri'
+                                ? ramadan.sehriEndsAt
+                                : ramadan.iftarAt,
+                          ),
+                          Divider(
+                            height: 14,
+                            thickness: 1,
+                            color: AppPalette.textSecondary(context).withValues(
+                              alpha:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? 0.20
+                                  : 0.12,
+                            ),
+                          ),
+                        ],
+                        if (ramadan.sehriEndsAt != null ||
+                            ramadan.iftarAt != null) ...[
+                          Row(
+                            children: [
+                              if (ramadan.sehriEndsAt != null)
+                                Expanded(
+                                  child: _RamadanHeroTime(
+                                    label: 'Sehri',
+                                    value: AppTime.format(ramadan.sehriEndsAt),
+                                  ),
+                                ),
+                              if (ramadan.sehriEndsAt != null &&
+                                  ramadan.iftarAt != null)
+                                const Gap(12),
+                              if (ramadan.iftarAt != null)
+                                Expanded(
+                                  child: _RamadanHeroTime(
+                                    label: 'Iftar',
+                                    value: AppTime.format(ramadan.iftarAt),
+                                    alignRight: true,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const Gap(2),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              if (cardVisibility.showQuickAccessSection) ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Expanded(
+                      child: AppSectionTitle(title: 'Quick Access'),
+                    ),
+                    AppHeaderTextAction(
+                      label: 'Rate',
+                      icon: Icons.star_border_rounded,
+                      iconSize: 17,
+                      onTap: InAppReviewPrompt.rate,
+                    ),
+                    const Gap(4),
+                    AppHeaderTextAction(
+                      label: 'Share',
+                      icon: Icons.share_outlined,
+                      onTap: () => SharePlus.instance.share(
+                        ShareParams(
+                          text:
+                              'PreConnect • Prepare. Connect. Succeed.\n\n'
+                              '${ApiConfig.storeLinksText}',
+                          subject: 'PreConnect • Prepare. Connect. Succeed.',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const Gap(12),
+                QuickAccessGrid(
+                  items: defaultQuickAccessItems(onTap: widget.onNavigate),
+                ),
+              ],
+              const Gap(12),
+              if (data == null)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: _CampusMapLoadingSkeleton(),
+                ),
+              if (cardVisibility.showCampusMapContacts) ...[
+                ActionBannerCard(
+                  icon: Icons.location_on_rounded,
+                  title: 'Campus Map & Contacts',
+                  subtitle: 'Location and emergency contacts',
+                  iconColor: AppPalette.primary,
+                  onTap: () => showCampusMapBottomSheet(context),
+                ),
+              ],
+            ],
           ),
         );
       },

@@ -42,12 +42,6 @@ class HttpUtils {
     return buffer.toString();
   }
 
-  static String cookieHeader(Map<String, String> cookies) {
-    return cookies.entries
-        .map((entry) => '${entry.key}=${entry.value}')
-        .join('; ');
-  }
-
   static String lprJobFileName(
     String client, {
     String prefix = 'cf',

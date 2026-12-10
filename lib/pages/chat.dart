@@ -173,10 +173,8 @@ class _ChatPageState extends State<ChatPage> {
       title: 'Chat Rules',
       draggable: false,
       isScrollControlled: false,
-      builder: (sheetContext, textPrimary, textSecondary) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: _RuleList(rules: _chat.settings.value.rules),
-      ),
+      builder: (sheetContext, textPrimary, textSecondary) =>
+          _RuleList(rules: _chat.settings.value.rules),
     );
   }
 
@@ -282,7 +280,7 @@ class _ChatPageState extends State<ChatPage> {
                               color: AppPalette.danger,
                               borderRadius: BorderRadius.circular(18),
                             ),
-                            child: const Icon(
+                            child: const AppIcon(
                               Icons.delete_outline_rounded,
                               color: Colors.white,
                             ),
@@ -402,7 +400,7 @@ class _RoomTile extends StatelessWidget {
               size: _ChatRow.leadingSize,
               fontSize: 13,
             )
-          : Icon(
+          : AppIcon(
               switch (room.kind) {
                 ChatRoomKind.lounge => Icons.forum_outlined,
                 ChatRoomKind.swap => Icons.swap_horiz_rounded,
@@ -440,7 +438,7 @@ class _LostFoundTile extends StatelessWidget {
         .toList();
     final latest = open.firstOrNull;
     return _ChatRow(
-      leading: const Icon(
+      leading: const AppIcon(
         Icons.travel_explore_rounded,
         size: 20,
         color: AppPalette.primary,
@@ -519,7 +517,7 @@ class _ChatRow extends StatelessWidget {
                         if (muted)
                           Padding(
                             padding: const EdgeInsets.only(left: 6),
-                            child: Icon(
+                            child: AppIcon(
                               Icons.notifications_off_outlined,
                               size: 14,
                               color: textSecondary,
@@ -556,7 +554,7 @@ class _ChatRow extends StatelessWidget {
                         if (unread > 0)
                           UnreadCountPill(count: unread)
                         else
-                          Icon(
+                          AppIcon(
                             Icons.chevron_right,
                             size: 18,
                             color: textSecondary,
@@ -670,7 +668,11 @@ class _RuleList extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Icon(Icons.circle, size: 6, color: AppPalette.primary),
+                child: AppIcon(
+                  Icons.circle,
+                  size: 6,
+                  color: AppPalette.primary,
+                ),
               ),
               const Gap(10),
               Expanded(
