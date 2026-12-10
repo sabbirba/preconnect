@@ -57,6 +57,8 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
   String _fullProgramName = '';
   ProgressSummary? _summary;
   List<section.Section> _currentSemesterSections = const [];
+  Object? _wishlistKey;
+  List<_WishlistCourse> _wishlist = const [];
   int _wishlistVisibleCount = _coursesChunkSize;
   int _currentVisibleCount = _coursesChunkSize;
   int _completedVisibleCount = _coursesChunkSize;

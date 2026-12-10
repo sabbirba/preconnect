@@ -62,6 +62,8 @@ class _ClassScheduleState extends State<ClassSchedulePage>
   bool _showDoneSections = false;
   List<ExtraClass> _extras = [];
   String? _extraError;
+  Object? _mergedKey;
+  _ScheduleData? _merged;
 
   int _extrasRequest = 0;
 
@@ -210,6 +212,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       unawaited(_loadExtras());
     }
     if (isRefreshingFrom('class_schedule')) return;
+    if (isRefreshingFromAny(RefreshBus.outsideSchedules)) return;
     unawaited(_handleRefresh(notify: false));
   }
 
@@ -403,6 +406,47 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     }
   }
 
+  _ScheduleData? _mergeExtras(
+    _ScheduleData? officialData, {
+    required int? semesterId,
+    required bool isCurrentSemester,
+  }) {
+    final key = (
+      officialData,
+      _extras,
+      semesterId,
+      isCurrentSemester,
+      currentHolidayStatus,
+    );
+    if (key == _mergedKey) return _merged;
+    final officialIds = (officialData?.sections ?? const <section.Section>[])
+        .map((item) => item.sectionId)
+        .toSet();
+    final extraSections = _extras
+        .where(
+          (item) =>
+              item.section.semesterSessionId == semesterId &&
+              !officialIds.contains(item.section.sectionId),
+        )
+        .expand((item) => item.meetingSections)
+        .toList();
+    final data = extraSections.isEmpty
+        ? officialData
+        : _buildScheduleDataFromSectionsStatic(
+            [...?officialData?.sections, ...extraSections],
+            shouldHighlightCurrentSemester: isCurrentSemester,
+            isRamadan: officialData?.isRamadan ?? false,
+            examOverrides: officialData?.examOverrides ?? const {},
+            holidayStatus: currentHolidayStatus,
+            extraSectionKeys: extraSections
+                .map((item) => item.identityKey)
+                .toSet(),
+          );
+    _mergedKey = key;
+    _merged = data;
+    return data;
+  }
+
   DateTime? _findSemesterCutoff(
     List<section.Section> studentSections,
     Map<String, ExamScheduleOverride> overrides,
@@ -558,31 +602,11 @@ class _ClassScheduleState extends State<ClassSchedulePage>
           }
 
           final officialData = latestData ?? snapshot.data;
-          final semesterId = selectedSemesterSessionId ?? currentSessionId;
-          final officialIds =
-              (officialData?.sections ?? const <section.Section>[])
-                  .map((item) => item.sectionId)
-                  .toSet();
-          final extraSections = _extras
-              .where(
-                (item) =>
-                    item.section.semesterSessionId == semesterId &&
-                    !officialIds.contains(item.section.sectionId),
-              )
-              .expand((item) => item.meetingSections)
-              .toList();
-          final data = extraSections.isEmpty
-              ? officialData
-              : _buildScheduleDataFromSectionsStatic(
-                  [...?officialData?.sections, ...extraSections],
-                  shouldHighlightCurrentSemester: isCurrentSemester,
-                  isRamadan: officialData?.isRamadan ?? false,
-                  examOverrides: officialData?.examOverrides ?? const {},
-                  holidayStatus: currentHolidayStatus,
-                  extraSectionKeys: extraSections
-                      .map((item) => item.identityKey)
-                      .toSet(),
-                );
+          final data = _mergeExtras(
+            officialData,
+            semesterId: selectedSemesterSessionId ?? currentSessionId,
+            isCurrentSemester: isCurrentSemester,
+          );
           if (snapshot.connectionState == ConnectionState.waiting &&
               data == null) {
             return buildRefreshLoadingState(onRefresh: _handleRefresh);

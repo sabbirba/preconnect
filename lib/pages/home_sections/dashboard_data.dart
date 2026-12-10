@@ -321,7 +321,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
       unawaited(_reloadCardVisibilityOnly());
     } else if (isRefreshingFromAny(_networkRefreshReasons)) {
       unawaited(_backgroundRefresh(ignoreMinInterval: true));
-    } else if (isRefreshingFrom('home_dashboard')) {
+    } else if (isRefreshingFromAny(const ['home_dashboard', 'home_tab'])) {
       unawaited(_backgroundRefresh());
     } else if (isRefreshingFromAny(_cacheRefreshReasons)) {
       unawaited(_backgroundRefresh(fromNetwork: false));

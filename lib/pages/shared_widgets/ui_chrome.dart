@@ -661,31 +661,33 @@ abstract final class AppGlass {
     required BorderRadius radius,
   }) {
     final dark = _dark(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: radius),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: dark
+    final blur = defaultTargetPlatform != TargetPlatform.android;
+    final surface = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? (blur
                     ? const [Color(0xD62C2C2E), Color(0xC71C1C1E)]
-                    : [
-                        Colors.white.withValues(alpha: 0.84),
-                        Colors.white.withValues(alpha: 0.72),
-                      ],
-              ),
-              borderRadius: radius,
-              border: _GlassRim(dark: dark),
-            ),
-            child: _GlassLayer(child: child),
-          ),
+                    : const [Color(0xFA2C2C2E), Color(0xF71C1C1E)])
+              : (blur
+                    ? const [Color(0xD6FFFFFF), Color(0xB8FFFFFF)]
+                    : const [Color(0xFAFFFFFF), Color(0xF5FFFFFF)]),
         ),
+        borderRadius: radius,
+        border: _GlassRim(dark: dark),
       ),
+      child: _GlassLayer(child: child),
+    );
+    return ClipRRect(
+      borderRadius: radius,
+      child: blur
+          ? BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+              child: surface,
+            )
+          : surface,
     );
   }
 
@@ -784,51 +786,40 @@ class _GlassRim extends BoxBorder {
     BorderRadius? borderRadius,
   }) {
     final outer = rect.deflate(0.5);
-    final path = Path();
-    if (shape == BoxShape.circle) {
-      path.addOval(
-        Rect.fromCircle(
-          center: rect.center,
-          radius: rect.shortestSide / 2 - 0.5,
-        ),
-      );
-    } else if (borderRadius != null) {
-      path.addRRect(borderRadius.toRRect(outer));
-    } else {
-      path.addRect(outer);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = dark
+          ? Colors.black.withValues(alpha: 0.35)
+          : Colors.black.withValues(alpha: 0.06);
+    final shine = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..shader = (dark ? _darkShine : _lightShine).createShader(rect);
+    for (final paint in [base, shine]) {
+      if (shape == BoxShape.circle) {
+        canvas.drawCircle(rect.center, rect.shortestSide / 2 - 0.5, paint);
+      } else if (borderRadius != null) {
+        canvas.drawRRect(borderRadius.toRRect(outer), paint);
+      } else {
+        canvas.drawRect(outer, paint);
+      }
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = dark
-            ? Colors.black.withValues(alpha: 0.35)
-            : Colors.black.withValues(alpha: 0.06),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark
-              ? [
-                  Colors.white.withValues(alpha: 0.34),
-                  Colors.white.withValues(alpha: 0.04),
-                  Colors.white.withValues(alpha: 0.16),
-                ]
-              : [
-                  Colors.white,
-                  Colors.white.withValues(alpha: 0.35),
-                  Colors.white.withValues(alpha: 0.8),
-                ],
-          stops: const [0, 0.55, 1],
-        ).createShader(rect),
-    );
   }
+
+  static const _darkShine = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0x57FFFFFF), Color(0x0AFFFFFF), Color(0x29FFFFFF)],
+    stops: [0, 0.55, 1],
+  );
+
+  static const _lightShine = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFFFFF), Color(0x59FFFFFF), Color(0xCCFFFFFF)],
+    stops: [0, 0.55, 1],
+  );
 }
 
 class AppGlassContainer extends StatelessWidget {

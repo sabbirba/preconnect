@@ -45,6 +45,7 @@ Future<void> _initStorage() async {
 Future<void> _initWidgets() async {
   if (!TodayWidget.isSupported) return;
   await TodayWidget.initialize();
+  if (defaultTargetPlatform != TargetPlatform.android) return;
   unawaited(HomeWidget.registerInteractivityCallback(homeWidgetBackground));
 }
 

@@ -39,15 +39,33 @@ class AppTime {
     DateFormat('h:mm:ss a'),
   ];
 
+  static final RegExp _timePattern = RegExp(
+    r'^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$',
+    caseSensitive: false,
+  );
+
+  static final Map<String, DateTime?> _timeCache = <String, DateTime?>{};
+  static final Map<String, DateTime?> _dateCache = <String, DateTime?>{};
+
+  static DateTime? _remember(
+    Map<String, DateTime?> cache,
+    String key,
+    DateTime? Function(String) parse,
+  ) {
+    if (cache.containsKey(key)) return cache[key];
+    if (cache.length >= 1024) cache.clear();
+    return cache[key] = parse(key);
+  }
+
   static DateTime? parseTime(String? raw) {
     if (raw == null) return null;
     final cleaned = raw.trim();
     if (cleaned.isEmpty) return null;
+    return _remember(_timeCache, cleaned, _parseTime);
+  }
 
-    final match = RegExp(
-      r'^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$',
-      caseSensitive: false,
-    ).firstMatch(cleaned);
+  static DateTime? _parseTime(String cleaned) {
+    final match = _timePattern.firstMatch(cleaned);
     if (match != null) {
       var hour = int.tryParse(match.group(1) ?? '');
       final minute = int.tryParse(match.group(2) ?? '');
@@ -78,7 +96,10 @@ class AppTime {
     if (raw == null) return null;
     final cleaned = raw.trim();
     if (cleaned.isEmpty) return null;
+    return _remember(_dateCache, cleaned, _parseDate);
+  }
 
+  static DateTime? _parseDate(String cleaned) {
     final fastParsed = DateTime.tryParse(cleaned);
     if (fastParsed != null) return fastParsed;
 

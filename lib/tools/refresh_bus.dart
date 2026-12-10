@@ -5,6 +5,21 @@ class RefreshBus {
   RefreshBus._();
   static final RefreshBus instance = RefreshBus._();
 
+  static const Set<String> outsideSchedules = {
+    'home_tab',
+    'student_profile',
+    'degree_progress',
+    'notifications',
+    'printer',
+    'calendar',
+    'alarms',
+    'materials',
+    'prerequisites',
+    'quiet_mode_settings_changed',
+    'app_lock_settings_changed',
+    'home_card_settings_changed',
+  };
+
   String? _reason;
   String? get reason => _reason;
 

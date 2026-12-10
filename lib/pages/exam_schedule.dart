@@ -59,6 +59,7 @@ class _ExamScheduleState extends State<ExamSchedule>
   _ExamScheduleData? _resolvedForData;
   bool? _resolvedForShowDone;
   bool? _resolvedForIsPastSemester;
+  int? _resolvedForMinute;
   _ResolvedExamLists? _resolvedListsCache;
 
   @override
@@ -126,6 +127,7 @@ class _ExamScheduleState extends State<ExamSchedule>
   void _onRefreshSignal() {
     if (!mounted) return;
     if (isRefreshingFrom('exam_schedule')) return;
+    if (isRefreshingFromAny(RefreshBus.outsideSchedules)) return;
     unawaited(_handleRefresh(notify: false));
   }
 
@@ -510,11 +512,13 @@ class _ExamScheduleState extends State<ExamSchedule>
     bool showPast, {
     bool isPastSemester = false,
   }) {
+    final minute = DateTime.now().millisecondsSinceEpoch ~/ 60000;
     final cached = _resolvedListsCache;
     if (cached != null &&
         identical(_resolvedForData, examData) &&
         _resolvedForShowDone == showPast &&
-        _resolvedForIsPastSemester == isPastSemester) {
+        _resolvedForIsPastSemester == isPastSemester &&
+        _resolvedForMinute == minute) {
       return cached;
     }
 
@@ -612,6 +616,8 @@ class _ExamScheduleState extends State<ExamSchedule>
     );
     _resolvedForData = examData;
     _resolvedForShowDone = showPast;
+    _resolvedForIsPastSemester = isPastSemester;
+    _resolvedForMinute = minute;
     _resolvedListsCache = result;
     return result;
   }

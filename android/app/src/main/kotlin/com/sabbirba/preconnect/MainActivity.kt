@@ -75,18 +75,19 @@ class MainActivity : FlutterFragmentActivity() {
                 } else {
                     windowManager.defaultDisplay
                 }
-            val modes = d?.supportedModes
-            var maxMode: android.view.Display.Mode? = null
-            if (modes != null) {
-                for (mode in modes) {
-                    if (maxMode == null || mode.refreshRate > maxMode.refreshRate) {
-                        maxMode = mode
+            val current = d?.mode
+            val maxMode =
+                d?.supportedModes
+                    ?.filter {
+                        current == null ||
+                            (it.physicalWidth == current.physicalWidth &&
+                                it.physicalHeight == current.physicalHeight)
                     }
-                }
-            }
-            if (maxMode != null) {
+                    ?.maxByOrNull { it.refreshRate }
+            if (maxMode != null && maxMode.modeId != window.attributes.preferredDisplayModeId) {
                 val params = window.attributes
                 params.preferredDisplayModeId = maxMode.modeId
+                params.preferredRefreshRate = maxMode.refreshRate
                 window.attributes = params
             }
         } catch (error: Exception) {

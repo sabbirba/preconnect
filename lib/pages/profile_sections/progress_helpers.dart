@@ -74,6 +74,19 @@ extension _DegreeProgressPageStateHelpers on _DegreeProgressPageState {
     required ProgressInfo info,
     required List<section.Section> currentSections,
   }) {
+    final key = (info, currentSections);
+    if (_wishlistKey == key) return _wishlist;
+    _wishlistKey = key;
+    return _wishlist = _computeWishlistCourses(
+      info: info,
+      currentSections: currentSections,
+    );
+  }
+
+  List<_WishlistCourse> _computeWishlistCourses({
+    required ProgressInfo info,
+    required List<section.Section> currentSections,
+  }) {
     final completedCodes = info.completedCourses
         .where((c) => c.isPassed)
         .map((c) => courseCodeKey(c.code))
