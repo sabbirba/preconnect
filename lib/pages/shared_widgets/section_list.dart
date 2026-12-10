@@ -65,7 +65,7 @@ class AppErrorState extends StatelessWidget {
                 color: AppPalette.textPrimary(context),
               ),
             ),
-            const Gap(6),
+            const Gap(2),
             Text(
               message,
               textAlign: TextAlign.center,

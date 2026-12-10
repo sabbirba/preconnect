@@ -626,7 +626,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const Gap(3),
+                    const Gap(2),
                     Text(
                       draft.titleValue.isEmpty
                           ? 'Planned Course'

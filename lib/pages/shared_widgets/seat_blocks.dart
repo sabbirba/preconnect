@@ -90,9 +90,9 @@ class SeatRoomBlock extends StatelessWidget {
             fontWeight: FontWeight.w500,
           ),
         ),
-        const Gap(3),
-        RichText(
-          text: TextSpan(
+        const Gap(2),
+        Text.rich(
+          TextSpan(
             style: TextStyle(
               fontSize: 14,
               height: 1.25,
@@ -130,13 +130,14 @@ class SeatScheduleBlock extends StatelessWidget {
             fontWeight: FontWeight.w500,
           ),
         ),
-        const Gap(3),
+        const Gap(2),
         for (final line in lines)
           Text(
             line,
             style: TextStyle(
               color: AppPalette.textPrimary(context),
               fontSize: 14,
+              height: 1.25,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -254,22 +255,20 @@ class SeatExamBlock extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const Gap(3),
+        const Gap(2),
         if (hasDate)
           Text(
             dateLabel,
             style: TextStyle(
               color: textPrimary,
-              fontSize: 12.5,
+              fontSize: 14,
+              height: 1.25,
               fontWeight: FontWeight.w700,
             ),
           ),
-        if (hasDate && hasTime) const Gap(1),
+        if (hasDate && hasTime) const Gap(2),
         if (hasTime)
-          Text(
-            timeLabel,
-            style: TextStyle(color: textSecondary, fontSize: 11.5),
-          ),
+          Text(timeLabel, style: TextStyle(color: textSecondary, fontSize: 13)),
       ],
     );
   }

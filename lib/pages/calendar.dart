@@ -327,7 +327,7 @@ class _CalendarCard extends StatelessWidget {
                 if (item.department.isNotEmpty ||
                     item.faculty.isNotEmpty ||
                     item.actor.isNotEmpty) ...[
-                  const Gap(4),
+                  const Gap(2),
                   RichText(
                     text: TextSpan(
                       style: TextStyle(color: textSecondary, fontSize: 11),

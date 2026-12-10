@@ -235,7 +235,7 @@ class AppActionCard extends StatelessWidget {
                       ),
                     ),
                     if (subtitle != null) ...[
-                      const Gap(4),
+                      const Gap(2),
                       Text(
                         subtitle!,
                         style: TextStyle(

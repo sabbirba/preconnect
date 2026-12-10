@@ -328,7 +328,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                       ),
                     ),
                     if (mapData.address.isNotEmpty) ...[
-                      const Gap(6),
+                      const Gap(2),
                       Text(
                         mapData.address,
                         style: TextStyle(

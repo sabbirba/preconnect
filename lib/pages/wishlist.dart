@@ -390,7 +390,7 @@ class _WishlistPageState extends State<WishlistPage> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const Gap(3),
+                const Gap(2),
                 Text(
                   _summaryStatus(limit, withinLimit),
                   style: TextStyle(
@@ -524,13 +524,13 @@ class _WishlistPageState extends State<WishlistPage> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const Gap(3),
+                      const Gap(2),
                       Text(
                         titleCaseText(row.name),
                         style: TextStyle(color: textSecondary, fontSize: 11),
                       ),
                       if (label != null) ...[
-                        const Gap(3),
+                        const Gap(2),
                         Text(
                           label,
                           style: TextStyle(

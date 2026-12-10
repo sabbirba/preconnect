@@ -385,7 +385,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                     color: textPrimary,
                   ),
                 ),
-                const Gap(1),
+                const Gap(2),
                 Text(
                   c.courseTitle,
                   style: TextStyle(fontSize: 11, color: textSecondary),
@@ -403,7 +403,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                     color: textPrimary,
                   ),
                 ),
-                const Gap(1),
+                const Gap(2),
                 Text(
                   '${c.academicCredit} Credits',
                   style: TextStyle(

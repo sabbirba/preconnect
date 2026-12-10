@@ -387,7 +387,7 @@ class _RamadanHeroTime extends StatelessWidget {
             ),
           ],
         ),
-        const Gap(6),
+        const Gap(2),
         Text(
           value,
           textAlign: alignRight ? TextAlign.right : TextAlign.left,

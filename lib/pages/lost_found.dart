@@ -573,7 +573,7 @@ class _MyPostsSheet extends StatelessWidget {
                       _status(post),
                     ],
                   ),
-                  const Gap(4),
+                  const Gap(2),
                   Text(
                     '${post.found ? 'Found' : 'Lost'} · ${_whenLabel(post.when)}',
                     style: TextStyle(fontSize: 12.5, color: textSecondary),

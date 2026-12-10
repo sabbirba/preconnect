@@ -574,16 +574,17 @@ class _PageHeader extends StatelessWidget {
                   color: AppPalette.textPrimary(context),
                 ),
               ),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: subtitleColor ?? AppPalette.textSecondary(context),
+              if (subtitle.isNotEmpty)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: subtitleColor ?? AppPalette.textSecondary(context),
+                  ),
                 ),
-              ),
             ],
           ),
           trailing: actions.isEmpty
@@ -1542,7 +1543,7 @@ class AppScheduleTile extends StatelessWidget {
                         color: textPrimary,
                       ),
                     ),
-                    const Gap(4),
+                    const Gap(2),
                     Text(
                       subtitle,
                       style: TextStyle(

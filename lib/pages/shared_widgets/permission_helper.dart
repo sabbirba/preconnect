@@ -340,7 +340,7 @@ class _AppPermissionBottomSheetContentState
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const Gap(3),
+                    const Gap(2),
                     Text(
                       req.reason,
                       style: TextStyle(color: textSecondary, fontSize: 11.5),

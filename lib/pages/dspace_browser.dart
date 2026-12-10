@@ -1061,7 +1061,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const Gap(4),
+              const Gap(2),
               Text(
                 body,
                 style: TextStyle(

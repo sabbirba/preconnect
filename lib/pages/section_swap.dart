@@ -138,20 +138,31 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
     _seatsChanged.value++;
   }
 
+  Future<int> _latestSemesterId() async {
+    try {
+      await _seatService.fetchRealtimeSections();
+    } catch (_) {
+      await _seatService.loadCachedDetails();
+    }
+    return _seatService.liveSemesterId ?? 0;
+  }
+
   Future<void> _load() async {
     try {
-      final (swaps, (semesterId, mine)) = await (
+      final (swaps, (enrolledId, mine), latestId) = await (
         _chat.loadSwaps(),
         _chat.enrolledSections(),
+        _latestSemesterId(),
       ).wait;
       if (!mounted) return;
+      final semesterId = latestId > 0 ? latestId : enrolledId;
       setState(() {
         _swaps = swaps;
         if (_semesterId != semesterId || _seats.isEmpty) {
           unawaited(_loadSeats(semesterId));
         }
         _semesterId = semesterId;
-        _mine = mine;
+        _mine = enrolledId == semesterId ? mine : const <Section>[];
         _error = null;
         _filter ??= _board().any(_matcher())
             ? _SwapFilter.matches
@@ -353,12 +364,14 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
 
   @override
   Widget build(BuildContext context) {
-    final semester = titleCaseWords(
-      AppStorage.instance.getStringSync(StorageKeys.currentSemester) ?? '',
-    );
+    final semester =
+        SeatStatusService.semesterLabelFor(_semesterId) ??
+        titleCaseWords(
+          AppStorage.instance.getStringSync(StorageKeys.currentSemester) ?? '',
+        );
     return AppPageScaffold(
       title: 'Section Swap',
-      subtitle: semester.isEmpty ? 'Current' : semester,
+      subtitle: semester,
       icon: Icons.swap_horiz_rounded,
       actions: [
         HeaderActionButton(
@@ -519,7 +532,7 @@ class _SwapCard extends StatelessWidget {
               ),
             ],
           ),
-          const Gap(6),
+          const Gap(2),
           Text(
             '${post.courseCode} - ${post.sectionName}',
             style: TextStyle(
@@ -1007,7 +1020,7 @@ class _MySwapsSheet extends StatelessWidget {
                       _status(post),
                     ],
                   ),
-                  const Gap(4),
+                  const Gap(2),
                   Text(
                     'Wants ${post.wants.map(label).join(', ')}',
                     style: TextStyle(fontSize: 12.5, color: textSecondary),

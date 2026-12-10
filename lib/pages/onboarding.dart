@@ -265,7 +265,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           ),
                         ),
                         if (_appVersion.isNotEmpty) ...[
-                          const Gap(6),
+                          const Gap(2),
                           Text(
                             _appVersion,
                             textAlign: TextAlign.center,
@@ -575,7 +575,7 @@ class _InfoCard extends StatelessWidget {
                     color: AppPalette.textPrimary(context),
                   ),
                 ),
-                const Gap(4),
+                const Gap(2),
                 Text(
                   body,
                   style: TextStyle(

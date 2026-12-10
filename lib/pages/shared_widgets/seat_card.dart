@@ -128,11 +128,11 @@ class SeatCard extends StatelessWidget {
                         ),
                       ),
                     if (item.courseName.trim().isNotEmpty) ...[
-                      const Gap(2),
+                      const Gap(1),
                       Text(
                         titleCaseText(item.courseName),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: textSecondary,
                         ),
@@ -140,9 +140,9 @@ class SeatCard extends StatelessWidget {
                     ],
                     if (item.facultyInitial.trim().isNotEmpty ||
                         item.credits > 0) ...[
-                      const Gap(2),
-                      RichText(
-                        text: TextSpan(
+                      const Gap(1),
+                      Text.rich(
+                        TextSpan(
                           style: TextStyle(fontSize: 13, color: textSecondary),
                           children: [
                             if (item.facultyInitial.trim().isNotEmpty)

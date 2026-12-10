@@ -11,10 +11,11 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
     final cardCount = hasVisibleCards ? listCards.length + 1 : 1;
     final itemCount = cardCount + (showRoutine ? 1 : 0);
 
+    final liveLabel = _service.liveSemesterLabel ?? '';
     return AppPageScaffold(
       title: 'Seat Status',
       subtitle: _selectedArchive.isEmpty
-          ? 'Current'
+          ? liveLabel
           : SeatStatusService.archiveSemesterLabel(_selectedArchive),
       icon: Icons.insights_outlined,
       pullToRefresh: true,
@@ -23,24 +24,26 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
           title: 'Select Semester',
           icon: Icons.calendar_month_rounded,
           label: _selectedArchive.isEmpty
-              ? 'Current'
+              ? liveLabel
               : SeatStatusService.archiveSemesterLabel(_selectedArchive),
           selected: _selectedArchive.isNotEmpty,
           selectedValue: _selectedArchive,
           compact: true,
           showBorder: false,
           options: [
-            const AppSelectOption<String>(
-              value: '',
-              label: 'Current',
-              icon: Icons.calendar_month_rounded,
-            ),
-            for (final semester in _archiveSemesters)
+            if (liveLabel.isNotEmpty)
               AppSelectOption<String>(
-                value: semester,
-                label: SeatStatusService.archiveSemesterLabel(semester),
+                value: '',
+                label: liveLabel,
                 icon: Icons.calendar_month_rounded,
               ),
+            for (final semester in _archiveSemesters)
+              if (SeatStatusService.archiveSemesterLabel(semester) != liveLabel)
+                AppSelectOption<String>(
+                  value: semester,
+                  label: SeatStatusService.archiveSemesterLabel(semester),
+                  icon: Icons.calendar_month_rounded,
+                ),
           ],
           onSelected: (value) {
             if (mounted) _selectArchive(value);

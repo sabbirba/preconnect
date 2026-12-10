@@ -118,7 +118,7 @@ class CourseTile extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const Gap(1),
+                  const Gap(2),
                   Text(
                     isMandatory ? 'Required' : 'Optional',
                     style: TextStyle(
@@ -197,7 +197,7 @@ class CourseRow extends StatelessWidget {
                 ),
               ),
               if (title.isNotEmpty) ...[
-                const Gap(3),
+                const Gap(2),
                 Text(title, style: TextStyle(color: secondary, fontSize: 11)),
               ],
             ],

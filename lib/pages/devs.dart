@@ -454,7 +454,7 @@ class _IntroCard extends StatelessWidget {
             fontWeight: FontWeight.w800,
           ),
         ),
-        const Gap(6),
+        const Gap(2),
         Text(
           'PreConnect is a 100% databaseless, student-run, open-source initiative dedicated to simplifying academic life at BRAC University. '
           'All data stays securely on user\'s device. '

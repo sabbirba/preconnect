@@ -558,7 +558,7 @@ class _AlarmPageState extends State<AlarmPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-              const Gap(6),
+              const Gap(2),
               Text(
                 subtitle,
                 style: TextStyle(

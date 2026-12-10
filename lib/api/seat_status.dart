@@ -136,6 +136,33 @@ class SeatStatusService {
     return '$season-${(year % 100).toString().padLeft(2, '0')}';
   }
 
+  static String? semesterLabelFor(int semesterSessionId) {
+    final key = archiveKeyFor(semesterSessionId);
+    return key == null ? null : archiveSemesterLabel(key);
+  }
+
+  Map<int, SeatStatusDetailsResponse>? _countedDetails;
+  int? _liveSemesterId;
+
+  int? get liveSemesterId {
+    final details = cachedDetails;
+    if (details == null || details.isEmpty) return null;
+    if (identical(details, _countedDetails)) return _liveSemesterId;
+    final counts = <int, int>{};
+    for (final detail in details.values) {
+      counts.update(detail.semesterSessionId, (n) => n + 1, ifAbsent: () => 1);
+    }
+    _countedDetails = details;
+    return _liveSemesterId = counts.entries
+        .reduce((a, b) => b.value > a.value ? b : a)
+        .key;
+  }
+
+  String? get liveSemesterLabel {
+    final id = liveSemesterId;
+    return id == null ? null : semesterLabelFor(id);
+  }
+
   Future<Map<int, SeatStatusDetailsResponse>> archiveSections(String semester) {
     return _archives[semester] ??= fetchArchiveSections(semester).catchError((
       Object error,

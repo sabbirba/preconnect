@@ -784,7 +784,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
           ),
         ),
         if (replacement != null) ...[
-          const Gap(4),
+          const Gap(2),
           Text(
             'Replaces ${replacement.courseCode} Sec ${replacement.sectionName}',
             style: const TextStyle(

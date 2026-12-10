@@ -138,7 +138,7 @@ class _LibraryCardFront extends StatelessWidget {
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
-                                    const Gap(5),
+                                    const Gap(2),
                                     Text(
                                       displayProgram,
                                       style: const TextStyle(
@@ -293,7 +293,7 @@ class _LibraryCardBack extends StatelessWidget {
                       color: Colors.white,
                     ),
                   ),
-                  const Gap(6),
+                  const Gap(2),
                   const Text(
                     'BRAC University Library\n'
                     'Kha 224 Bir Uttam Rafiqul Islam Ave,\n'
@@ -304,7 +304,7 @@ class _LibraryCardBack extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const Gap(5),
+                  const Gap(2),
                   const Text(
                     'Tel : +8809638464646 ext. 1653',
                     style: TextStyle(

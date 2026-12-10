@@ -40,7 +40,7 @@ class _MetricTile extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-          if (title.isNotEmpty) const Gap(4),
+          if (title.isNotEmpty) const Gap(2),
           Text(
             value,
             textAlign: TextAlign.center,
