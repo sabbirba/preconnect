@@ -726,6 +726,9 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
         holidayStatus: holiday,
         on: day,
         overrideSubtitle: examWeek.isActive ? examWeek.subtitle : null,
+        fallbackTitle: _dateOnly(day) == _dateOnly(DateTime.now())
+            ? 'No Classes Today'
+            : 'No Classes',
       ),
     );
   }
@@ -774,7 +777,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     return TodayWidgetData(
       day: TodayWidget.dayKey(schedule.day),
       title: 'Today is ${schedule.weekday}',
-      date: schedule.date,
+      date: AppTime.formatDayMonth(schedule.day),
       items: schedule.exams.isNotEmpty
           ? [
               for (final exam in schedule.exams)

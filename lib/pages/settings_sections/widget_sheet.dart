@@ -210,7 +210,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
         : 'Today is ${AppTime.weekdayName(now)}';
     final dateText = _widgetData?.date.isNotEmpty == true
         ? _widgetData!.date
-        : AppTime.formatLongDate(now);
+        : AppTime.formatDayMonth(now);
     final items = _widgetData?.items ?? const <TodayItem>[];
     const emptyStatus = AppTodayScheduleStatus.noClasses();
 

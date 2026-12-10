@@ -182,6 +182,11 @@
                 android:resource="@xml/today_widget_info" />
         </receiver>
 
+        <service
+            android:name=".TodayWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
         <receiver
             android:name="es.antonborri.home_widget.HomeWidgetScheduledUpdateReceiver"
             android:exported="false">

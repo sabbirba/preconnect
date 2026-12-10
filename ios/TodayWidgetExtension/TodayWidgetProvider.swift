@@ -1,7 +1,53 @@
+import AppIntents
 import WidgetKit
 
 let todayWidgetAppGroupId = "group.com.sabbirba.preconnect.TodayWidgetExtension"
 let todayWidgetKind = "TodayWidget"
+let todayWidgetSelectedDayKey = "today_selected_day"
+let todayWidgetMaxDayOffset = 7
+
+func todayWidgetDayKey(_ date: Date) -> Int {
+  let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+  return (parts.year ?? 0) * 10000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
+}
+
+func todayWidgetSelectedOffset(from date: Date) -> Int {
+  let today = Calendar.current.startOfDay(for: date)
+  let stored = UserDefaults(suiteName: todayWidgetAppGroupId)?.integer(
+    forKey: todayWidgetSelectedDayKey) ?? 0
+  return (0...todayWidgetMaxDayOffset).first { offset in
+    guard let day = Calendar.current.date(byAdding: .day, value: offset, to: today) else {
+      return false
+    }
+    return todayWidgetDayKey(day) == stored
+  } ?? 0
+}
+
+struct ShiftTodayWidgetDayIntent: AppIntent {
+  static let title: LocalizedStringResource = "Change Day"
+  static let isDiscoverable = false
+
+  @Parameter(title: "Days")
+  var delta: Int
+
+  init() {}
+
+  init(delta: Int) {
+    self.delta = delta
+  }
+
+  func perform() async throws -> some IntentResult {
+    let now = Date()
+    let offset = min(
+      max(todayWidgetSelectedOffset(from: now) + delta, 0), todayWidgetMaxDayOffset)
+    let today = Calendar.current.startOfDay(for: now)
+    if let day = Calendar.current.date(byAdding: .day, value: offset, to: today) {
+      UserDefaults(suiteName: todayWidgetAppGroupId)?.set(
+        todayWidgetDayKey(day), forKey: todayWidgetSelectedDayKey)
+    }
+    return .result()
+  }
+}
 
 struct TodayWidgetItem: Decodable {
   let badge: String
@@ -33,9 +79,13 @@ struct TodayWidgetEntry: TimelineEntry {
   let title: String
   let dateText: String
   let items: [TodayWidgetItem]
+  var offset = 0
+
+  var canGoBack: Bool { offset > 0 }
+  var canGoForward: Bool { offset < todayWidgetMaxDayOffset }
 
   func isHighlighted(_ item: TodayWidgetItem) -> Bool {
-    guard item.hasTime else { return false }
+    guard offset == 0, item.hasTime else { return false }
     let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
     let nowMinutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
     let isRunning = { (slot: TodayWidgetItem) in
@@ -53,7 +103,7 @@ struct TodayWidgetProvider: TimelineProvider {
     TodayWidgetEntry(
       date: Date(),
       title: "Today is Monday",
-      dateText: "17 August, 2026",
+      dateText: "17 August",
       items: [
         TodayWidgetItem(
           badge: "05", title: "CSE230",
@@ -66,7 +116,7 @@ struct TodayWidgetProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (TodayWidgetEntry) -> Void) {
-    completion(entry(at: Date(), in: readDays()))
+    completion(entry(at: Date(), in: readDays(), family: context.family))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<TodayWidgetEntry>) -> Void)
@@ -81,21 +131,39 @@ struct TodayWidgetProvider: TimelineProvider {
         .compactMap { calendar.date(byAdding: .minute, value: $0, to: start) }
     }
     .filter { $0 > now }
-    let entries = ([now] + Set(redrawTimes).sorted()).map { entry(at: $0, in: days) }
+    let entries = ([now] + Set(redrawTimes).sorted()).map {
+      entry(at: $0, in: days, family: context.family)
+    }
     let nextReload = calendar.date(byAdding: .minute, value: 15, to: now) ?? now
     completion(Timeline(entries: entries, policy: .after(nextReload)))
   }
 
-  private func entry(at date: Date, in days: [TodayWidgetDay]) -> TodayWidgetEntry {
-    let day = days.first { $0.day == dayKey(date) }
+  private func entry(at date: Date, in days: [TodayWidgetDay], family: WidgetFamily)
+    -> TodayWidgetEntry
+  {
+    let isAccessory =
+      family == .accessoryInline || family == .accessoryRectangular
+      || family == .accessoryCircular
+    let offset = isAccessory ? 0 : todayWidgetSelectedOffset(from: date)
+    let shown =
+      Calendar.current.date(
+        byAdding: .day, value: offset, to: Calendar.current.startOfDay(for: date)) ?? date
+    let day = days.first { $0.day == todayWidgetDayKey(shown) }
+    let weekday = Self.weekdayFormatter.string(from: shown)
     return TodayWidgetEntry(
-      date: date, title: day?.title ?? "Today", dateText: day?.date ?? "", items: day?.items ?? [])
+      date: date,
+      title: offset == 0 ? "Today is \(weekday)" : weekday,
+      dateText: day?.date ?? "",
+      items: day?.items ?? [],
+      offset: offset)
   }
 
-  private func dayKey(_ date: Date) -> Int {
-    let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
-    return (parts.year ?? 0) * 10000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
-  }
+  private static let weekdayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "EEEE"
+    return formatter
+  }()
 
   private func startOfDay(_ key: Int) -> Date? {
     Calendar.current.date(

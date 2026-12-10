@@ -58,10 +58,11 @@ struct TodayWidgetEntryView: View {
   var entry: TodayWidgetProvider.Entry
 
   private var visibleItems: [TodayWidgetItem] {
-    family == .systemMedium || family == .systemSmall
-      ? Array(entry.items.prefix(1))
-      : entry.items
+    let limit = family == .systemMedium || family == .systemSmall ? 1 : 4
+    return Array(entry.items.prefix(limit))
   }
+
+  private var hiddenCount: Int { entry.items.count - visibleItems.count }
 
   private var emptyItem: TodayWidgetItem {
     TodayWidgetItem(
@@ -70,6 +71,43 @@ struct TodayWidgetEntryView: View {
   }
 
   private let openAppURL = URL(string: "preconnect://today")!
+
+  private var titleLink: some View {
+    Link(destination: openAppURL) {
+      Text(entry.title)
+        .font(.system(size: 15, weight: .bold))
+        .foregroundStyle(Color.primary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+  }
+
+  private var dayPager: some View {
+    HStack(alignment: .center, spacing: 2) {
+      dayArrow("chevron.left", delta: -1, enabled: entry.canGoBack)
+      Text(entry.dateText)
+        .font(.system(size: 15, weight: .bold))
+        .foregroundStyle(Color.primary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .fixedSize(horizontal: true, vertical: false)
+      dayArrow("chevron.right", delta: 1, enabled: entry.canGoForward)
+    }
+  }
+
+  private func dayArrow(_ symbol: String, delta: Int, enabled: Bool) -> some View {
+    Button(intent: ShiftTodayWidgetDayIntent(delta: delta)) {
+      Image(systemName: symbol)
+        .font(.system(size: 12, weight: .bold))
+        .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.4))
+        .frame(width: 20, height: 24)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+  }
 
   @ViewBuilder
   var body: some View {
@@ -122,26 +160,19 @@ struct TodayWidgetEntryView: View {
       }
     default:
       VStack(alignment: .leading, spacing: 6) {
-        Link(destination: openAppURL) {
-          HStack(alignment: .center, spacing: 8) {
-            Text(entry.title)
-              .font(.system(size: 15, weight: .bold))
-              .foregroundStyle(Color.primary)
-              .lineLimit(1)
-              .minimumScaleFactor(0.75)
-              .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text(entry.dateText)
-              .font(.system(size: 14, weight: .semibold))
-              .foregroundStyle(Color.secondary)
-              .lineLimit(1)
-              .minimumScaleFactor(0.75)
-              .fixedSize(horizontal: true, vertical: false)
+        if family == .systemSmall {
+          VStack(alignment: .leading, spacing: 2) {
+            titleLink
+            dayPager
           }
           .padding(.horizontal, 4)
-          .contentShape(Rectangle())
+        } else {
+          HStack(alignment: .center, spacing: 8) {
+            titleLink
+            dayPager
+          }
+          .padding(.horizontal, 4)
         }
-        .buttonStyle(.plain)
 
         ForEach(Array(visibleItems.enumerated()), id: \.offset) { _, item in
           Link(destination: openAppURL) {
@@ -153,6 +184,16 @@ struct TodayWidgetEntryView: View {
         if visibleItems.isEmpty {
           Link(destination: openAppURL) {
             TodayWidgetCard(item: emptyItem)
+          }
+          .buttonStyle(.plain)
+        }
+
+        if hiddenCount > 0 {
+          Link(destination: openAppURL) {
+            Text("+\(hiddenCount) more")
+              .font(.system(size: 12, weight: .semibold))
+              .foregroundStyle(Color.secondary)
+              .frame(maxWidth: .infinity)
           }
           .buttonStyle(.plain)
         }
@@ -172,7 +213,7 @@ struct TodayWidget: Widget {
       TodayWidgetEntryView(entry: entry)
     }
     .configurationDisplayName("Today's Schedule")
-    .description("Shows today's classes, exams, and status.")
+    .description("Shows your classes, exams, and status for today and the next 7 days.")
     .supportedFamilies([
       .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
       .accessoryRectangular, .accessoryInline,

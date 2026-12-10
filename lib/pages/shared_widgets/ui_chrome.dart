@@ -1459,7 +1459,7 @@ class AppTodayScheduleStatus {
     if (overrideTitle != null || overrideSubtitle != null) {
       return AppTodayScheduleStatus(
         badge: '--',
-        title: overrideTitle ?? 'No Classes Today',
+        title: overrideTitle ?? fallbackTitle,
         subtitle: overrideSubtitle ?? fallbackSubtitle,
       );
     }
