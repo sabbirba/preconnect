@@ -64,8 +64,9 @@ class StudentOverviewCard extends StatelessWidget {
                   _SupportButton(onTap: onOpenSupport),
                 ],
                 const Gap(8),
-                _IconButton(
+                AppGlassIconButton(
                   icon: Icons.settings_outlined,
+                  tooltip: 'Settings',
                   onTap: onOpenSettings,
                 ),
               ],
@@ -145,29 +146,6 @@ class _OverviewLoadingCard extends StatelessWidget {
             );
           },
         ),
-      ),
-    );
-  }
-}
-
-class _IconButton extends StatelessWidget {
-  const _IconButton({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: AppIcon(icon, size: 18, color: AppPalette.primary),
       ),
     );
   }

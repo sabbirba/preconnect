@@ -1211,13 +1211,7 @@ class AppSheetIconButton extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
-    if (!AppGlass.enabled) return button;
-    return DecoratedBox(
-      decoration: AppGlass.decorate(
-        context,
-        const BoxDecoration(shape: BoxShape.circle),
-      ),
-      child: button,
-    );
+    if (!AppGlass.enabled || AppGlass.nested(context)) return button;
+    return DecoratedBox(decoration: AppGlass.circle(context), child: button);
   }
 }

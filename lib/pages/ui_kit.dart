@@ -933,8 +933,8 @@ class FundingShareButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppHeaderTextAction(
-      label: 'Share',
+    return AppGlassIconButton(
+      tooltip: 'Share',
       icon: Icons.share_outlined,
       onTap: () => SharePlus.instance.share(
         ShareParams(

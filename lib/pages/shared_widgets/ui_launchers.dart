@@ -189,12 +189,11 @@ Widget buildScrollToTopButton({required ScrollController controller}) {
   return Padding(
     padding: const EdgeInsets.only(top: 16, bottom: 8),
     child: Center(
-      child: IconButton(
-        icon: const AppIcon(
-          Icons.arrow_upward_rounded,
-          color: AppPalette.primary,
-        ),
-        onPressed: () {
+      child: AppGlassIconButton(
+        icon: Icons.arrow_upward_rounded,
+        tooltip: 'Back to top',
+        size: 40,
+        onTap: () {
           controller.animateTo(
             0,
             duration: const Duration(milliseconds: 300),

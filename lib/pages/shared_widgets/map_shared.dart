@@ -262,7 +262,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
               children: const [
                 Gap(24),
                 AppEmptyState(
-                  icon: Icons.map_outlined,
+                  icon: Icons.location_on_outlined,
                   message: 'Campus map is unavailable right now.',
                 ),
               ],

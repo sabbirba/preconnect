@@ -708,6 +708,15 @@ abstract final class AppGlass {
     );
   }
 
+  static BoxDecoration circle(BuildContext context) => decorate(
+    context,
+    BoxDecoration(
+      shape: BoxShape.circle,
+      color: enabled ? null : fill(context),
+      border: Border.all(color: rim(context), width: 0.5),
+    ),
+  );
+
   static BoxDecoration decorate(
     BuildContext context,
     BoxDecoration decoration,
@@ -1682,6 +1691,89 @@ class _DividerPill extends StatelessWidget {
   }
 }
 
+class AppGlassIcon extends StatelessWidget {
+  const AppGlassIcon({
+    super.key,
+    this.icon,
+    this.child,
+    this.color = AppPalette.primary,
+    this.size = 40,
+    this.iconSize,
+  });
+
+  final IconData? icon;
+  final Widget? child;
+  final Color? color;
+  final double size;
+  final double? iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = SizedBox.square(
+      dimension: size,
+      child: Center(
+        child:
+            child ?? AppIcon(icon, size: iconSize ?? size * 0.48, color: color),
+      ),
+    );
+    if (AppGlass.nested(context)) return content;
+    return DecoratedBox(decoration: AppGlass.circle(context), child: content);
+  }
+}
+
+class AppGlassIconButton extends StatelessWidget {
+  const AppGlassIconButton({
+    super.key,
+    this.icon,
+    this.child,
+    required this.tooltip,
+    required this.onTap,
+    this.color = AppPalette.primary,
+    this.size = 34,
+    this.iconSize,
+  });
+
+  final IconData? icon;
+  final Widget? child;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final Color? color;
+  final double size;
+  final double? iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label: tooltip,
+        child: Material(
+          type: MaterialType.transparency,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Opacity(
+              opacity: enabled ? 1 : 0.45,
+              child: AppGlassIcon(
+                icon: icon,
+                color: color,
+                size: size,
+                iconSize: iconSize ?? (size * 0.53).roundToDouble(),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class QuickAccessCard extends StatelessWidget {
   const QuickAccessCard({
     super.key,
@@ -1717,15 +1809,13 @@ class QuickAccessCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: const BoxDecoration(color: Colors.transparent),
+            AppGlassIcon(
+              size: 46,
               child: isLoading
-                  ? AppSpinner(size: 22, color: color, strokeWidth: 2.2)
+                  ? AppSpinner(size: 20, color: color, strokeWidth: 2.2)
                   : (iconWidget ?? AppIcon(icon, color: color, size: 22)),
             ),
-
-            const Gap(4),
+            const Gap(6),
             _scaledLine(
               title,
               TextStyle(
@@ -1777,11 +1867,8 @@ class FriendActionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(4),
-              child: AppIcon(icon, color: color, size: 22),
-            ),
-            const Gap(4),
+            AppGlassIcon(icon: icon, color: color, size: 46, iconSize: 22),
+            const Gap(6),
             _scaledLine(
               title,
               TextStyle(
@@ -1926,56 +2013,6 @@ class _SlidingGradientTransform extends GradientTransform {
       bounds.width * (slidePercent - 0.5) * 2,
       0.0,
       0.0,
-    );
-  }
-}
-
-class AppHeaderTextAction extends StatelessWidget {
-  const AppHeaderTextAction({
-    super.key,
-    required this.label,
-    required this.onTap,
-    this.icon,
-    this.iconSize = 15,
-    this.fontSize = 14,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final double iconSize;
-  final double fontSize;
-
-  @override
-  Widget build(BuildContext context) {
-    const color = AppPalette.primary;
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              SizedBox(
-                width: 16,
-                child: AppIcon(icon, size: iconSize, color: color),
-              ),
-              const Gap(6),
-            ],
-            Text(
-              label,
-              softWrap: false,
-              style: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

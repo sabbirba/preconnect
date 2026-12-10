@@ -305,15 +305,15 @@ extension _HomeDashboardView on _HomeDashboardState {
                     const Expanded(
                       child: AppSectionTitle(title: 'Quick Access'),
                     ),
-                    AppHeaderTextAction(
-                      label: 'Rate',
+                    const AppGlassIconButton(
                       icon: Icons.star_border_rounded,
+                      tooltip: 'Rate',
                       onTap: InAppReviewPrompt.rate,
                     ),
-                    const Gap(4),
-                    AppHeaderTextAction(
-                      label: 'Share',
+                    const Gap(8),
+                    AppGlassIconButton(
                       icon: Icons.share_outlined,
+                      tooltip: 'Share',
                       onTap: () => SharePlus.instance.share(
                         ShareParams(
                           text:
