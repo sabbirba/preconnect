@@ -111,24 +111,7 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _reload() => _load(force: true);
 
   Future<bool> _deleteChat(ChatRoom room) async {
-    await showAppConfirmationWithActionDialog(
-      context,
-      icon: Icons.delete_outline_rounded,
-      title: 'Delete Chat',
-      message:
-          'Delete "${room.title}" and its messages for you? '
-          'It comes back only if a new message arrives.',
-      confirmLabel: 'Delete',
-      confirmColor: AppPalette.danger,
-      onConfirm: () async {
-        try {
-          await _chat.clearChat(room.id);
-        } catch (_) {
-          showAppBanner('Could not delete. Try again.');
-          rethrow;
-        }
-      },
-    );
+    await confirmDeleteChat(context, room);
     return false;
   }
 

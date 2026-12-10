@@ -9,7 +9,6 @@ import 'package:preconnect/api/wishlist_engine.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
-import 'package:preconnect/tools/time_utils.dart';
 
 enum _WishlistWindow { open, closed, completed }
 
@@ -109,7 +108,8 @@ class _WishlistPageState extends State<WishlistPage> {
     final info = await AdvisingService().getAdvisingInfo();
     final phase = (info?['advisingPhase'] ?? '').toUpperCase();
     if (phase.isNotEmpty && !phase.contains('WISHLIST')) return null;
-    return DateTime.tryParse(info?['advisingStartDate'] ?? '');
+    final opensAt = DateTime.tryParse(info?['advisingStartDate'] ?? '');
+    return opensAt != null && opensAt.isAfter(DateTime.now()) ? opensAt : null;
   }
 
   Future<void> _openWindow(String portfolioId) async {
@@ -307,11 +307,6 @@ class _WishlistPageState extends State<WishlistPage> {
     final textPrimary = AppPalette.textPrimary(context);
     final textSecondary = AppPalette.textSecondary(context);
     final errorMessage = _errorMessage;
-    final showAutoRun =
-        _engine.queue.isNotEmpty ||
-        _engine.activityLogs.isNotEmpty ||
-        _engine.isRunning;
-
     Widget body;
     if (_isLoading) {
       body = const Center(child: AppLoading());
@@ -323,13 +318,13 @@ class _WishlistPageState extends State<WishlistPage> {
       );
     } else {
       final rows = _visibleRows;
-      body = AppRefreshList(
+      final list = AppRefreshList(
         onRefresh: () => _loadInitialData(showLoading: false),
         children: [
           _buildSummary(textPrimary, textSecondary),
-          if (showAutoRun) ...[
+          if (_engine.activityLogs.isNotEmpty) ...[
             const Gap(12),
-            _buildAutoRun(textPrimary, textSecondary),
+            AppActivityLog(logs: _engine.activityLogs),
           ],
           const Gap(12),
           AppSearchField(controller: _searchController, query: _searchQuery),
@@ -343,6 +338,12 @@ class _WishlistPageState extends State<WishlistPage> {
           else
             for (final row in rows)
               _buildCourseRow(row, textPrimary, textSecondary),
+        ],
+      );
+      body = Column(
+        children: [
+          _buildControls(),
+          Expanded(child: list),
         ],
       );
     }
@@ -362,13 +363,53 @@ class _WishlistPageState extends State<WishlistPage> {
     );
   }
 
+  Widget _buildControls() {
+    final isRunning = _engine.isRunning;
+    final canStart =
+        isRunning ||
+        _window == _WishlistWindow.open ||
+        (_window == _WishlistWindow.closed && _opensAt != null);
+    final canConfirm =
+        _wishlistCourses.isNotEmpty &&
+        isWithinWishlistLimit(
+          wishlistCredits(_wishlistCourses),
+          _creditLimit,
+        ) &&
+        !_isConfirming;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      child: AppChipRow(
+        children: [
+          AppActionButton(
+            label: isRunning ? 'Stop' : 'Start',
+            foregroundColor: isRunning ? AppPalette.danger : AppPalette.accent,
+            onPressed: canStart ? _toggleEngine : null,
+            padding: EdgeInsets.zero,
+            borderRadius: 14,
+            fontSize: 12,
+          ),
+          if (_window == _WishlistWindow.open && !_isConfirmed)
+            AppActionButton(
+              label: 'Confirm',
+              isLoading: _isConfirming,
+              foregroundColor: AppPalette.accent,
+              onPressed: canConfirm ? _promptConfirmWishlist : null,
+              padding: EdgeInsets.zero,
+              borderRadius: 14,
+              fontSize: 12,
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSummary(Color textPrimary, Color textSecondary) {
     final count = _wishlistCourses.length;
     final credits = wishlistCredits(_wishlistCourses);
     final limit = _creditLimit;
     final withinLimit = isWithinWishlistLimit(credits, limit);
     final isOpen = _window == _WishlistWindow.open;
-    final canConfirm = count > 0 && withinLimit && !_isConfirming;
+    final queued = _engine.queue.length;
     final statusColor = _isConfirmed
         ? AppPalette.accent
         : withinLimit || !isOpen
@@ -376,42 +417,30 @@ class _WishlistPageState extends State<WishlistPage> {
         : AppPalette.warning;
 
     return AppCard(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${countLabel(count, 'Course')} · ${creditLabel(credits)}',
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Gap(2),
-                Text(
-                  _summaryStatus(limit, withinLimit),
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+          Text(
+            [
+              countLabel(count, 'Course'),
+              creditLabel(credits),
+              if (queued > 0) '$queued Queued',
+            ].join(' · '),
+            style: TextStyle(
+              color: textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          if (isOpen && !_isConfirmed) ...[
-            const Gap(12),
-            AppActionButton(
-              icon: Icons.check_circle_outline_rounded,
-              label: 'Confirm',
-              isLoading: _isConfirming,
-              foregroundColor: AppPalette.accent,
-              onPressed: canConfirm ? _promptConfirmWishlist : null,
+          const Gap(2),
+          Text(
+            _summaryStatus(limit, withinLimit),
+            style: TextStyle(
+              color: statusColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -422,62 +451,13 @@ class _WishlistPageState extends State<WishlistPage> {
     if (_window == _WishlistWindow.closed) {
       final opensAt = _opensAt;
       return opensAt == null
-          ? 'Wishlist Is Not Open Yet'
-          : 'Opens at ${AppTime.formatDateTime(opensAt)}';
+          ? 'Wishlist Is Closed'
+          : 'Opens ${formatDateTimeLabel(opensAt, separator: ' · ')}';
     }
     if (_isConfirmed) return 'Confirmed on Connect';
     if (limit == null) return 'Not Confirmed';
     final range = '${limit.min}–${limit.max} Credits';
     return withinLimit ? 'Limit $range' : 'Choose $range to Confirm';
-  }
-
-  String _autoRunStatus() {
-    final queued = '${_engine.queue.length} queued';
-    final opensAt = _opensAt;
-    if (_window == _WishlistWindow.open) return '$queued · Wishlist open';
-    if (opensAt == null) return queued;
-    return '$queued · opens ${AppTime.formatDateTime(opensAt)}';
-  }
-
-  Widget _buildAutoRun(Color textPrimary, Color textSecondary) {
-    final isRunning = _engine.isRunning;
-    final canStart = isRunning || _window != _WishlistWindow.completed;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _autoRunStatus(),
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const Gap(12),
-              AppActionButton(
-                icon: isRunning
-                    ? Icons.stop_circle_outlined
-                    : Icons.play_circle_outline_rounded,
-                label: isRunning ? 'Stop' : 'Start',
-                foregroundColor: isRunning
-                    ? AppPalette.danger
-                    : AppPalette.accent,
-                onPressed: canStart ? _toggleEngine : null,
-              ),
-            ],
-          ),
-          if (_engine.activityLogs.isNotEmpty) ...[
-            const Gap(12),
-            AppActivityLog(logs: _engine.activityLogs),
-          ],
-        ],
-      ),
-    );
   }
 
   Widget _buildCourseRow(

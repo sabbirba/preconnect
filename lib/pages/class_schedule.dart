@@ -59,7 +59,6 @@ class _ClassScheduleState extends State<ClassSchedulePage>
   late final HighlightScrollCoordinator _highlightScroll =
       HighlightScrollCoordinator(scrollController: _scrollController);
   int _visibleWeekCount = _initialVisibleWeekCount;
-  bool _showDoneSections = false;
   List<ExtraClass> _extras = [];
   String? _extraError;
   Object? _mergedKey;
@@ -217,14 +216,6 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     _highlightScroll.resetScrollState();
     if (!mounted) return;
     setState(() {
-      _visibleWeekCount = _initialVisibleWeekCount;
-    });
-  }
-
-  void _toggleDoneView() {
-    setState(() {
-      _showDoneSections = !_showDoneSections;
-      _highlightScroll.resetScrollState();
       _visibleWeekCount = _initialVisibleWeekCount;
     });
   }
@@ -572,16 +563,6 @@ class _ClassScheduleState extends State<ClassSchedulePage>
           tooltip: 'Extra Classes',
           onTap: _openExtras,
         ),
-        if (isCurrentSemester)
-          AppSelectChip(
-            icon: Icons.history_rounded,
-            tooltip: 'Show Completed',
-            selected: _showDoneSections,
-            compact: true,
-            showArrow: false,
-            showBorder: false,
-            onTap: _toggleDoneView,
-          ),
         SemesterSessionSelector(
           selectedSemesterSessionId: selectedSemesterSessionId,
           onSessionChanged: _onSemesterSessionChanged,
@@ -614,30 +595,40 @@ class _ClassScheduleState extends State<ClassSchedulePage>
               data?.examOverrides ?? const <String, ExamScheduleOverride>{};
           final scrollSchedule = data?.scrollSchedule;
           final scrollDateTime = data?.scrollDateTime;
-          final shouldHighlightCurrentSemester =
-              isCurrentSemester && !_showDoneSections;
+          final shouldHighlightCurrentSemester = isCurrentSemester;
           final isRamadan = data?.isRamadan ?? false;
           final finishedSectionKeys =
               CourseSectionExamFilter.finishedSectionKeys(
                 studentSections,
                 overrides,
               );
+          bool isFinished(_ScheduleRow item) =>
+              isCurrentSemester &&
+              finishedSectionKeys.contains(
+                ExamMapService.sectionKey(
+                  courseCode: item.courseCode,
+                  sectionName: item.sectionName,
+                ),
+              );
           final visibleGrouped = <String, List<_ScheduleRow>>{};
-          for (final entry in grouped.entries) {
-            final filteredEntries = entry.value
-                .where((item) {
-                  if (!isCurrentSemester) return true;
-                  final key = ExamMapService.sectionKey(
-                    courseCode: item.courseCode,
-                    sectionName: item.sectionName,
-                  );
-                  final isDone = finishedSectionKeys.contains(key);
-                  return _showDoneSections ? isDone : !isDone;
-                })
-                .toList(growable: false);
-            if (filteredEntries.isNotEmpty) {
-              visibleGrouped[entry.key] = filteredEntries;
+          final finishedRows = <String, (_ScheduleRow, List<String>)>{};
+          for (final day in AppTime.weekdayNames) {
+            final rows = grouped[day];
+            if (rows == null) continue;
+            final active = <_ScheduleRow>[];
+            for (final item in rows) {
+              if (!isFinished(item)) {
+                active.add(item);
+                continue;
+              }
+              final key =
+                  '${item.courseCode}|${item.sectionName}|${item.schedule.startTime}|${item.schedule.endTime}';
+              finishedRows
+                  .putIfAbsent(key, () => (item, <String>[]))
+                  .$2
+                  .add(day);
             }
+            if (active.isNotEmpty) visibleGrouped[day] = active;
           }
           if (grouped.isEmpty) {
             return buildRefreshEmptyState(
@@ -653,13 +644,13 @@ class _ClassScheduleState extends State<ClassSchedulePage>
             cutoff: cutoff,
           );
 
-          if (visibleGrouped.isEmpty ||
-              (shouldHighlightCurrentSemester && renderedSections.isEmpty)) {
+          if (finishedRows.isEmpty &&
+              (visibleGrouped.isEmpty ||
+                  (shouldHighlightCurrentSemester &&
+                      renderedSections.isEmpty))) {
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
-              message: _showDoneSections
-                  ? 'No done class available'
-                  : 'No active class available',
+              message: 'No active class available',
             );
           }
 
@@ -682,7 +673,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
             holidayStatus: holidayStatus,
           );
 
-          if (!_showDoneSections && isTodayHoliday) {
+          if (isTodayHoliday) {
             renderedSections = renderedSections
                 .where((sectionInfo) {
                   final date = sectionInfo.date;
@@ -694,7 +685,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                 .toList(growable: false);
           }
 
-          if (!_showDoneSections && (isTodayHoliday || !hasClassesToday)) {
+          if (isTodayHoliday || !hasClassesToday) {
             final todayDateLabel = formatLongDate(now);
             children.add(
               Column(
@@ -727,7 +718,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
             final daySchedules = visibleGrouped[sectionInfo.day] ?? const [];
             final dayDate = sectionInfo.date;
             if (dayDate == null) return sum + daySchedules.length;
-            if (!_showDoneSections && holidayStatus.isHolidayOn(dayDate)) {
+            if (holidayStatus.isHolidayOn(dayDate)) {
               return sum + 1;
             }
             return sum +
@@ -746,7 +737,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                 : schedules;
             if (activeSchedules.isEmpty) continue;
             final dayDateLabel = dayDate == null ? '' : formatLongDate(dayDate);
-            final holidayName = !_showDoneSections && dayDate != null
+            final holidayName = dayDate != null
                 ? holidayStatus.holidayNameOn(dayDate)
                 : null;
             final isDayOff = holidayName != null;
@@ -849,6 +840,32 @@ class _ClassScheduleState extends State<ClassSchedulePage>
               buildCenteredOutlinedActionButton(
                 label: 'Next Week',
                 onPressed: () => setState(() => _visibleWeekCount += 1),
+              ),
+            );
+          }
+          if (finishedRows.isNotEmpty) {
+            children.add(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AppSectionHeader(title: 'Completed'),
+                  const Gap(12),
+                  for (final (row, days) in finishedRows.values)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: ScheduleEntryCard(
+                        sectionName: row.sectionName,
+                        courseCode: row.courseCode,
+                        schedule: row.schedule,
+                        isRamadan: isRamadan,
+                        roomNumber: row.roomNumber,
+                        faculties: row.faculties,
+                        consumedSeat: row.consumedSeat,
+                        weekdays: days,
+                        isDone: true,
+                      ),
+                    ),
+                ],
               ),
             );
           }

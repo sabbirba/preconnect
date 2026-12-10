@@ -976,6 +976,7 @@ class ChatService {
     if (_memberIds[roomId] == null) await loadRooms(force: true);
     final memberId = _memberIds[roomId];
     if (memberId == null) throw const ChatException('Please try again.');
+    await _postAction('/api/chat/clear', <String, dynamic>{'room': roomId});
     final pb = await _client();
     final room = await pb.collection('chat_rooms').getOne(roomId);
     final last = room.getIntValue('lastMessageAt');

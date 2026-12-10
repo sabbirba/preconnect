@@ -17,6 +17,7 @@ class ExamCard extends StatelessWidget {
     this.isHighlighted = false,
     this.highlightKey,
     this.isFinal = false,
+    this.isDone = false,
   });
 
   final String courseCode;
@@ -29,6 +30,7 @@ class ExamCard extends StatelessWidget {
   final bool isHighlighted;
   final Key? highlightKey;
   final bool isFinal;
+  final bool isDone;
 
   static Color typeColor({required bool isFinal}) =>
       isFinal ? AppPalette.accent : AppPalette.info;
@@ -67,6 +69,7 @@ class ExamCard extends StatelessWidget {
         room: formatExamRoom(roomNumber),
         faculty: faculties,
         consumed: consumedSeat > 0 ? '($consumedSeat)' : '',
+        isDone: isDone,
       ),
     );
   }

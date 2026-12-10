@@ -26,6 +26,9 @@ class _ApiTestPageState extends State<ApiTestPage> {
     text: '${ApiConfig.connectApiBase}/adp/v1/staffs/7487',
   );
 
+  final TextEditingController _bodyController = TextEditingController();
+  static const Set<String> _bodyMethods = <String>{'POST', 'PUT', 'PATCH'};
+
   final List<String> _methods = const <String>[
     'GET',
     'POST',
@@ -45,6 +48,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
   @override
   void dispose() {
     _urlController.dispose();
+    _bodyController.dispose();
     super.dispose();
   }
 
@@ -86,16 +90,37 @@ class _ApiTestPageState extends State<ApiTestPage> {
       showAppBanner('Sign in first.');
       return;
     }
+    final method = _method;
+    final Uri uri;
+    try {
+      uri = _resolveUri(rawUrl);
+    } on FormatException {
+      showAppBanner('Enter a valid URL.');
+      return;
+    }
+    final rawBody = _bodyMethods.contains(method)
+        ? _bodyController.text.trim()
+        : '';
+    if (rawBody.isNotEmpty) {
+      try {
+        jsonDecode(rawBody);
+      } on FormatException {
+        showAppBanner("Body isn't valid JSON.");
+        return;
+      }
+    }
+    final payload = rawBody.isEmpty ? null : rawBody;
+    if (method != 'GET' && !await _confirmWrite(method, uri)) return;
+    if (!mounted) return;
     setState(() => _isLoading = true);
     final startedAt = DateTime.now();
-    final method = _method;
     String result;
     try {
-      final uri = _resolveUri(rawUrl);
       var response = await _perform(
         uri: uri,
         method: method,
         accessToken: accessToken,
+        body: payload,
       );
       if (response.statusCode == 401 &&
           await AuthService().refreshTokenStatus() ==
@@ -107,6 +132,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
             uri: uri,
             method: method,
             accessToken: accessToken,
+            body: payload,
           );
         }
       }
@@ -125,6 +151,20 @@ class _ApiTestPageState extends State<ApiTestPage> {
     });
   }
 
+  Future<bool> _confirmWrite(String method, Uri uri) {
+    return showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.warning_amber_rounded,
+      title: 'Send $method?',
+      message:
+          'Send $method to ${uri.host}? This changes your data on that '
+          'server.',
+      confirmLabel: 'Send',
+      confirmColor: AppPalette.danger,
+      onConfirm: () async {},
+    );
+  }
+
   Uri _resolveUri(String rawUrl) {
     final normalized = rawUrl.trim();
     if (normalized.startsWith('http://') || normalized.startsWith('https://')) {
@@ -138,6 +178,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
     required Uri uri,
     required String method,
     required String accessToken,
+    String? body,
   }) async {
     final req = http.Request(method, uri);
     req.headers.addAll(<String, String>{
@@ -145,6 +186,10 @@ class _ApiTestPageState extends State<ApiTestPage> {
       'X-REALM': 'bracu',
       'Accept': 'application/json',
     });
+    if (body != null) {
+      req.headers['Content-Type'] = 'application/json';
+      req.body = body;
+    }
 
     final streamed = await req.send().timeout(const Duration(seconds: 20));
     return http.Response.fromStream(streamed);
@@ -190,79 +235,61 @@ class _ApiTestPageState extends State<ApiTestPage> {
 
   @override
   Widget build(BuildContext context) {
-    final claims = _formatClaims(_snapshotJwt(_accessToken).claims);
+    final claims = _showTokens
+        ? _formatClaims(_snapshotJwt(_accessToken).claims)
+        : '';
     return AppPageScaffold(
       title: 'Connect API Test',
       subtitle: 'SSO Auth Session',
       icon: Icons.science_outlined,
+      actions: [
+        HeaderActionButton(
+          icon: _showTokens
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined,
+          tooltip: _showTokens ? 'Hide Tokens' : 'Show Tokens',
+          onTap: _toggleTokens,
+        ),
+      ],
       body: AppRefreshList(
         onRefresh: _loadTokens,
         children: [
           const AppSectionTitle(title: 'Developer Tools'),
           const Gap(8),
-          AppCard(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-            child: QuickAccessGrid(
-              items: [
-                _tool(
-                  const WishlistPage(),
-                  icon: Icons.star_outline_rounded,
-                  title: 'Wishlist',
-                  subtitle: 'Advising',
-                  color: AppPalette.warning,
-                ),
-                for (final phase in AdvisingPhase.values)
-                  _tool(
-                    AdvisingPhasePage(phase: phase),
-                    icon: phase.icon,
-                    title: phase.label,
-                    subtitle: phase.subtitle,
-                    color: phase.color,
-                  ),
-              ],
-            ),
-          ),
-          const Gap(20),
-          Row(
-            children: [
-              const Expanded(child: AppSectionTitle(title: 'Tokens')),
-              IconButton(
-                tooltip: _showTokens ? 'Hide Tokens' : 'Show Tokens',
-                visualDensity: VisualDensity.compact,
-                onPressed: _toggleTokens,
-                icon: AppIcon(
-                  _showTokens
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 20,
-                  color: AppPalette.primary,
-                ),
+          QuickAccessGrid(
+            items: [
+              _tool(
+                const WishlistPage(),
+                icon: Icons.star_outline_rounded,
+                title: 'Wishlist',
+                subtitle: 'Advising',
+                color: AppPalette.warning,
               ),
+              for (final phase in AdvisingPhase.values)
+                _tool(
+                  AdvisingPhasePage(phase: phase),
+                  icon: phase.icon,
+                  title: phase.label,
+                  subtitle: phase.subtitle,
+                  color: phase.color,
+                ),
             ],
           ),
-          const Gap(8),
-          if (claims.isNotEmpty) ...[
-            _TokenField(
-              label: 'Access Token Details',
-              value: claims,
-              hidden: !_showTokens,
-            ),
-            const Gap(12),
-          ],
-          _TokenField(
-            label: 'Access Token',
-            value: _accessToken,
-            hidden: !_showTokens,
-          ),
-          const Gap(12),
-          _TokenField(
-            label: 'Refresh Token',
-            value: _refreshToken,
-            hidden: !_showTokens,
-          ),
-          const Gap(12),
-          _TokenField(label: 'ID Token', value: _idToken, hidden: !_showTokens),
           const Gap(20),
+          if (_showTokens) ...[
+            const AppSectionTitle(title: 'Tokens'),
+            const Gap(8),
+            if (claims.isNotEmpty) ...[
+              _TokenField(label: 'Access Token Details', value: claims),
+              const Gap(12),
+            ],
+            _TokenField(label: 'Access Token', value: _accessToken),
+            const Gap(12),
+            _TokenField(label: 'Refresh Token', value: _refreshToken),
+            const Gap(12),
+            _TokenField(label: 'ID Token', value: _idToken),
+            const Gap(20),
+          ],
           const AppSectionTitle(title: 'Request'),
           const Gap(8),
           IntrinsicHeight(
@@ -304,6 +331,28 @@ class _ApiTestPageState extends State<ApiTestPage> {
               ],
             ),
           ),
+          if (_bodyMethods.contains(_method)) ...[
+            const Gap(12),
+            TextField(
+              controller: _bodyController,
+              minLines: 4,
+              maxLines: 12,
+              keyboardType: TextInputType.multiline,
+              autocorrect: false,
+              enableSuggestions: false,
+              style: TextStyle(
+                color: AppPalette.textPrimary(context),
+                fontSize: 12,
+                fontFamily: 'monospace',
+                height: 1.4,
+              ),
+              decoration: appInputDecoration(
+                context,
+                borderRadius: 14,
+                hintText: '{\n  "key": "value"\n}',
+              ),
+            ),
+          ],
           const Gap(12),
           SizedBox(
             width: double.infinity,
@@ -359,15 +408,10 @@ class _JwtSnapshot {
 }
 
 class _TokenField extends StatelessWidget {
-  const _TokenField({
-    required this.label,
-    required this.value,
-    this.hidden = false,
-  });
+  const _TokenField({required this.label, required this.value});
 
   final String label;
   final String? value;
-  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -388,16 +432,12 @@ class _TokenField extends StatelessWidget {
           width: double.infinity,
           child: AppCard(
             child: SelectableText(
-              text.isEmpty
-                  ? 'Not available'
-                  : hidden
-                  ? '••••••••••••••••'
-                  : text,
+              text.isEmpty ? 'Not available' : text,
               style: TextStyle(
                 fontSize: 12,
                 fontFamily: 'monospace',
                 height: 1.4,
-                color: text.isEmpty || hidden
+                color: text.isEmpty
                     ? AppPalette.textSecondary(context)
                     : AppPalette.textPrimary(context),
               ),

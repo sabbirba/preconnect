@@ -465,55 +465,53 @@ class _IntroCard extends StatelessWidget {
           style: TextStyle(color: textSecondary),
         ),
         const Gap(12),
-        const Row(
-          children: [
-            Expanded(child: _RepoButton()),
-            Gap(10),
-            Expanded(child: CommunityLink(centered: true)),
-          ],
-        ),
-        const Gap(10),
-        const Row(
-          children: [
-            Expanded(child: EmailLink(centered: true)),
-            Gap(10),
-            Expanded(child: _ApiButton()),
+        QuickAccessGrid(
+          items: [
+            QuickAccessItem(
+              icon: Icons.code_rounded,
+              iconWidget: const PreConnectGitHubIcon(size: 24),
+              title: 'GitHub',
+              subtitle: 'Repository',
+              color: AppPalette.primary,
+              onTap: () => openExternalUrl(kPreConnectRepositoryUrl),
+            ),
+            QuickAccessItem(
+              icon: Icons.forum_outlined,
+              iconWidget: const PreConnectDiscordIcon(
+                size: 24,
+                color: AppPalette.primary,
+              ),
+              title: 'Discord',
+              subtitle: 'Community',
+              color: AppPalette.primary,
+              onTap: () => openExternalUrl(
+                kPreConnectDiscordUrl,
+                failureMessage: 'Unable to open Discord.',
+              ),
+            ),
+            QuickAccessItem(
+              icon: Icons.mail_outline_rounded,
+              title: 'Email',
+              subtitle: 'Support',
+              color: AppPalette.primary,
+              onTap: () => openMailComposer(
+                kPreConnectEmail,
+                failureMessage: 'Unable to open email client.',
+              ),
+            ),
+            QuickAccessItem(
+              icon: Icons.api_rounded,
+              title: 'Swagger',
+              subtitle: 'API Docs',
+              color: AppPalette.primary,
+              onTap: () => openExternalUrl(
+                ApiConfig.realtimeApiBase,
+                failureMessage: 'Unable to open api.preconnect.app.',
+              ),
+            ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _RepoButton extends StatelessWidget {
-  const _RepoButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionBannerCard(
-      centered: true,
-      iconWidget: const PreConnectGitHubIcon(size: 22),
-      title: 'GitHub',
-      subtitle: 'Repository',
-      onTap: () => openExternalUrl(kPreConnectRepositoryUrl),
-    );
-  }
-}
-
-class _ApiButton extends StatelessWidget {
-  const _ApiButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionBannerCard(
-      centered: true,
-      icon: Icons.api_rounded,
-      title: 'Swagger Docs',
-      subtitle: 'api.preconnect.app',
-      onTap: () => openExternalUrl(
-        ApiConfig.realtimeApiBase,
-        failureMessage: 'Unable to open api.preconnect.app.',
-      ),
     );
   }
 }

@@ -626,7 +626,7 @@ class AppLockService {
             : reason,
         biometricOnly: false,
         sensitiveTransaction: true,
-        persistAcrossBackgrounding: true,
+        persistAcrossBackgrounding: false,
       );
     } catch (_) {
       return false;
@@ -665,7 +665,7 @@ class AppLockService {
             : reason,
         biometricOnly: true,
         sensitiveTransaction: true,
-        persistAcrossBackgrounding: true,
+        persistAcrossBackgrounding: false,
       );
     } catch (_) {
       return false;

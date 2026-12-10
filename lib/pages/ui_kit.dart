@@ -868,100 +868,18 @@ class _GitHubLogoPainter extends CustomPainter {
   }
 }
 
-class CommunityLink extends StatelessWidget {
-  const CommunityLink({
-    super.key,
-    this.compact = false,
-    this.centered = false,
-    this.title,
-    this.subtitle,
-  });
-
-  final bool compact;
-  final bool centered;
-  final String? title;
-  final String? subtitle;
-
-  static const String _defaultTitle = 'Discord Community';
-  static const String _defaultSubtitle =
-      'Connect, share ideas, and get support';
-  static const String _label = 'Discord';
+class EmailLink extends StatelessWidget {
+  const EmailLink({super.key});
 
   @override
   Widget build(BuildContext context) {
-    if (compact) {
-      return _SponsorActionChip(
-        iconWidget: const PreConnectDiscordIcon(
-          size: 18,
-          color: AppPalette.primary,
-        ),
-        label: _label,
-        onTap: () => openExternalUrl(
-          kPreConnectDiscordUrl,
-          failureMessage: 'Unable to open Discord.',
-        ),
-      );
-    }
-
-    return ActionBannerCard(
-      centered: centered,
-      iconWidget: const PreConnectDiscordIcon(
-        size: 22,
+    return _SponsorActionChip(
+      iconWidget: const AppIcon(
+        Icons.mail_outline_rounded,
+        size: 18,
         color: AppPalette.primary,
       ),
-      title: title ?? (centered ? 'Discord' : _defaultTitle),
-      subtitle: subtitle ?? (centered ? 'Community' : _defaultSubtitle),
-      onTap: () {
-        openExternalUrl(
-          kPreConnectDiscordUrl,
-          failureMessage: 'Unable to open Discord.',
-        );
-        showAppBanner('Opened server link.');
-      },
-    );
-  }
-}
-
-class EmailLink extends StatelessWidget {
-  const EmailLink({
-    super.key,
-    this.compact = false,
-    this.centered = false,
-    this.title,
-    this.subtitle,
-  });
-
-  final bool compact;
-  final bool centered;
-  final String? title;
-  final String? subtitle;
-
-  static const String _defaultTitle = 'Email Support';
-  static const String _defaultSubtitle = 'Reach out to us via email';
-  static const String _label = 'Email';
-
-  @override
-  Widget build(BuildContext context) {
-    if (compact) {
-      return _SponsorActionChip(
-        iconWidget: const AppIcon(
-          Icons.mail_outline_rounded,
-          size: 18,
-          color: AppPalette.primary,
-        ),
-        label: _label,
-        onTap: () => openMailComposer(
-          kPreConnectEmail,
-          failureMessage: 'Unable to open email client.',
-        ),
-      );
-    }
-
-    return ActionBannerCard(
-      centered: centered,
-      icon: Icons.mail_outline_rounded,
-      title: title ?? (centered ? 'Email' : _defaultTitle),
-      subtitle: subtitle ?? (centered ? 'Reach & Support' : _defaultSubtitle),
+      label: 'Email',
       onTap: () => openMailComposer(
         kPreConnectEmail,
         failureMessage: 'Unable to open email client.',
@@ -1386,7 +1304,7 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
                   failureMessage: 'Unable to open WhatsApp.',
                 ),
               ),
-              const EmailLink(compact: true),
+              const EmailLink(),
               _SponsorActionChip(
                 iconWidget: const PreConnectDiscordIcon(
                   size: 18,

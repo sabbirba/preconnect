@@ -55,9 +55,7 @@ class _ExamScheduleState extends State<ExamSchedule>
   late final HighlightScrollCoordinator _highlightScroll =
       HighlightScrollCoordinator(scrollController: _scrollController);
   int? _currentSessionSemesterId;
-  bool _showDoneExams = false;
   _ExamScheduleData? _resolvedForData;
-  bool? _resolvedForShowDone;
   bool? _resolvedForIsPastSemester;
   int? _resolvedForMinute;
   _ResolvedExamLists? _resolvedListsCache;
@@ -136,14 +134,6 @@ class _ExamScheduleState extends State<ExamSchedule>
     if (!mounted) return;
     setState(() {
       _resolvedListsCache = null;
-    });
-  }
-
-  void _toggleExamView() {
-    setState(() {
-      _showDoneExams = !_showDoneExams;
-      _resolvedListsCache = null;
-      _highlightScroll.resetScrollState();
     });
   }
 
@@ -249,16 +239,6 @@ class _ExamScheduleState extends State<ExamSchedule>
       subtitle: subtitleText,
       icon: Icons.event_note_outlined,
       actions: [
-        if (isCurrentSemester)
-          AppSelectChip(
-            icon: Icons.history_rounded,
-            tooltip: 'Show Completed',
-            selected: _showDoneExams,
-            compact: true,
-            showArrow: false,
-            showBorder: false,
-            onTap: _toggleExamView,
-          ),
         SemesterSessionSelector(
           selectedSemesterSessionId:
               selectedSemesterSessionId ?? _currentSessionSemesterId,
@@ -303,7 +283,6 @@ class _ExamScheduleState extends State<ExamSchedule>
               selectedSemesterSessionId != _currentSessionSemesterId;
           final resolvedLists = _resolvedExamListsFor(
             examData,
-            _showDoneExams,
             isPastSemester: isPastSemester,
           );
           final resolvedBySectionId = resolvedLists.resolvedBySectionId;
@@ -311,30 +290,24 @@ class _ExamScheduleState extends State<ExamSchedule>
           var finalExams = resolvedLists.finalExams;
           List<ExamSlot> slots(Section section) =>
               resolvedBySectionId[section.sectionId]!.slots;
-          final showPast = _showDoneExams;
           final now = DateTime.now();
           final holidayStatus = isCurrentSemester
               ? currentHolidayStatus
               : HolidayStatus.empty;
           final isTodayHoliday = holidayStatus.isHolidayOn(now);
 
-          if (midExams.isEmpty &&
-              finalExams.isEmpty &&
-              (showPast || !isTodayHoliday)) {
+          if (midExams.isEmpty && finalExams.isEmpty && !isTodayHoliday) {
             final hasAnyExamData = sections.any(
               (s) => slots(s).any((x) => x.date != null || x.startTime != null),
             );
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
-              message: showPast
-                  ? 'No done exam available'
-                  : (hasAnyExamData
-                        ? 'No exam found'
-                        : 'No exam data available'),
+              message: hasAnyExamData
+                  ? 'No exam found'
+                  : 'No exam data available',
             );
           }
 
-          final shouldHighlightCurrentSemester = !showPast;
           final today = DateTime(now.year, now.month, now.day);
           bool isToday(String? value) {
             final date = AppTime.parseDate(value);
@@ -344,7 +317,7 @@ class _ExamScheduleState extends State<ExamSchedule>
                 date.day == today.day;
           }
 
-          if (!showPast && isTodayHoliday) {
+          if (isTodayHoliday) {
             midExams = midExams
                 .where((section) => !isToday(slots(section)[0].date))
                 .toList(growable: false);
@@ -355,7 +328,7 @@ class _ExamScheduleState extends State<ExamSchedule>
 
           DateTime? nextExamTime;
           String? nextExamKey;
-          if (shouldHighlightCurrentSemester) {
+          if (isCurrentSemester) {
             for (final s in sections) {
               if (isTodayHoliday && slots(s).any((x) => isToday(x.date))) {
                 continue;
@@ -388,7 +361,7 @@ class _ExamScheduleState extends State<ExamSchedule>
             fallbackTitle: 'No Exam Today',
           );
 
-          if (!showPast && (isTodayHoliday || !hasExamToday)) {
+          if (isTodayHoliday || !hasExamToday) {
             final todayWeekday = DateFormat('EEEE').format(now).toUpperCase();
             final todayDateLabel = formatLongDate(now);
             children.add(
@@ -432,6 +405,14 @@ class _ExamScheduleState extends State<ExamSchedule>
                   '${section.sectionId}-${isMidterm ? 'mid' : 'final'}';
               _highlightScroll.markHighlighted(isHighlighted);
               final pdfUrl = exam.pdfUrl;
+              final isDone =
+                  !isPastSemester &&
+                  !ExamVisibility.isUpcomingOrOngoingSchedule(
+                    date: exam.date,
+                    start: exam.startTime,
+                    end: exam.endTime,
+                    now: now,
+                  );
               children.add(
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -474,6 +455,7 @@ class _ExamScheduleState extends State<ExamSchedule>
                               faculties: section.faculties,
                               consumedSeat: section.consumedSeat,
                               isFinal: !isMidterm,
+                              isDone: isDone,
                             ),
                           ),
                         ),
@@ -510,15 +492,13 @@ class _ExamScheduleState extends State<ExamSchedule>
   }
 
   _ResolvedExamLists _resolvedExamListsFor(
-    _ExamScheduleData examData,
-    bool showPast, {
+    _ExamScheduleData examData, {
     bool isPastSemester = false,
   }) {
     final minute = DateTime.now().millisecondsSinceEpoch ~/ 60000;
     final cached = _resolvedListsCache;
     if (cached != null &&
         identical(_resolvedForData, examData) &&
-        _resolvedForShowDone == showPast &&
         _resolvedForIsPastSemester == isPastSemester &&
         _resolvedForMinute == minute) {
       return cached;
@@ -537,57 +517,17 @@ class _ExamScheduleState extends State<ExamSchedule>
     ExamSlot slot(Section section, {required bool isMid}) =>
         resolvedBySectionId[section.sectionId]!.slots[isMid ? 0 : 1];
 
-    final now = DateTime.now();
-    bool isUpcoming(Section section, {required bool isMid}) {
-      final x = slot(section, isMid: isMid);
-      return ExamVisibility.isUpcomingOrOngoingSchedule(
-        date: x.date,
-        start: x.startTime,
-        end: x.endTime,
-        now: now,
-      );
-    }
-
     bool hasExamValue(Section section, {required bool isMid}) {
       final x = slot(section, isMid: isMid);
       return x.date != null || x.startTime != null;
     }
 
-    final allMidExams = sections
+    final midExams = sections
         .where((s) => hasExamValue(s, isMid: true))
         .toList();
-    final allFinalExams = sections
+    final finalExams = sections
         .where((s) => hasExamValue(s, isMid: false))
         .toList();
-
-    final upcomingMidExams = sections
-        .where(
-          (s) => hasExamValue(s, isMid: true) && isUpcoming(s, isMid: true),
-        )
-        .toList();
-    final upcomingFinalExams = sections
-        .where(
-          (s) => hasExamValue(s, isMid: false) && isUpcoming(s, isMid: false),
-        )
-        .toList();
-
-    final pastMidExams = sections
-        .where(
-          (s) => hasExamValue(s, isMid: true) && !isUpcoming(s, isMid: true),
-        )
-        .toList();
-    final pastFinalExams = sections
-        .where(
-          (s) => hasExamValue(s, isMid: false) && !isUpcoming(s, isMid: false),
-        )
-        .toList();
-
-    final midExams = isPastSemester
-        ? allMidExams
-        : (showPast ? pastMidExams : upcomingMidExams);
-    final finalExams = isPastSemester
-        ? allFinalExams
-        : (showPast ? pastFinalExams : upcomingFinalExams);
 
     for (final (exams, isMid) in [(midExams, true), (finalExams, false)]) {
       exams.sort((a, b) {
@@ -607,7 +547,7 @@ class _ExamScheduleState extends State<ExamSchedule>
             b.sectionName,
           ),
         );
-        return showPast ? -cmp : cmp;
+        return cmp;
       });
     }
 
@@ -617,7 +557,6 @@ class _ExamScheduleState extends State<ExamSchedule>
       finalExams: finalExams,
     );
     _resolvedForData = examData;
-    _resolvedForShowDone = showPast;
     _resolvedForIsPastSemester = isPastSemester;
     _resolvedForMinute = minute;
     _resolvedListsCache = result;

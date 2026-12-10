@@ -23,6 +23,7 @@ class ScheduleEntryCard extends StatelessWidget {
     this.onTap,
     this.trailing,
     this.singleLine = false,
+    this.isDone = false,
   });
 
   final String? sectionName;
@@ -41,6 +42,7 @@ class ScheduleEntryCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
   final bool singleLine;
+  final bool isDone;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +72,7 @@ class ScheduleEntryCard extends StatelessWidget {
       faculty: faculties,
       consumed: seats,
       singleLine: singleLine || this.trailing != null,
+      isDone: isDone,
     );
     final trailing = this.trailing;
     final content = trailing == null
@@ -116,6 +119,7 @@ class EntryRow extends StatelessWidget {
     this.faculty,
     this.consumed = '',
     this.singleLine = false,
+    this.isDone = false,
   });
 
   final String? sectionName;
@@ -127,13 +131,18 @@ class EntryRow extends StatelessWidget {
   final String? faculty;
   final String consumed;
   final bool singleLine;
+  final bool isDone;
 
   @override
   Widget build(BuildContext context) {
     final facultyLabel = (faculty ?? '').trim();
+    final muted = AppPalette.textSecondary(context);
     return Row(
       children: [
-        SectionBadge(label: formatSectionBadge(sectionName), color: badgeColor),
+        SectionBadge(
+          label: formatSectionBadge(sectionName),
+          color: isDone ? muted : badgeColor,
+        ),
         const Gap(12),
         Expanded(
           flex: 7,
@@ -152,7 +161,15 @@ class EntryRow extends StatelessWidget {
                         text: ' $detail',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: AppPalette.textSecondary(context),
+                          color: muted,
+                        ),
+                      ),
+                    if (isDone)
+                      TextSpan(
+                        text: ' · Done',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: muted,
                         ),
                       ),
                   ],

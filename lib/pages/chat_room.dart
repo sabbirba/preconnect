@@ -938,24 +938,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   }
 
   Future<void> _deleteChat() async {
-    final deleted = await showAppConfirmationWithActionDialog(
-      context,
-      icon: Icons.delete_outline_rounded,
-      title: 'Delete Chat',
-      message:
-          'Delete "${_room.title}" and its messages for you? '
-          'It comes back only if a new message arrives.',
-      confirmLabel: 'Delete',
-      confirmColor: AppPalette.danger,
-      onConfirm: () async {
-        try {
-          await _chat.clearChat(_room.id);
-        } catch (_) {
-          showAppBanner('Could not delete. Try again.');
-          rethrow;
-        }
-      },
-    );
+    final deleted = await confirmDeleteChat(context, _room);
     if (deleted && mounted) Navigator.of(context).pop();
   }
 
@@ -3570,4 +3553,26 @@ class _PollSheetState extends State<_PollSheet> {
       ),
     );
   }
+}
+
+Future<bool> confirmDeleteChat(BuildContext context, ChatRoom room) {
+  return showAppConfirmationWithActionDialog(
+    context,
+    icon: Icons.delete_outline_rounded,
+    title: 'Delete Chat',
+    message:
+        'Delete "${room.title}"? Your messages and files are removed from '
+        'the server for everyone, and the chat is hidden for you until a '
+        'new message arrives.',
+    confirmLabel: 'Delete',
+    confirmColor: AppPalette.danger,
+    onConfirm: () async {
+      try {
+        await ChatService.instance.clearChat(room.id);
+      } catch (_) {
+        showAppBanner('Could not delete. Try again.');
+        rethrow;
+      }
+    },
+  );
 }

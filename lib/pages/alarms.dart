@@ -61,7 +61,6 @@ class _AlarmPageState extends State<AlarmPage>
   late final HighlightScrollCoordinator _highlightScroll =
       HighlightScrollCoordinator(scrollController: _scrollController);
   final Map<String, int> _minutesBefore = {};
-  bool _showDoneAlarms = false;
   List<Section>? _courseOptionsForSections;
   List<CustomSchedulesCourseOption>? _courseOptionsCache;
 
@@ -546,6 +545,7 @@ class _AlarmPageState extends State<AlarmPage>
     required Widget badge,
     required String title,
     required String subtitle,
+    bool isDone = false,
   }) {
     return Row(
       children: [
@@ -555,7 +555,21 @@ class _AlarmPageState extends State<AlarmPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: title),
+                    if (isDone)
+                      TextSpan(
+                        text: ' · Done',
+                        style: TextStyle(
+                          color: AppPalette.textSecondary(context),
+                        ),
+                      ),
+                  ],
+                ),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
               const Gap(2),
               Text(
                 subtitle,
@@ -700,22 +714,6 @@ class _AlarmPageState extends State<AlarmPage>
       title: 'Set Alarms',
       subtitle: 'Class & Exam',
       icon: Icons.alarm_outlined,
-      actions: [
-        AppSelectChip(
-          icon: Icons.history_rounded,
-          tooltip: 'Show Completed',
-          selected: _showDoneAlarms,
-          compact: true,
-          showArrow: false,
-          showBorder: false,
-          onTap: () {
-            setState(() {
-              _showDoneAlarms = !_showDoneAlarms;
-              _highlightScroll.resetScrollState();
-            });
-          },
-        ),
-      ],
       body: FutureBuilder<_AlarmData>(
         future: pageFuture,
         builder: (context, snapshot) {
@@ -790,31 +788,31 @@ class _AlarmPageState extends State<AlarmPage>
           final advisingIsPassed =
               advisingEndDate != null &&
               advisingEndDate.isBefore(DateTime.now());
-          final showAdvisingSingle =
-              advisingActive &&
-              (_showDoneAlarms ? advisingIsPassed : !advisingIsPassed);
+          final showAdvisingSingle = advisingActive;
 
           final now = DateTime.now();
-          final filteredCustom = custom.where((item) {
-            final isPassed = item.endTime != null
-                ? item.endTime!.isBefore(now)
-                : item.startTime.isBefore(now);
-            return _showDoneAlarms ? isPassed : !isPassed;
-          }).toList();
-
-          final filteredExams = exams.where((exam) {
-            return _showDoneAlarms ? exam.isPassed : !exam.isPassed;
-          }).toList();
-
-          final filteredSections = sections.where((section) {
-            final isDone = CourseSectionExamFilter.isFinishedAfterFinalExam(
-              section: section,
-              overrides: officialIds.contains(section.sectionId)
-                  ? data?.examOverrides ?? const {}
-                  : const {},
-            );
-            return _showDoneAlarms ? isDone : !isDone;
-          }).toList();
+          bool customPassed(CustomSchedule item) => item.endTime != null
+              ? item.endTime!.isBefore(now)
+              : item.startTime.isBefore(now);
+          bool sectionFinished(Section section) =>
+              CourseSectionExamFilter.isFinishedAfterFinalExam(
+                section: section,
+                overrides: officialIds.contains(section.sectionId)
+                    ? data?.examOverrides ?? const {}
+                    : const {},
+              );
+          final filteredCustom = [
+            ...custom.where((item) => !customPassed(item)),
+            ...custom.where(customPassed),
+          ];
+          final filteredExams = [
+            ...exams.where((exam) => !exam.isPassed),
+            ...exams.where((exam) => exam.isPassed),
+          ];
+          final filteredSections = [
+            ...sections.where((section) => !sectionFinished(section)),
+            ...sections.where(sectionFinished),
+          ];
 
           if (!showAdvisingSingle &&
               filteredCustom.isEmpty &&
@@ -826,8 +824,7 @@ class _AlarmPageState extends State<AlarmPage>
                 error: _extraError,
               );
             }
-            if (!_showDoneAlarms &&
-                sections.isEmpty &&
+            if (sections.isEmpty &&
                 exams.isEmpty &&
                 custom.isEmpty &&
                 !advisingActive) {
@@ -838,9 +835,7 @@ class _AlarmPageState extends State<AlarmPage>
             }
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
-              message: _showDoneAlarms
-                  ? 'No completed alarm'
-                  : 'No active alarm',
+              message: 'No active alarm',
             );
           }
 
@@ -885,6 +880,7 @@ class _AlarmPageState extends State<AlarmPage>
                           ),
                           title: title,
                           subtitle: subtitle,
+                          isDone: advisingIsPassed,
                         ),
                         const Gap(12),
                         _minutesStepper(context, alarmKey),
@@ -950,6 +946,7 @@ class _AlarmPageState extends State<AlarmPage>
                         ),
                         title: item.title,
                         subtitle: subtitle,
+                        isDone: customPassed(item),
                       ),
                       const Gap(12),
                       _alarmChips(context, [dateStr]),
@@ -1043,6 +1040,16 @@ class _AlarmPageState extends State<AlarmPage>
                                               ),
                                             ),
                                           ),
+                                          if (exam.isPassed)
+                                            TextSpan(
+                                              text: ' · Done',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                color: AppPalette.textSecondary(
+                                                  context,
+                                                ),
+                                              ),
+                                            ),
                                         ],
                                       ),
                                     ),
@@ -1171,6 +1178,7 @@ class _AlarmPageState extends State<AlarmPage>
                       consumedSeat: section.consumedSeat,
                       courseType: isExtra ? 'Extra' : section.courseType,
                       wrapInCard: false,
+                      isDone: sectionFinished(section),
                     ),
                     const Gap(12),
                     _alarmChips(context, [
