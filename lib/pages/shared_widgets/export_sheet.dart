@@ -194,10 +194,15 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
               ),
             ),
             const Gap(16),
-            AppActionButton(
-              onPressed: _checkAndAuthenticate,
-              label: 'Authenticate',
-              outlined: false,
+            SizedBox(
+              width: double.infinity,
+              child: AppActionButton(
+                onPressed: _checkAndAuthenticate,
+                icon: Icons.lock_open_rounded,
+                label: 'Authenticate',
+                borderRadius: 14,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
             ),
           ],
         ),

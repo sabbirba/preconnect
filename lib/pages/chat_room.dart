@@ -1433,15 +1433,13 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             ),
           Row(
             children: [
-              IconButton(
+              AppGlassIconButton(
+                icon: Icons.add_rounded,
                 tooltip: 'Share',
-                onPressed: _coolingDown ? null : _showAttachMenu,
-                icon: const AppIcon(
-                  Icons.add_circle_outline_rounded,
-                  size: 26,
-                  color: AppPalette.primary,
-                ),
+                size: 40,
+                onTap: _coolingDown ? null : _showAttachMenu,
               ),
+              const Gap(8),
               Expanded(
                 child: CallbackShortcuts(
                   bindings: <ShortcutActivator, VoidCallback>{
@@ -1470,12 +1468,14 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                 valueListenable: _input,
                 builder: (context, value, _) {
                   final canSend = _canSend(value);
-                  return IconButton(
-                    tooltip: 'Send',
-                    onPressed: canSend ? _send : null,
-                    icon: AppIcon(
-                      Icons.send_rounded,
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: AppGlassIconButton(
+                      icon: Icons.send_rounded,
+                      tooltip: 'Send',
+                      size: 40,
                       color: canSend ? AppPalette.primary : textSecondary,
+                      onTap: canSend ? _send : null,
                     ),
                   );
                 },
@@ -1592,13 +1592,28 @@ class _ListLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 2),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: color ?? AppPalette.textSecondary(context),
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      child: Center(
+        child: DecoratedBox(
+          decoration: AppGlass.decorate(
+            context,
+            BoxDecoration(
+              color: AppPalette.card(context),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: AppGlass.rim(context), width: 0.5),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color ?? AppPalette.textSecondary(context),
+              ),
+            ),
+          ),
         ),
       ),
     );

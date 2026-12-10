@@ -366,25 +366,36 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
                     padding: kPageListPadding.copyWith(top: 0),
                     itemCount: _extras.length + results.length,
                     itemBuilder: (context, index) {
-                      if (index < _extras.length) {
-                        final extra = _extras[index];
-                        return _sectionCard(extra.section, extra: extra);
-                      }
-                      final card = _sectionCard(
-                        results[index - _extras.length],
-                      );
-                      if (_extras.isEmpty || index != _extras.length) {
-                        return card;
-                      }
+                      final card = index < _extras.length
+                          ? _sectionCard(
+                              _extras[index].section,
+                              extra: _extras[index],
+                            )
+                          : _sectionCard(results[index - _extras.length]);
+                      final header = _extras.isEmpty
+                          ? null
+                          : index == 0
+                          ? AppSectionHeader(
+                              title: 'Added',
+                              trailing: '${_extras.length}',
+                            )
+                          : index == _extras.length
+                          ? AppSectionHeader(
+                              title: 'All Sections',
+                              trailing: '${results.length}',
+                            )
+                          : null;
+                      if (header == null) return card;
                       return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Divider(
-                            height: 1,
-                            color: AppPalette.textSecondary(
-                              context,
-                            ).withValues(alpha: 0.14),
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: index == 0 ? 0 : 8,
+                              bottom: 12,
+                            ),
+                            child: header,
                           ),
-                          const SizedBox(height: 12),
                           card,
                         ],
                       );

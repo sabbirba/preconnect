@@ -447,22 +447,29 @@ class _IntroCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Made by the BRACU Students.',
-          style: TextStyle(
-            color: AppPalette.textPrimary(context),
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Made by the BRACU Students.',
+                style: TextStyle(
+                  color: AppPalette.textPrimary(context),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Gap(2),
+              Text(
+                'PreConnect is a 100% databaseless, student-run, open-source initiative dedicated to simplifying academic life at BRAC University. '
+                'All data stays securely on your device. '
+                'Everything from class schedules and seat status tracking to campus utilities is created and maintained by BRACU students, for students. '
+                'If you have an idea, spot a bug, or want to help, we would love to hear from you on GitHub. '
+                'You can open an issue, share suggestions, or submit a pull request.',
+                style: TextStyle(color: textSecondary),
+              ),
+            ],
           ),
-        ),
-        const Gap(2),
-        Text(
-          'PreConnect is a 100% databaseless, student-run, open-source initiative dedicated to simplifying academic life at BRAC University. '
-          'All data stays securely on your device. '
-          'Everything from class schedules and seat status tracking to campus utilities is created and maintained by BRACU students, for students. '
-          'If you have an idea, spot a bug, or want to help, we would love to hear from you on GitHub. '
-          'You can open an issue, share suggestions, or submit a pull request.',
-          style: TextStyle(color: textSecondary),
         ),
         const Gap(12),
         QuickAccessGrid(
@@ -549,12 +556,12 @@ class _SponsoredStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 40,
+      height: 64,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.zero,
         itemCount: sponsors.length,
-        separatorBuilder: (_, _) => const Gap(16),
+        separatorBuilder: (_, _) => const Gap(10),
         itemBuilder: (context, i) {
           final sponsor = sponsors[i];
           return _SponsoredTile(
@@ -604,43 +611,46 @@ class _SponsoredTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 220,
+      width: 240,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(18),
         onTap: url == null ? null : () => openExternalUrl(url!),
-        child: Row(
-          children: [
-            iconWidget,
-            const Gap(12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppPalette.textPrimary(context),
+        child: AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              iconWidget,
+              const Gap(12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppPalette.textPrimary(context),
+                      ),
                     ),
-                  ),
-                  const Gap(2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppPalette.textSecondary(context),
+                    const Gap(2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppPalette.textSecondary(context),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

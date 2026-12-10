@@ -359,13 +359,9 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Registered Courses (${detail.courseList.length})',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: textPrimary,
-          ),
+        AppSectionHeader(
+          title: 'Registered Courses',
+          trailing: '${detail.courseList.length}',
         ),
         const Gap(8),
         ...detail.courseList.map((c) {
@@ -451,15 +447,8 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Deposit Bank Accounts',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: textPrimary,
-          ),
-        ),
-        const Gap(2),
+        const AppSectionTitle(title: 'Deposit Bank Accounts'),
+        const Gap(4),
         Text(
           'Deposit the payable amount to any of the following accounts',
           style: TextStyle(fontSize: 11, color: textSecondary),

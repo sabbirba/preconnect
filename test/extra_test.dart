@@ -261,7 +261,7 @@ void main() {
         final card = tester.getRect(find.byType(AppCard).first);
         expect(card.left, search.left);
         expect(card.top - search.bottom, 12);
-        expect(find.byType(Divider), findsNothing);
+        expect(find.text('All Sections'), findsNothing);
         expect(find.byTooltip('Refresh'), findsNothing);
         expect(find.byTooltip('Help'), findsOneWidget);
         await tester.tap(find.byTooltip('Help'));
@@ -298,7 +298,7 @@ void main() {
         expect(find.text('Edit Days'), findsNothing);
         expect(find.text('Remove'), findsNothing);
         expect(find.byTooltip('Remove Classes'), findsOneWidget);
-        expect(find.byType(Divider), findsOneWidget);
+        expect(find.text('All Sections'), findsOneWidget);
         expect(
           tester.getCenter(find.byTooltip('Remove Classes')).dx,
           closeTo(tester.getCenter(find.byTooltip('Add Classes')).dx, 1),
@@ -359,7 +359,7 @@ void main() {
       await tester.tap(find.byTooltip('Remove Classes'));
       await tester.pumpAndSettle();
       expect(memoryStore.items, isEmpty);
-      expect(find.byType(Divider), findsNothing);
+      expect(find.text('All Sections'), findsNothing);
     },
   );
 

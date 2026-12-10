@@ -32,7 +32,6 @@ import 'package:preconnect/tools/native_shell.dart';
 import 'package:preconnect/tools/app_navigator.dart';
 import 'package:preconnect/tools/app_icons.dart';
 import 'package:preconnect/pages/shared_widgets/session_selector.dart';
-import 'package:preconnect/model/section_info.dart';
 import 'package:preconnect/tools/string_utils.dart';
 
 export 'package:preconnect/tools/web_shared.dart';
@@ -1127,25 +1126,20 @@ class _SupportersHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
-      color: AppPalette.textPrimary(context),
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-    );
+    final count = supporterCount(status);
     return FundingTap(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
         children: [
-          const AppSectionTitle(title: 'Supporters'),
-          const Gap(6),
-          Text('(${supporterCount(status)})', style: style),
-          const Spacer(),
-          Text(
-            '৳${formatAmount(status.totalRaised)}',
-            style: style.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+          Expanded(
+            child: AppSectionTitle(
+              title: '$count ${count == 1 ? 'Supporter' : 'Supporters'}',
+            ),
           ),
-          const Gap(4),
+          AppSectionTitle(
+            title: '৳${formatAmount(status.totalRaised)} Raised',
+            color: AppPalette.primary,
+          ),
+          const Gap(8),
           const FundingShareButton(),
         ],
       ),
@@ -1257,8 +1251,7 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+        AppCard(
           child: ListenableBuilder(
             listenable: CdnJsonCache.revision,
             builder: (context, _) => Text(
@@ -1277,55 +1270,55 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
           ),
         ),
         const Gap(16),
-        Center(
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _SponsorActionChip(
-                iconWidget: const AppIcon(
-                  Icons.volunteer_activism_rounded,
-                  size: 18,
-                  color: AppPalette.primary,
-                ),
-                label: 'Support PreConnect',
-                onTap: () => showFundingSupportSheet(),
+        AppChipRow(
+          children: [
+            _SponsorActionChip(
+              iconWidget: const AppIcon(
+                Icons.volunteer_activism_rounded,
+                size: 18,
+                color: AppPalette.primary,
               ),
-              _SponsorActionChip(
-                iconWidget: const AppIcon(
-                  Icons.chat_rounded,
-                  size: 18,
-                  color: AppPalette.primary,
-                ),
-                label: 'WhatsApp',
-                onTap: () => openExternalUrl(
-                  _kPreConnectWhatsAppUrl,
-                  failureMessage: 'Unable to open WhatsApp.',
-                ),
+              label: 'Support Us',
+              onTap: () => showFundingSupportSheet(),
+            ),
+            _SponsorActionChip(
+              iconWidget: const AppIcon(
+                Icons.chat_rounded,
+                size: 18,
+                color: AppPalette.primary,
               ),
-              const EmailLink(),
-              _SponsorActionChip(
-                iconWidget: const PreConnectDiscordIcon(
-                  size: 18,
-                  color: AppPalette.primary,
-                ),
-                label: 'Discord',
-                onTap: () => openExternalUrl(
-                  kPreConnectDiscordUrl,
-                  failureMessage: 'Unable to open Discord.',
-                ),
+              label: 'WhatsApp',
+              onTap: () => openExternalUrl(
+                _kPreConnectWhatsAppUrl,
+                failureMessage: 'Unable to open WhatsApp.',
               ),
-              _SponsorActionChip(
-                iconWidget: const PreConnectGitHubIcon(
-                  size: 18,
-                  color: AppPalette.primary,
-                ),
-                label: 'GitHub',
-                onTap: () => openExternalUrl(kPreConnectRepositoryUrl),
+            ),
+          ],
+        ),
+        const Gap(8),
+        AppChipRow(
+          children: [
+            const EmailLink(),
+            _SponsorActionChip(
+              iconWidget: const PreConnectDiscordIcon(
+                size: 18,
+                color: AppPalette.primary,
               ),
-            ],
-          ),
+              label: 'Discord',
+              onTap: () => openExternalUrl(
+                kPreConnectDiscordUrl,
+                failureMessage: 'Unable to open Discord.',
+              ),
+            ),
+            _SponsorActionChip(
+              iconWidget: const PreConnectGitHubIcon(
+                size: 18,
+                color: AppPalette.primary,
+              ),
+              label: 'GitHub',
+              onTap: () => openExternalUrl(kPreConnectRepositoryUrl),
+            ),
+          ],
         ),
       ],
     );
@@ -1368,11 +1361,17 @@ class _SponsorActionChip extends StatelessWidget {
             children: [
               iconWidget!,
               const Gap(8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppPalette.primary,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppPalette.primary,
+                    ),
+                  ),
                 ),
               ),
             ],

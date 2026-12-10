@@ -319,68 +319,71 @@ class _LiveTrackerDetailsCard extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Center(
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text.rich(
-          TextSpan(
-            children: [
-              if (speedLabel != null) ...[
-                TextSpan(
-                  text: 'Speed: ',
-                  style: TextStyle(
-                    color: AppPalette.textSecondary(context),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                if (speedLabel != null) ...[
+                  TextSpan(
+                    text: 'Speed: ',
+                    style: TextStyle(
+                      color: AppPalette.textSecondary(context),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
                   ),
-                ),
-                TextSpan(
-                  text: speedLabel,
-                  style: TextStyle(
-                    color: AppPalette.textPrimary(context),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
+                  TextSpan(
+                    text: speedLabel,
+                    style: TextStyle(
+                      color: AppPalette.textPrimary(context),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
                   ),
-                ),
+                ],
+                if (speedLabel != null && updatedLabel != null) ...[
+                  TextSpan(
+                    text: '   ',
+                    style: TextStyle(
+                      color: AppPalette.textSecondary(context),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
+                  ),
+                ],
+                if (updatedLabel != null) ...[
+                  TextSpan(
+                    text: 'Updated: ',
+                    style: TextStyle(
+                      color: AppPalette.textSecondary(context),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
+                  ),
+                  TextSpan(
+                    text: updatedLabel,
+                    style: TextStyle(
+                      color: AppPalette.textPrimary(context),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
+                  ),
+                ],
               ],
-              if (speedLabel != null && updatedLabel != null) ...[
-                TextSpan(
-                  text: '   ',
-                  style: TextStyle(
-                    color: AppPalette.textSecondary(context),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
-                  ),
-                ),
-              ],
-              if (updatedLabel != null) ...[
-                TextSpan(
-                  text: 'Updated: ',
-                  style: TextStyle(
-                    color: AppPalette.textSecondary(context),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
-                  ),
-                ),
-                TextSpan(
-                  text: updatedLabel,
-                  style: TextStyle(
-                    color: AppPalette.textPrimary(context),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
-                  ),
-                ),
-              ],
-            ],
+            ),
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.visible,
           ),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.visible,
         ),
       ),
     );

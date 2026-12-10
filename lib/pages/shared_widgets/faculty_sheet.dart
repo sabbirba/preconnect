@@ -115,15 +115,8 @@ Future<void> showFacultyScheduleSheet(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.only(top: 8, bottom: 8),
-                child: Text(
-                  day,
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                padding: const EdgeInsets.only(top: 12, bottom: 10),
+                child: AppSectionTitle(title: formatWeekdayTitle(day)),
               ),
               ...dayEntries.map((entry) {
                 return Padding(

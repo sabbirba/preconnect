@@ -417,8 +417,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
 
   @override
   Widget build(BuildContext context) {
-    final textPrimary = AppPalette.textPrimary(context);
-    final textSecondary = AppPalette.textSecondary(context);
     final totalFriends = decodedSchedules.length;
     final scheduleWord = totalFriends == 1 ? 'Schedule' : 'Schedules';
     return AppPageScaffold(
@@ -504,27 +502,9 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
             },
           ),
           const Gap(22),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Friends',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: textPrimary,
-                  ),
-                ),
-              ),
-              Text(
-                '$totalFriends $scheduleWord',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: textSecondary,
-                ),
-              ),
-            ],
+          AppSectionHeader(
+            title: 'Friends',
+            trailing: '$totalFriends $scheduleWord',
           ),
           const Gap(12),
           if (decodedSchedules.isNotEmpty) ...[

@@ -877,7 +877,7 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         const AppSectionTitle(title: 'You Have'),
-        const Gap(2),
+        const Gap(4),
         Text(
           widget.mine.isEmpty
               ? 'Connect shows no sections for you this semester yet.'

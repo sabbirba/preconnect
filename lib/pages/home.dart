@@ -286,61 +286,64 @@ class _TopBar extends StatelessWidget {
     }
     final textSecondary = AppPalette.textSecondary(context);
     final textPrimary = AppPalette.textPrimary(context);
-    return Row(
-      children: [
-        Expanded(
-          child: InkWell(
-            onTap: onProfileTap,
-            borderRadius: BorderRadius.circular(14),
-            child: Row(
-              children: [
-                if (photoUrl != null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: CachedImage(
-                      url: photoUrl!,
-                      fit: BoxFit.cover,
-                      width: 42,
-                      height: 42,
-                      filterQuality: FilterQuality.low,
-                      placeholder: const SizedBox.shrink(),
-                      error: const SizedBox.shrink(),
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: onProfileTap,
+              borderRadius: BorderRadius.circular(14),
+              child: Row(
+                children: [
+                  if (photoUrl != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: CachedImage(
+                        url: photoUrl!,
+                        fit: BoxFit.cover,
+                        width: 42,
+                        height: 42,
+                        filterQuality: FilterQuality.low,
+                        placeholder: const SizedBox.shrink(),
+                        error: const SizedBox.shrink(),
+                      ),
+                    ),
+                    const Gap(12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Welcome Back',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: textSecondary),
+                        ),
+                        const Gap(2),
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: textPrimary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Gap(12),
                 ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Welcome Back',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: textSecondary),
-                      ),
-                      const Gap(2),
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-        if (showNotificationsIcon)
-          AppNotificationsIconButton(onTap: onOpenNotifications),
-      ],
+          if (showNotificationsIcon)
+            AppNotificationsIconButton(onTap: onOpenNotifications),
+        ],
+      ),
     );
   }
 }

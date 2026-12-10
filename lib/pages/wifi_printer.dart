@@ -1250,9 +1250,9 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
               "Making students' campus life better & easier.",
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppPalette.textPrimary(context),
+                color: AppPalette.textSecondary(context),
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -2024,8 +2024,19 @@ class _PrinterPreferencesPanel extends StatelessWidget {
               flex: 32,
               child: Container(
                 height: controlHeight,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
+                decoration: AppGlass.decorate(
+                  context,
+                  BoxDecoration(
+                    color: AppPalette.card(context),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppPalette.textSecondary(context).withValues(
+                        alpha: Theme.of(context).brightness == Brightness.dark
+                            ? 0.22
+                            : 0.16,
+                      ),
+                    ),
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,

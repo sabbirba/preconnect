@@ -143,6 +143,7 @@ final Map<IconData, IconData> _cupertinoIcons = {
   Icons.developer_mode_outlined:
       CupertinoIcons.chevron_left_slash_chevron_right,
   Icons.phone_outlined: CupertinoIcons.phone,
+  Icons.lock_open_rounded: CupertinoIcons.lock_open,
   Icons.warning_amber_rounded: CupertinoIcons.exclamationmark_triangle,
   Icons.android_rounded: CupertinoIcons.device_phone_portrait,
   Icons.local_printshop_outlined: CupertinoIcons.printer,
@@ -367,6 +368,7 @@ final Map<IconData, String> _symbolNames = {
   Icons.location_on_outlined: 'location',
   Icons.developer_mode_outlined: 'chevron.left.forwardslash.chevron.right',
   Icons.phone_outlined: 'phone',
+  Icons.lock_open_rounded: 'lock.open',
   Icons.warning_amber_rounded: 'exclamationmark.triangle',
   Icons.android_rounded: 'apps.iphone',
   Icons.local_printshop_outlined: 'printer',

@@ -239,13 +239,21 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
             title: data.mine == null ? 'Your Review' : 'Edit Your Review',
           ),
           const Gap(8),
-          for (final field in ChatRatings.fields)
-            _StarRow(
-              label: _questionLabels[field]!,
-              value: _ratings[field] ?? 0,
-              onChanged: (value) => setState(() => _ratings[field] = value),
+          AppCard(
+            padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+            child: Column(
+              children: [
+                for (final field in ChatRatings.fields)
+                  _StarRow(
+                    label: _questionLabels[field]!,
+                    value: _ratings[field] ?? 0,
+                    onChanged: (value) =>
+                        setState(() => _ratings[field] = value),
+                  ),
+              ],
             ),
-          const Gap(8),
+          ),
+          const Gap(12),
           TextField(
             controller: _comment,
             minLines: 2,

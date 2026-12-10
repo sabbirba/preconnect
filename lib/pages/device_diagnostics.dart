@@ -321,13 +321,15 @@ class _DeviceDiagnosticsPageState extends State<DeviceDiagnosticsPage> {
       addRow('Local Time Zone', _deviceInfo['Time Zone']);
 
       items.add(
-        ProfileInfoList(
-          rows: rows,
-          copyLabels: {for (final row in rows) row.label},
-          rowPadding: const EdgeInsets.symmetric(vertical: 2),
+        AppCard(
+          child: ProfileInfoList(
+            rows: rows,
+            copyLabels: {for (final row in rows) row.label},
+            rowPadding: const EdgeInsets.symmetric(vertical: 2),
+          ),
         ),
       );
-      items.add(const Gap(24));
+      items.add(const Gap(12));
       items.add(
         ActionBannerCard(
           icon: Icons.bug_report_outlined,
@@ -354,7 +356,7 @@ class _DeviceDiagnosticsPageState extends State<DeviceDiagnosticsPage> {
       body: _loading
           ? const Center(child: AppLoading())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
               children: items,
             ),
     );

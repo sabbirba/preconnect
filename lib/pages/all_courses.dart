@@ -155,26 +155,24 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
           keySuffix: 'all-courses',
         ),
         const Gap(12),
-        Center(
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 6,
-            runSpacing: 6,
-            children: _headers.map((header) {
-              final selected = _selectedHeader == header;
-              return AppSelectChip(
-                label: header,
-                selected: selected,
-                compact: true,
-                showArrow: false,
-                onTap: () => setState(() => _selectedHeader = header),
-              );
-            }).toList(),
-          ),
-        ),
-        const Gap(12),
         AppChipRow(
           children: [
+            AppSelectDropdownChip<String>(
+              label: _selectedHeader == 'All' ? 'All Types' : _selectedHeader,
+              selected: _selectedHeader != 'All',
+              compact: true,
+              title: 'Course Type',
+              subtitle: 'Show one part of the curriculum',
+              selectedValue: _selectedHeader,
+              options: [
+                for (final header in _headers)
+                  AppSelectOption<String>(
+                    value: header,
+                    label: header == 'All' ? 'All Types' : header,
+                  ),
+              ],
+              onSelected: (header) => setState(() => _selectedHeader = header),
+            ),
             AppSelectChip(
               label: 'Mandatory',
               selected: _mandatoryOnly,
@@ -197,6 +195,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
             ),
           ],
         ),
+        const Gap(12),
       ],
     );
   }

@@ -993,7 +993,7 @@ class HeaderActionButton extends StatelessWidget {
         child: Container(
           width: size,
           height: size,
-          decoration: AppGlass.enabled
+          decoration: AppGlass.enabled && !AppGlass.nested(context)
               ? AppGlass.decorate(
                   context,
                   const BoxDecoration(shape: BoxShape.circle),

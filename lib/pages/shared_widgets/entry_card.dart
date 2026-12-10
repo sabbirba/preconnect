@@ -73,6 +73,7 @@ class ScheduleEntryCard extends StatelessWidget {
       consumed: seats,
       singleLine: singleLine || this.trailing != null,
       isDone: isDone,
+      detailBelow: weekdays.isNotEmpty,
     );
     final trailing = this.trailing;
     final content = trailing == null
@@ -120,6 +121,7 @@ class EntryRow extends StatelessWidget {
     this.consumed = '',
     this.singleLine = false,
     this.isDone = false,
+    this.detailBelow = false,
   });
 
   final String? sectionName;
@@ -132,6 +134,7 @@ class EntryRow extends StatelessWidget {
   final String consumed;
   final bool singleLine;
   final bool isDone;
+  final bool detailBelow;
 
   @override
   Widget build(BuildContext context) {
@@ -156,7 +159,7 @@ class EntryRow extends StatelessWidget {
                       text: title,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    if (detail.isNotEmpty)
+                    if (detail.isNotEmpty && !detailBelow)
                       TextSpan(
                         text: ' $detail',
                         style: TextStyle(
@@ -175,6 +178,17 @@ class EntryRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (detailBelow && detail.isNotEmpty) ...[
+                const Gap(2),
+                Text(
+                  detail,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
+                ),
+              ],
               const Gap(4),
               Text(
                 time,
