@@ -5,6 +5,22 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+## [2.1.8] — 2026-12-11
+
+- Home: use the arrows next to the date to see classes for the next 7 days.
+- Widget: check the next 7 days, resize it any way, scroll all classes on Android and see how many more on iPhone.
+- Wi-Fi: Connect and Disconnect with automatic sign-in that keeps you online.
+- Advising and wishlist helpers keep running and notify you.
+- Course Materials: download files and folders for offline use and find courses from every source.
+- Planned courses show their GPA.
+- Course Swap shows real semester names and the latest swaps.
+- Seat Status: semester and Section Swap right in the header.
+- Refresh button on every page.
+- Face ID or passcode to show your CGPA.
+- New iPhone look with native navigation and icons.
+- Sign out is now in Settings.
+- Faster pages and many fixes.
+
 ## [2.1.7] — 2026-12-09
 
 - Lost & Found: post lost or found items with up to 10 photos, get match alerts and chat one-to-one.

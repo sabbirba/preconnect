@@ -1,7 +1,6 @@
-• Lost & Found: post lost or found items with up to 10 photos, get match alerts and chat one-to-one.
-• Downloads: delete single files or whole folders.
-• Course Swap: find section swaps and arrange them in a private chat.
-• Chats load faster and work offline.
-• Wi-Fi: Connect and automatic sign-in work even when your phone hides the network name.
-• Notification links open right away; chat alerts open the room.
-• iPhone notifications arrive directly from Apple.
+• Home: use the arrows next to the date to see classes for the next 7 days.
+• Widget: check the next 7 days, resize it any way, scroll all classes on Android and see how many more on iPhone.
+• Wi-Fi: Connect and Disconnect with automatic sign-in that keeps you online.
+• Advising and wishlist helpers keep running and notify you.
+• Course Materials: download files and folders for offline use and find courses from every source.
+• Planned courses show their GPA.
