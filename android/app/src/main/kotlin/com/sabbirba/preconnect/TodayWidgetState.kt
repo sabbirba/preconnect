@@ -34,6 +34,9 @@ class TodayWidgetState(
         const val MIN_DAY_OFFSET = -1
         const val MAX_DAY_OFFSET = 7
         const val SELECTED_DAY = "today_selected_day"
+        const val CLEAR = "today_clear"
+        const val SELECTED_AT = "today_selected_at"
+        const val SELECTION_LIFETIME_MS = 10 * 60 * 1000L
 
         fun load(
             widgetData: SharedPreferences,
@@ -67,8 +70,15 @@ class TodayWidgetState(
             widgetData: SharedPreferences,
             now: Calendar,
         ): Int {
+            val expiry = selectionExpiry(widgetData) ?: return 0
+            if (now.timeInMillis >= expiry) return 0
             val stored = widgetData.getInt(SELECTED_DAY, 0)
             return (MIN_DAY_OFFSET..MAX_DAY_OFFSET).firstOrNull { dayKey(dayAfter(now, it)) == stored } ?: 0
+        }
+
+        fun selectionExpiry(widgetData: SharedPreferences): Long? {
+            val selectedAt = runCatching { widgetData.getLong(SELECTED_AT, 0L) }.getOrDefault(0L)
+            return if (selectedAt > 0L) selectedAt + SELECTION_LIFETIME_MS else null
         }
 
         fun dayAfter(

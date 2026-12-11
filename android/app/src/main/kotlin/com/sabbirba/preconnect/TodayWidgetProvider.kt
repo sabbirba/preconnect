@@ -45,7 +45,8 @@ class TodayWidgetProvider : HomeWidgetProvider() {
             .putInt(
                 TodayWidgetState.SELECTED_DAY,
                 if (offset == 0) 0 else TodayWidgetState.dayKey(TodayWidgetState.dayAfter(now, offset)),
-            ).apply()
+            ).putLong(TodayWidgetState.SELECTED_AT, if (offset == 0) 0L else now.timeInMillis)
+            .apply()
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val appWidgetIds =
             appWidgetManager.getAppWidgetIds(ComponentName(context, TodayWidgetProvider::class.java))
@@ -61,6 +62,7 @@ class TodayWidgetProvider : HomeWidgetProvider() {
     ) {
         val now = Calendar.getInstance()
         val state = TodayWidgetState.load(widgetData, now)
+        val clear = widgetData.getBoolean(TodayWidgetState.CLEAR, false)
         val openAppIntent =
             HomeWidgetLaunchIntent.getActivity(
                 context,
@@ -68,7 +70,11 @@ class TodayWidgetProvider : HomeWidgetProvider() {
                 Uri.parse("preconnect://today"),
             )
         for (widgetId in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.today_widget)
+            val views =
+                RemoteViews(
+                    context.packageName,
+                    if (clear) R.layout.today_widget_clear else R.layout.today_widget,
+                )
             views.setTextViewText(R.id.today_title, state.title)
             views.setTextViewText(R.id.today_date, state.date)
             views.setOnClickPendingIntent(R.id.today_header, openAppIntent)
@@ -81,9 +87,12 @@ class TodayWidgetProvider : HomeWidgetProvider() {
                 if (state.offset < TodayWidgetState.MAX_DAY_OFFSET) 255 else DISABLED_ALPHA,
             )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val items = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
+                val items = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(2)
                 state.items.forEachIndexed { index, item ->
-                    items.addItem(index.toLong(), todayWidgetItemViews(context, item, item in state.highlighted))
+                    items.addItem(
+                        index.toLong(),
+                        todayWidgetItemViews(context, item, item in state.highlighted, clear),
+                    )
                 }
                 views.setRemoteAdapter(R.id.today_list, items.build())
             } else {
@@ -94,6 +103,8 @@ class TodayWidgetProvider : HomeWidgetProvider() {
                     }
                 views.setRemoteAdapter(R.id.today_list, listIntent)
             }
+            views.setEmptyView(R.id.today_list, R.id.today_empty)
+            views.setOnClickPendingIntent(R.id.today_empty, openAppIntent)
             views.setPendingIntentTemplate(R.id.today_list, openAppIntent)
             appWidgetManager.updateAppWidget(widgetId, views)
         }
@@ -102,7 +113,13 @@ class TodayWidgetProvider : HomeWidgetProvider() {
         }
 
         TodayWidgetRefreshWorker.schedule(context)
-        HomeWidgetScheduler.schedule(context, javaClass.name, redrawTimes(state.today?.items.orEmpty(), now))
+        val expiry =
+            TodayWidgetState.selectionExpiry(widgetData)?.takeIf { it > now.timeInMillis }
+        HomeWidgetScheduler.schedule(
+            context,
+            javaClass.name,
+            redrawTimes(state.today?.items.orEmpty(), now) + listOfNotNull(expiry),
+        )
         if (state.today == null) TodayWidgetRefreshWorker.refreshNow(context)
     }
 

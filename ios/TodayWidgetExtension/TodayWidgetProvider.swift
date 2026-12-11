@@ -4,6 +4,8 @@ import WidgetKit
 let todayWidgetAppGroupId = "group.com.sabbirba.preconnect.TodayWidgetExtension"
 let todayWidgetKind = "TodayWidget"
 let todayWidgetSelectedDayKey = "today_selected_day"
+let todayWidgetSelectedAtKey = "today_selected_at"
+let todayWidgetSelectionLifetime: TimeInterval = 600
 let todayWidgetMinDayOffset = -1
 let todayWidgetMaxDayOffset = 7
 
@@ -12,7 +14,15 @@ func todayWidgetDayKey(_ date: Date) -> Int {
   return (parts.year ?? 0) * 10000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
 }
 
+func todayWidgetSelectionExpiry() -> Date? {
+  let selectedAt = UserDefaults(suiteName: todayWidgetAppGroupId)?.double(
+    forKey: todayWidgetSelectedAtKey) ?? 0
+  guard selectedAt > 0 else { return nil }
+  return Date(timeIntervalSince1970: selectedAt + todayWidgetSelectionLifetime)
+}
+
 func todayWidgetSelectedOffset(from date: Date) -> Int {
+  guard let expiry = todayWidgetSelectionExpiry(), date < expiry else { return 0 }
   let today = Calendar.current.startOfDay(for: date)
   let stored = UserDefaults(suiteName: todayWidgetAppGroupId)?.integer(
     forKey: todayWidgetSelectedDayKey) ?? 0
@@ -44,8 +54,9 @@ struct ShiftTodayWidgetDayIntent: AppIntent {
       todayWidgetMaxDayOffset)
     let today = Calendar.current.startOfDay(for: now)
     if let day = Calendar.current.date(byAdding: .day, value: offset, to: today) {
-      UserDefaults(suiteName: todayWidgetAppGroupId)?.set(
-        offset == 0 ? 0 : todayWidgetDayKey(day), forKey: todayWidgetSelectedDayKey)
+      let defaults = UserDefaults(suiteName: todayWidgetAppGroupId)
+      defaults?.set(offset == 0 ? 0 : todayWidgetDayKey(day), forKey: todayWidgetSelectedDayKey)
+      defaults?.set(offset == 0 ? 0 : now.timeIntervalSince1970, forKey: todayWidgetSelectedAtKey)
     }
     return .result()
   }
@@ -118,7 +129,7 @@ struct TodayWidgetProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (TodayWidgetEntry) -> Void) {
-    completion(entry(at: Date(), in: readDays(), family: context.family))
+    completion(entry(at: Date(), in: readDays(), today: context.isPreview))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<TodayWidgetEntry>) -> Void)
@@ -133,8 +144,9 @@ struct TodayWidgetProvider: TimelineProvider {
         .compactMap { calendar.date(byAdding: .minute, value: $0, to: start) }
     }
     .filter { $0 > now }
-    let entries = ([now] + Set(redrawTimes).sorted()).map {
-      entry(at: $0, in: days, family: context.family)
+    let expiry = todayWidgetSelectionExpiry().map { [$0] } ?? []
+    let entries = ([now] + Set(redrawTimes + expiry.filter { $0 > now }).sorted()).map {
+      entry(at: $0, in: days)
     }
     let nextReload = calendar.date(byAdding: .minute, value: 15, to: now) ?? now
     completion(Timeline(entries: entries, policy: .after(nextReload)))
@@ -149,13 +161,10 @@ struct TodayWidgetProvider: TimelineProvider {
     }
   }
 
-  private func entry(at date: Date, in days: [TodayWidgetDay], family: WidgetFamily)
+  private func entry(at date: Date, in days: [TodayWidgetDay], today: Bool = false)
     -> TodayWidgetEntry
   {
-    let isAccessory =
-      family == .accessoryInline || family == .accessoryRectangular
-      || family == .accessoryCircular
-    let offset = isAccessory ? 0 : todayWidgetSelectedOffset(from: date)
+    let offset = today ? 0 : todayWidgetSelectedOffset(from: date)
     let shown =
       Calendar.current.date(
         byAdding: .day, value: offset, to: Calendar.current.startOfDay(for: date)) ?? date

@@ -2,7 +2,13 @@
 <resources>
     <color name="notification_icon_color">#1E6BE3</color>
 
-    <color name="widget_card_bg">#26FFFFFF</color>
-    <color name="widget_card_border">#33FFFFFF</color>
+    <color name="widget_bg">#FF1C1C1E</color>
+    <color name="widget_highlight">#FF5A93F0</color>
     <color name="widget_text_primary">#FFFFFFFF</color>
+    <color name="widget_text_secondary">#FF98989D</color>
+    <color name="widget_divider">#2EFFFFFF</color>
+    <color name="widget_clear_primary">#FFFFFFFF</color>
+    <color name="widget_clear_secondary">#E0FFFFFF</color>
+    <color name="widget_clear_divider">#40FFFFFF</color>
+    <color name="widget_clear_shadow">#99000000</color>
 </resources>

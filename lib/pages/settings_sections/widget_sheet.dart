@@ -33,6 +33,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
   bool _isSyncing = false;
   TodayWidgetData? _widgetData;
   bool _isLoading = true;
+  bool _clear = false;
 
   @override
   void initState() {
@@ -55,6 +56,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
   Future<void> _initData() async {
     final supported = await TodayWidget.isPinWidgetSupported();
     final needsExact = await TodayWidget.needsExactUpdates();
+    final clear = await TodayWidget.isClear();
     var data = await TodayWidget.loadCurrent();
     if (data == null || (data.title.isEmpty && data.items.isEmpty)) {
       try {
@@ -66,6 +68,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
       setState(() {
         _isPinSupported = supported;
         _needsExactUpdates = needsExact;
+        _clear = clear;
         _widgetData = data;
         _isLoading = false;
       });
@@ -80,6 +83,11 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
     } else {
       showAppBanner('Automatic pinning not supported on this launcher.');
     }
+  }
+
+  Future<void> _setClear(bool value) async {
+    setState(() => _clear = value);
+    await TodayWidget.setClear(value);
   }
 
   Future<void> _syncWidget() async {
@@ -119,6 +127,40 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
             outlined: false,
             backgroundColor: AppPalette.primary,
             foregroundColor: Colors.white,
+          ),
+          const Gap(12),
+        ],
+        if (isAndroid) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Transparent Background',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const Gap(2),
+                    Text(
+                      'Show the widget on your wallpaper with white text',
+                      style: TextStyle(fontSize: 12, color: textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const Gap(12),
+              Switch.adaptive(
+                value: _clear,
+                onChanged: _isLoading ? null : _setClear,
+                activeThumbColor: AppGlass.enabled ? null : AppPalette.primary,
+                activeTrackColor: AppGlass.enabled ? AppPalette.primary : null,
+              ),
+            ],
           ),
           const Gap(12),
         ],

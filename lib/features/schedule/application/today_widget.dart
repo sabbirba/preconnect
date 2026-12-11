@@ -134,6 +134,28 @@ abstract final class TodayWidget {
     } catch (_) {}
   }
 
+  static const String _clearKey = 'today_clear';
+
+  static Future<bool> isClear() async {
+    if (!_isAndroid) return false;
+    try {
+      return await HomeWidget.getWidgetData<bool>(_clearKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setClear(bool value) async {
+    if (!_isAndroid) return;
+    try {
+      await HomeWidget.saveWidgetData<bool>(_clearKey, value);
+      await HomeWidget.updateWidget(
+        androidName: _androidName,
+        iOSName: _iOSName,
+      );
+    } catch (_) {}
+  }
+
   static Future<void> finishBackgroundRefresh() async {
     try {
       await _refreshChannel.invokeMethod<void>('done');

@@ -2,7 +2,13 @@
 <resources>
     <color name="notification_icon_color">@android:color/system_accent1_600</color>
 
-    <color name="widget_card_bg">#26FFFFFF</color>
-    <color name="widget_card_border">#33FFFFFF</color>
-    <color name="widget_text_primary">#FFFFFFFF</color>
+    <color name="widget_bg">#FFF2F2F7</color>
+    <color name="widget_highlight">#FF1E6BE3</color>
+    <color name="widget_text_primary">#FF000000</color>
+    <color name="widget_text_secondary">#FF6E6E73</color>
+    <color name="widget_divider">#1F3C3C43</color>
+    <color name="widget_clear_primary">#FFFFFFFF</color>
+    <color name="widget_clear_secondary">#E0FFFFFF</color>
+    <color name="widget_clear_divider">#40FFFFFF</color>
+    <color name="widget_clear_shadow">#99000000</color>
 </resources>

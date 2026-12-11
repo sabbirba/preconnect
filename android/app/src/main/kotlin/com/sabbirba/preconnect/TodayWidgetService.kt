@@ -16,14 +16,17 @@ fun todayWidgetItemViews(
     context: Context,
     item: TodayWidgetItem,
     isHighlighted: Boolean,
+    clear: Boolean,
 ): RemoteViews {
-    val views = RemoteViews(context.packageName, R.layout.today_widget_item)
-    views.setInt(
-        R.id.item_container,
-        "setBackgroundResource",
-        if (isHighlighted) R.drawable.card_bg_highlight else R.drawable.card_bg,
-    )
+    val views =
+        RemoteViews(
+            context.packageName,
+            if (clear) R.layout.today_widget_item_clear else R.layout.today_widget_item,
+        )
     views.setTextViewText(R.id.item_badge, item.badge)
+    views.setTextViewText(R.id.item_badge_highlight, item.badge)
+    views.setViewVisibility(R.id.item_badge, if (isHighlighted) View.GONE else View.VISIBLE)
+    views.setViewVisibility(R.id.item_badge_highlight, if (isHighlighted) View.VISIBLE else View.GONE)
     views.setTextViewText(R.id.item_title, item.title)
     views.setTextViewText(R.id.item_subtitle, item.subtitle)
     views.setViewVisibility(
@@ -41,13 +44,15 @@ private class TodayWidgetItemsFactory(
 ) : RemoteViewsService.RemoteViewsFactory {
     private var items: List<TodayWidgetItem> = emptyList()
     private var highlighted: Set<TodayWidgetItem> = emptySet()
+    private var clear = false
 
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
-        val state = TodayWidgetState.load(HomeWidgetPlugin.getData(context), Calendar.getInstance())
+        val widgetData = HomeWidgetPlugin.getData(context)
+        val state = TodayWidgetState.load(widgetData, Calendar.getInstance())
+        clear = widgetData.getBoolean(TodayWidgetState.CLEAR, false)
         items = state.items
-        highlighted = state.highlighted
     }
 
     override fun onDestroy() {}
@@ -56,12 +61,12 @@ private class TodayWidgetItemsFactory(
 
     override fun getViewAt(position: Int): RemoteViews {
         val item = items.getOrNull(position) ?: return RemoteViews(context.packageName, R.layout.today_widget_item)
-        return todayWidgetItemViews(context, item, item in highlighted)
+        return todayWidgetItemViews(context, item, item in highlighted, clear)
     }
 
     override fun getLoadingView(): RemoteViews? = null
 
-    override fun getViewTypeCount(): Int = 1
+    override fun getViewTypeCount(): Int = 2
 
     override fun getItemId(position: Int): Long = position.toLong()
 
