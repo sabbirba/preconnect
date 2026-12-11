@@ -57,7 +57,7 @@ Future<T?> showAppBottomSheet<T>(
                   liveTitle: liveTitle,
                   subtitle: subtitle,
                   actions: actions,
-                  showHandle: dismissible,
+                  showHandle: dismissible || (draggable && isScrollControlled),
                 ),
                 if (isScrollControlled && !fitContent)
                   Expanded(
@@ -163,7 +163,7 @@ Future<T?> showAppCustomBottomSheet<T>({
               return _DraggableSheetHost(
                 initialSize: initialSize,
                 minSize: dismissible ? minSize : initialSize,
-                maxSize: dismissible ? maxSize : initialSize,
+                maxSize: maxSize,
                 closeOnMinExtent: closeOnMinExtent && dismissible,
                 dismissible: dismissible,
                 builder: wrap,
@@ -278,8 +278,8 @@ class _DraggableSheetHostState extends State<_DraggableSheetHost> {
       builder: (context, scrollController) {
         return _BottomSheetControllerScope(
           controller: scrollController,
-          onDragUpdate: widget.dismissible ? _onDragUpdate : null,
-          onDragEnd: widget.dismissible ? _onDragEnd : null,
+          onDragUpdate: _onDragUpdate,
+          onDragEnd: _onDragEnd,
           child: PrimaryScrollController(
             controller: scrollController,
             child: Builder(builder: widget.builder),

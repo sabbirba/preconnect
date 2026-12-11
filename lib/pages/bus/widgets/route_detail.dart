@@ -232,14 +232,6 @@ class _BusMapShimmerPlaceholder extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Stack(
         children: [
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
           Positioned(
             top: 18,
             left: 18,

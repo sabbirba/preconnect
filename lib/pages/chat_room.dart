@@ -2187,7 +2187,7 @@ class _MessageBubble extends StatelessWidget {
     0,
   );
 
-  Widget _fileCards() => Column(
+  Widget _fileCards({bool framed = true}) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
       for (var i = 0; i < message.fileNames.length; i++) ...[
@@ -2199,6 +2199,7 @@ class _MessageBubble extends StatelessWidget {
           bytes: i < message.localFiles.length
               ? message.localFiles[i].length
               : null,
+          framed: framed,
         ),
       ],
     ],
@@ -2269,7 +2270,7 @@ class _MessageBubble extends StatelessWidget {
                         style: TextStyle(fontSize: 12, color: textSecondary),
                       ),
                     ),
-                  if (message.hasFile) _fileCards(),
+                  if (message.hasFile) _fileCards(framed: false),
                   if (message.hasFile && message.text.isNotEmpty) const Gap(8),
                   if (message.event != null)
                     _EventCard(
@@ -3037,12 +3038,14 @@ class _FileCard extends StatefulWidget {
     required this.name,
     required this.title,
     required this.bytes,
+    required this.framed,
   });
 
   final ChatMessage message;
   final String name;
   final String title;
   final int? bytes;
+  final bool framed;
 
   @override
   State<_FileCard> createState() => _FileCardState();
@@ -3077,14 +3080,20 @@ class _FileCardState extends State<_FileCard> {
       onTap: pending || _opening ? null : _open,
       child: Container(
         width: _cardWidth(context),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: AppGlass.decorate(
-          context,
-          BoxDecoration(
-            borderRadius: BorderRadius.circular(_ChatPhotos.radius - 4),
-            border: Border.all(color: textSecondary.withValues(alpha: 0.25)),
-          ),
-        ),
+        padding: widget.framed
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+            : EdgeInsets.zero,
+        decoration: widget.framed
+            ? AppGlass.decorate(
+                context,
+                BoxDecoration(
+                  borderRadius: BorderRadius.circular(_ChatPhotos.radius - 4),
+                  border: Border.all(
+                    color: textSecondary.withValues(alpha: 0.25),
+                  ),
+                ),
+              )
+            : null,
         child: Row(
           children: [
             Container(
@@ -3215,10 +3224,6 @@ class _LinkPreviewCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(_ChatPhotos.radius - 4),
           ),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(_ChatPhotos.radius - 4),
-            border: Border.all(color: textSecondary.withValues(alpha: 0.25)),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -3232,7 +3237,7 @@ class _LinkPreviewCard extends StatelessWidget {
                   error: const SizedBox.shrink(),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                padding: EdgeInsets.only(top: preview.image.isNotEmpty ? 8 : 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

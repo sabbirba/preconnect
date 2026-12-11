@@ -424,85 +424,97 @@ class _PostCard extends StatelessWidget {
     return AppCard(
       isHighlighted: match || focused,
       highlightColor: match ? AppPalette.accent : AppPalette.primary,
+      padding: EdgeInsets.zero,
+      clip: true,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (post.photos.isNotEmpty && !hidden) ...[
-            _PostPhotos(post: post),
-            const Gap(10),
-          ],
-          Row(
-            children: [
-              AppIcon(lostFoundIcon(post.category), size: 16, color: color),
-              const Gap(6),
-              Text(
-                match
-                    ? 'Match For You'
-                    : post.found
-                    ? 'Found'
-                    : 'Lost',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: color,
+          if (post.photos.isNotEmpty && !hidden) _PostPhotos(post: post),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    AppIcon(
+                      lostFoundIcon(post.category),
+                      size: 16,
+                      color: color,
+                    ),
+                    const Gap(6),
+                    Text(
+                      match
+                          ? 'Match For You'
+                          : post.found
+                          ? 'Found'
+                          : 'Lost',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      _whenLabel(post.when),
+                      style: TextStyle(fontSize: 12, color: textSecondary),
+                    ),
+                  ],
                 ),
-              ),
-              const Spacer(),
-              Text(
-                _whenLabel(post.when),
-                style: TextStyle(fontSize: 12, color: textSecondary),
-              ),
-            ],
-          ),
-          const Gap(8),
-          Text(
-            post.title,
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: textPrimary,
+                const Gap(8),
+                Text(
+                  post.title,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
+                  ),
+                ),
+                const Gap(8),
+                if (showCategory)
+                  InfoLine(label: 'Category', value: post.category),
+                if (post.place.isNotEmpty)
+                  InfoLine(label: 'Place', value: post.place),
+                if (post.found && post.nowAt.isNotEmpty)
+                  InfoLine(label: 'Now At', value: post.nowAt),
+                InfoLine(
+                  label: 'Posted By',
+                  value: posterLabel(post.studentName, mine: mine),
+                ),
+                if (hidden) ...[
+                  const Gap(8),
+                  Text(
+                    'Details hidden. Prove it is yours in chat.',
+                    style: TextStyle(fontSize: 13, color: textSecondary),
+                  ),
+                ] else if (post.details.isNotEmpty) ...[
+                  const Gap(8),
+                  Text(
+                    post.details,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, color: textPrimary),
+                  ),
+                ],
+                if (!mine) ...[
+                  const Gap(12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: AppActionButton(
+                      label: hasChat ? 'Open Chat' : 'Message',
+                      icon: Icons.chat_bubble_outline_rounded,
+                      outlined: false,
+                      backgroundColor: AppPalette.primary,
+                      foregroundColor: Colors.white,
+                      isLoading: busy,
+                      onPressed: onMessage,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          const Gap(8),
-          if (showCategory) InfoLine(label: 'Category', value: post.category),
-          if (post.place.isNotEmpty)
-            InfoLine(label: 'Place', value: post.place),
-          if (post.found && post.nowAt.isNotEmpty)
-            InfoLine(label: 'Now At', value: post.nowAt),
-          InfoLine(
-            label: 'Posted By',
-            value: posterLabel(post.studentName, mine: mine),
-          ),
-          if (hidden) ...[
-            const Gap(8),
-            Text(
-              'Details hidden. Prove it is yours in chat.',
-              style: TextStyle(fontSize: 13, color: textSecondary),
-            ),
-          ] else if (post.details.isNotEmpty) ...[
-            const Gap(8),
-            Text(
-              post.details,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: textPrimary),
-            ),
-          ],
-          if (!mine) ...[
-            const Gap(12),
-            SizedBox(
-              width: double.infinity,
-              child: AppActionButton(
-                label: hasChat ? 'Open Chat' : 'Message',
-                icon: Icons.chat_bubble_outline_rounded,
-                outlined: false,
-                backgroundColor: AppPalette.primary,
-                foregroundColor: Colors.white,
-                isLoading: busy,
-                onPressed: onMessage,
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -654,7 +666,7 @@ class _PostPhotosState extends State<_PostPhotos> {
             _chat.lostFoundPhotoKey(widget.post, name),
         ],
         aspectRatio: 4 / 3,
-        borderRadius: 12,
+        borderRadius: 0,
       );
     },
   );

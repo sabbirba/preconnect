@@ -105,26 +105,37 @@ class _PreConnectWebViewPageState extends State<PreConnectWebViewPage> {
                 right: 12,
                 bottom: 12,
                 child: AppGlassContainer(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(15),
                   blurSigma: 18,
-                  isHighlighted: true,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Back',
-                        icon: const AppIcon(
-                          Icons.arrow_back_rounded,
-                          color: AppPalette.primary,
+                  child: IconButtonTheme(
+                    data: IconButtonThemeData(
+                      style: IconButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        fixedSize: const Size.square(30),
+                        minimumSize: const Size.square(30),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        iconSize: 18,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Back',
+                          icon: const AppIcon(
+                            Icons.arrow_back_rounded,
+                            color: AppPalette.primary,
+                          ),
+                          onPressed: _back,
                         ),
-                        onPressed: _back,
-                      ),
-                      AppRefreshButton(
-                        onPressed: _controller.reload,
-                        isLoading: _loading,
-                        icon: Icons.refresh_rounded,
-                      ),
-                    ],
+                        AppRefreshButton(
+                          onPressed: _controller.reload,
+                          isLoading: _loading,
+                          icon: Icons.refresh_rounded,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -941,6 +941,7 @@ class AppCard extends StatelessWidget {
     this.highlightColor,
     this.backgroundColor,
     this.padding = const EdgeInsets.all(14),
+    this.clip = false,
   });
 
   final Widget child;
@@ -948,27 +949,36 @@ class AppCard extends StatelessWidget {
   final Color? highlightColor;
   final Color? backgroundColor;
   final EdgeInsetsGeometry padding;
+  final bool clip;
 
   @override
   Widget build(BuildContext context) {
     final highlight = highlightColor ?? AppPalette.primary;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final baseBorderColor = AppGlass.rim(context);
-    return Container(
-      padding: padding,
-      decoration: AppGlass.decorate(
-        context,
-        BoxDecoration(
-          color: backgroundColor ?? AppPalette.card(context),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isHighlighted
-                ? highlight.withValues(alpha: isDark ? 0.7 : 0.9)
-                : baseBorderColor,
-            width: isHighlighted ? 1.6 : 1,
-          ),
+    final decoration = AppGlass.decorate(
+      context,
+      BoxDecoration(
+        color: backgroundColor ?? AppPalette.card(context),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isHighlighted
+              ? highlight.withValues(alpha: isDark ? 0.7 : 0.9)
+              : baseBorderColor,
+          width: isHighlighted ? 1.6 : 1,
         ),
       ),
+    );
+    return Container(
+      padding: padding,
+      clipBehavior: clip ? Clip.antiAlias : Clip.none,
+      decoration: decoration,
+      foregroundDecoration: clip
+          ? BoxDecoration(
+              borderRadius: decoration.borderRadius,
+              border: decoration.border,
+            )
+          : null,
       child: AppGlass.layer(child),
     );
   }

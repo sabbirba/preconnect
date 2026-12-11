@@ -331,33 +331,41 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
             physics: const ClampingScrollPhysics(),
             children: [
               AppCard(
+                padding: EdgeInsets.zero,
+                clip: true,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (!kIsWeb && mapData.mapImageUrl.isNotEmpty) ...[
+                    if (!kIsWeb && mapData.mapImageUrl.isNotEmpty)
                       ImageCarousel(
                         imageUrls: <String>[mapData.mapImageUrl],
-                        borderRadius: 12,
+                        borderRadius: 0,
                         aspectRatio: 16 / 10,
                         imageFit: BoxFit.fitWidth,
                       ),
-                      const Gap(12),
-                    ],
-                    Text(
-                      mapData.campusName,
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            mapData.campusName,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (mapData.address.isNotEmpty) ...[
+                            const Gap(4),
+                            Text(
+                              cleanCampusAddress(mapData.address),
+                              style: detailStyle,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    if (mapData.address.isNotEmpty) ...[
-                      const Gap(4),
-                      Text(
-                        cleanCampusAddress(mapData.address),
-                        style: detailStyle,
-                      ),
-                    ],
                   ],
                 ),
               ),
