@@ -1,23 +1,23 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:gap/gap.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/app.dart';
 import 'package:preconnect/features/auth/application/auth_bridge.dart';
+import 'package:preconnect/features/schedule/application/today_widget.dart';
 import 'package:preconnect/pages/captive_wifi.dart';
 import 'package:preconnect/pages/device_diagnostics.dart';
 import 'package:preconnect/pages/login.dart';
-import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/pages/settings_sections/widget_sheet.dart';
 import 'package:preconnect/pages/shared_widgets/export_sheet.dart';
 import 'package:preconnect/pages/shared_widgets/permission_helper.dart';
+import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/quiet_controller.dart';
-import 'package:preconnect/tools/token_storage.dart';
-import 'package:preconnect/features/schedule/application/today_widget.dart';
-import 'package:preconnect/pages/settings_sections/widget_sheet.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/runtime_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/tools/runtime_web.dart';
+import 'package:preconnect/tools/token_storage.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -361,6 +361,21 @@ class _SettingsPageState extends State<SettingsPage>
                     persist: HomeCardPreferences.setShowDecorations,
                   ),
                 ),
+                divider,
+                ValueListenableBuilder<bool>(
+                  valueListenable: HomeCardPreferences.newIdCardNotifier,
+                  builder: (context, useNew, _) => _ToggleRow(
+                    title: 'New ID Card',
+                    subtitle: 'Use the new card design',
+                    value: useNew,
+                    onChanged: (val) => _setVisibility(
+                      label: 'New ID Card',
+                      value: val,
+                      applyLocal: () {},
+                      persist: HomeCardPreferences.setNewIdCard,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -376,20 +391,8 @@ class _SettingsPageState extends State<SettingsPage>
                 ),
                 if (_quietModeNeedsSetup) ...[
                   const Gap(12),
-                  Container(
+                  SizedBox(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: AppGlass.decorate(
-                      context,
-                      BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppPalette.textSecondary(
-                            context,
-                          ).withValues(alpha: 0.2),
-                        ),
-                      ),
-                    ),
                     child: Row(
                       children: [
                         Expanded(

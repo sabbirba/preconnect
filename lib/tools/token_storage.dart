@@ -351,6 +351,44 @@ class HomeCardPreferences {
 
   static final decorationNotifier = ValueNotifier(true);
 
+  static const String newIdCardKey = 'profile_new_id_card';
+
+  static final newIdCardNotifier = ValueNotifier(_storedNewIdCard());
+
+  static bool _storedNewIdCard() {
+    try {
+      return AppStorage.instance.getBoolSync(newIdCardKey) ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> setNewIdCard(bool value) async {
+    newIdCardNotifier.value = value;
+    await AppStorage.instance.setBool(newIdCardKey, value);
+  }
+
+  static const String cardNumberKey = 'profile_card_number';
+
+  static final cardNumberNotifier = ValueNotifier<int?>(_storedCardNumber());
+
+  static int? _storedCardNumber() {
+    try {
+      return AppStorage.instance.getIntSync(cardNumberKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> setCardNumber(int? value) async {
+    cardNumberNotifier.value = value;
+    if (value == null) {
+      await AppStorage.instance.remove(cardNumberKey);
+    } else {
+      await AppStorage.instance.setInt(cardNumberKey, value);
+    }
+  }
+
   static const String showQuickAccessSectionKey =
       'home_show_quick_access_section';
   static const String showRamadanCardKey = 'home_show_ramadan_card';

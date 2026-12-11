@@ -1,10 +1,14 @@
+import 'dart:ui' as ui;
+
 import 'package:barcode_widget/barcode_widget.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:gap/gap.dart';
 import 'package:flutter_flip_card/flutter_flip_card.dart';
+import 'package:flutter/services.dart';
+import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/pages/shared_widgets/bracu_logo.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/cached_image.dart';
+import 'package:preconnect/tools/token_storage.dart';
 
 class CardSection extends StatelessWidget {
   const CardSection({
@@ -36,28 +40,75 @@ class CardSection extends StatelessWidget {
     final displayProgram = degreeName.isNotEmpty ? degreeName : '';
     final displayStudentId = studentId.isNotEmpty ? studentId : '';
     final displayBloodGroup = bloodGroup.isNotEmpty ? bloodGroup : '--';
+    final shortCode = (profile['shortCode'] ?? '').trim();
+    final newValidity = enrolledSession == null
+        ? ''
+        : '${switch (enrolledSession % 10) {
+            2 => 'Jun',
+            3 => 'Oct',
+            _ => 'Feb',
+          }} ${(enrolledSession ~/ 10) + 5}';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Gap(4),
-        RepaintBoundary(
-          child: GestureFlipCard(
-            animationDuration: const Duration(milliseconds: 300),
-            axis: FlipAxis.vertical,
-            frontWidget: _CardFront(
-              displayName: displayName,
-              displayProgram: displayProgram,
-              displayStudentId: displayStudentId,
-              displayBloodGroup: displayBloodGroup,
-              validation: validation,
-              photoUrl: photoUrl,
-              studentIdController: studentIdController,
-            ),
-            backWidget: _CardBack(displayStudentId: displayStudentId),
+    return ValueListenableBuilder<bool>(
+      valueListenable: HomeCardPreferences.newIdCardNotifier,
+      builder: (context, useNew, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Gap(4),
+          RepaintBoundary(
+            child: useNew
+                ? Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Row(
+                          children: [
+                            Expanded(child: _NewCardShadow()),
+                            Gap(10),
+                            Expanded(child: _NewCardShadow()),
+                          ],
+                        ),
+                      ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _NewCardFront(
+                              displayName: displayName,
+                              shortCode: shortCode,
+                              displayStudentId: displayStudentId,
+                              displayBloodGroup: displayBloodGroup,
+                              validation: newValidity,
+                              photoUrl: photoUrl,
+                              studentIdController: studentIdController,
+                            ),
+                          ),
+                          const Gap(10),
+                          Expanded(
+                            child: _NewCardBack(
+                              displayStudentId: displayStudentId,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  )
+                : GestureFlipCard(
+                    animationDuration: const Duration(milliseconds: 300),
+                    axis: FlipAxis.vertical,
+                    frontWidget: _CardFront(
+                      displayName: displayName,
+                      displayProgram: displayProgram,
+                      displayStudentId: displayStudentId,
+                      displayBloodGroup: displayBloodGroup,
+                      validation: validation,
+                      photoUrl: photoUrl,
+                      studentIdController: studentIdController,
+                    ),
+                    backWidget: _CardBack(displayStudentId: displayStudentId),
+                  ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -408,13 +459,7 @@ class _CardFrame extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.45 : 0.12),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        boxShadow: _cardShadow(dark),
       ),
       foregroundDecoration: AppGlass.sheen(context, radius),
       child: ClipRRect(
@@ -423,4 +468,718 @@ class _CardFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+List<BoxShadow> _cardShadow(bool dark) => [
+  if (!dark)
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.08),
+      blurRadius: 3,
+      offset: const Offset(0, 1),
+    ),
+  BoxShadow(
+    color: Colors.black.withValues(alpha: dark ? 0.45 : 0.14),
+    blurRadius: dark ? 22 : 16,
+    offset: Offset(0, dark ? 10 : 6),
+  ),
+];
+
+class _NewCardShadow extends StatelessWidget {
+  const _NewCardShadow();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(constraints.maxWidth * 0.059),
+          boxShadow: _cardShadow(
+            Theme.of(context).brightness == Brightness.dark,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+const double _newCardWidth = 270;
+const double _newCardHeight = 428;
+const _newCardPhotoRect = Rect.fromLTWH(156, 18, 104, 154);
+const Color _newCardInk = Color(0xFF141416);
+const Color _newCardBlue = Color(0xFF3A4C9B);
+const Color _newCardPaper = Color(0xFFFFFFFF);
+const ColorFilter _newCardPhotoLift = ColorFilter.matrix([
+  ...[1.07, 0, 0, 0, 0],
+  ...[0, 1.07, 0, 0, 0],
+  ...[0, 0, 1.07, 0, 0],
+  ...[0, 0, 0, 1, 0],
+]);
+
+TextStyle _newCardText(double size) => TextStyle(
+  color: _newCardInk,
+  fontSize: size,
+  fontFamily: 'Verdana',
+  fontFamilyFallback: const ['DejaVu Sans'],
+  fontWeight: FontWeight.w400,
+  height: 1.2,
+);
+
+class _NewCardShell extends StatelessWidget {
+  const _NewCardShell({
+    required this.back,
+    required this.children,
+    this.under = const [],
+    this.window,
+  });
+
+  final bool back;
+  final List<Widget> under;
+  final List<Widget> children;
+  final Rect? window;
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return Container(
+          width: width,
+          height: width * _newCardHeight / _newCardWidth,
+          foregroundDecoration: dark
+              ? null
+              : BoxDecoration(
+                  borderRadius: BorderRadius.circular(width * 0.059),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    width: 0.6,
+                  ),
+                ),
+          child: FittedBox(
+            child: SizedBox(
+              width: _newCardWidth,
+              height: _newCardHeight,
+              child: Stack(
+                children: [
+                  ...under,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: _NewCardArt(
+                        back: back,
+                        window: window,
+                        scale: width / _newCardWidth * dpr * 2,
+                      ),
+                    ),
+                  ),
+                  ...children,
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _NewCardArt extends StatefulWidget {
+  const _NewCardArt({required this.back, required this.scale, this.window});
+
+  final bool back;
+  final double scale;
+  final Rect? window;
+
+  @override
+  State<_NewCardArt> createState() => _NewCardArtState();
+}
+
+class _NewCardArtState extends State<_NewCardArt> {
+  ui.Image? _image;
+
+  @override
+  void initState() {
+    super.initState();
+    _render();
+  }
+
+  @override
+  void didUpdateWidget(_NewCardArt oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.back != widget.back ||
+        oldWidget.scale != widget.scale ||
+        oldWidget.window != widget.window) {
+      _render();
+    }
+  }
+
+  void _render() {
+    final scale = widget.scale;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(scale);
+    _paintNewCard(
+      canvas,
+      const Size(_newCardWidth, _newCardHeight),
+      back: widget.back,
+      window: widget.window,
+    );
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(
+      (_newCardWidth * scale).ceil(),
+      (_newCardHeight * scale).ceil(),
+    );
+    picture.dispose();
+    _image?.dispose();
+    _image = image;
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RawImage(
+      image: _image,
+      width: _newCardWidth,
+      height: _newCardHeight,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.medium,
+    );
+  }
+}
+
+class _NewCardFront extends StatelessWidget {
+  const _NewCardFront({
+    required this.displayName,
+    required this.shortCode,
+    required this.displayStudentId,
+    required this.displayBloodGroup,
+    required this.validation,
+    required this.photoUrl,
+    this.studentIdController,
+  });
+
+  final String displayName;
+  final String shortCode;
+  final String displayStudentId;
+  final String displayBloodGroup;
+  final String validation;
+  final String? photoUrl;
+  final TextEditingController? studentIdController;
+
+  @override
+  Widget build(BuildContext context) {
+    final photoUrl = this.photoUrl;
+    final role = _newCardText(12.6);
+    return _NewCardShell(
+      back: false,
+      window: _newCardPhotoRect,
+      under: [
+        Positioned.fromRect(
+          rect: _newCardPhotoRect,
+          child: ColoredBox(
+            color: _newCardPaper,
+            child: photoUrl == null || photoUrl.isEmpty
+                ? const SizedBox.shrink()
+                : ColorFiltered(
+                    colorFilter: _newCardPhotoLift,
+                    child: CachedImage(
+                      url: photoUrl,
+                      width: 104,
+                      height: 154,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      placeholder: const ColoredBox(color: _newCardPaper),
+                      error: const SizedBox.shrink(),
+                    ),
+                  ),
+          ),
+        ),
+      ],
+      children: [
+        const Positioned(
+          left: 23.5,
+          top: 42,
+          child: BracuLogo(width: 86, height: 86),
+        ),
+        Positioned(
+          left: 40,
+          right: 11,
+          top: 219,
+          child: Text(
+            displayName.toUpperCase(),
+            textAlign: TextAlign.right,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: _newCardText(14.6),
+          ),
+        ),
+        Positioned(
+          right: 11,
+          top: 287,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('STUDENT', style: role),
+              if (shortCode.isNotEmpty) ...[
+                const Gap(7),
+                Text(shortCode.toUpperCase(), style: role),
+              ],
+            ],
+          ),
+        ),
+        Positioned(
+          left: 68,
+          right: 14,
+          top: 357,
+          child: Column(
+            children: [
+              _NewCardRow(
+                label: 'ID No.',
+                value: displayStudentId,
+                editController: studentIdController,
+              ),
+              _NewCardRow(label: 'Validity', value: validation),
+              _NewCardRow(label: 'Blood Group', value: displayBloodGroup),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _NewCardRow extends StatelessWidget {
+  const _NewCardRow({
+    required this.label,
+    required this.value,
+    this.editController,
+  });
+
+  final String label;
+  final String value;
+  final TextEditingController? editController;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _newCardText(12.3).copyWith(letterSpacing: -0.15);
+    return SizedBox(
+      height: 18.75,
+      child: Row(
+        children: [
+          SizedBox(width: 89, child: Text(label, style: style)),
+          Text(':', style: style),
+          Expanded(
+            child: editController != null
+                ? TextField(
+                    controller: editController,
+                    style: style,
+                    textAlign: TextAlign.right,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                      border: InputBorder.none,
+                    ),
+                    textInputAction: TextInputAction.done,
+                  )
+                : Text(value, textAlign: TextAlign.right, style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const List<String> _newCardBackLines = [
+  'Please wear this ID card',
+  'at all times in a visible manner',
+  'when on the campus.',
+  'This card is non-transferable.',
+  'If found, kindly return to:',
+  '',
+  'BRAC University',
+  'Kha 224, Pragati Sarani,',
+  'Merul Badda, Dhaka 1212,',
+  'Bangladesh',
+  'Tel : +88 09638464646',
+];
+
+class _NewCardBackLine extends StatelessWidget {
+  const _NewCardBackLine({required this.text, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 12.72,
+      child: Center(
+        child: Text(text, maxLines: 1, softWrap: false, style: style),
+      ),
+    );
+  }
+}
+
+class _NewCardBack extends StatelessWidget {
+  const _NewCardBack({required this.displayStudentId});
+
+  final String displayStudentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = const TextStyle(
+      color: _newCardInk,
+      fontSize: 9.0,
+      fontWeight: FontWeight.w500,
+      height: 1,
+    );
+    return _NewCardShell(
+      back: true,
+      children: [
+        const Positioned(
+          left: 0,
+          right: 0,
+          top: 28,
+          child: Center(child: BracuLogo(width: 115, height: 115)),
+        ),
+        Positioned(
+          left: 21,
+          top: 159,
+          width: 24,
+          height: _dotNumberAdvance * 20,
+          child: ValueListenableBuilder<int?>(
+            valueListenable: HomeCardPreferences.cardNumberNotifier,
+            builder: (context, saved, _) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _editCardNumber(context, saved),
+              child: RotatedBox(
+                quarterTurns: 1,
+                child: CustomPaint(
+                  painter: _DotNumberPainter(
+                    _cardNumberText(
+                      saved ?? _generatedCardNumber(displayStudentId),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 24,
+          right: 24,
+          top: 212,
+          child: Column(
+            children: [
+              for (final line in _newCardBackLines)
+                _NewCardBackLine(text: line, style: style),
+              GestureDetector(
+                onTap: () => openMailComposer('idcard@bracu.ac.bd'),
+                child: _NewCardBackLine(
+                  text: 'Email: idcard@bracu.ac.bd',
+                  style: style,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 75.5,
+          top: 377,
+          width: 119,
+          height: 33,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _showBarcode(context, displayStudentId),
+            child: BarcodeWidget(
+              barcode: Barcode.code128(),
+              data: displayStudentId,
+              drawText: false,
+              color: _newCardInk,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+void _showBarcode(BuildContext context, String studentId) {
+  showDialog<void>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.25),
+    builder: (dialogContext) => Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 32, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SizedBox(
+                height: 110,
+                child: BarcodeWidget(
+                  barcode: Barcode.code128(),
+                  data: studentId,
+                  drawText: false,
+                  color: Colors.black,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+            ),
+            const Gap(32),
+            AppActionButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              label: 'Close',
+              outlined: false,
+              backgroundColor: const Color(0xFFF1F1F4),
+              foregroundColor: Colors.black,
+              borderRadius: 12,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+const double _dotNumberAdvance = 12.0;
+const int _cardNumberMax = 0xFFFFFF;
+
+int _generatedCardNumber(String studentId) {
+  var hash = 7;
+  for (final unit in studentId.codeUnits) {
+    hash = (hash * 31 + unit) % 16777213;
+  }
+  return (hash * 2654435 + 1013904) % (_cardNumberMax + 1);
+}
+
+String _cardNumberText(int value) {
+  final group = (value >> 16).toString().padLeft(3, '0');
+  final card = (value & 0xFFFF).toString().padLeft(5, '0');
+  return '${value.toString().padLeft(10, '0')} $group,$card';
+}
+
+const Map<String, List<int>> _dotGlyphs = {
+  '0': [0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E],
+  '1': [0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E],
+  '2': [0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F],
+  '3': [0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E],
+  '4': [0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02],
+  '5': [0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E],
+  '6': [0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E],
+  '7': [0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
+  '8': [0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E],
+  '9': [0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C],
+  ',': [0x00, 0x00, 0x00, 0x00, 0x0C, 0x04, 0x08],
+};
+
+class _DotNumberPainter extends CustomPainter {
+  const _DotNumberPainter(this.text);
+
+  final String text;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const pitch = 1.9;
+    const rowPitch = 2.4;
+    final dot = Paint()..color = _newCardInk;
+    final top = (size.height - rowPitch * 6) / 2;
+    for (var i = 0; i < text.length; i++) {
+      final rows = _dotGlyphs[text[i]];
+      if (rows == null) continue;
+      final left = i * _dotNumberAdvance + 2;
+      for (var row = 0; row < rows.length; row++) {
+        for (var col = 0; col < 5; col++) {
+          if (rows[row] & (0x10 >> col) == 0) continue;
+          canvas.drawCircle(
+            Offset(left + col * pitch, top + row * rowPitch),
+            0.8,
+            dot,
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotNumberPainter oldDelegate) => oldDelegate.text != text;
+}
+
+Future<void> _editCardNumber(BuildContext context, int? saved) async {
+  final result = await showAppBottomSheet<String>(
+    context,
+    title: 'Card Number',
+    subtitle: 'From the side of your card, stays on this phone',
+    draggable: false,
+    isScrollControlled: true,
+    fitContent: true,
+    builder: (sheetContext, textPrimary, textSecondary) =>
+        _CardNumberSheet(saved: saved, textPrimary: textPrimary),
+  );
+  if (result == null) return;
+  if (result.isEmpty) {
+    await HomeCardPreferences.setCardNumber(null);
+    return;
+  }
+  final value = int.tryParse(result);
+  if (value == null || value > _cardNumberMax) {
+    showAppBanner('Enter the number printed on your card');
+    return;
+  }
+  await HomeCardPreferences.setCardNumber(value);
+}
+
+class _CardNumberSheet extends StatefulWidget {
+  const _CardNumberSheet({required this.saved, required this.textPrimary});
+
+  final int? saved;
+  final Color textPrimary;
+
+  @override
+  State<_CardNumberSheet> createState() => _CardNumberSheetState();
+}
+
+class _CardNumberSheetState extends State<_CardNumberSheet> {
+  late final _controller = TextEditingController(
+    text: widget.saved?.toString().padLeft(10, '0') ?? '',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.pop(context, _controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 12,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(10),
+            ],
+            onSubmitted: (_) => _submit(),
+            style: TextStyle(color: widget.textPrimary),
+            decoration: appInputDecoration(
+              context,
+              hintText: 'Leave empty to use a generated number',
+              borderRadius: 14,
+            ),
+          ),
+          const Gap(12),
+          Row(
+            children: [
+              Expanded(
+                child: AppActionButton(
+                  onPressed: () => Navigator.pop(context),
+                  label: 'Cancel',
+                  outlined: true,
+                ),
+              ),
+              const Gap(12),
+              Expanded(
+                child: AppActionButton(
+                  onPressed: _submit,
+                  label: 'Save',
+                  outlined: false,
+                  backgroundColor: AppPalette.primary,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void _paintNewCard(
+  Canvas canvas,
+  Size size, {
+  required bool back,
+  Rect? window,
+}) {
+  final w = size.width;
+  final h = size.height;
+  final card = RRect.fromRectAndRadius(
+    Offset.zero & size,
+    Radius.circular(w * 0.059),
+  );
+  final paper = Path()..addRRect(card);
+  canvas.drawPath(
+    window == null
+        ? paper
+        : Path.combine(
+            PathOperation.difference,
+            paper,
+            Path()..addRect(window.deflate(1)),
+          ),
+    Paint()..color = _newCardPaper,
+  );
+  canvas.clipRRect(card);
+  canvas.save();
+  if (back) {
+    canvas.translate(w, 0);
+    canvas.scale(-1, 1);
+  }
+  canvas.drawPath(
+    Path()
+      ..moveTo(w * -0.0519, h * 0.5643)
+      ..cubicTo(
+        w * 0.316,
+        h * 0.4003,
+        w * 0.684,
+        h * 0.3878,
+        w * 1.0519,
+        h * 0.44,
+      ),
+    Paint()
+      ..color = _newCardBlue
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = h * 0.0652,
+  );
+  const stripes = [
+    (_newCardBlue, 0.0),
+    (Color(0xFF161616), 0.053),
+    (Color(0xFF9D9D9D), 0.103),
+  ];
+  final end = w * 0.195;
+  canvas.clipRect(Rect.fromLTWH(0, 0, end, h));
+  for (final (color, offset) in stripes) {
+    final y = h * (0.871 + offset);
+    canvas.drawPath(
+      Path()
+        ..moveTo(-4, y + h * 0.04)
+        ..quadraticBezierTo(w * 0.07, y, end + 2, y - h * 0.004),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = h * 0.024,
+    );
+  }
+  canvas.restore();
 }

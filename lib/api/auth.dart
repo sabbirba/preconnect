@@ -229,6 +229,7 @@ class AuthService {
     await (ChatService.instance.reset(), SeatPins.instance.reset()).wait;
     Drafts.instance.reset();
     await AppStorage.instance.clear();
+    HomeCardPreferences.cardNumberNotifier.value = null;
     await ProfileImageCache.instance.clear();
     CachedImage.clearMemoryCache();
     resetCachedCurrentSessionSemesterId();
