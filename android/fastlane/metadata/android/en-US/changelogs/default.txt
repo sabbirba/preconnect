@@ -1,6 +1,4 @@
-• Home: use the arrows next to the date to see classes for the next 7 days.
-• Widget: check the next 7 days, resize it any way, scroll all classes on Android and see how many more on iPhone.
-• Wi-Fi: Connect and Disconnect with automatic sign-in that keeps you online.
-• Advising and wishlist helpers keep running and notify you.
-• Course Materials: download files and folders for offline use and find courses from every source.
-• Planned courses show their GPA.
+• ID Card: new design like your real BRAC card, front and back, with your own card number. Switch back to the old card in Settings.
+• Widget: turn on a transparent background on Android to show your classes right on your wallpaper.
+• Widget: see yesterday's classes, and the class running now or next shows its section in blue.
+• CGPA: plan your courses semester by semester, with GPA, CGPA and credits for each.

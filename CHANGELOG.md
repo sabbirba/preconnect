@@ -5,6 +5,19 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+## [2.1.9] — 2026-12-12
+
+- ID Card: new design like your real BRAC card, front and back, with your own card number. Switch back to the old card in Settings.
+- Widget: turn on a transparent background on Android to show your classes right on your wallpaper.
+- Widget: see yesterday's classes, and the class running now or next shows its section in blue.
+- CGPA: plan your courses semester by semester, with GPA, CGPA and credits for each.
+- Home: go back to yesterday with the arrows next to the date.
+- Printer: see the total of printed jobs update live.
+- Lost & Found: pick any date from the last 30 days.
+- Files and link previews in chats look cleaner.
+- Cards and sheets match in light and dark themes, and the bus map follows dark mode.
+- Faster Home on older phones and many fixes.
+
 ## [2.1.8] — 2026-12-11
 
 - Home: use the arrows next to the date to see classes for the next 7 days.
