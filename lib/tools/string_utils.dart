@@ -154,6 +154,9 @@ String formatFileSize(int bytes) {
   return '${(kb / 1024).toStringAsFixed(1)} MB';
 }
 
+String formatCount(int value) =>
+    NumberFormat.decimalPattern('en_US').format(value);
+
 String formatAmount(num amount) {
   return NumberFormat.decimalPattern('en_IN').format(amount.round());
 }

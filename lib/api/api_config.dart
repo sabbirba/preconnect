@@ -48,6 +48,8 @@ class ApiConfig {
   static const String freeLabsDataUrl = '$realtimeApiBase/freelabs.json';
   static const String seatStreamUrl = '$realtimeApiBase/seat-status/stream';
   static const String busStreamUrl = '$realtimeApiBase/bus/stream';
+  static const String printStatsStreamUrl =
+      '$realtimeApiBase/print/stats/stream';
   static const String dspaceDataUrl = '$realtimeApiBase/dspace.json';
   static String dspaceItemUrl(String handle) =>
       'https://dspace.bracu.ac.bd/handle/$handle';

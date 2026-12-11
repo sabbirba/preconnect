@@ -23,6 +23,8 @@ import 'package:preconnect/tools/print_upload.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/string_utils.dart';
+import 'package:preconnect/tools/sse_client.dart';
+import 'package:http/http.dart' as http;
 
 part 'printer_sections/printer_models.dart';
 
@@ -284,6 +286,22 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   bool _busy = false;
   bool _discovering = false;
   bool _workerAvailable = false;
+  int _printedCount = 0;
+  static const String _printedCountKey = 'printer_printed_count';
+  late final SseClient _statsStream = SseClient(
+    name: 'PrintStats',
+    request: () async =>
+        http.Request('GET', Uri.parse(ApiConfig.printStatsStreamUrl)),
+    onEvent: (event, data) {
+      try {
+        final online = _applyStats(jsonDecode(data));
+        if (mounted && _printerHost.isEmpty && !_discovering) {
+          setState(() => _workerAvailable = online);
+        }
+      } catch (_) {}
+    },
+    silence: const Duration(seconds: 40),
+  );
   bool _syncingCopiesController = false;
   bool _hasInternet = true;
   StreamSubscription? _networkStatusSubscription;
@@ -306,6 +324,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
     });
 
     _bootstrap();
+    _statsStream.start();
   }
 
   void _handleCopiesControllerChanged() {
@@ -382,6 +401,10 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   }
 
   Future<void> _bootstrap() async {
+    final cachedCount = await AppStorage.instance.getInt(_printedCountKey);
+    if (mounted && (cachedCount ?? 0) > 0) {
+      setState(() => _printedCount = cachedCount!);
+    }
     if (!_applyBootstrap(await CampusPrinterPage._preloadBootstrap())) return;
     unawaited(_discoverPrinter().catchError((e) {}));
   }
@@ -439,6 +462,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   @override
   void dispose() {
     _warmTimer?.cancel();
+    _statsStream.stop();
     _networkStatusSubscription?.cancel().catchError((_) {});
 
     _copiesController.removeListener(_handleCopiesControllerChanged);
@@ -491,14 +515,20 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
           )
           .timeout(const Duration(seconds: 10));
       if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map) {
-          return decoded['status'] == 'online';
-        }
-        return false;
+        return _applyStats(jsonDecode(response.body));
       }
     } catch (_) {}
     return false;
+  }
+
+  bool _applyStats(Object? stats) {
+    if (stats is! Map) return false;
+    final count = stats['historyCount'];
+    if (count is num && count > 0 && mounted && count != _printedCount) {
+      setState(() => _printedCount = count.toInt());
+      unawaited(AppStorage.instance.setInt(_printedCountKey, count.toInt()));
+    }
+    return stats['status'] == 'online';
   }
 
   Future<void> _discoverPrinter() async {
@@ -1256,6 +1286,36 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
               ),
             ),
           ),
+          if (_printedCount > 0) ...[
+            const Gap(16),
+            AppCard(
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  children: [
+                    Text(
+                      formatCount(_printedCount),
+                      style: TextStyle(
+                        color: AppPalette.textPrimary(context),
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Gap(2),
+                    Text(
+                      'Jobs printed with PreConnect',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppPalette.textSecondary(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
