@@ -183,7 +183,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
     final nextVisible = matchingChanged
         ? _cards.where(next.matches).toList()
         : null;
-    _updateSeatStatusState(() {
+    safeSetState(() {
       _filters = next;
       if (nextVisible != null) {
         _visibleCards
@@ -206,7 +206,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
     if (!cardsChanged && !visibleChanged && !loadingChanged) {
       return;
     }
-    _updateSeatStatusState(() {
+    safeSetState(() {
       _cards
         ..clear()
         ..addAll(nextCards);
@@ -281,7 +281,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
 
   Future<void> _refreshFromButton() async {
     final refresh = _refreshDetailsFromApi();
-    _updateSeatStatusState(() {});
+    safeSetState(() {});
     await refresh;
   }
 
@@ -301,7 +301,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
       unawaited(AppLog.write('Seat status load failed: $error'));
     } finally {
       if (mounted && generation == _requestGeneration) {
-        _updateSeatStatusState(() {
+        safeSetState(() {
           _isDetailsRefreshing = false;
           _isInitialLoading = false;
         });

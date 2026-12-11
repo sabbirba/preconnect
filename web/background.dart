@@ -133,27 +133,22 @@ Headers _headersFromMap(Map<String, String> values) {
 }
 
 Future<void> main() async {
+  Future<void> boot() async {
+    await _bootstrapSessionSync();
+    await _configureAlarms();
+    await _refreshBadgeAndNotifyIfNeeded();
+    await _registerGcmAndSyncToken();
+  }
+
   chrome.runtime.onStartup.listen((_) {
     unawaited(
       _guarded(() async {
-        await _bootstrapSessionSync();
-        await _configureAlarms();
-        await _refreshBadgeAndNotifyIfNeeded();
-        await _registerGcmAndSyncToken();
+        await boot();
         await _restoreAppTabAfterStartup();
       }),
     );
   });
-  chrome.runtime.onInstalled.listen((_) {
-    unawaited(
-      _guarded(() async {
-        await _bootstrapSessionSync();
-        await _configureAlarms();
-        await _refreshBadgeAndNotifyIfNeeded();
-        await _registerGcmAndSyncToken();
-      }),
-    );
-  });
+  chrome.runtime.onInstalled.listen((_) => unawaited(_guarded(boot)));
 
   chrome.action.onClicked.listen((tab) {
     if (chrome.sidePanel.isAvailable) return;

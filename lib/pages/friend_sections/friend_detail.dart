@@ -235,8 +235,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
         ? _displayName!
         : widget.friend.name;
     final courseCount = uniqueCourseCount(widget.friend.courses);
-    final headerTitle =
-        '$courseCount ${courseCount == 1 ? 'Course' : 'Courses'}';
+    final headerTitle = countLabel(courseCount, 'Course');
 
     return AppPageScaffold(
       title: headerTitle,

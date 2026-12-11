@@ -1782,7 +1782,7 @@ class AppGlassIconButton extends StatelessWidget {
 class QuickAccessCard extends StatelessWidget {
   const QuickAccessCard({
     super.key,
-    required this.width,
+    this.width,
     required this.icon,
     this.iconWidget,
     required this.title,
@@ -1792,7 +1792,7 @@ class QuickAccessCard extends StatelessWidget {
     this.isLoading = false,
   });
 
-  final double width;
+  final double? width;
   final IconData icon;
   final Widget? iconWidget;
   final String title;
@@ -1820,59 +1820,6 @@ class QuickAccessCard extends StatelessWidget {
                   ? AppSpinner(size: 20, color: color, strokeWidth: 2.2)
                   : (iconWidget ?? AppIcon(icon, color: color, size: 22)),
             ),
-            const Gap(6),
-            _scaledLine(
-              title,
-              TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: textPrimary,
-              ),
-            ),
-            const Gap(2),
-            _scaledLine(
-              subtitle,
-              TextStyle(fontSize: 11, color: textSecondary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class FriendActionCard extends StatelessWidget {
-  const FriendActionCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-    this.width,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
-  final double? width;
-
-  @override
-  Widget build(BuildContext context) {
-    final textSecondary = AppPalette.textSecondary(context);
-    final textPrimary = AppPalette.textPrimary(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: width,
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            AppGlassIcon(icon: icon, color: color, size: 46, iconSize: 22),
             const Gap(6),
             _scaledLine(
               title,

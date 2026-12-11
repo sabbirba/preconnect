@@ -308,64 +308,41 @@ class CaptiveLoginStore {
 class CoursePinStore {
   static String _key(String scope) => PreConnectPushConfig.coursePinsKey(scope);
 
+  static List<String> _normalize(Iterable<Object?> values) => {
+    for (final value in values)
+      if ('$value'.trim().toUpperCase() case final code when code.isNotEmpty)
+        code,
+  }.toList()..sort();
+
   static Future<Set<String>> load(String scope) async {
-    final localValues =
-        (await AppStorage.instance.getStringList(_key(scope))) ??
-        const <String>[];
-    final values = <String>[...localValues];
-    if (kIsWeb) {
-      final mirrored = await _loadMirroredWebExtensionPins(scope);
-      values.addAll(mirrored);
-    }
-    final normalized = values
-        .map((e) => e.trim().toUpperCase())
-        .where((e) => e.isNotEmpty)
-        .toSet();
-    if (kIsWeb && normalized.isNotEmpty) {
-      await _saveMirroredWebExtensionPins(scope, normalized);
-    }
-    return normalized;
+    final values = <Object?>[
+      ...?await AppStorage.instance.getStringList(_key(scope)),
+      if (kIsWeb) ...await _loadMirroredWebExtensionPins(scope),
+    ];
+    final pins = _normalize(values).toSet();
+    if (kIsWeb && pins.isNotEmpty) await save(scope, pins);
+    return pins;
   }
 
   static Future<void> save(String scope, Set<String> pins) async {
-    final values =
-        pins
-            .map((e) => e.trim().toUpperCase())
-            .where((e) => e.isNotEmpty)
-            .toList()
-          ..sort();
+    final values = _normalize(pins);
     await AppStorage.instance.setStringList(_key(scope), values);
     if (kIsWeb) {
       await webExtensionStorageSet(_key(scope), jsonEncode(values));
     }
   }
 
-  static Future<Set<String>> _loadMirroredWebExtensionPins(String scope) async {
+  static Future<List<Object?>> _loadMirroredWebExtensionPins(
+    String scope,
+  ) async {
     final raw = await webExtensionStorageGet(_key(scope));
-    if (raw == null || raw.isEmpty) return const <String>{};
+    if (raw == null || raw.isEmpty) return const [];
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return const <String>{};
-      return decoded
-          .map((value) => '$value'.trim().toUpperCase())
-          .where((value) => value.isNotEmpty)
-          .toSet();
+      return decoded is List ? decoded : const [];
     } catch (_) {
-      return const <String>{};
+      return const [];
     }
-  }
-
-  static Future<void> _saveMirroredWebExtensionPins(
-    String scope,
-    Set<String> pins,
-  ) async {
-    final values =
-        pins
-            .map((e) => e.trim().toUpperCase())
-            .where((e) => e.isNotEmpty)
-            .toList()
-          ..sort();
-    await webExtensionStorageSet(_key(scope), jsonEncode(values));
   }
 }
 

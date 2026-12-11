@@ -12,7 +12,7 @@ extension _DegreeProgressPageStateHelpers on _DegreeProgressPageState {
     if (!mounted) return;
     final sections = section.parseSectionsFromScheduleJson(scheduleJson);
     if (_sameSections(_currentSemesterSections, sections)) return;
-    _updateDegreeProgressState(() {
+    safeSetState(() {
       _currentSemesterSections = sections;
     });
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/chat.dart';
@@ -58,13 +59,11 @@ String posterLabel(String name, {required bool mine}) {
 String cardIdFrom(String text) =>
     RegExp(r'(?<!\d)(\d{8})(?!\d)').firstMatch(text)?.group(1) ?? '';
 
-String _dayLabel(DateTime when) => switch (DateUtils.dateOnly(
-  DateTime.now(),
-).difference(DateUtils.dateOnly(when)).inDays) {
-  <= 0 => 'Today',
-  1 => 'Yesterday',
-  _ => AppTime.formatDayMonth(when),
-};
+String _dayLabel(DateTime when) => formatRelativeDayLabel(
+  when,
+  includeYesterday: true,
+  fallback: AppTime.formatDayMonth,
+);
 
 String _whenLabel(DateTime when) =>
     '${_dayLabel(when)}, ${AppTime.formatDateTime(when)}';
@@ -209,29 +208,15 @@ class _LostFoundPageState extends State<LostFoundPage> {
       if (room.key.startsWith('lostfound:${post.id}:')) room,
   ];
 
-  Future<void> _openRoom(ChatRoom room) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => ChatRoomPage(room: room)));
-
   Future<void> _message(LostFoundPost post) async {
-    final existing = _roomFor(post);
-    if (existing != null) return _openRoom(existing);
     setState(() => _busy.add(post.id));
-    try {
-      final room = await _chat.messageLostFound(post.id);
-      if (!mounted) return;
-      if (room == null) {
-        showAppBanner('Could not open the chat. Try again.');
-      } else {
-        await _openRoom(room);
-      }
-    } on ChatException catch (error) {
-      showAppBanner(error.message);
-    } catch (_) {
-      showAppBanner('Could not open the chat.');
-    } finally {
-      if (mounted) setState(() => _busy.remove(post.id));
-    }
+    await openPostChat(
+      context,
+      existing: _roomFor(post),
+      create: () => _chat.messageLostFound(post.id),
+      failure: 'Could not open the chat.',
+    );
+    if (mounted) setState(() => _busy.remove(post.id));
   }
 
   Future<void> _openCreate() async {
@@ -264,7 +249,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
         roomsFor: _roomsFor,
         onChats: (rooms) {
           Navigator.of(sheetContext).pop();
-          unawaited(_openRoom(rooms.first));
+          unawaited(openChatRoom(context, rooms.first));
         },
         onResolve: (post) => _close(sheetContext, post, resolve: true),
         onDelete: (post) => _close(sheetContext, post, resolve: false),
@@ -627,7 +612,7 @@ class _MyPostsSheet extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         child: Text(
-          rooms.length == 1 ? '1 Chat' : '${rooms.length} Chats',
+          countLabel(rooms.length, 'Chat'),
           style: style.copyWith(color: AppPalette.primary),
         ),
       ),

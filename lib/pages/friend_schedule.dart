@@ -332,11 +332,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       title: 'Edit Nickname',
       initialChildSize: 0.40,
       builder: (sheetContext, textPrimary, textSecondary) {
-        final dragController = bottomSheetScrollController(sheetContext);
-        return ListView(
-          controller: dragController,
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+        return SheetListView(
           children: [
             TextField(
               controller: controller,
@@ -449,7 +445,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                   spacing: layout.spacing,
                   runSpacing: layout.spacing,
                   children: [
-                    FriendActionCard(
+                    QuickAccessCard(
                       width: layout.itemWidth,
                       icon: Icons.qr_code_scanner,
                       title: 'Scan',
@@ -467,7 +463,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                         );
                       },
                     ),
-                    FriendActionCard(
+                    QuickAccessCard(
                       width: layout.itemWidth,
                       icon: Icons.photo_library_outlined,
                       title: 'Gallery',
@@ -475,7 +471,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                       color: AppPalette.primary,
                       onTap: _scanFromGallery,
                     ),
-                    FriendActionCard(
+                    QuickAccessCard(
                       width: layout.itemWidth,
                       icon: Icons.qr_code_2,
                       title: 'Share',

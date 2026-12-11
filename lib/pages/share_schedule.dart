@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/api_config.dart';
@@ -40,18 +39,8 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
   bool _copied = false;
 
   Future<void> _copyToClipboard() async {
-    if (_base64Data == null) return;
-    await Clipboard.setData(ClipboardData(text: _base64Data!));
-    if (!mounted) return;
-    setState(() {
-      _copied = true;
-    });
-    showAppBanner('Schedule code copied.');
-  }
-
-  void _safeSetState(VoidCallback fn) {
-    if (!mounted) return;
-    setState(fn);
+    await copyToClipboard(_base64Data ?? '', 'Schedule code copied.');
+    if (mounted && _base64Data != null) setState(() => _copied = true);
   }
 
   @override
@@ -84,7 +73,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
   }
 
   Future<void> _loadCachedAndRefresh() async {
-    _safeSetState(() {
+    safeSetState(() {
       errorMessage = null;
     });
 
@@ -104,7 +93,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
     if (cachedBase64 != null &&
         cachedBase64.isNotEmpty &&
         cachedVersion == _qrPayloadVersion) {
-      _safeSetState(() {
+      safeSetState(() {
         _base64Data = cachedBase64;
       });
       unawaited(_refreshIfOnline(notify: false));
@@ -126,7 +115,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
   }) async {
     if (_isRefreshing) return;
     _isRefreshing = true;
-    _safeSetState(() {
+    safeSetState(() {
       errorMessage = null;
     });
 
@@ -150,7 +139,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
           await resolveCurrentSessionSemesterIdWithRetry();
       if (semesterSessionId == null) {
         if (_base64Data == null) {
-          _safeSetState(() {
+          safeSetState(() {
             errorMessage = 'No schedule data available offline.';
           });
         }
@@ -169,7 +158,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
                 ));
       if (jsonString == null || jsonString.trim().isEmpty) {
         if (_base64Data == null) {
-          _safeSetState(() {
+          safeSetState(() {
             errorMessage = 'No schedule data available offline.';
           });
         }
@@ -224,11 +213,11 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
         );
       }
 
-      _safeSetState(() {
+      safeSetState(() {
         _base64Data = base64Str;
       });
     } catch (e) {
-      _safeSetState(() {
+      safeSetState(() {
         errorMessage = 'Failed to generate. Please try again.';
       });
     } finally {

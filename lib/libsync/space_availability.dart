@@ -371,74 +371,38 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
       title: 'LibSync Instructions',
       initialChildSize: 0.55,
       builder: (sheetContext, textPrimary, textSecondary) {
-        final dragController = bottomSheetScrollController(sheetContext);
-        return ListView(
-          controller: dragController,
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+        return SheetListView(
           children: [
-            buildInstructionStep(
-              context,
-              compact: true,
-              stepNumber: '1',
-              title: 'Set Booking Settings',
-              body:
-                  'Choose your reservation date and capacity counter at the top of the availability screen.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              compact: true,
-              stepNumber: '2',
-              title: 'Select Space Category',
-              body:
-                  'Filter by room types like Discussion Room, Silent Zone, or Reading Area based on your study needs.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              compact: true,
-              stepNumber: '3',
-              title: 'Pick a Time Slot',
-              body:
-                  'Tap on an available green slot in the room cards. You can reserve individual 30-minute intervals.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              compact: true,
-              stepNumber: '4',
-              title: 'Provide Member IDs',
-              body:
-                  'For group bookings, enter and verify your teammates\' student IDs to confirm the reservation.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              compact: true,
-              stepNumber: '5',
-              title: 'Review Booking',
-              body:
-                  'Once confirmed, your booking details and status will appear under the active bookings view.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              compact: true,
-              stepNumber: '6',
-              title: 'Check In on Campus',
-              body:
-                  'When you arrive at the library, tap the Check In button on your active reservation card. Ensure you are connected to the campus network.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              compact: true,
-              stepNumber: '7',
-              title: 'Cancel Booking',
-              body:
-                  'If your plans change, you can cancel your confirmed reservation from the dashboard to free up slots.',
-            ),
+            ...instructionSteps(context, const [
+              (
+                'Set Booking Settings',
+                'Choose your reservation date and capacity counter at the top of the availability screen.',
+              ),
+              (
+                'Select Space Category',
+                'Filter by room types like Discussion Room, Silent Zone, or Reading Area based on your study needs.',
+              ),
+              (
+                'Pick a Time Slot',
+                'Tap on an available green slot in the room cards. You can reserve individual 30-minute intervals.',
+              ),
+              (
+                'Provide Member IDs',
+                'For group bookings, enter and verify your teammates\' student IDs to confirm the reservation.',
+              ),
+              (
+                'Review Booking',
+                'Once confirmed, your booking details and status will appear under the active bookings view.',
+              ),
+              (
+                'Check In on Campus',
+                'When you arrive at the library, tap the Check In button on your active reservation card. Ensure you are connected to the campus network.',
+              ),
+              (
+                'Cancel Booking',
+                'If your plans change, you can cancel your confirmed reservation from the dashboard to free up slots.',
+              ),
+            ], compact: true),
           ],
         );
       },

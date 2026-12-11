@@ -78,24 +78,8 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
     }
   }
 
-  Future<void> _togglePin(String code) async {
-    final key = code.trim().toUpperCase();
-    if (key.isEmpty) return;
-    final current = Set<String>.from(_pinnedCodes);
-    final willPin = !current.contains(key);
-    if (willPin) {
-      current.add(key);
-    } else {
-      current.remove(key);
-    }
-    setState(() {
-      _pinnedCodes = current;
-    });
-    await CoursePinStore.save('all_courses', current);
-    if (mounted) {
-      showAppBanner(willPin ? '$key pinned to top' : '$key unpinned');
-    }
-  }
+  Future<void> _togglePin(String code) =>
+      toggleCoursePin('all_courses', _pinnedCodes, code, () => setState(() {}));
 
   @override
   Widget build(BuildContext context) {

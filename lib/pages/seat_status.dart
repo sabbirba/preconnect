@@ -226,11 +226,6 @@ class _SeatStatusPageState extends State<SeatStatusPage>
     }
   }
 
-  void _updateSeatStatusState(VoidCallback update) {
-    if (!mounted) return;
-    setState(update);
-  }
-
   void _onPinsChanged() {
     if (!mounted || _cards.isEmpty) return;
     final refreshed = List<SeatCardData>.from(_cards);

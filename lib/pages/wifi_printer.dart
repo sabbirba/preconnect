@@ -288,16 +288,15 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   bool _workerAvailable = false;
   int _printedCount = 0;
   static const String _printedCountKey = 'printer_printed_count';
+  bool? _serviceOnline;
+  Completer<void> _statsArrived = Completer<void>();
   late final SseClient _statsStream = SseClient(
     name: 'PrintStats',
     request: () async =>
         http.Request('GET', Uri.parse(ApiConfig.printStatsStreamUrl)),
-    onEvent: (event, data) {
+    onEvent: (_, data) {
       try {
-        final online = _applyStats(jsonDecode(data));
-        if (mounted && _printerHost.isEmpty && !_discovering) {
-          setState(() => _workerAvailable = online);
-        }
+        _applyStats(jsonDecode(data));
       } catch (_) {}
     },
     silence: const Duration(seconds: 40),
@@ -494,41 +493,37 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       return;
     }
     _lastNetworkFingerprint = currentNetworkFingerprint;
+    _statsStream
+      ..stop()
+      ..start();
     unawaited(_discoverPrinter());
   }
 
   Future<bool> _checkWorkerStatus() async {
-    try {
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final url = Uri.parse(
-        '${ApiConfig.realtimeApiBase}/print/stats?ts=$timestamp',
+    if (!_statsStream.connected.value || _serviceOnline == null) {
+      _serviceOnline = null;
+      if (_statsArrived.isCompleted) _statsArrived = Completer<void>();
+      await _statsArrived.future.timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {},
       );
-      final response = await HttpUtils.client
-          .get(
-            url,
-            headers: const <String, String>{
-              'Accept': 'application/json',
-              'Cache-Control': 'no-cache, no-store, must-revalidate',
-              'Pragma': 'no-cache',
-              'Expires': '0',
-            },
-          )
-          .timeout(const Duration(seconds: 10));
-      if (response.statusCode == 200) {
-        return _applyStats(jsonDecode(response.body));
-      }
-    } catch (_) {}
-    return false;
+    }
+    return _serviceOnline ?? false;
   }
 
-  bool _applyStats(Object? stats) {
-    if (stats is! Map) return false;
-    final count = stats['historyCount'];
-    if (count is num && count > 0 && mounted && count != _printedCount) {
-      setState(() => _printedCount = count.toInt());
-      unawaited(AppStorage.instance.setInt(_printedCountKey, count.toInt()));
+  void _applyStats(Object? stats) {
+    if (stats is! Map || !mounted) return;
+    final online = stats['status'] == 'online';
+    final count = (stats['historyCount'] as num?)?.toInt() ?? 0;
+    _serviceOnline = online;
+    if (!_statsArrived.isCompleted) _statsArrived.complete();
+    if (count > 0 && count != _printedCount) {
+      unawaited(AppStorage.instance.setInt(_printedCountKey, count));
     }
-    return stats['status'] == 'online';
+    setState(() {
+      if (count > 0) _printedCount = count;
+      if (_printerHost.isEmpty && !_discovering) _workerAvailable = online;
+    });
   }
 
   Future<void> _discoverPrinter() async {
@@ -760,10 +755,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
 
   String _fileKindLabelFor(_SelectedFile file) {
     if (file.name.trim().isEmpty) return 'File';
-    if (file.pageCount != null) {
-      return file.pageCount == 1 ? '1 Page' : '${file.pageCount} Pages';
-    }
-    return '1 Page';
+    return countLabel(file.pageCount ?? 1, 'Page');
   }
 
   Future<({int? pageCount})> _readPdfInfo(Uint8List bytes) async {
@@ -1294,7 +1286,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                 child: Column(
                   children: [
                     Text(
-                      formatCount(_printedCount),
+                      formatAmount(_printedCount),
                       style: TextStyle(
                         color: AppPalette.textPrimary(context),
                         fontSize: 30,
@@ -1425,7 +1417,6 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       title: 'Printer Instructions',
       initialChildSize: 0.75,
       builder: (sheetContext, textPrimary, textSecondary) {
-        final dragController = bottomSheetScrollController(sheetContext);
         Widget heading(String text) => Text(
           text,
           style: TextStyle(
@@ -1434,135 +1425,93 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
             fontWeight: FontWeight.w700,
           ),
         );
-        Widget step(String number, String title, String body) =>
-            buildInstructionStep(
-              context,
-              stepNumber: number,
-              title: title,
-              body: body,
-            );
-        return ListView(
-          controller: dragController,
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+        return SheetListView(
           children: [
-            step(
-              '1',
-              'Connect to the Internet',
-              'On campus Wi-Fi your phone talks to the printer directly. Anywhere else, PreConnect sends the job through its print relay, so an internet connection is enough.',
-            ),
-            const Gap(12),
-            step(
-              '2',
-              'Check Your ID Card',
-              'Your ID card at the top shows who the job is printed for. If it is missing, open Profile and pull down to refresh, then come back.',
-            ),
-            const Gap(12),
-            step(
-              '3',
-              'Choose Documents',
-              'Pick PDF, JPEG, or PNG files, or tap Blank Page to print one empty sheet. Blank Page replaces any files you already chose.',
-            ),
-            const Gap(12),
-            step(
-              '4',
-              'Send Print Job',
-              'Tap Print. Files are sent one by one. Print stays off until a file is chosen, your name and student ID are loaded, and the printer or print relay is found.',
-            ),
-            const Gap(12),
-            step(
-              '5',
-              'Release Document',
-              'Tap your physical ID card on any campus card-reader printer to release and print the files.',
-            ),
+            ...instructionSteps(context, const [
+              (
+                'Connect to the Internet',
+                'On campus Wi-Fi your phone talks to the printer directly. Anywhere else, PreConnect sends the job through its print relay, so an internet connection is enough.',
+              ),
+              (
+                'Check Your ID Card',
+                'Your ID card at the top shows who the job is printed for. If it is missing, open Profile and pull down to refresh, then come back.',
+              ),
+              (
+                'Choose Documents',
+                'Pick PDF, JPEG, or PNG files, or tap Blank Page to print one empty sheet. Blank Page replaces any files you already chose.',
+              ),
+              (
+                'Send Print Job',
+                'Tap Print. Files are sent one by one. Print stays off until a file is chosen, your name and student ID are loaded, and the printer or print relay is found.',
+              ),
+              (
+                'Release Document',
+                'Tap your physical ID card on any campus card-reader printer to release and print the files.',
+              ),
+            ]),
             const Gap(16),
             heading('Connection Status'),
             const Gap(12),
-            step(
-              '•',
-              'Scanning',
-              'PreConnect is looking for the campus printer and the print relay.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Connected',
-              'The campus printer is reachable on your network, or the print relay is online. You can print.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Not found',
-              'Neither the campus printer nor the print relay could be reached. Tap the refresh icon or pull down to scan again, or use Print By Email at the bottom of the page.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Offline',
-              'Your device has no active internet connection.',
-            ),
+            ...instructionSteps(context, const [
+              (
+                'Scanning',
+                'PreConnect is looking for the campus printer and the print relay.',
+              ),
+              (
+                'Connected',
+                'The campus printer is reachable on your network, or the print relay is online. You can print.',
+              ),
+              (
+                'Not found',
+                'Neither the campus printer nor the print relay could be reached. Tap the refresh icon or pull down to scan again, or use Print By Email at the bottom of the page.',
+              ),
+              ('Offline', 'Your device has no active internet connection.'),
+            ], marker: '•'),
             const Gap(16),
             heading('Layout & Print Options'),
             const Gap(12),
-            step(
-              '•',
-              'Copies',
-              'Set the number of copies with the minus and plus buttons, or type it directly.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'One Side / Both Side',
-              'Tap to switch between single-sided and double-sided printing. With 2-in-1, double-sided sheets bind on the short edge.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Collate',
-              'With several copies, print each full set in order instead of grouping identical pages.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Pages Per Sheet',
-              'Tap the layout button to cycle "1-in-1" (default), "2-in-1", "4-in-1" and "Booklet". Pages are placed on one A4 portrait sheet to save page quota. The layout is built on your phone, so the result is the same on any printer.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Pages',
-              'Print only part of a document, for example 1-5, 8, 11-13. Blank pages are skipped automatically. If every page you chose is blank, they are printed as they are.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Preview',
-              'Tap the eye on a file to see exactly how it will print. Swipe or use Previous and Next to move between sheets, and double-tap to zoom. Preview never sends anything to the printer; only the Print button does.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Photos and PDFs',
-              'JPEG and PNG photos are fitted to an A4 page. Password-protected or damaged PDFs cannot be read; remove the password first.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Fit Paper / Fit Printable / Edge-to-Edge',
-              'Fit Paper (default) scales the page to the sheet, Fit Printable scales it to the printable area, and Edge-to-Edge turns scaling off. The printer applies this only when your file prints as it is (1-in-1, no page range). With 2-in-1, 4-in-1, Booklet, or a page range, PreConnect fits every page itself and this button does not change the result.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Finishing',
-              'Tap Finishing to cycle Off, Staple Left, Staple Right, Punch 2 Holes and Punch 3 Holes. One finishing option is used at a time.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Separate',
-              'Tap Separate to cycle Off, Offset (shifts each printed set sideways), Slip Sheet (adds a blank sheet between jobs) and both together.',
-            ),
+            ...instructionSteps(context, const [
+              (
+                'Copies',
+                'Set the number of copies with the minus and plus buttons, or type it directly.',
+              ),
+              (
+                'One Side / Both Side',
+                'Tap to switch between single-sided and double-sided printing. With 2-in-1, double-sided sheets bind on the short edge.',
+              ),
+              (
+                'Collate',
+                'With several copies, print each full set in order instead of grouping identical pages.',
+              ),
+              (
+                'Pages Per Sheet',
+                'Tap the layout button to cycle "1-in-1" (default), "2-in-1", "4-in-1" and "Booklet". Pages are placed on one A4 portrait sheet to save page quota. The layout is built on your phone, so the result is the same on any printer.',
+              ),
+              (
+                'Pages',
+                'Print only part of a document, for example 1-5, 8, 11-13. Blank pages are skipped automatically. If every page you chose is blank, they are printed as they are.',
+              ),
+              (
+                'Preview',
+                'Tap the eye on a file to see exactly how it will print. Swipe or use Previous and Next to move between sheets, and double-tap to zoom. Preview never sends anything to the printer; only the Print button does.',
+              ),
+              (
+                'Photos and PDFs',
+                'JPEG and PNG photos are fitted to an A4 page. Password-protected or damaged PDFs cannot be read; remove the password first.',
+              ),
+              (
+                'Fit Paper / Fit Printable / Edge-to-Edge',
+                'Fit Paper (default) scales the page to the sheet, Fit Printable scales it to the printable area, and Edge-to-Edge turns scaling off. The printer applies this only when your file prints as it is (1-in-1, no page range). With 2-in-1, 4-in-1, Booklet, or a page range, PreConnect fits every page itself and this button does not change the result.',
+              ),
+              (
+                'Finishing',
+                'Tap Finishing to cycle Off, Staple Left, Staple Right, Punch 2 Holes and Punch 3 Holes. One finishing option is used at a time.',
+              ),
+              (
+                'Separate',
+                'Tap Separate to cycle Off, Offset (shifts each printed set sideways), Slip Sheet (adds a blank sheet between jobs) and both together.',
+              ),
+            ], marker: '•'),
             const Gap(12),
             buildInstructionStep(
               context,
@@ -1599,17 +1548,16 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
             const Gap(16),
             heading('History & Email'),
             const Gap(12),
-            step(
-              '•',
-              'Print History',
-              'Sent and failed jobs are listed below the Choose and Print buttons (the latest 100). Tap Clear History to remove them.',
-            ),
-            const Gap(12),
-            step(
-              '•',
-              'Print By Email',
-              'Email PDF, DOCX, PPTX, or XLSX files (up to 25 MB total) from your @g.bracu.ac.bd account to campus.printer@g.bracu.ac.bd. Add #duplex to the subject for double-sided printing. Wait 3 to 5 minutes, then tap your ID card at a campus printer. Jobs expire after 4 hours.',
-            ),
+            ...instructionSteps(context, const [
+              (
+                'Print History',
+                'Sent and failed jobs are listed below the Choose and Print buttons (the latest 100). Tap Clear History to remove them.',
+              ),
+              (
+                'Print By Email',
+                'Email PDF, DOCX, PPTX, or XLSX files (up to 25 MB total) from your @g.bracu.ac.bd account to campus.printer@g.bracu.ac.bd. Add #duplex to the subject for double-sided printing. Wait 3 to 5 minutes, then tap your ID card at a campus printer. Jobs expire after 4 hours.',
+              ),
+            ], marker: '•'),
           ],
         );
       },
@@ -1651,7 +1599,7 @@ class _PrintHistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final copiesLabel = entry.copies == 1 ? '1 Copy' : '${entry.copies} Copies';
+    final copiesLabel = countLabel(entry.copies, 'Copy', 'Copies');
     return _PrinterFileCard(
       title: entry.fileName,
       subtitle:

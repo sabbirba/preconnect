@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/model/section_info.dart';
@@ -98,7 +99,7 @@ class _FacultyRatingBadgeState extends State<FacultyRatingBadge> {
   }
 }
 
-String _reviewCount(int count) => count == 1 ? '1 review' : '$count reviews';
+String _reviewCount(int count) => countLabel(count, 'review');
 
 class _ReviewsSheet extends StatefulWidget {
   const _ReviewsSheet({

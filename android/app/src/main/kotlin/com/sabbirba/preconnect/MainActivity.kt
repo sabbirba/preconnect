@@ -203,31 +203,6 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(currentNetworkStatus())
                     }
 
-                    "openWifiSettings" -> {
-                        try {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                val intent = Intent(Settings.Panel.ACTION_WIFI)
-                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                startActivity(intent)
-                                result.success(true)
-                            } else {
-                                val intent = Intent(Settings.ACTION_WIFI_SETTINGS)
-                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                startActivity(intent)
-                                result.success(true)
-                            }
-                        } catch (e: Exception) {
-                            try {
-                                val intent = Intent(Settings.ACTION_WIFI_SETTINGS)
-                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                startActivity(intent)
-                                result.success(true)
-                            } catch (e2: Exception) {
-                                result.success(false)
-                            }
-                        }
-                    }
-
                     "addWifiSuggestion" -> {
                         addWifiSuggestion(call, result)
                     }

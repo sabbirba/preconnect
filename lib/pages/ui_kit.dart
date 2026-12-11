@@ -68,6 +68,7 @@ String formatRelativeDayLabel(
   bool includeYesterday = false,
   bool includeTomorrow = false,
   String? unknownLabel,
+  String Function(DateTime date)? fallback,
 }) {
   final localDate = date.toLocal();
   if (unknownLabel != null && localDate.year == 1970) return unknownLabel;
@@ -81,7 +82,7 @@ String formatRelativeDayLabel(
   if (includeTomorrow && target == today.add(const Duration(days: 1))) {
     return 'Tomorrow';
   }
-  return DateFormat('EEEE').format(date);
+  return fallback?.call(localDate) ?? DateFormat('EEEE').format(date);
 }
 
 String formatDateTimeLabel(DateTime dateTime, {String separator = ' • '}) {
@@ -106,11 +107,29 @@ String formatDateTimeRange(DateTime start, DateTime end) {
   }
 }
 
-void copyToClipboard(String text) {
+Future<void> copyToClipboard(
+  String text, [
+  String message = 'Copied to clipboard',
+]) async {
   final value = text.trim();
   if (value.isEmpty) return;
-  Clipboard.setData(ClipboardData(text: value));
-  showAppBanner('Copied to clipboard');
+  await Clipboard.setData(ClipboardData(text: value));
+  showAppBanner(message);
+}
+
+Future<void> toggleCoursePin(
+  String scope,
+  Set<String> pins,
+  String code,
+  VoidCallback changed,
+) async {
+  final key = code.trim().toUpperCase();
+  if (key.isEmpty) return;
+  final pinned = pins.add(key);
+  if (!pinned) pins.remove(key);
+  changed();
+  await CoursePinStore.save(scope, pins);
+  showAppBanner(pinned ? '$key pinned to top' : '$key unpinned');
 }
 
 class CopyableCode extends StatelessWidget {
@@ -1132,9 +1151,7 @@ class _SupportersHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: AppSectionTitle(
-              title: '$count ${count == 1 ? 'Supporter' : 'Supporters'}',
-            ),
+            child: AppSectionTitle(title: countLabel(count, 'Supporter')),
           ),
           AppSectionTitle(
             title: '৳${formatAmount(status.totalRaised)} Raised',

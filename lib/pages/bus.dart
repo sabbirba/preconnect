@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:preconnect/api/api_config.dart';
@@ -236,9 +237,7 @@ class _TransportRouteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stops = route.stops.length;
-    final stopsLabel = stops == 0
-        ? null
-        : '$stops ${stops == 1 ? 'stop' : 'stops'}';
+    final stopsLabel = stops == 0 ? null : countLabel(stops, 'stop');
     final subtitle = route.live.hasPosition
         ? (stopsLabel == null ? 'Live now' : 'Live now  •  $stopsLabel')
         : stopsLabel;

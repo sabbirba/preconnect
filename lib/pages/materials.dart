@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/api/materials.dart';
 import 'package:preconnect/model/materials.dart';
 import 'package:preconnect/pages/home_tab.dart';
@@ -923,7 +924,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       context,
       icon: Icons.download_rounded,
       title: 'Download Folder',
-      message: 'Save $count ${count == 1 ? 'file' : 'files'} from $name.',
+      message: 'Save ${countLabel(count, 'file')} from $name.',
       confirmLabel: 'Download',
       onConfirm: () async {},
     );
@@ -956,7 +957,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       icon: Icons.delete_outline_rounded,
       title: 'Delete Folder',
       message:
-          'Remove $count ${count == 1 ? 'file' : 'files'} in '
+          'Remove ${countLabel(count, 'file')} in '
           '${category.name} from this device.',
       confirmLabel: 'Delete',
       onConfirm: () => _downloads.deleteFiles(category.files),

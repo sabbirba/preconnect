@@ -130,57 +130,34 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
       context,
       title: 'Extra Classes Help',
       initialChildSize: 0.65,
-      builder: (sheetContext, textPrimary, textSecondary) => ListView(
-        controller: bottomSheetScrollController(sheetContext),
-        padding: const EdgeInsets.only(bottom: 24),
+      builder: (sheetContext, textPrimary, textSecondary) => SheetListView(
         children: [
-          buildInstructionStep(
-            context,
-            stepNumber: '1',
-            title: 'Find Classes',
-            body:
-                'Search by course, section or faculty. Tap Refresh to reload available sections.',
-          ),
-          const SizedBox(height: 12),
-          buildInstructionStep(
-            context,
-            stepNumber: '2',
-            title: 'Add Classes',
-            body:
-                'Tap a section to add all its class days. Matching times share a row; different times stay separate.',
-          ),
-          const SizedBox(height: 12),
-          buildInstructionStep(
-            context,
-            stepNumber: '3',
-            title: 'Remove Classes',
-            body:
-                'Tap a ticked section to remove it. A divider separates your extras from available sections.',
-          ),
-          const SizedBox(height: 12),
-          buildInstructionStep(
-            context,
-            stepNumber: '4',
-            title: 'Overlapping Classes',
-            body:
-                'Time overlaps are allowed, and both classes stay in your routine. Choose which class to attend.',
-          ),
-          const SizedBox(height: 12),
-          buildInstructionStep(
-            context,
-            stepNumber: '5',
-            title: 'Faculty Permission',
-            body:
-                'Always email or contact the section’s faculty member and get their permission before attending.',
-          ),
-          const SizedBox(height: 12),
-          buildInstructionStep(
-            context,
-            stepNumber: '6',
-            title: 'Local Routine',
-            body:
-                'Extras appear in Alarms and stay on this device. They do not change Connect enrolment or exam schedules.',
-          ),
+          ...instructionSteps(context, const [
+            (
+              'Find Classes',
+              'Search by course, section or faculty. Tap Refresh to reload available sections.',
+            ),
+            (
+              'Add Classes',
+              'Tap a section to add all its class days. Matching times share a row; different times stay separate.',
+            ),
+            (
+              'Remove Classes',
+              'Tap a ticked section to remove it. A divider separates your extras from available sections.',
+            ),
+            (
+              'Overlapping Classes',
+              'Time overlaps are allowed, and both classes stay in your routine. Choose which class to attend.',
+            ),
+            (
+              'Faculty Permission',
+              'Always email or contact the section’s faculty member and get their permission before attending.',
+            ),
+            (
+              'Local Routine',
+              'Extras appear in Alarms and stay on this device. They do not change Connect enrolment or exam schedules.',
+            ),
+          ]),
         ],
       ),
     );

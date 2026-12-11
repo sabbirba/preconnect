@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
-import 'package:flutter/services.dart';
 import 'package:archive/archive.dart';
 import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
@@ -144,16 +143,8 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
   }
 
   Future<void> _copyToClipboard() async {
-    if (_base64Payload == null) return;
-
-    await Clipboard.setData(ClipboardData(text: _base64Payload!));
-    if (!mounted) return;
-
-    setState(() {
-      _copied = true;
-    });
-
-    showAppBanner('Session code copied.');
+    await copyToClipboard(_base64Payload ?? '', 'Session code copied.');
+    if (mounted && _base64Payload != null) setState(() => _copied = true);
   }
 
   @override

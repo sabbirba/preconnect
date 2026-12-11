@@ -154,9 +154,6 @@ String formatFileSize(int bytes) {
   return '${(kb / 1024).toStringAsFixed(1)} MB';
 }
 
-String formatCount(int value) =>
-    NumberFormat.decimalPattern('en_US').format(value);
-
 String formatAmount(num amount) {
   return NumberFormat.decimalPattern('en_IN').format(amount.round());
 }
@@ -259,7 +256,7 @@ String dayHeading(int offset, String weekday) => switch (offset) {
 };
 
 String countLabel(int count, String singular, [String? plural]) =>
-    '$count ${count == 1 ? singular : plural ?? '${singular}s'}';
+    '${formatAmount(count)} ${count == 1 ? singular : plural ?? '${singular}s'}';
 
 String creditLabel(num credit) =>
     '${formatCredit(credit.toDouble())} ${credit == 1 ? 'Credit' : 'Credits'}';

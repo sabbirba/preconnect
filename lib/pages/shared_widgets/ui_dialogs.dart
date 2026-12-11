@@ -186,6 +186,21 @@ ScrollController? bottomSheetScrollController(BuildContext context) {
   return scoped ?? PrimaryScrollController.maybeOf(context);
 }
 
+class SheetListView extends StatelessWidget {
+  const SheetListView({super.key, required this.children, this.bottom = 24});
+
+  final List<Widget> children;
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    controller: bottomSheetScrollController(context),
+    physics: const ClampingScrollPhysics(),
+    padding: EdgeInsets.only(bottom: bottom),
+    children: children,
+  );
+}
+
 class _DraggableSheetHost extends StatefulWidget {
   const _DraggableSheetHost({
     required this.initialSize,

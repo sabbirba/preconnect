@@ -363,7 +363,11 @@ class _NotificationsPageState extends State<NotificationsPage>
               children: [
                 ...groupedItems.entries.map(
                   (entry) => NotificationDaySection(
-                    label: _dayLabel(entry.key),
+                    label: formatRelativeDayLabel(
+                      entry.key,
+                      includeYesterday: true,
+                      unknownLabel: 'Unknown',
+                    ),
                     dateLabel: _dateLabel(entry.key),
                     children: entry.value
                         .map(
@@ -472,14 +476,6 @@ class _NotificationsPageState extends State<NotificationsPage>
       grouped.putIfAbsent(key, () => <NotificationListItem>[]).add(item);
     }
     return grouped;
-  }
-
-  String _dayLabel(DateTime date) {
-    return formatRelativeDayLabel(
-      date,
-      includeYesterday: true,
-      unknownLabel: 'Unknown',
-    );
   }
 
   String _dateLabel(DateTime date) {

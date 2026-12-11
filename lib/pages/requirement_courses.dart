@@ -73,20 +73,8 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
     });
   }
 
-  Future<void> _togglePin(String code) async {
-    final key = code.trim().toUpperCase();
-    if (key.isEmpty) return;
-    final willPin = !_pinnedCodes.contains(key);
-    setState(() {
-      if (willPin) {
-        _pinnedCodes.add(key);
-      } else {
-        _pinnedCodes.remove(key);
-      }
-    });
-    await CoursePinStore.save(_pinScope, _pinnedCodes);
-    showAppBanner(willPin ? '$key pinned to top' : '$key unpinned');
-  }
+  Future<void> _togglePin(String code) =>
+      toggleCoursePin(_pinScope, _pinnedCodes, code, () => setState(() {}));
 
   Future<void> _pickFilter(BuildContext anchorContext) async {
     final value = await showAppSelectDropdown<_CourseFilter>(

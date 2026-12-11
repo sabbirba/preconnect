@@ -531,11 +531,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
               );
             }
 
-            final dragController = bottomSheetScrollController(sheetContext);
-            return ListView(
-              controller: dragController,
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 24),
+            return SheetListView(
               children: [
                 sortOption(
                   'Last Modified',
@@ -978,11 +974,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
       title: 'DSpace Repository (BRACU IR)',
       initialChildSize: 0.65,
       builder: (sheetContext, textPrimary, textSecondary) {
-        final dragController = bottomSheetScrollController(sheetContext);
-        return ListView(
-          controller: dragController,
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+        return SheetListView(
           children: [
             Text(
               'BRACU IR is the official Institutional Repository of BRAC University to preserve and provide access to scholarly works.',

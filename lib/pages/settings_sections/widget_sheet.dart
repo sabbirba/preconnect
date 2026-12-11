@@ -154,52 +154,37 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
           ),
         ),
         const Gap(10),
-        if (isAndroid) ...[
-          _buildInstructionStep(
-            context,
-            step: '1',
-            title: 'Touch & Hold Home Screen',
-            body: 'Long press any empty area on your home screen.',
-          ),
-          const Gap(10),
-          _buildInstructionStep(
-            context,
-            step: '2',
-            title: 'Select Widgets',
-            body: 'Tap Widgets from the popup menu.',
-          ),
-          const Gap(10),
-          _buildInstructionStep(
-            context,
-            step: '3',
-            title: 'Choose PreConnect',
-            body:
-                'Scroll to PreConnect and drag Today\'s Schedule to your home screen.',
-          ),
-        ] else ...[
-          _buildInstructionStep(
-            context,
-            step: '1',
-            title: 'Touch & Hold Home Screen',
-            body:
-                'Long press an empty area on your home screen until apps jiggle.',
-          ),
-          const Gap(10),
-          _buildInstructionStep(
-            context,
-            step: '2',
-            title: 'Tap the (+) Plus Button',
-            body: 'Tap the + button in the top corner of your screen.',
-          ),
-          const Gap(10),
-          _buildInstructionStep(
-            context,
-            step: '3',
-            title: 'Add PreConnect Widget',
-            body:
-                'Search for PreConnect, select your preferred size, and tap Add Widget.',
-          ),
-        ],
+        ...instructionSteps(
+          context,
+          isAndroid
+              ? const [
+                  (
+                    'Touch & Hold Home Screen',
+                    'Long press any empty area on your home screen.',
+                  ),
+                  ('Select Widgets', 'Tap Widgets from the popup menu.'),
+                  (
+                    'Choose PreConnect',
+                    'Scroll to PreConnect and drag Today\'s Schedule to your home screen.',
+                  ),
+                ]
+              : const [
+                  (
+                    'Touch & Hold Home Screen',
+                    'Long press an empty area on your home screen until apps jiggle.',
+                  ),
+                  (
+                    'Tap the (+) Plus Button',
+                    'Tap the + button in the top corner of your screen.',
+                  ),
+                  (
+                    'Add PreConnect Widget',
+                    'Search for PreConnect, select your preferred size, and tap Add Widget.',
+                  ),
+                ],
+          compact: true,
+          gap: 10,
+        ),
       ],
     );
   }
@@ -267,66 +252,6 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
               color: AppPalette.primary,
             ),
           ],
-      ],
-    );
-  }
-
-  Widget _buildInstructionStep(
-    BuildContext context, {
-    required String step,
-    required String title,
-    required String body,
-  }) {
-    final textPrimary = AppPalette.textPrimary(context);
-    final textSecondary = AppPalette.textSecondary(context);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppPalette.primary.withValues(alpha: 0.6),
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            step,
-            style: const TextStyle(
-              color: AppPalette.primary,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const Gap(10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Gap(2),
-              Text(
-                body,
-                style: TextStyle(
-                  color: textSecondary,
-                  fontSize: 12,
-                  height: 1.3,
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }

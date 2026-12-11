@@ -182,7 +182,7 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppSectionHeader(
-                    title: _dayLabel(date),
+                    title: formatRelativeDayLabel(date, includeTomorrow: true),
                     trailing: formatLongDate(date),
                   ),
                   const Gap(12),
@@ -259,10 +259,6 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
       });
     }
     return grouped;
-  }
-
-  String _dayLabel(DateTime date) {
-    return formatRelativeDayLabel(date, includeTomorrow: true);
   }
 }
 

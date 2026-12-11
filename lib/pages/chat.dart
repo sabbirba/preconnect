@@ -61,7 +61,7 @@ class _ChatPageState extends State<ChatPage> {
     final match = rooms.where((room) => room.id == _pendingRoom).firstOrNull;
     if (match == null) return;
     _pendingRoom = '';
-    unawaited(_openRoom(match));
+    unawaited(openChatRoom(context, match));
   }
 
   Future<void> _load({bool force = false}) async {
@@ -100,12 +100,6 @@ class _ChatPageState extends State<ChatPage> {
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const LostFoundPage()));
     if (mounted) setState(() {});
-  }
-
-  Future<void> _openRoom(ChatRoom room) {
-    return Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => ChatRoomPage(room: room)));
   }
 
   Future<void> _reload() => _load(force: true);
@@ -273,7 +267,7 @@ class _ChatPageState extends State<ChatPage> {
                             subtitle: _roomSubtitle(room),
                             muted: muted.contains(room.id),
                             unread: unread[room.id] ?? 0,
-                            onTap: () => _openRoom(room),
+                            onTap: () => openChatRoom(context, room),
                             onLongPress: () => _deleteChat(room),
                           ),
                         )
@@ -283,7 +277,7 @@ class _ChatPageState extends State<ChatPage> {
                           subtitle: _roomSubtitle(room),
                           muted: muted.contains(room.id),
                           unread: unread[room.id] ?? 0,
-                          onTap: () => _openRoom(room),
+                          onTap: () => openChatRoom(context, room),
                         ),
                       const Gap(8),
                     ],

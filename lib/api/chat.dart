@@ -1490,26 +1490,8 @@ class ChatService {
     <String, dynamic>{'post': postId, 'done': done},
   );
 
-  Future<ChatRoom?> requestSwap(String postId) async {
-    final pb = await _client();
-    final Object? result;
-    try {
-      result = await pb.send(
-        '/api/swap/request',
-        method: 'POST',
-        headers: await _attestHeaders(pb, '/api/swap/request'),
-        body: <String, dynamic>{'post': postId},
-      );
-    } on ClientException catch (error) {
-      throw ChatException(
-        _serverMessage(error.response['message'], 'Please try again.'),
-      );
-    }
-    final roomId = result is Map ? '${result['room'] ?? ''}' : '';
-    final list = await loadRooms(force: true);
-    unawaited(keepRoomsLive());
-    return list.where((room) => room.id == roomId).firstOrNull;
-  }
+  Future<ChatRoom?> requestSwap(String postId) =>
+      _openPostRoom('/api/swap/request', postId);
 
   List<LostFoundPost> cachedLostFound() {
     try {
@@ -1622,14 +1604,17 @@ class ChatService {
     }
   }
 
-  Future<ChatRoom?> messageLostFound(String postId) async {
+  Future<ChatRoom?> messageLostFound(String postId) =>
+      _openPostRoom('/api/lostfound/message', postId);
+
+  Future<ChatRoom?> _openPostRoom(String path, String postId) async {
     final pb = await _client();
     final Object? result;
     try {
       result = await pb.send(
-        '/api/lostfound/message',
+        path,
         method: 'POST',
-        headers: await _attestHeaders(pb, '/api/lostfound/message'),
+        headers: await _attestHeaders(pb, path),
         body: <String, dynamic>{'post': postId},
       );
     } on ClientException catch (error) {

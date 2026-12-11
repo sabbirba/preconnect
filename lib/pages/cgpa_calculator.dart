@@ -654,7 +654,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       title: 'Delete Semester',
       message: courses.isEmpty
           ? 'Delete the $name plan?'
-          : 'Delete the $name plan and its ${courses.length} ${courses.length == 1 ? 'course' : 'courses'}?',
+          : 'Delete the $name plan and its ${countLabel(courses.length, 'course')}?',
       confirmLabel: 'Delete',
       confirmColor: AppPalette.danger,
       onConfirm: () async {
@@ -1697,11 +1697,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           ),
       ],
       builder: (sheetContext, textPrimary, textSecondary) {
-        final dragController = bottomSheetScrollController(sheetContext);
-        return ListView(
-          controller: dragController,
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+        return SheetListView(
           children: [
             _choiceWrap(
               _gradeOptions,

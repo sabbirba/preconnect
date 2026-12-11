@@ -69,22 +69,25 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     _iosProbeTimer?.cancel();
     _iosProbeTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
       if (!mounted || _isConnecting || _isDisconnecting) return;
-      final (onCampus, portalUri) =
-          await CaptiveWifiHttp.detectCampusAndPortal();
-      if (mounted) {
-        setState(() {
-          _isOnCampusNetwork = onCampus;
-          _detectedPortalUri = portalUri;
-        });
-        _updateHeartbeatTimer(isSessionActive: onCampus && portalUri == null);
-        if (portalUri != null) {
-          final hasPassword = _passwordController.text.isNotEmpty;
-          if (hasPassword && !_isConnecting) {
-            unawaited(_runOneTapConnect());
-          }
-        }
+      final portalUri = await _probeCampus();
+      if (mounted &&
+          portalUri != null &&
+          _passwordController.text.isNotEmpty &&
+          !_isConnecting) {
+        unawaited(_runOneTapConnect());
       }
     });
+  }
+
+  Future<Uri?> _probeCampus() async {
+    final (onCampus, portalUri) = await CaptiveWifiHttp.detectCampusAndPortal();
+    if (!mounted) return portalUri;
+    setState(() {
+      _isOnCampusNetwork = onCampus;
+      _detectedPortalUri = portalUri;
+    });
+    _updateHeartbeatTimer(isSessionActive: onCampus && portalUri == null);
+    return portalUri;
   }
 
   void _handleStudentIdChanged() {
@@ -121,15 +124,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       unawaited(_checkPostConnectionEvent());
 
       if (IosNetworkAssist.isSupported) {
-        final (onCampus, portalUri) =
-            await CaptiveWifiHttp.detectCampusAndPortal();
-        if (mounted) {
-          setState(() {
-            _isOnCampusNetwork = onCampus;
-            _detectedPortalUri = portalUri;
-          });
-          _updateHeartbeatTimer(isSessionActive: onCampus && portalUri == null);
-        }
+        final portalUri = await _probeCampus();
         if (portalUri != null &&
             (widget.autoOpenCaptiveWifiOnStart ||
                 (_passwordController.text.isNotEmpty && !_isConnecting))) {
@@ -796,7 +791,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       title: 'Captive Wi-Fi Information',
       initialChildSize: 0.65,
       builder: (sheetContext, textPrimary, textSecondary) {
-        final dragController = bottomSheetScrollController(sheetContext);
         Widget heading(String text) => Text(
           text,
           style: TextStyle(
@@ -805,72 +799,47 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
             fontWeight: FontWeight.w700,
           ),
         );
-        return ListView(
-          controller: dragController,
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+        return SheetListView(
           children: [
             heading('How It Works'),
             const Gap(12),
-            buildInstructionStep(
-              context,
-              stepNumber: '1',
-              title: 'Connect to Wi-Fi',
-              body:
-                  'Ensure your device Wi-Fi is turned on and connected to the Student-WiFi network.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              stepNumber: '2',
-              title: 'Enter Credentials',
-              body:
-                  'Provide your campus Student ID and Portal password correctly in the input fields.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              stepNumber: '3',
-              title: 'Save and Connect',
-              body:
-                  'Tap Save to keep your password on this device. Tap Connect and PreConnect sets up Student-WiFi and signs in to the campus gateway for you. It also signs in on its own and keeps your session active while the app is running. Tap Cancel to stop while it is connecting.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              stepNumber: '4',
-              title: 'Disconnect',
-              body:
-                  'While you are signed in, the Connect button becomes Disconnect. Tap it to log out of the portal session immediately.',
-            ),
+            ...instructionSteps(context, const [
+              (
+                'Connect to Wi-Fi',
+                'Ensure your device Wi-Fi is turned on and connected to the Student-WiFi network.',
+              ),
+              (
+                'Enter Credentials',
+                'Provide your campus Student ID and Portal password correctly in the input fields.',
+              ),
+              (
+                'Save and Connect',
+                'Tap Save to keep your password on this device. Tap Connect and PreConnect sets up Student-WiFi and signs in to the campus gateway for you. It also signs in on its own and keeps your session active while the app is running. Tap Cancel to stop while it is connecting.',
+              ),
+              (
+                'Disconnect',
+                'While you are signed in, the Connect button becomes Disconnect. Tap it to log out of the portal session immediately.',
+              ),
+            ]),
             const Gap(20),
             Divider(height: 1, color: textSecondary.withValues(alpha: 0.18)),
             const Gap(16),
             heading('Android Shortcuts'),
             const Gap(12),
-            buildInstructionStep(
-              context,
-              stepNumber: '•',
-              title: 'Automatic Sign-in',
-              body:
-                  'After you connect once, Android joins Student-WiFi by itself and PreConnect signs you in in the background, even when the app is closed.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              stepNumber: '•',
-              title: 'Student-WiFi Tile',
-              body:
-                  'Add the Student-WiFi tile from your quick settings panel. Tap it to log in, or tap again while connected to disconnect. Press and hold it to open this page.',
-            ),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              stepNumber: '•',
-              title: 'Tile Messages',
-              body:
-                  'The tile shows Connected, Tap to log in, Logging in, Disconnecting, or Disconnected. Failed, tap to retry means the last attempt did not work. Open PreConnect means your saved password is missing. No Wi-Fi and Not Student-WiFi mean you are not on the Student-WiFi network.',
-            ),
+            ...instructionSteps(context, const [
+              (
+                'Automatic Sign-in',
+                'After you connect once, Android joins Student-WiFi by itself and PreConnect signs you in in the background, even when the app is closed.',
+              ),
+              (
+                'Student-WiFi Tile',
+                'Add the Student-WiFi tile from your quick settings panel. Tap it to log in, or tap again while connected to disconnect. Press and hold it to open this page.',
+              ),
+              (
+                'Tile Messages',
+                'The tile shows Connected, Tap to log in, Logging in, Disconnecting, or Disconnected. Failed, tap to retry means the last attempt did not work. Open PreConnect means your saved password is missing. No Wi-Fi and Not Student-WiFi mean you are not on the Student-WiFi network.',
+              ),
+            ], marker: '•'),
             const Gap(20),
             Divider(height: 1, color: textSecondary.withValues(alpha: 0.18)),
             const Gap(16),

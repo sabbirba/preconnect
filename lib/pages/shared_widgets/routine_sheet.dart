@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/section_info.dart' as section_info;
 import 'package:preconnect/pages/shared_widgets/entry_card.dart';
@@ -19,8 +20,8 @@ Future<void> showRoutineSheet(
     context,
     title: 'Planner Schedule',
     subtitle:
-        '${sections.length} ${sections.length == 1 ? 'Course' : 'Courses'} • '
-        '$credits ${credits == 1 ? 'Credit' : 'Credits'}',
+        '${countLabel(sections.length, 'Course')} • '
+        '${countLabel(credits, 'Credit')}',
     builder: (sheetContext, _, _) {
       return ListView(
         controller: bottomSheetScrollController(sheetContext),

@@ -281,29 +281,15 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
       if (room.key.startsWith(post.roomKeyPrefix)) room,
   ];
 
-  Future<void> _openRoom(ChatRoom room) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => ChatRoomPage(room: room)));
-
   Future<void> _request(SwapPost post) async {
-    final existing = _roomFor(post);
-    if (existing != null) return _openRoom(existing);
     setState(() => _requesting.add(post.id));
-    try {
-      final room = await _chat.requestSwap(post.id);
-      if (!mounted) return;
-      if (room == null) {
-        showAppBanner('Could not open the chat. Try again.');
-      } else {
-        await _openRoom(room);
-      }
-    } on ChatException catch (error) {
-      showAppBanner(error.message);
-    } catch (_) {
-      showAppBanner('Could not send the request.');
-    } finally {
-      if (mounted) setState(() => _requesting.remove(post.id));
-    }
+    await openPostChat(
+      context,
+      existing: _roomFor(post),
+      create: () => _chat.requestSwap(post.id),
+      failure: 'Could not send the request.',
+    );
+    if (mounted) setState(() => _requesting.remove(post.id));
   }
 
   Future<void> _openCreate() async {
@@ -347,7 +333,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
         onChats: (rooms) {
           Navigator.of(sheetContext).pop();
           if (rooms.length == 1) {
-            unawaited(_openRoom(rooms.first));
+            unawaited(openChatRoom(context, rooms.first));
           } else {
             unawaited(
               Navigator.of(
@@ -1153,7 +1139,7 @@ class _MySwapsSheet extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         child: Text(
-          rooms.length == 1 ? '1 Chat' : '${rooms.length} Chats',
+          countLabel(rooms.length, 'Chat'),
           style: style.copyWith(color: AppPalette.primary),
         ),
       ),

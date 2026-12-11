@@ -486,6 +486,25 @@ Widget buildInstructionStep(
   );
 }
 
+List<Widget> instructionSteps(
+  BuildContext context,
+  List<(String, String)> steps, {
+  bool compact = false,
+  double gap = 12,
+  String? marker,
+}) => [
+  for (final (index, (title, body)) in steps.indexed) ...[
+    if (index > 0) Gap(gap),
+    buildInstructionStep(
+      context,
+      stepNumber: marker ?? '${index + 1}',
+      title: title,
+      body: body,
+      compact: compact,
+    ),
+  ],
+];
+
 class PickTick extends StatelessWidget {
   const PickTick({
     super.key,

@@ -43,6 +43,10 @@ mixin RefreshBusState<T extends StatefulWidget> on State<T> {
   bool isRefreshingFromAny(Iterable<String> r) =>
       RefreshBus.instance.isAnyReason(r);
 
+  void safeSetState(VoidCallback fn) {
+    if (mounted) setState(fn);
+  }
+
   void bindRefreshBus(void Function() handler) {
     if (_subscribers.containsKey(handler)) return;
     _subscribers[handler] = RefreshBus.instance.stream.listen((reason) {

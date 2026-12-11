@@ -27,6 +27,32 @@ import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/image_cache.dart';
 import 'package:preconnect/tools/time_utils.dart';
 
+Future<void> openChatRoom(BuildContext context, ChatRoom room) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => ChatRoomPage(room: room)));
+
+Future<void> openPostChat(
+  BuildContext context, {
+  required ChatRoom? existing,
+  required Future<ChatRoom?> Function() create,
+  required String failure,
+}) async {
+  if (existing != null) return openChatRoom(context, existing);
+  try {
+    final room = await create();
+    if (!context.mounted) return;
+    if (room == null) {
+      showAppBanner('Could not open the chat. Try again.');
+    } else {
+      await openChatRoom(context, room);
+    }
+  } on ChatException catch (error) {
+    showAppBanner(error.message);
+  } catch (_) {
+    showAppBanner(failure);
+  }
+}
+
 class ChatRoomPage extends StatefulWidget {
   const ChatRoomPage({super.key, required this.room});
 
@@ -137,7 +163,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             .firstOrNull
             ?.memberCount ??
         _room.memberCount;
-    return '${formatAmount(count)} ${count == 1 ? 'student' : 'students'}';
+    return countLabel(count, 'student');
   }
 
   int get _sectionDash =>
@@ -1575,13 +1601,11 @@ class _ReportSheetState extends State<_ReportSheet> {
   }
 }
 
-String _dayLabel(DateTime day) {
-  final today = DateUtils.dateOnly(DateTime.now());
-  final date = DateUtils.dateOnly(day);
-  if (date == today) return 'Today';
-  if (date == today.subtract(const Duration(days: 1))) return 'Yesterday';
-  return AppTime.formatLongDate(date);
-}
+String _dayLabel(DateTime day) => formatRelativeDayLabel(
+  day,
+  includeYesterday: true,
+  fallback: AppTime.formatLongDate,
+);
 
 class _ListLabel extends StatelessWidget {
   const _ListLabel({required this.label, this.color});
@@ -3298,7 +3322,7 @@ class _PollCard extends StatelessWidget {
               ),
             ),
           Text(
-            '${total == 1 ? '1 vote' : '${formatAmount(total)} votes'}'
+            '${countLabel(total, 'vote')}'
             '${mine != null && onVote != null ? ' · Tap your choice again to remove your vote' : ''}',
             style: TextStyle(fontSize: 11, color: textSecondary),
           ),

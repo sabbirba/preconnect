@@ -48,7 +48,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       registerFileChannel(binaryMessenger: controller.binaryMessenger)
       registerCalendarChannel(binaryMessenger: controller.binaryMessenger)
       registerAdvisingBackgroundChannel(binaryMessenger: controller.binaryMessenger)
-      IosNetworkAssist.register(binaryMessenger: controller.binaryMessenger)
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
@@ -73,11 +72,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectQuietMode") {
       registerQuietModeChannel(binaryMessenger: registrar.messenger())
-    }
-    if let registrar = engineBridge.pluginRegistry.registrar(
-      forPlugin: "PreConnectIosNetworkAssist")
-    {
-      IosNetworkAssist.register(binaryMessenger: registrar.messenger())
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectStore") {
       registerStoreChannel(binaryMessenger: registrar.messenger())

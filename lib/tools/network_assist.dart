@@ -90,16 +90,6 @@ class AndroidNetworkAssist {
     return null;
   }
 
-  static Future<bool> openWifiSettings() async {
-    if (!isSupported) return false;
-    try {
-      final res = await _channel.invokeMethod<bool>('openWifiSettings');
-      return res == true;
-    } catch (_) {
-      return false;
-    }
-  }
-
   static String? _lastLoggedStatus;
 
   static Stream<AndroidNetworkStatus> get statusStream {
@@ -203,20 +193,6 @@ class AndroidNetworkAssist {
 class IosNetworkAssist {
   IosNetworkAssist._();
 
-  static const MethodChannel _channel = MethodChannel(
-    PlatformChannels.iosNetworkAssist,
-  );
-
   static bool get isSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-
-  static Future<bool> openWifiSettings() async {
-    if (!isSupported) return false;
-    try {
-      final res = await _channel.invokeMethod<bool>('openWifiSettings');
-      return res == true;
-    } catch (_) {
-      return false;
-    }
-  }
 }
