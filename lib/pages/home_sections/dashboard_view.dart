@@ -165,7 +165,7 @@ extension _HomeDashboardView on _HomeDashboardState {
                               : HomeTab.studentSchedule,
                         ),
                         child: Text(
-                          _dayOffset == 0 ? 'Today is $today' : today,
+                          dayHeading(_dayOffset, today),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -205,13 +205,15 @@ extension _HomeDashboardView on _HomeDashboardState {
                       child: InkWell(
                         onTap: () => widget.onNavigate(HomeTab.examSchedule),
                         child: AppCard(
-                          isHighlighted: AppTime.isCurrentOrNextSlot(
-                            exam.startTime,
-                            exam.endTime,
-                            todayExams.map(
-                              (item) => (item.startTime, item.endTime),
-                            ),
-                          ),
+                          isHighlighted:
+                              _dayOffset == 0 &&
+                              AppTime.isCurrentOrNextSlot(
+                                exam.startTime,
+                                exam.endTime,
+                                todayExams.map(
+                                  (item) => (item.startTime, item.endTime),
+                                ),
+                              ),
                           highlightColor: ExamCard.typeColor(
                             isFinal: exam.type == 'Final',
                           ),
@@ -255,13 +257,15 @@ extension _HomeDashboardView on _HomeDashboardState {
                       child: InkWell(
                         onTap: () => widget.onNavigate(HomeTab.studentSchedule),
                         child: AppCard(
-                          isHighlighted: AppTime.isCurrentOrNextSlot(
-                            entry.startTime,
-                            entry.endTime,
-                            visibleEntries.map(
-                              (item) => (item.startTime, item.endTime),
-                            ),
-                          ),
+                          isHighlighted:
+                              _dayOffset == 0 &&
+                              AppTime.isCurrentOrNextSlot(
+                                entry.startTime,
+                                entry.endTime,
+                                visibleEntries.map(
+                                  (item) => (item.startTime, item.endTime),
+                                ),
+                              ),
                           child: EntryRow(
                             sectionName: entry.sectionName,
                             badgeColor: _HomeDashboardState._primary,

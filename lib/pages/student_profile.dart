@@ -224,7 +224,7 @@ class _StudentProfileState extends State<StudentProfile>
     final profileFuture = () async {
       try {
         return forceRefresh
-            ? await ProfileService().fetchProfile()
+            ? await ProfileService().fetchProfile(fromGet: true)
             : await ProfileService().getProfile();
       } catch (_) {
         return null;
@@ -373,7 +373,7 @@ class _StudentProfileState extends State<StudentProfile>
     final isLoading = _profile == null;
     final shortCode = _shortCodesDisplay ?? _profile?['shortCode'];
     return AppPageScaffold(
-      title: 'Student Profile',
+      title: 'Profile',
       subtitle: 'Academic & Finance',
       icon: Icons.person_outline,
       actions: [

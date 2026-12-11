@@ -197,12 +197,24 @@ const Set<String> _minorTitleWords = {
 final RegExp _titleWord = RegExp(r"[A-Za-z][A-Za-z']*");
 final RegExp _romanNumeral = RegExp(r'^[ivx]+$');
 
+bool _isBracketAcronym(String text, Match match) {
+  final token = match[0]!;
+  return token.length <= 4 &&
+      token == token.toUpperCase() &&
+      match.start > 0 &&
+      match.end < text.length &&
+      text[match.start - 1] == '(' &&
+      text[match.end] == ')';
+}
+
 String titleCaseText(String value) {
   var isFirst = true;
-  return value.trim().replaceAllMapped(_titleWord, (match) {
+  final text = value.trim();
+  return text.replaceAllMapped(_titleWord, (match) {
     final lower = match[0]!.toLowerCase();
     final first = isFirst;
     isFirst = false;
+    if (_isBracketAcronym(text, match)) return match[0]!;
     if (_romanNumeral.hasMatch(lower)) return lower.toUpperCase();
     if (!first && _minorTitleWords.contains(lower)) return lower;
     return lower[0].toUpperCase() + lower.substring(1);
@@ -211,10 +223,16 @@ String titleCaseText(String value) {
 
 final RegExp _displayToken = RegExp(r"[A-Za-z0-9']+");
 final RegExp _hasDigit = RegExp(r'\d');
+final RegExp _cappedMinorWord = RegExp(
+  r'(?<= )(?:An|And|As|At|But|By|For|From|In|Into|Nor|Of|On|Or|The|To|Via|With)(?= )',
+);
 
 String displayTitle(String value) {
   final text = value.trim();
-  if (text.isEmpty || text != text.toUpperCase()) return text;
+  if (text.isEmpty) return text;
+  if (text != text.toUpperCase()) {
+    return text.replaceAllMapped(_cappedMinorWord, (m) => m[0]!.toLowerCase());
+  }
   if (text == text.toLowerCase()) return text;
   var isFirst = true;
   return text.replaceAllMapped(_displayToken, (match) {
@@ -222,6 +240,7 @@ String displayTitle(String value) {
     final first = isFirst;
     isFirst = false;
     if (_hasDigit.hasMatch(token)) return token;
+    if (_isBracketAcronym(text, match)) return token;
     final lower = token.toLowerCase();
     if (_romanNumeral.hasMatch(lower)) return token;
     if (!first && _minorTitleWords.contains(lower)) return lower;
@@ -229,8 +248,42 @@ String displayTitle(String value) {
   });
 }
 
+String dayHeading(int offset, String weekday) => switch (offset) {
+  -1 => 'Yesterday was $weekday',
+  0 => 'Today is $weekday',
+  1 => 'Tomorrow is $weekday',
+  _ => weekday,
+};
+
 String countLabel(int count, String singular, [String? plural]) =>
     '$count ${count == 1 ? singular : plural ?? '${singular}s'}';
 
 String creditLabel(num credit) =>
     '${formatCredit(credit.toDouble())} ${credit == 1 ? 'Credit' : 'Credits'}';
+
+const List<String> _ordinalWords = [
+  'First',
+  'Second',
+  'Third',
+  'Fourth',
+  'Fifth',
+  'Sixth',
+  'Seventh',
+  'Eighth',
+  'Ninth',
+  'Tenth',
+  'Eleventh',
+  'Twelfth',
+  'Thirteenth',
+  'Fourteenth',
+  'Fifteenth',
+  'Sixteenth',
+  'Seventeenth',
+  'Eighteenth',
+  'Nineteenth',
+  'Twentieth',
+];
+
+String ordinalWord(int value) => value >= 1 && value <= _ordinalWords.length
+    ? _ordinalWords[value - 1]
+    : 'Higher';

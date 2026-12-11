@@ -504,11 +504,12 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const AppPageScaffold(
+      return AppPageScaffold(
         title: 'Advising',
         subtitle: 'Helper',
         icon: Icons.bolt_rounded,
-        body: Center(child: AppLoading()),
+        actions: [AppRefreshButton(onPressed: _load, isLoading: true)],
+        body: const Center(child: AppLoading()),
       );
     }
 
@@ -517,6 +518,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
         title: 'Advising',
         subtitle: 'Helper',
         icon: Icons.bolt_rounded,
+        actions: [AppRefreshButton(onPressed: _load, isLoading: _isLoading)],
         body: AppErrorState(
           title: 'Load Error',
           message: _errorMessage!,

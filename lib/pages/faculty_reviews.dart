@@ -39,7 +39,7 @@ Future<void> showFacultyReviews(
         faculty.name.isEmpty ? name : faculty.name,
       ),
     ),
-  ).whenComplete(title.dispose);
+  );
 }
 
 class FacultyRatingBadge extends StatefulWidget {

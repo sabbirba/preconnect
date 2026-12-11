@@ -382,7 +382,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
                 ),
                 const Gap(2),
                 Text(
-                  c.courseTitle,
+                  displayTitle(c.courseTitle),
                   style: TextStyle(fontSize: 11, color: textSecondary),
                 ),
               ],

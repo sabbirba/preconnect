@@ -593,7 +593,7 @@ class _BlockedStudentsPageState extends State<_BlockedStudentsPage> {
   @override
   Widget build(BuildContext context) {
     return AppPageScaffold(
-      title: 'Blocked Students',
+      title: 'Blocked',
       subtitle: 'People you have blocked',
       icon: Icons.block_rounded,
       actions: [

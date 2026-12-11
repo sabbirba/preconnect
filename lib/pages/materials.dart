@@ -426,7 +426,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       title = selectedSrc;
       subtitle = 'Course Materials';
     } else {
-      title = 'Course Materials';
+      title = 'Materials';
       subtitle = 'Sources';
     }
     return AppBackScope(

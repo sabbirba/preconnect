@@ -15,13 +15,7 @@ class CdnJsonCache {
   static final Map<String, Object?> _memory = <String, Object?>{};
   static final Map<String, PreloadCache<Object?>> _fetches =
       <String, PreloadCache<Object?>>{};
-  static final Map<String, Future<Object?> Function()> _sources =
-      <String, Future<Object?> Function()>{};
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
-
-  static Future<void> refreshAll() async {
-    await Future.wait(_sources.values.map((refresh) => refresh()));
-  }
 
   static T? peek<T extends Object>(String cacheKey) {
     return _memory[cacheKey] as T?;
@@ -40,7 +34,6 @@ class CdnJsonCache {
                 .putIfAbsent(cacheKey, PreloadCache<Object?>.new)
                 .share(() => _fetch<T>(url, cacheKey, decode, timeout, client))
             as T?;
-    _sources[cacheKey] = fetch;
     if (forceRefresh) return fetch();
     if (_memory.containsKey(cacheKey)) return _memory[cacheKey] as T?;
     final cached = await _readCached<T>(cacheKey, decode);

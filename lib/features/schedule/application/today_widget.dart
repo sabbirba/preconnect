@@ -98,7 +98,8 @@ abstract final class TodayWidget {
     } catch (_) {}
   }
 
-  static const int dayCount = 8;
+  static const int minDayOffset = -1;
+  static const int maxDayOffset = 7;
   static const String _daysKey = 'today_days';
 
   static int dayKey(DateTime date) =>

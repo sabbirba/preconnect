@@ -31,6 +31,7 @@ class TodayWidgetState(
     val today: TodayWidgetDay?,
 ) {
     companion object {
+        const val MIN_DAY_OFFSET = -1
         const val MAX_DAY_OFFSET = 7
         const val SELECTED_DAY = "today_selected_day"
 
@@ -48,7 +49,13 @@ class TodayWidgetState(
             val weekday = SimpleDateFormat("EEEE", Locale.ENGLISH).format(shownDay.time)
             return TodayWidgetState(
                 offset = offset,
-                title = if (offset == 0) "Today is $weekday" else weekday,
+                title =
+                    when (offset) {
+                        -1 -> "Yesterday was $weekday"
+                        0 -> "Today is $weekday"
+                        1 -> "Tomorrow is $weekday"
+                        else -> weekday
+                    },
                 date = shown?.date.orEmpty(),
                 items = items,
                 highlighted = if (offset == 0) currentOrNext(items, nowMinutes) else emptySet(),
@@ -61,7 +68,7 @@ class TodayWidgetState(
             now: Calendar,
         ): Int {
             val stored = widgetData.getInt(SELECTED_DAY, 0)
-            return (0..MAX_DAY_OFFSET).firstOrNull { dayKey(dayAfter(now, it)) == stored } ?: 0
+            return (MIN_DAY_OFFSET..MAX_DAY_OFFSET).firstOrNull { dayKey(dayAfter(now, it)) == stored } ?: 0
         }
 
         fun dayAfter(

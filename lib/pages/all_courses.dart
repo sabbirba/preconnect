@@ -7,9 +7,10 @@ import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/token_storage.dart';
 
 class AllCoursesPage extends StatefulWidget {
-  const AllCoursesPage({super.key, required this.info});
+  const AllCoursesPage({super.key, required this.info, this.onRefresh});
 
   final ProgressInfo info;
+  final Future<ProgressInfo?> Function()? onRefresh;
 
   @override
   State<AllCoursesPage> createState() => _AllCoursesPageState();
@@ -22,10 +23,11 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
   bool _optionalOnly = false;
   Set<String> _pinnedCodes = {};
   bool _isRefreshing = false;
+  late ProgressInfo _info = widget.info;
 
   List<String> get _headers {
     final values =
-        widget.info.curriculumCourses
+        _info.curriculumCourses
             .map((e) => e.headerName)
             .where((e) => e.trim().isNotEmpty)
             .toSet()
@@ -66,7 +68,11 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
     if (_isRefreshing) return;
     setState(() => _isRefreshing = true);
     try {
-      await _loadPins();
+      final (next, _) = await (
+        widget.onRefresh?.call() ?? Future<ProgressInfo?>.value(),
+        _loadPins(),
+      ).wait;
+      if (mounted && next != null) setState(() => _info = next);
     } finally {
       if (mounted) setState(() => _isRefreshing = false);
     }
@@ -95,7 +101,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
   Widget build(BuildContext context) {
     final query = _searchController.text.trim().toLowerCase();
 
-    final filtered = widget.info.curriculumCourses.where((course) {
+    final filtered = _info.curriculumCourses.where((course) {
       if (_selectedHeader != 'All' && course.headerName != _selectedHeader) {
         return false;
       }
@@ -131,8 +137,8 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],
       body: SelectionArea(
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
+        child: AppRefreshList.builder(
+          onRefresh: _refresh,
           itemCount: 1 + (filtered.isEmpty ? 1 : filtered.length),
           itemBuilder: (context, index) {
             if (index == 0) {

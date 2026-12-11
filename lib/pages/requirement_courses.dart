@@ -11,11 +11,15 @@ class RequirementCoursesPage extends StatefulWidget {
     required this.info,
     required this.headerTitle,
     this.currentSemesterCodes = const <String>{},
+    this.onRefresh,
   });
 
   final ProgressInfo info;
   final String headerTitle;
   final Set<String> currentSemesterCodes;
+  final Future<({ProgressInfo info, Set<String> currentSemesterCodes})?>
+  Function()?
+  onRefresh;
 
   @override
   State<RequirementCoursesPage> createState() => _RequirementCoursesPageState();
@@ -26,6 +30,23 @@ enum _CourseFilter { all, required, optional }
 class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
   final Set<String> _pinnedCodes = <String>{};
   _CourseFilter _filter = _CourseFilter.all;
+  late ProgressInfo _info = widget.info;
+  late Set<String> _currentCodes = widget.currentSemesterCodes;
+
+  Future<void> _refresh() async {
+    final (next, _) = await (
+      widget.onRefresh?.call() ??
+          Future<
+            ({ProgressInfo info, Set<String> currentSemesterCodes})?
+          >.value(),
+      _loadPins(),
+    ).wait;
+    if (!mounted || next == null) return;
+    setState(() {
+      _info = next.info;
+      _currentCodes = next.currentSemesterCodes;
+    });
+  }
 
   String get _pinScope {
     final normalized = widget.headerTitle
@@ -101,19 +122,17 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
   @override
   Widget build(BuildContext context) {
     final completedMap = <String, CompletedCourse>{
-      for (final c in widget.info.completedCourses) courseCodeKey(c.code): c,
+      for (final c in _info.completedCourses) courseCodeKey(c.code): c,
     };
-    final inProgressCodes = widget.info.inProgressCourses
+    final inProgressCodes = _info.inProgressCourses
         .map((c) => courseCodeKey(c.code))
         .where((code) => code.isNotEmpty)
         .toSet();
     final currentSemesterCodes = {
-      ...widget.currentSemesterCodes
-          .map(courseCodeKey)
-          .where((code) => code.isNotEmpty),
+      ..._currentCodes.map(courseCodeKey).where((code) => code.isNotEmpty),
       ...inProgressCodes,
     };
-    final courses = [...widget.info.coursesForHeader(widget.headerTitle)]
+    final courses = [..._info.coursesForHeader(widget.headerTitle)]
       ..retainWhere(_matchesFilter)
       ..sort((a, b) {
         final aCode = a.code.trim().toUpperCase();
@@ -152,8 +171,8 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
           ),
         ),
       ],
-      body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
+      body: AppRefreshList.builder(
+        onRefresh: _refresh,
         itemCount: courses.isEmpty ? 1 : courses.length,
         itemBuilder: (context, index) {
           if (courses.isEmpty) {

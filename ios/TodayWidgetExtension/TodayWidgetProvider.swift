@@ -4,6 +4,7 @@ import WidgetKit
 let todayWidgetAppGroupId = "group.com.sabbirba.preconnect.TodayWidgetExtension"
 let todayWidgetKind = "TodayWidget"
 let todayWidgetSelectedDayKey = "today_selected_day"
+let todayWidgetMinDayOffset = -1
 let todayWidgetMaxDayOffset = 7
 
 func todayWidgetDayKey(_ date: Date) -> Int {
@@ -15,7 +16,7 @@ func todayWidgetSelectedOffset(from date: Date) -> Int {
   let today = Calendar.current.startOfDay(for: date)
   let stored = UserDefaults(suiteName: todayWidgetAppGroupId)?.integer(
     forKey: todayWidgetSelectedDayKey) ?? 0
-  return (0...todayWidgetMaxDayOffset).first { offset in
+  return (todayWidgetMinDayOffset...todayWidgetMaxDayOffset).first { offset in
     guard let day = Calendar.current.date(byAdding: .day, value: offset, to: today) else {
       return false
     }
@@ -39,11 +40,12 @@ struct ShiftTodayWidgetDayIntent: AppIntent {
   func perform() async throws -> some IntentResult {
     let now = Date()
     let offset = min(
-      max(todayWidgetSelectedOffset(from: now) + delta, 0), todayWidgetMaxDayOffset)
+      max(todayWidgetSelectedOffset(from: now) + delta, todayWidgetMinDayOffset),
+      todayWidgetMaxDayOffset)
     let today = Calendar.current.startOfDay(for: now)
     if let day = Calendar.current.date(byAdding: .day, value: offset, to: today) {
       UserDefaults(suiteName: todayWidgetAppGroupId)?.set(
-        todayWidgetDayKey(day), forKey: todayWidgetSelectedDayKey)
+        offset == 0 ? 0 : todayWidgetDayKey(day), forKey: todayWidgetSelectedDayKey)
     }
     return .result()
   }
@@ -81,7 +83,7 @@ struct TodayWidgetEntry: TimelineEntry {
   let items: [TodayWidgetItem]
   var offset = 0
 
-  var canGoBack: Bool { offset > 0 }
+  var canGoBack: Bool { offset > todayWidgetMinDayOffset }
   var canGoForward: Bool { offset < todayWidgetMaxDayOffset }
 
   func isHighlighted(_ item: TodayWidgetItem) -> Bool {
@@ -138,6 +140,15 @@ struct TodayWidgetProvider: TimelineProvider {
     completion(Timeline(entries: entries, policy: .after(nextReload)))
   }
 
+  private static func heading(offset: Int, weekday: String) -> String {
+    switch offset {
+    case -1: return "Yesterday was \(weekday)"
+    case 0: return "Today is \(weekday)"
+    case 1: return "Tomorrow is \(weekday)"
+    default: return weekday
+    }
+  }
+
   private func entry(at date: Date, in days: [TodayWidgetDay], family: WidgetFamily)
     -> TodayWidgetEntry
   {
@@ -152,7 +163,7 @@ struct TodayWidgetProvider: TimelineProvider {
     let weekday = Self.weekdayFormatter.string(from: shown)
     return TodayWidgetEntry(
       date: date,
-      title: offset == 0 ? "Today is \(weekday)" : weekday,
+      title: Self.heading(offset: offset, weekday: weekday),
       dateText: day?.date ?? "",
       items: day?.items ?? [],
       offset: offset)

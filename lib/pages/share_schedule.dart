@@ -133,7 +133,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
     try {
       final cachedProfile = await ProfileService().getProfile();
       final profile = forceRefresh
-          ? await ProfileService().fetchProfile()
+          ? await ProfileService().fetchProfile(fromGet: true)
           : (cachedProfile ?? await ProfileService().fetchProfile());
       final fullName = profile?['fullName'];
       final studentId = profile?['studentId'];
@@ -161,6 +161,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
       final jsonString = forceRefresh
           ? await ScheduleService().fetchStudentScheduleForSemester(
               semesterSessionId: semesterSessionId,
+              fromGet: true,
             )
           : (cachedSchedule ??
                 await ScheduleService().fetchStudentScheduleForSemester(

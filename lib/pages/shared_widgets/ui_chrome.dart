@@ -1156,12 +1156,12 @@ class DecorBlob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(size / 2),
+    return RepaintBoundary(
+      child: SizedBox.square(
+        dimension: size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
       ),
     );
   }
@@ -1175,10 +1175,15 @@ class DecorLogoEmblem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size * (348.78 / 380.09),
-      child: CustomPaint(painter: _LogoEmblemPainter(color: color)),
+    return RepaintBoundary(
+      child: SizedBox(
+        width: size,
+        height: size * (348.78 / 380.09),
+        child: CustomPaint(
+          painter: _LogoEmblemPainter(color: color),
+          isComplex: true,
+        ),
+      ),
     );
   }
 }

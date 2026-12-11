@@ -95,6 +95,29 @@ void main() {
       titleCaseText('INTRODUCTION TO POLITICAL SCIENCE'),
       'Introduction to Political Science',
     );
+    expect(
+      titleCaseText(
+        'PARALLEL, DISTRIBUTED, AND HIGH-PERFORMANCE COMPUTING (HPC)',
+      ),
+      'Parallel, Distributed, and High-Performance Computing (HPC)',
+    );
+    expect(
+      displayTitle('FOUNDATION COURSE (IN ENGLISH)'),
+      'Foundation Course (in English)',
+    );
+    expect(
+      displayTitle('School Of General Education'),
+      'School of General Education',
+    );
+    expect(displayTitle('Of Mice And Men'), 'Of Mice and Men');
+    expect(dayHeading(-1, 'Thursday'), 'Yesterday was Thursday');
+    expect(dayHeading(0, 'Friday'), 'Today is Friday');
+    expect(dayHeading(1, 'Saturday'), 'Tomorrow is Saturday');
+    expect(dayHeading(2, 'Sunday'), 'Sunday');
+    expect(ordinalWord(6), 'Sixth');
+    expect(ordinalWord(7), 'Seventh');
+    expect(ordinalWord(0), 'Higher');
+    expect(ordinalWord(21), 'Higher');
     expect(countLabel(1, 'Credit'), '1 Credit');
     expect(countLabel(15, 'Credit'), '15 Credits');
     expect(creditLabel(3), '3 Credits');

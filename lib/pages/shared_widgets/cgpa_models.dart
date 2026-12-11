@@ -48,11 +48,14 @@ class _CurrentCourseDraft extends _CourseDraft {
 
 class _PlannedCourseDraft extends _CurrentCourseDraft {
   _PlannedCourseDraft({
+    required this.term,
     super.code,
     super.title,
     super.credit = '3',
     super.grade,
   }) : super(isRequired: false);
+
+  int term;
 }
 
 class _CompletedCourseDraft extends _CourseDraft {
@@ -89,6 +92,18 @@ class _CompletedCourseDraft extends _CourseDraft {
     semesterController.dispose();
     super.dispose();
   }
+}
+
+class _CourseOption {
+  const _CourseOption({
+    required this.code,
+    required this.title,
+    required this.credit,
+  });
+
+  final String code;
+  final String title;
+  final double credit;
 }
 
 class _CourseSnapshot {

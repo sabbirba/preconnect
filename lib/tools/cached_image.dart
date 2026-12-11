@@ -30,9 +30,12 @@ class CachedImage extends StatefulWidget {
   final Widget? placeholder;
   final Widget? error;
 
+  static final Set<String> _precached = <String>{};
+
   static void precache(BuildContext context, String url) {
     final normalized = normalizeImageUrl(url);
     if (normalized == null || normalized.isEmpty) return;
+    if (!_precached.add(normalized)) return;
     try {
       precacheImage(
         CachedNetworkImageProvider(
@@ -46,6 +49,7 @@ class CachedImage extends StatefulWidget {
   }
 
   static void clearMemoryCache() {
+    _precached.clear();
     _CachedImageState._fileMemoryCache.clear();
     ProfileImageCache.instance.invalidate();
   }

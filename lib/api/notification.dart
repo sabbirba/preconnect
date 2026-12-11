@@ -121,10 +121,6 @@ class FeedService {
     ApiConfig.academicDatesUrl: academicDatesCacheKey,
   };
 
-  Future<void> refreshAll() async {
-    await Future.wait(_sources.values.map((refresh) => refresh()));
-  }
-
   Future<void> refreshPublicFeed(String url) async {
     final cacheKey = publicFeedCacheKeys[url];
     if (cacheKey == null) return;

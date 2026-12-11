@@ -722,7 +722,7 @@ class _AlarmPageState extends State<AlarmPage>
   @override
   Widget build(BuildContext context) {
     return AppPageScaffold(
-      title: 'Set Alarms',
+      title: 'Alarms',
       subtitle: 'Class & Exam',
       icon: Icons.alarm_outlined,
       actions: [
@@ -823,6 +823,24 @@ class _AlarmPageState extends State<AlarmPage>
             ...exams.where((exam) => !exam.isPassed),
             ...exams.where((exam) => exam.isPassed),
           ];
+          int weeklyRank(Section section) {
+            var best = 1 << 30;
+            for (final meeting in section.sectionSchedule.classSchedules) {
+              final day = AppTime.weekdayFromName(meeting.day);
+              final start = AppTime.toMinutes(meeting.startTime);
+              if (day == null || start == null) continue;
+              final rank = (day % DateTime.daysPerWeek) * 1440 + start;
+              if (rank < best) best = rank;
+            }
+            return best;
+          }
+
+          sections.sort((a, b) {
+            final byTime = weeklyRank(a).compareTo(weeklyRank(b));
+            return byTime != 0
+                ? byTime
+                : compareNaturalText(a.courseCode, b.courseCode);
+          });
           final filteredSections = [
             ...sections.where((section) => !sectionFinished(section)),
             ...sections.where(sectionFinished),

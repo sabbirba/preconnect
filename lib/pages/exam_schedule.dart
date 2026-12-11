@@ -235,7 +235,7 @@ class _ExamScheduleState extends State<ExamSchedule>
         selectedSemesterSessionId == _currentSessionSemesterId;
 
     return AppPageScaffold(
-      title: 'Exam Schedules',
+      title: 'Exams',
       subtitle: subtitleText,
       icon: Icons.event_note_outlined,
       actions: [

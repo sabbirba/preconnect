@@ -462,8 +462,8 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
   @override
   Widget build(BuildContext context) {
     return AppPageScaffold(
-      title: 'Custom Schedules',
-      subtitle: 'Personal',
+      title: 'Custom',
+      subtitle: 'Schedules',
       icon: Icons.event_note_outlined,
       actions: [
         IconButton(

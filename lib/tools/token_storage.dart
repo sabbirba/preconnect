@@ -79,11 +79,6 @@ class TokenStorage {
     return value;
   }
 
-  Future<bool> hasAccessToken() async {
-    final value = await read(key: PreConnectStorageKeys.accessToken);
-    return value != null && value.isNotEmpty;
-  }
-
   Future<void> write({required String key, String? value}) async {
     if (kIsWeb) {
       try {

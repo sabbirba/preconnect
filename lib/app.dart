@@ -471,7 +471,7 @@ class _MyAppState extends State<MyApp>
         ? await TokenStorage.instance.read(
             key: PreConnectStorageKeys.pendingShortcutAction,
           )
-        : await AppStorage.instance.getString(
+        : await AppStorage.instance.getFreshString(
             PreConnectStorageKeys.pendingShortcutAction,
           );
     if (pendingAction == null || pendingAction.isEmpty) return;

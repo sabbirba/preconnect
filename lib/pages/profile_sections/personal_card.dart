@@ -188,7 +188,7 @@ class _ProfileInfoRow extends StatelessWidget {
           child: GestureDetector(
             onTap: enableCopy ? () => copyToClipboard(value) : null,
             child: Text(
-              value,
+              value.replaceAll('@', '@\u200B'),
               textAlign: TextAlign.right,
               style: TextStyle(
                 color: AppPalette.textPrimary(context),

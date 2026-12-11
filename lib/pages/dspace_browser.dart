@@ -267,7 +267,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     super.dispose();
   }
 
-  Future<void> _loadCategories() async {
+  Future<void> _loadCategories({bool force = false}) async {
     if (_categories == null && mounted) {
       setState(() {
         _isLoadingCategories = true;
@@ -279,7 +279,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
       final response = await _client.publicGet(
         ApiConfig.dspaceDataUrl,
         acceptedStatusCodes: const <int>{200},
-        cacheDuration: const Duration(hours: 12),
+        cacheDuration: force ? Duration.zero : const Duration(hours: 12),
       );
       final parsed = _parseCategories(response.body);
       if (parsed == null) throw const FormatException('Expected JSON list');
@@ -304,7 +304,10 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     }
   }
 
-  Future<void> _loadCategoryItems(DSpaceCategory category) async {
+  Future<void> _loadCategoryItems(
+    DSpaceCategory category, {
+    bool force = false,
+  }) async {
     if (mounted) {
       setState(() {
         _isLoadingItems = true;
@@ -323,7 +326,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
       final response = await _client.publicGet(
         category.url,
         acceptedStatusCodes: const <int>{200},
-        cacheDuration: const Duration(hours: 12),
+        cacheDuration: force ? Duration.zero : const Duration(hours: 12),
       );
 
       final parsed = _parseDSpaceItems(await computeJsonDecode(response.body));
@@ -792,7 +795,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
       child: _filteredCategories.isEmpty
           ? const AppEmptyState(message: 'No category found.')
           : AppRefreshScroll(
-              onRefresh: _loadCategories,
+              onRefresh: () => _loadCategories(force: true),
               padding: const EdgeInsets.only(bottom: 24),
               child: Column(
                 children: _filteredCategories.map((c) {
@@ -935,7 +938,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     return Expanded(
       child: AppRefreshScroll(
         controller: _itemsScrollController,
-        onRefresh: () => _loadCategoryItems(_selectedCategory!),
+        onRefresh: () => _loadCategoryItems(_selectedCategory!, force: true),
         padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           children: [
@@ -1141,7 +1144,8 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
               ],
             ),
             AppRefreshButton(
-              onPressed: () => _loadCategoryItems(_selectedCategory!),
+              onPressed: () =>
+                  _loadCategoryItems(_selectedCategory!, force: true),
               isLoading: _isLoadingItems,
             ),
           ],

@@ -31,13 +31,15 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
 
   int _scheduleMinute = DateTime.now().minute;
   int _dayOffset = 0;
-  static const int _maxDayOffset = 7;
 
-  bool get _canDayBack => _dayOffset > 0;
-  bool get _canDayForward => _dayOffset < _maxDayOffset;
+  bool get _canDayBack => _dayOffset > TodayWidget.minDayOffset;
+  bool get _canDayForward => _dayOffset < TodayWidget.maxDayOffset;
 
   void _changeDayOffset(int delta) {
-    final next = (_dayOffset + delta).clamp(0, _maxDayOffset);
+    final next = (_dayOffset + delta).clamp(
+      TodayWidget.minDayOffset,
+      TodayWidget.maxDayOffset,
+    );
     if (next == _dayOffset) return;
     setState(() => _dayOffset = next);
   }
@@ -81,6 +83,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     if (forceRefresh) {
       _cachedData = null;
       _preloadFuture = null;
+      _warmed = false;
     }
     _loadHomeDashboardSnapshotSync();
     _future = _latestData != null
@@ -267,23 +270,29 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     }
   }
 
-  static void _warmQuickAccessPages() {
+  static bool _warmed = false;
+
+  static Future<void> _warmQuickAccessPages() async {
+    if (_warmed) return;
+    _warmed = true;
+    await WidgetsBinding.instance.endOfFrame;
     for (final preload in <Future<void> Function()>[
       ClassSchedulePage.preload,
       ExamSchedule.preload,
+      AlarmPage.preload,
+      CustomSchedulesPage.preload,
       DegreeProgressPage.preload,
       StudentProfile.preload,
-      CustomSchedulesPage.preload,
-      AlarmPage.preload,
     ]) {
-      unawaited(preload());
+      await preload().catchError((_) {});
+      await Future<void>.delayed(const Duration(milliseconds: 16));
     }
   }
 
   Future<void> _warmAndBind({bool forceRefresh = false}) async {
     try {
       if (_latestData != null) {
-        _warmQuickAccessPages();
+        unawaited(_warmQuickAccessPages());
         unawaited(_backgroundRefresh(ignoreMinInterval: forceRefresh));
         return;
       }
@@ -293,7 +302,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
         _latestData = data;
         _future = Future<_HomeData>.value(data);
       });
-      _warmQuickAccessPages();
+      unawaited(_warmQuickAccessPages());
       unawaited(_saveHomeDashboardSnapshot(data));
       if (!forceRefresh) {
         unawaited(_backgroundRefresh());
@@ -361,7 +370,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     try {
       final profileFuture =
           (forceRefresh
-                  ? ProfileService().fetchProfile()
+                  ? ProfileService().fetchProfile(fromGet: true)
                   : ProfileService().getProfile())
               .catchError((e) => null);
 
@@ -373,7 +382,9 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
 
       final advisingFuture =
           (forceRefresh
-                  ? AdvisingService().fetchAdvisingInfo()
+                  ? AdvisingService().fetchAdvisingInfo(
+                      cacheDuration: Duration.zero,
+                    )
                   : AdvisingService().getAdvisingInfo())
               .catchError((e) => null);
 
@@ -765,7 +776,11 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     if (!TodayWidget.isSupported) return;
     final now = DateTime.now();
     await TodayWidget.sync([
-      for (var offset = 0; offset < TodayWidget.dayCount; offset++)
+      for (
+        var offset = TodayWidget.minDayOffset;
+        offset <= TodayWidget.maxDayOffset;
+        offset++
+      )
         _widgetDay(
           _scheduleOn(data, DateTime(now.year, now.month, now.day + offset)),
         ),
@@ -776,7 +791,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     final status = schedule.status;
     return TodayWidgetData(
       day: TodayWidget.dayKey(schedule.day),
-      title: 'Today is ${schedule.weekday}',
+      title: schedule.weekday,
       date: AppTime.formatDayMonth(schedule.day),
       items: schedule.exams.isNotEmpty
           ? [

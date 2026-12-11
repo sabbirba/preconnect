@@ -170,11 +170,16 @@ class ProfileService {
     });
   }
 
-  Future<dynamic> _fetchProfileJson(String path, String operation) async {
+  Future<dynamic> _fetchProfileJson(
+    String path,
+    String operation, {
+    bool force = false,
+  }) async {
     try {
       final response = await _client.authenticatedGet(
         '${ApiConfig.connectApiBase}$path',
         cacheDuration: CacheDurations.profileOverview,
+        bypassCache: force,
       );
       return jsonDecode(response.body);
     } catch (error) {
@@ -192,10 +197,15 @@ class ProfileService {
         ? _fetchProfileJson(
             ApiConfig.miscellaneousInfoPath,
             'Profile miscellaneous data fetch',
+            force: fromGet,
           )
         : null;
     final studentFuture = needsDetails
-        ? _fetchProfileJson(ApiConfig.studentPath, 'Student identity fetch')
+        ? _fetchProfileJson(
+            ApiConfig.studentPath,
+            'Student identity fetch',
+            force: fromGet,
+          )
         : null;
 
     await _syncPortfolios(fromGet: fromGet);

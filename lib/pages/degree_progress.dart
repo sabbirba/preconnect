@@ -200,7 +200,9 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
   }
 
   Future<(ProgressInfo?, ProgressSummary?)> _fetchProgressWithSummary() async {
-    final info = await ProgressService().fetchProgress();
+    final info = await ProgressService().fetchProgress(
+      cacheDuration: Duration.zero,
+    );
     final summary = await ProgressService().getProgressSummary(fromFetch: true);
     return (info, summary);
   }
@@ -232,6 +234,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
       final freshScheduleJson = await ScheduleService()
           .fetchStudentScheduleForSemester(
             semesterSessionId: currentSessionSemesterId,
+            fromGet: true,
           );
       final (freshInfo, freshSummary) = await progressFuture;
       final freshSections = section.parseSectionsFromScheduleJson(
@@ -270,6 +273,69 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
         });
       }
     }
+  }
+
+  Map<String, String> _courseTitleMap(ProgressInfo info) {
+    final titles = <String, String>{};
+    for (final c in [
+      ...info.curriculumCourses.map((c) => (c.code, c.title)),
+      ...info.completedCourses.map((c) => (c.code, c.title)),
+      ...info.inProgressCourses.map((c) => (c.code, c.title)),
+    ]) {
+      final title = c.$2.trim();
+      if (title.isNotEmpty) titles.putIfAbsent(c.$1.toUpperCase(), () => title);
+    }
+    return titles;
+  }
+
+  List<section.Section> _sectionsForDisplay(Map<String, String> titles) {
+    return _currentSemesterSections.where((current) {
+      final resolvedTitle = _resolveCurrentCourseTitle(current, titles).trim();
+      final hasNoRealName =
+          resolvedTitle.isEmpty ||
+          resolvedTitle.toUpperCase() ==
+              current.courseCode.trim().toUpperCase();
+      return !(current.courseCredit <= 0 && hasNoRealName);
+    }).toList();
+  }
+
+  Set<String> _currentCodesFor(ProgressInfo info) => {
+    ..._currentSemesterSections
+        .map((section) => section.courseCode.trim().toUpperCase())
+        .where((code) => code.isNotEmpty),
+    ...info.inProgressCourses
+        .map((c) => c.code.trim().toUpperCase())
+        .where((code) => code.isNotEmpty),
+  };
+
+  Future<ProgressInfo?> _reloadedInfo() async {
+    await _refresh();
+    return mounted ? latestData : null;
+  }
+
+  Future<({ProgressInfo info, Set<String> currentSemesterCodes})?>
+  _reloadedRequirement() async {
+    final info = await _reloadedInfo();
+    if (info == null) return null;
+    return (info: info, currentSemesterCodes: _currentCodesFor(info));
+  }
+
+  Future<CgpaInputs?> _cgpaInputs() async {
+    await _refresh();
+    final info = latestData;
+    if (!mounted || info == null) return null;
+    return (
+      info: info,
+      currentSections: _sectionsForDisplay(_courseTitleMap(info)),
+      currentCgpa: _cgpa,
+      suggested: [
+        for (final item in _buildWishlistCourses(
+          info: info,
+          currentSections: _currentSemesterSections,
+        ))
+          item.course,
+      ],
+    );
   }
 
   @override
@@ -323,43 +389,10 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
               .clamp(0, double.infinity)
               .toDouble();
           final mandatoryByCode = info.mandatoryByCode;
-          final courseTitleByCode = <String, String>{};
-          for (final c in info.curriculumCourses) {
-            final code = c.code.toUpperCase();
-            final title = c.title.trim();
-            if (title.isNotEmpty) {
-              courseTitleByCode[code] = title;
-            }
-          }
-          for (final c in info.completedCourses) {
-            final code = c.code.toUpperCase();
-            if (courseTitleByCode.containsKey(code)) continue;
-            final title = c.title.trim();
-            if (title.isNotEmpty) {
-              courseTitleByCode[code] = title;
-            }
-          }
-          for (final c in info.inProgressCourses) {
-            final code = c.code.toUpperCase();
-            if (courseTitleByCode.containsKey(code)) continue;
-            final title = c.title.trim();
-            if (title.isNotEmpty) {
-              courseTitleByCode[code] = title;
-            }
-          }
-          final currentSectionsForDisplay = _currentSemesterSections.where((
-            current,
-          ) {
-            final resolvedTitle = _resolveCurrentCourseTitle(
-              current,
-              courseTitleByCode,
-            ).trim();
-            final hasNoRealName =
-                resolvedTitle.isEmpty ||
-                resolvedTitle.toUpperCase() ==
-                    current.courseCode.trim().toUpperCase();
-            return !(current.courseCredit <= 0 && hasNoRealName);
-          }).toList();
+          final courseTitleByCode = _courseTitleMap(info);
+          final currentSectionsForDisplay = _sectionsForDisplay(
+            courseTitleByCode,
+          );
           final attemptedCredit = currentSectionsForDisplay.isNotEmpty
               ? currentSectionsForDisplay.fold<double>(
                   0,
@@ -471,6 +504,10 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                           info: info,
                           currentSections: currentSectionsForDisplay,
                           currentCgpa: _cgpa,
+                          suggested: [
+                            for (final item in wishlistCourses) item.course,
+                          ],
+                          onRefresh: _cgpaInputs,
                         ),
                       ),
                     );
@@ -484,7 +521,10 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => AllCoursesPage(info: info),
+                        builder: (_) => AllCoursesPage(
+                          info: info,
+                          onRefresh: _reloadedInfo,
+                        ),
                       ),
                     );
                   },
@@ -511,18 +551,8 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                               builder: (_) => RequirementCoursesPage(
                                 info: info,
                                 headerTitle: item.title,
-                                currentSemesterCodes: {
-                                  ..._currentSemesterSections
-                                      .map(
-                                        (section) => section.courseCode
-                                            .trim()
-                                            .toUpperCase(),
-                                      )
-                                      .where((code) => code.isNotEmpty),
-                                  ...info.inProgressCourses
-                                      .map((c) => c.code.trim().toUpperCase())
-                                      .where((code) => code.isNotEmpty),
-                                },
+                                currentSemesterCodes: _currentCodesFor(info),
+                                onRefresh: _reloadedRequirement,
                               ),
                             ),
                           );

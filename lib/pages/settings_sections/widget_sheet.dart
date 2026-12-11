@@ -6,6 +6,7 @@ import 'package:preconnect/features/schedule/application/today_widget.dart';
 import 'package:preconnect/pages/home.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
+import 'package:preconnect/tools/string_utils.dart';
 
 class WidgetSetupSheet extends StatefulWidget {
   const WidgetSetupSheet({super.key});
@@ -205,9 +206,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
 
   Widget _buildPreviewCard(Color textPrimary, Color textSecondary) {
     final now = DateTime.now();
-    final title = _widgetData?.title.isNotEmpty == true
-        ? _widgetData!.title
-        : 'Today is ${AppTime.weekdayName(now)}';
+    final title = dayHeading(0, AppTime.weekdayName(now));
     final dateText = _widgetData?.date.isNotEmpty == true
         ? _widgetData!.date
         : AppTime.formatDayMonth(now);

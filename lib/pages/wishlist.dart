@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/advising_service.dart';
@@ -9,6 +11,7 @@ import 'package:preconnect/api/wishlist_engine.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
+import 'package:preconnect/tools/storage_keys.dart';
 
 enum _WishlistWindow { open, closed, completed }
 
@@ -173,6 +176,17 @@ class _WishlistPageState extends State<WishlistPage> {
       final confirmed = await _service.fetchConfirmed(portfolioId, publicKey);
       final wishlist = results[0];
       final options = mergeWishlistCourseOptions(wishlist, results[1]);
+      await AppStorage.instance.setString(
+        StorageKeys.wishlistCourses,
+        jsonEncode([
+          for (final course in wishlist)
+            {
+              'code': wishlistCourseCode(course),
+              'name': '${course['name']}',
+              'credit': wishlistCourseCredit(course),
+            },
+        ]),
+      );
 
       if (!mounted) return;
       setState(() {

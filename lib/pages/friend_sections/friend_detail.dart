@@ -120,10 +120,16 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
     super.dispose();
   }
 
-  Future<List<Course>?> _loadMyCourses() async {
+  Future<List<Course>?> _loadMyCourses({bool force = false}) async {
     if (!await AuthService().isLoggedIn()) return null;
     final semesterSessionId = await resolveCurrentSessionSemesterIdWithRetry();
     if (semesterSessionId == null) return null;
+    if (force) {
+      await ScheduleService().fetchStudentScheduleForSemester(
+        semesterSessionId: semesterSessionId,
+        fromGet: true,
+      );
+    }
     final jsonString = await ScheduleService().getStudentScheduleForSemester(
       semesterSessionId: semesterSessionId,
     );
@@ -168,6 +174,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
             friendItem: widget.friend,
             myPhotoUrl: myPhotoUrl,
             isRamadan: widget.isRamadan,
+            onRefresh: () => _loadMyCourses(force: true),
           ),
         ),
       );

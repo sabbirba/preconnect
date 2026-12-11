@@ -118,6 +118,14 @@ class AppStorage {
     if (file != null && file.existsSync()) await file.delete();
   }
 
+  Future<String?> getFreshString(String key) async {
+    if (kIsWeb) return _webCache[key];
+    final prefs = await _getInstance();
+    await prefs.reload();
+    _memCache.remove(key);
+    return getString(key);
+  }
+
   Future<String?> getString(String key) async {
     if (kIsWeb) return _webCache[key];
     if (_memCache.containsKey(key)) return _memCache[key];

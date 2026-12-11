@@ -128,11 +128,6 @@ class ApiClient {
     return _cachedAccessToken;
   }
 
-  Future<bool> hasAccessToken() async {
-    final token = await getAccessToken();
-    return token != null && token.trim().isNotEmpty;
-  }
-
   static const Duration _tokenRefreshLeadTime = Duration(seconds: 60);
 
   Future<TokenRefreshStatus> _refreshTokens() async {

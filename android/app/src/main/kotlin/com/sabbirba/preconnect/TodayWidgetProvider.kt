@@ -39,11 +39,13 @@ class TodayWidgetProvider : HomeWidgetProvider() {
         val now = Calendar.getInstance()
         val offset =
             (TodayWidgetState.selectedOffset(widgetData, now) + intent.getIntExtra(EXTRA_DELTA, 0))
-                .coerceIn(0, TodayWidgetState.MAX_DAY_OFFSET)
+                .coerceIn(TodayWidgetState.MIN_DAY_OFFSET, TodayWidgetState.MAX_DAY_OFFSET)
         widgetData
             .edit()
-            .putInt(TodayWidgetState.SELECTED_DAY, TodayWidgetState.dayKey(TodayWidgetState.dayAfter(now, offset)))
-            .apply()
+            .putInt(
+                TodayWidgetState.SELECTED_DAY,
+                if (offset == 0) 0 else TodayWidgetState.dayKey(TodayWidgetState.dayAfter(now, offset)),
+            ).apply()
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val appWidgetIds =
             appWidgetManager.getAppWidgetIds(ComponentName(context, TodayWidgetProvider::class.java))
@@ -72,7 +74,7 @@ class TodayWidgetProvider : HomeWidgetProvider() {
             views.setOnClickPendingIntent(R.id.today_header, openAppIntent)
             views.setOnClickPendingIntent(R.id.today_prev, shiftDayIntent(context, -1))
             views.setOnClickPendingIntent(R.id.today_next, shiftDayIntent(context, 1))
-            views.setInt(R.id.today_prev, "setImageAlpha", if (state.offset > 0) 255 else DISABLED_ALPHA)
+            views.setInt(R.id.today_prev, "setImageAlpha", if (state.offset > TodayWidgetState.MIN_DAY_OFFSET) 255 else DISABLED_ALPHA)
             views.setInt(
                 R.id.today_next,
                 "setImageAlpha",

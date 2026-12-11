@@ -80,28 +80,33 @@ class AppSelectChip extends StatelessWidget {
                 borderRadius: BorderRadius.circular(resolvedRadius),
                 border: showBorder ? Border.all(color: borderColor) : null,
               ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[
-              AppIcon(
-                icon,
-                size: label == null ? (compact ? 22 : 24) : (compact ? 15 : 16),
-                color: primaryColor,
-              ),
-              if (label != null || showArrow) const Gap(6),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                AppIcon(
+                  icon,
+                  size: label == null
+                      ? (compact ? 22 : 24)
+                      : (compact ? 15 : 16),
+                  color: primaryColor,
+                ),
+                if (label != null || showArrow) const Gap(6),
+              ],
+              if (label != null) Text(label!, style: labelStyle),
+              if (showArrow) ...[
+                if (label != null) Gap(compact ? 4 : 6),
+                AppIcon(
+                  Icons.expand_more_rounded,
+                  size: compact ? 16 : 18,
+                  color: primaryColor,
+                ),
+              ],
             ],
-            if (label != null) Text(label!, style: labelStyle),
-            if (showArrow) ...[
-              if (label != null) Gap(compact ? 4 : 6),
-              AppIcon(
-                Icons.expand_more_rounded,
-                size: compact ? 16 : 18,
-                color: primaryColor,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -115,15 +120,123 @@ class AppChipRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return _ChipFlow(
       children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const Gap(8),
-          Expanded(child: SizedBox(height: 40, child: children[i])),
-        ],
+        for (final child in children) SizedBox(height: 40, child: child),
       ],
     );
   }
+}
+
+class _ChipFlow extends MultiChildRenderObjectWidget {
+  const _ChipFlow({required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderChipFlow();
+}
+
+class _ChipFlowData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderChipFlow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _ChipFlowData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _ChipFlowData> {
+  static const double _gap = 8;
+  static const double _height = 40;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _ChipFlowData) child.parentData = _ChipFlowData();
+  }
+
+  List<List<(RenderBox, double)>> _rows(double maxWidth) {
+    final rows = <List<(RenderBox, double)>>[];
+    var row = <(RenderBox, double)>[];
+    var used = 0.0;
+    for (final child in getChildrenAsList()) {
+      final natural = math.min(child.getMaxIntrinsicWidth(_height), maxWidth);
+      final next = row.isEmpty ? natural : used + _gap + natural;
+      if (row.isNotEmpty && next > maxWidth) {
+        rows.add(row);
+        row = [(child, natural)];
+        used = natural;
+      } else {
+        row.add((child, natural));
+        used = next;
+      }
+    }
+    if (row.isNotEmpty) rows.add(row);
+    return rows;
+  }
+
+  List<double> _widths(List<(RenderBox, double)> row, double maxWidth) {
+    final free = maxWidth - _gap * (row.length - 1);
+    final equal = free / row.length;
+    if (row.every((item) => item.$2 <= equal)) {
+      return List.filled(row.length, equal);
+    }
+    final natural = row.fold(0.0, (sum, item) => sum + item.$2);
+    final extra = math.max(0.0, free - natural) / row.length;
+    return [for (final item in row) item.$2 + extra];
+  }
+
+  double _heightFor(int rows) =>
+      rows == 0 ? 0 : rows * _height + (rows - 1) * _gap;
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final width = constraints.maxWidth;
+    return constraints.constrain(Size(width, _heightFor(_rows(width).length)));
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final rows = _rows(width);
+    var y = 0.0;
+    for (final row in rows) {
+      final widths = _widths(row, width);
+      var x = 0.0;
+      for (var i = 0; i < row.length; i++) {
+        final child = row[i].$1;
+        child.layout(BoxConstraints.tight(Size(widths[i], _height)));
+        (child.parentData! as _ChipFlowData).offset = Offset(x, y);
+        x += widths[i] + _gap;
+      }
+      y += _height + _gap;
+    }
+    size = constraints.constrain(Size(width, _heightFor(rows.length)));
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final children = getChildrenAsList();
+    if (children.isEmpty) return 0;
+    return children.fold(
+          0.0,
+          (sum, child) => sum + child.getMaxIntrinsicWidth(_height),
+        ) +
+        _gap * (children.length - 1);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _heightFor(_rows(width).length);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }
 
 class AppSelectDropdownChip<T> extends StatelessWidget {

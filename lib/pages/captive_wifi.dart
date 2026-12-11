@@ -539,7 +539,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
         }
       },
       child: AppPageScaffold(
-        title: 'Captive Wi-Fi',
+        title: 'Wi-Fi',
         subtitle: _scanning ? 'Scanning…' : 'API Based Session',
         icon: Icons.wifi_rounded,
         actions: [

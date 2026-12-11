@@ -8,6 +8,7 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/holiday.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/time_utils.dart';
+import 'package:preconnect/tools/string_utils.dart';
 
 CalendarEntry? currentOrUpcomingCalendarEntry(
   Iterable<CalendarEntry> items,
@@ -331,7 +332,7 @@ class _CalendarCard extends StatelessWidget {
                         if (item.department.isNotEmpty)
                           TextSpan(
                             text:
-                                '${item.faculty.isNotEmpty ? ' • ' : ''}${item.department}',
+                                '${item.faculty.isNotEmpty ? ' • ' : ''}${displayTitle(item.department)}',
                           ),
                         if (item.actor.isNotEmpty)
                           TextSpan(

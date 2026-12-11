@@ -17,9 +17,11 @@ class CompareSchedulesPage extends StatefulWidget {
     required this.friendItem,
     this.myPhotoUrl,
     this.isRamadan = false,
+    this.onRefresh,
   });
 
   final List<Course>? personalSchedule;
+  final Future<List<Course>?> Function()? onRefresh;
   final FriendSchedule friendItem;
   final String? myPhotoUrl;
   final bool isRamadan;
@@ -221,6 +223,7 @@ class CompareSchedulesPage extends StatefulWidget {
 
 class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
   final Set<String> _pinnedEntries = <String>{};
+  late List<Course>? _personal = widget.personalSchedule;
   bool _isRefreshing = false;
   final ScrollController _scrollController = ScrollController();
   late final HighlightScrollCoordinator _highlightScroll =
@@ -266,7 +269,15 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
     if (_isRefreshing) return;
     setState(() => _isRefreshing = true);
     try {
-      await _loadPins();
+      final (next, _) = await (
+        widget.onRefresh?.call() ?? Future<List<Course>?>.value(),
+        _loadPins(),
+      ).wait;
+      if (mounted && next != null && next.isNotEmpty) {
+        setState(() => _personal = next);
+      }
+    } catch (_) {
+      if (mounted) showAppBanner('Could not refresh your schedule.');
     } finally {
       if (mounted) setState(() => _isRefreshing = false);
     }
@@ -342,7 +353,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
       }
     }
 
-    final myCourses = widget.personalSchedule ?? const <Course>[];
+    final myCourses = _personal ?? const <Course>[];
     for (final code in commonClasses) {
       final days = _commonDaysForCode(
         code,
@@ -471,11 +482,11 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final title = 'Compare Schedules';
+    final title = 'Compare';
     final subtitle =
         'With ${widget.friendItem.name.trim().isEmpty ? 'Friend' : widget.friendItem.name}';
 
-    if (widget.personalSchedule == null || widget.personalSchedule!.isEmpty) {
+    if (_personal == null || _personal!.isEmpty) {
       return AppPageScaffold(
         title: title,
         subtitle: subtitle,
@@ -495,7 +506,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
     }
 
     final comparison = CompareSchedulesPage.compareSchedules(
-      widget.personalSchedule!,
+      _personal!,
       widget.friendItem.courses,
       widget.isRamadan,
     );
@@ -576,9 +587,9 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
       actions: [
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],
-      body: ListView(
+      body: AppRefreshList(
+        onRefresh: _refresh,
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
         children: scheduleWidgets,
       ),
     );
@@ -588,9 +599,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
     final textPrimary = AppPalette.textPrimary(context);
     final textSecondary = AppPalette.textSecondary(context);
 
-    final myUniqueCount = uniqueCourseCount(
-      widget.personalSchedule ?? const [],
-    );
+    final myUniqueCount = uniqueCourseCount(_personal ?? const []);
     final friendUniqueCount = uniqueCourseCount(widget.friendItem.courses);
 
     return AppCard(

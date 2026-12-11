@@ -582,7 +582,10 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
     final normalizedCourseTitle = courseTitle.trim();
     if (normalizedCourseTitle.isNotEmpty || normalizedCourseCode.isNotEmpty) {
       room.courses.add(
-        _RoomCourse(code: normalizedCourseCode, name: normalizedCourseTitle),
+        _RoomCourse(
+          code: normalizedCourseCode,
+          name: displayTitle(normalizedCourseTitle),
+        ),
       );
     }
     for (final slot in schedules) {
@@ -908,7 +911,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
   String _roomHeaderSubtitle(_FreeRoomSlot slot) {
     final roomName = slot.roomName.trim();
     if (roomName.isNotEmpty && roomName != slot.roomNumber.trim()) {
-      return roomName;
+      return displayTitle(roomName);
     }
     return '';
   }

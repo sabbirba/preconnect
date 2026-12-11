@@ -45,4 +45,5 @@ class StorageKeys {
   static String examMapFinal(int semesterSessionId) =>
       'exammap_final_${semesterSessionId}_v1';
   static const String wishlistQueue = 'wishlist_queue_v1';
+  static const String wishlistCourses = 'wishlist_courses_v1';
 }

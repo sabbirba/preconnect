@@ -32,6 +32,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
   Map<String, FriendMetadata> _metadata = {};
   final FriendScheduleStore _store = FriendScheduleStore();
   final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _nicknameController = TextEditingController();
   bool _isPicking = false;
   String _searchQuery = '';
   bool _isRamadan = false;
@@ -56,6 +57,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
   void dispose() {
     unbindRefreshBus(_onRefreshSignal);
     _searchController.dispose();
+    _nicknameController.dispose();
     super.dispose();
   }
 
@@ -322,9 +324,8 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
   }
 
   Future<String?> _editNickname(FriendScheduleItem item) async {
-    final controller = TextEditingController(
-      text: item.metadata?.nickname ?? '',
-    );
+    final controller = _nicknameController
+      ..text = item.metadata?.nickname ?? '';
 
     final result = await showAppBottomSheet<String>(
       context,
@@ -377,7 +378,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
         );
       },
     );
-    controller.dispose();
     if (result == null) return null;
 
     final friendId = item.friend.id;
@@ -429,7 +429,9 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
             onPressed: _exportAllFriendSchedules,
             icon: const AppIcon(Icons.ios_share_rounded),
             tooltip: 'Export Friend Codes',
-          ),
+          )
+        else
+          AppRefreshButton(onPressed: _handleRefresh, isLoading: false),
       ],
       body: AppRefreshList(
         onRefresh: _handleRefresh,

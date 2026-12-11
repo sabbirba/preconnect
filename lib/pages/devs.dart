@@ -357,7 +357,7 @@ class _DevsPageState extends State<DevsPage> {
       builder: (context, snapshot) {
         final subtitle = snapshot.data ?? 'App Version';
         return AppPageScaffold(
-          title: 'Devs & Support',
+          title: 'Devs',
           subtitle: subtitle,
           icon: Icons.developer_mode_outlined,
           iconWidget: const PreConnectGitHubIcon(size: 24),

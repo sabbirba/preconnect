@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/api/repository_cache.dart';
+import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/pages/shared_widgets/metric_tile.dart';
@@ -12,17 +14,28 @@ import 'package:preconnect/tools/string_utils.dart';
 
 part 'shared_widgets/cgpa_models.dart';
 
+typedef CgpaInputs = ({
+  ProgressInfo info,
+  List<section.Section> currentSections,
+  String currentCgpa,
+  List<CurriculumCourse> suggested,
+});
+
 class CgpaCalculatorPage extends StatefulWidget {
   const CgpaCalculatorPage({
     super.key,
     required this.info,
     required this.currentSections,
     required this.currentCgpa,
+    required this.suggested,
+    required this.onRefresh,
   });
 
   final ProgressInfo info;
   final List<section.Section> currentSections;
   final String currentCgpa;
+  final List<CurriculumCourse> suggested;
+  final Future<CgpaInputs?> Function() onRefresh;
 
   @override
   State<CgpaCalculatorPage> createState() => _CgpaCalculatorPageState();
@@ -31,18 +44,62 @@ class CgpaCalculatorPage extends StatefulWidget {
 class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   final List<_CurrentCourseDraft> _currentCourses = <_CurrentCourseDraft>[];
   final List<_PlannedCourseDraft> _plannedCourses = <_PlannedCourseDraft>[];
+  final List<int> _plannedTerms = <int>[];
+  int? _advisedTerm;
+  int _savedTerm = 0;
   final List<_CompletedCourseDraft> _completedCourses =
       <_CompletedCourseDraft>[];
   final Map<String, String> _titleByCode = <String, String>{};
   final Map<String, bool> _mandatoryByCode = <String, bool>{};
+  final Map<String, double> _creditByCode = <String, double>{};
+  late ProgressInfo _info = widget.info;
+  late List<section.Section> _sections = widget.currentSections;
+  late String _cgpa = widget.currentCgpa;
+  late List<CurriculumCourse> _suggested = widget.suggested;
+  bool _isRefreshing = false;
+  final TextEditingController _codeController = TextEditingController();
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    _seed();
+    _loadFromStorage();
+  }
+
+  void _seed() {
     _buildTitleMap();
     _seedCompletedCourses();
     _seedCurrentCourses();
-    _loadFromStorage();
+  }
+
+  Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    setState(() => _isRefreshing = true);
+    try {
+      final next = await widget.onRefresh();
+      if (!mounted || next == null) return;
+      setState(() {
+        for (final draft in [..._currentCourses, ..._completedCourses]) {
+          draft.dispose();
+        }
+        _currentCourses.clear();
+        _completedCourses.clear();
+        _titleByCode.clear();
+        _mandatoryByCode.clear();
+        _creditByCode.clear();
+        _info = next.info;
+        _sections = next.currentSections;
+        _cgpa = next.currentCgpa;
+        _suggested = next.suggested;
+        _advisedTerm = null;
+        _seed();
+      });
+      await _loadFromStorage();
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
   }
 
   Future<String> _storageKey() async {
@@ -66,6 +123,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
     final plannedList = _plannedCourses.map((draft) {
       return {
+        'term': draft.term,
         'code': draft.codeValue,
         'title': draft.titleValue,
         'credit': draft.creditValue,
@@ -81,21 +139,80 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     }
 
     final key = await _storageKey();
-    if (currentGrades.isEmpty && plannedList.isEmpty && retakeGrades.isEmpty) {
+    _savedTerm = _currentTerm;
+    if (currentGrades.isEmpty &&
+        plannedList.isEmpty &&
+        retakeGrades.isEmpty &&
+        _plannedTerms.isEmpty) {
       await AppStorage.instance.setString(key, '');
       return;
     }
 
     final payload = jsonEncode({
       'currentGrades': currentGrades,
+      'currentTerm': _currentTerm,
+      'plannedTerms': _plannedTerms,
       'plannedCourses': plannedList,
       'retakeGrades': retakeGrades,
     });
     await AppStorage.instance.setString(key, payload);
   }
 
+  int get _currentTerm {
+    final advised = _advisedTerm;
+    if (advised != null && advised > 0) return advised;
+    final semesters = {
+      for (final draft in _completedCourses)
+        if (draft.semesterValue.isNotEmpty) draft.semesterValue,
+    };
+    final counted = semesters.length + 1;
+    return counted > _savedTerm ? counted : _savedTerm;
+  }
+
+  int get _nextTerm =>
+      _plannedTerms.isEmpty ? _currentTerm + 1 : _plannedTerms.last + 1;
+
+  Future<void> _loadAdvisedTerm() async {
+    if (_advisedTerm != null) return;
+    try {
+      final stored = await RepositoryCache.instance.readStringMap({
+        'noOfSemester',
+      });
+      _advisedTerm = int.tryParse((stored['noOfSemester'] ?? '').trim()) ?? 0;
+    } catch (_) {
+      _advisedTerm = 0;
+    }
+  }
+
+  bool _normalizeTerms() {
+    final first = _currentTerm + 1;
+    var changed = _savedTerm != _currentTerm;
+    for (final draft in [..._plannedCourses]) {
+      if (draft.term <= 0) {
+        draft.term = first;
+        changed = true;
+      } else if (draft.term < first) {
+        _plannedCourses.remove(draft);
+        draft.dispose();
+        changed = true;
+      }
+    }
+    final terms = {
+      for (final term in _plannedTerms)
+        if (term >= first) term,
+      for (final draft in _plannedCourses) draft.term,
+    }.toList()..sort();
+    if (terms.length != _plannedTerms.length) changed = true;
+    _plannedTerms
+      ..clear()
+      ..addAll(terms);
+    return changed;
+  }
+
   Future<void> _loadFromStorage() async {
     try {
+      await _loadAdvisedTerm();
+      if (mounted) setState(() {});
       final key = await _storageKey();
       final raw = await AppStorage.instance.getString(key);
       if (raw == null || raw.trim().isEmpty) return;
@@ -112,6 +229,15 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         }
       }
 
+      final savedCurrent = decoded['currentTerm'];
+      if (savedCurrent is num) _savedTerm = savedCurrent.toInt();
+
+      final savedTerms = decoded['plannedTerms'];
+      _plannedTerms.clear();
+      if (savedTerms is List) {
+        _plannedTerms.addAll(savedTerms.whereType<num>().map((t) => t.toInt()));
+      }
+
       final plannedList = decoded['plannedCourses'];
       if (plannedList is List) {
         for (final draft in _plannedCourses) {
@@ -124,8 +250,10 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             final title = (item['title'] ?? '').toString();
             final credit = (item['credit'] ?? '3').toString();
             final grade = (item['grade'] ?? 'A').toString();
+            final term = item['term'];
             _plannedCourses.add(
               _PlannedCourseDraft(
+                term: term is num ? term.toInt() : 0,
                 code: code,
                 title: title,
                 credit: credit,
@@ -146,27 +274,16 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         }
       }
 
+      final changed = _normalizeTerms();
       if (mounted) {
         setState(() {});
       }
+      if (changed) await _saveToStorage();
     } catch (_) {}
   }
 
-  bool get _hasCurrentModifications =>
-      _currentCourses.any((draft) => draft.grade != 'A');
-
   bool get _hasCompletedRetakeModifications =>
       _completedCourses.any((draft) => draft.hasRetakeSelection);
-
-  void _resetCurrentCourses() {
-    setState(() {
-      for (final draft in _currentCourses) {
-        draft.grade = 'A';
-      }
-    });
-    _saveToStorage();
-    showAppBanner('Current course grades reset to A');
-  }
 
   void _resetCompletedRetakes() {
     setState(() {
@@ -180,6 +297,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
   @override
   void dispose() {
+    _codeController.dispose();
+    _titleController.dispose();
+    _searchController.dispose();
     for (final draft in _currentCourses) {
       draft.dispose();
     }
@@ -193,14 +313,17 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   }
 
   void _buildTitleMap() {
-    _mandatoryByCode.addAll(widget.info.mandatoryByCode);
-    for (final course in widget.info.curriculumCourses) {
+    _mandatoryByCode.addAll(_info.mandatoryByCode);
+    for (final course in _info.curriculumCourses) {
       final code = course.code.trim().toUpperCase();
       final title = course.title.trim();
+      if (code.isNotEmpty && course.credit > 0) {
+        _creditByCode[code] = course.credit.toDouble();
+      }
       if (code.isEmpty || title.isEmpty) continue;
       _titleByCode[code] = title;
     }
-    for (final course in widget.info.completedCourses) {
+    for (final course in _info.completedCourses) {
       final code = course.code.trim().toUpperCase();
       final title = course.title.trim();
       if (code.isEmpty || title.isEmpty) continue;
@@ -209,7 +332,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   }
 
   void _seedCompletedCourses() {
-    final completed = [...widget.info.completedCourses]
+    final completed = [..._info.completedCourses]
       ..sort(
         (a, b) => _semesterRank(
           a.semesterSession,
@@ -232,7 +355,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
   void _seedCurrentCourses() {
     final seen = <String>{};
-    final sorted = [...widget.currentSections]
+    final sorted = [..._sections]
       ..sort((a, b) => compareNaturalText(a.courseCode, b.courseCode));
     for (final item in sorted) {
       final code = item.courseCode.trim().toUpperCase();
@@ -248,7 +371,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         ),
       );
     }
-    for (final item in widget.info.inProgressCourses) {
+    for (final item in _info.inProgressCourses) {
       final code = item.code.trim().toUpperCase();
       if (code.isEmpty || seen.contains(code)) continue;
       seen.add(code);
@@ -268,15 +391,22 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   Widget build(BuildContext context) {
     final expectedResult = _buildExpectedResult();
     return AppPageScaffold(
-      title: 'Expected CGPA',
+      title: 'CGPA',
       subtitle: 'Grade Calculator',
       icon: Icons.calculate_outlined,
+      actions: [
+        AppRefreshButton(onPressed: _refresh, isLoading: _isRefreshing),
+      ],
       body: ListView(
         padding: kPageListPadding,
         children: [
           _buildSummaryCard(context, expectedResult),
           const Gap(16),
-          const AppSectionTitle(title: 'Current Courses'),
+          _buildSectionHeader(
+            context,
+            title: 'Current Courses',
+            subtitle: _termLabel(_currentTerm, _currentCourses),
+          ),
           const Gap(12),
           ..._currentCourses.map((draft) {
             return Padding(
@@ -284,97 +414,31 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
               child: _buildCurrentCourseCard(context, draft),
             );
           }),
-          if (_hasCurrentModifications)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Center(
-                child: AppActionButton(
-                  onPressed: _resetCurrentCourses,
-                  icon: Icons.refresh_rounded,
-                  iconSize: 16,
-                  label: 'Reset',
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 9,
-                  ),
-                  borderRadius: 14,
-                ),
-              ),
-            ),
           const Gap(16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AppSectionTitle(title: 'Planned Courses'),
-                    if (_plannedSummary() case final summary?) ...[
-                      const Gap(2),
-                      Text(
-                        summary,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppPalette.textSecondary(context),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const Gap(12),
-              AppActionButton(
-                onPressed: _showAddPlannedCourseSheet,
-                icon: Icons.add_rounded,
-                label: 'Add Course',
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-              ),
-            ],
+          _buildSectionHeader(
+            context,
+            title: 'Planned Courses',
+            subtitle: _plannedSummary(),
+            trailing: AppActionButton(
+              onPressed: _addTerm,
+              icon: Icons.add_rounded,
+              label: 'Add Semester',
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            ),
           ),
           const Gap(12),
-          if (_plannedCourses.isEmpty)
-            InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: _showAddPlannedCourseSheet,
-              child: AppCard(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AppIcon(
-                          Icons.add_circle_outline_rounded,
-                          size: 18,
-                          color: AppPalette.primary,
-                        ),
-                        const Gap(8),
-                        Text(
-                          'Add hypothetical or future course',
-                          style: TextStyle(
-                            color: AppPalette.primary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            ..._plannedCourses.map((draft) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _buildPlannedCourseCard(context, draft),
-              );
-            }),
+          if (_plannedTerms.isEmpty && _extraRetakeCourses.isEmpty)
+            _buildAddCoursesCard(
+              label: 'Plan ${ordinalWord(_nextTerm)} Semester',
+              onTap: _addTerm,
+            ),
+          for (final term in _plannedTerms) ..._buildTermSection(context, term),
+          ..._extraRetakeCourses.map((draft) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildRetakeCourseCard(context, draft),
+            );
+          }),
           const Gap(16),
           const AppSectionTitle(title: 'Completed Courses'),
           const Gap(12),
@@ -406,12 +470,300 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     );
   }
 
+  Widget _buildSectionHeader(
+    BuildContext context, {
+    required String title,
+    String? subtitle,
+    Widget? trailing,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppSectionTitle(title: title),
+              if (subtitle != null && subtitle.isNotEmpty) ...[
+                const Gap(2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppPalette.textSecondary(context),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (trailing != null) ...[const Gap(12), trailing],
+      ],
+    );
+  }
+
+  Widget _buildAddCoursesCard({
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: AppCard(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AppIcon(
+                    Icons.add_circle_outline_rounded,
+                    size: 18,
+                    color: AppPalette.primary,
+                  ),
+                  const Gap(8),
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: AppPalette.primary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildTermSection(BuildContext context, int term) {
+    final courses = _plannedCourses
+        .where((draft) => draft.term == term)
+        .toList();
+    final name = ordinalWord(term);
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$name Semester',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppPalette.textPrimary(context),
+                  ),
+                ),
+                const Gap(2),
+                Text(
+                  courses.isEmpty
+                      ? 'No courses yet'
+                      : _termStats(term, courses),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppPalette.textSecondary(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Gap(8),
+          AppGlassIconButton(
+            icon: Icons.add_rounded,
+            tooltip: 'Add Course',
+            onTap: () => _showAddPlannedCourseSheet(term),
+          ),
+          const Gap(8),
+          AppGlassIconButton(
+            icon: Icons.delete_outline_rounded,
+            tooltip: 'Delete Semester',
+            color: AppPalette.danger,
+            onTap: () => _removeTerm(term),
+          ),
+        ],
+      ),
+      const Gap(10),
+      if (courses.isEmpty)
+        _buildAddCoursesCard(
+          label: 'Add from wishlist or next semester',
+          onTap: () => _showAddPlannedCourseSheet(term),
+        ),
+      for (final draft in courses)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _buildPlannedCourseCard(context, draft),
+        ),
+      const Gap(4),
+    ];
+  }
+
+  ({double credits, double gpa}) _termGpa(Iterable<_CurrentCourseDraft> list) {
+    var credits = 0.0;
+    var qualityPoints = 0.0;
+    for (final draft in list) {
+      final snapshot = draft.toSnapshot();
+      if (!snapshot.countsToGpa) continue;
+      credits += snapshot.credit;
+      qualityPoints += snapshot.qualityPoints;
+    }
+    return (credits: credits, gpa: credits <= 0 ? 0 : qualityPoints / credits);
+  }
+
+  String _termStats(int term, Iterable<_CurrentCourseDraft> list) {
+    final stats = _termGpa(list);
+    final cgpa = _buildExpectedResult(throughTerm: term).expectedCgpa;
+    final parts = [
+      if (stats.credits > 0) 'GPA ${stats.gpa.toStringAsFixed(2)}',
+      'CGPA ${cgpa.toStringAsFixed(2)}',
+      creditLabel(stats.credits),
+    ];
+    return parts.join('  •  ');
+  }
+
+  String _termLabel(int term, Iterable<_CurrentCourseDraft> list) {
+    final name = '${ordinalWord(term)} Semester';
+    if (list.isEmpty) return name;
+    return '$name  •  ${_termStats(term, list)}';
+  }
+
+  Future<void> _addTerm() async {
+    final term = _nextTerm;
+    setState(() => _plannedTerms.add(term));
+    _saveToStorage();
+    await _showAddPlannedCourseSheet(term);
+  }
+
+  Future<bool> _removeTerm(int term) {
+    final courses = _plannedCourses
+        .where((draft) => draft.term == term)
+        .toList();
+    final name = '${ordinalWord(term)} Semester';
+    return showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.delete_outline_rounded,
+      title: 'Delete Semester',
+      message: courses.isEmpty
+          ? 'Delete the $name plan?'
+          : 'Delete the $name plan and its ${courses.length} ${courses.length == 1 ? 'course' : 'courses'}?',
+      confirmLabel: 'Delete',
+      confirmColor: AppPalette.danger,
+      onConfirm: () async {
+        setState(() {
+          for (final draft in courses) {
+            _plannedCourses.remove(draft);
+            draft.dispose();
+          }
+          _plannedTerms.remove(term);
+          for (var i = 0; i < _plannedTerms.length; i++) {
+            if (_plannedTerms[i] > term) _plannedTerms[i] -= 1;
+          }
+          for (final draft in _plannedCourses) {
+            if (draft.term > term) draft.term -= 1;
+          }
+        });
+        _saveToStorage();
+        showAppBanner('Deleted $name');
+      },
+    );
+  }
+
   List<_CompletedCourseDraft> get _selectedRetakeCourses {
     final list = _completedCourses
         .where((draft) => draft.hasRetakeSelection)
         .toList();
     list.sort((a, b) => compareNaturalText(a.codeValue, b.codeValue));
     return list;
+  }
+
+  List<_CompletedCourseDraft> get _extraRetakeCourses {
+    final taken = {
+      for (final draft in [..._currentCourses, ..._plannedCourses])
+        draft.codeValue,
+    };
+    final seen = <String>{};
+    return [
+      for (final draft in _selectedRetakeCourses)
+        if (!taken.contains(draft.codeValue) && seen.add(draft.codeValue))
+          draft,
+    ];
+  }
+
+  Future<void> _pickCompletedRetake(_CompletedCourseDraft draft) async {
+    final selected = await _pickGrade(
+      courseCode: draft.codeValue,
+      subtitle: 'Choose retake grade',
+      currentGrade: draft.selectedRetakeGrade ?? draft.completedGrade,
+      resetGrade: draft.completedGrade,
+      isRetake: true,
+    );
+    if (!mounted || selected == null) return;
+    final wasReset = selected == draft.completedGrade;
+    setState(() {
+      draft.selectedRetakeGrade = wasReset ? null : selected;
+    });
+    _saveToStorage();
+    showAppBanner(
+      wasReset
+          ? '${draft.codeValue} retake reset'
+          : '${draft.codeValue} retake set to $selected',
+    );
+  }
+
+  Widget _buildRetakeCourseCard(
+    BuildContext context,
+    _CompletedCourseDraft draft,
+  ) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => _pickCompletedRetake(draft),
+      child: AppCard(
+        child: Row(
+          children: [
+            Expanded(
+              child: _buildCourseCard(
+                badgeLabel: draft.selectedRetakeGrade ?? draft.completedGrade,
+                codeLine: draft.codeValue,
+                titleLine: draft.titleValue,
+                creditLine: draft.creditValue,
+                statusLabel: 'Retake',
+                statusColor: AppPalette.info,
+                trailingNote: 'Was ${draft.completedGrade}',
+              ),
+            ),
+            const Gap(4),
+            IconButton(
+              onPressed: () {
+                setState(() {
+                  for (final item in _completedCourses) {
+                    if (item.codeValue == draft.codeValue) {
+                      item.selectedRetakeGrade = null;
+                    }
+                  }
+                });
+                _saveToStorage();
+                showAppBanner('${draft.codeValue} retake removed');
+              },
+              icon: AppIcon(
+                Icons.delete_outline_rounded,
+                size: 20,
+                color: AppPalette.textSecondary(context),
+              ),
+              tooltip: 'Remove',
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Set<String> get _completedEffectiveCodes {
@@ -494,20 +846,14 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       courseCode: draft.codeValue,
       subtitle: 'Choose expected grade',
       currentGrade: draft.grade,
-      resetGrade: 'A',
       isRetake: isRetake,
     );
     if (!mounted || selected == null) return;
-    final wasReset = selected == 'A' && draft.grade != 'A';
     setState(() {
       draft.grade = selected;
     });
     _saveToStorage();
-    showAppBanner(
-      wasReset
-          ? '${draft.codeValue} reset to A'
-          : '${draft.codeValue} grade set to $selected',
-    );
+    showAppBanner('${draft.codeValue} grade set to $selected');
   }
 
   Future<bool> _removePlanned(_PlannedCourseDraft draft) {
@@ -662,7 +1008,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                     Text(
                       draft.titleValue.isEmpty
                           ? 'Planned Course'
-                          : draft.titleValue,
+                          : displayTitle(draft.titleValue),
                       style: TextStyle(
                         color: AppPalette.textSecondary(context),
                         fontSize: 11,
@@ -711,11 +1057,190 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     );
   }
 
-  Future<void> _showAddPlannedCourseSheet() async {
-    final codeController = TextEditingController();
-    final titleController = TextEditingController();
+  Future<List<_CourseOption>> _loadWishlistOptions() async {
+    final byCode = <String, _CourseOption>{};
+    for (final key in [
+      StorageKeys.wishlistCourses,
+      StorageKeys.wishlistQueue,
+    ]) {
+      try {
+        final raw = await AppStorage.instance.getString(key);
+        if (raw == null || raw.trim().isEmpty) continue;
+        final decoded = jsonDecode(raw);
+        if (decoded is! List) continue;
+        for (final item in decoded.whereType<Map>()) {
+          final code = _optionCode('${item['code'] ?? ''}');
+          if (code.isEmpty) continue;
+          final name = '${item['name'] ?? ''}'.trim();
+          final credit = item['credit'];
+          byCode.putIfAbsent(
+            code,
+            () => _CourseOption(
+              code: code,
+              title: name.isNotEmpty ? name : (_titleByCode[code] ?? ''),
+              credit: credit is num && credit > 0
+                  ? credit.toDouble()
+                  : (_creditByCode[code] ?? 3),
+            ),
+          );
+        }
+      } catch (_) {}
+    }
+    for (final course in _suggested) {
+      final code = _optionCode(course.code);
+      if (code.isEmpty) continue;
+      byCode.putIfAbsent(
+        code,
+        () => _CourseOption(
+          code: code,
+          title: _titleByCode[code] ?? course.title.trim(),
+          credit: course.credit > 0 ? course.credit.toDouble() : 3,
+        ),
+      );
+    }
+    return _rankOptions(byCode.values);
+  }
+
+  List<_CourseOption> _rankOptions(Iterable<_CourseOption> options) {
+    final current = {for (final draft in _currentCourses) draft.codeValue};
+    final retakes = _completedEffectiveCodes;
+    int rank(_CourseOption option) {
+      if (!_titleByCode.containsKey(option.code)) return 3;
+      if (retakes.contains(option.code)) return 1;
+      return (_mandatoryByCode[courseCodeKey(option.code)] ?? false) ? 0 : 2;
+    }
+
+    return options.where((option) => !current.contains(option.code)).toList()
+      ..sort((a, b) {
+        final byRank = rank(a).compareTo(rank(b));
+        return byRank != 0 ? byRank : compareNaturalText(a.code, b.code);
+      });
+  }
+
+  Future<({String label, List<_CourseOption> options})?>
+  _loadNextSemesterOptions() async {
+    try {
+      final service = SeatStatusService();
+      final details = await service.preloadData();
+      final id = service.liveSemesterId;
+      final label = service.liveSemesterLabel;
+      if (id == null || label == null) return null;
+      final byCode = <String, _CourseOption>{};
+      for (final item in details.values) {
+        if (item.semesterSessionId != id || item.parentSectionId != null) {
+          continue;
+        }
+        final code = _optionCode(item.courseCode);
+        if (code.isEmpty) continue;
+        final credit = item.courseCredit > 0
+            ? item.courseCredit.toDouble()
+            : (_creditByCode[code] ?? 0.0);
+        if (credit <= 0) continue;
+        byCode.putIfAbsent(
+          code,
+          () => _CourseOption(
+            code: code,
+            title: _titleByCode[code] ?? displayTitle(item.courseName),
+            credit: credit,
+          ),
+        );
+      }
+      if (byCode.isEmpty) return null;
+      return (label: label, options: _rankOptions(byCode.values));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _optionCode(String raw) =>
+      raw.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+
+  void _addPlanned(_PlannedCourseDraft draft) {
+    setState(() => _plannedCourses.add(draft));
+    _saveToStorage();
+    showAppBanner('Added ${draft.codeValue}');
+  }
+
+  void _removePlannedCode(String code) {
+    final draft = _plannedCourses
+        .where((item) => item.codeValue == code)
+        .firstOrNull;
+    if (draft == null) return;
+    setState(() => _plannedCourses.remove(draft));
+    draft.dispose();
+    _saveToStorage();
+    showAppBanner('Removed $code');
+  }
+
+  Widget _sheetLabel(String text, Color color) {
+    return Text(
+      text,
+      style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600),
+    );
+  }
+
+  Widget _optionTile(
+    BuildContext context,
+    _CourseOption option, {
+    required int term,
+    required VoidCallback onTap,
+  }) {
+    final planned = _plannedCourses
+        .where((item) => item.codeValue == option.code)
+        .firstOrNull;
+    final isCurrent = _currentCourses.any(
+      (item) => item.codeValue == option.code,
+    );
+    final isRetake = _completedEffectiveCodes.contains(option.code);
+    final isRequired = _mandatoryByCode[courseCodeKey(option.code)] ?? false;
+    final (String status, Color color) = isCurrent
+        ? ('Current', AppPalette.textSecondary(context))
+        : planned != null
+        ? (
+            planned.term == term ? 'Added' : ordinalWord(planned.term),
+            AppPalette.accent,
+          )
+        : isRetake
+        ? ('Retake', AppPalette.info)
+        : !_titleByCode.containsKey(option.code)
+        ? ('Outside', AppPalette.textSecondary(context))
+        : (
+            isRequired ? 'Required' : 'Elective',
+            CourseRow.requirementColor(isRequired),
+          );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: isCurrent ? null : onTap,
+        child: AppCard(
+          child: CourseRow(
+            badge: planned?.grade ?? '+',
+            badgeColor: planned != null
+                ? AppPalette.accent
+                : AppPalette.primary,
+            code: option.code,
+            title: option.title,
+            credit: creditLabel(option.credit),
+            status: status,
+            statusColor: color,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAddPlannedCourseSheet(int term) async {
+    const customSource = 'Custom';
+    const chunk = 24;
+    final codeController = _codeController..clear();
+    final titleController = _titleController..clear();
+    final searchController = _searchController..clear();
     var selectedCredit = '3';
     var selectedGrade = 'A';
+    var query = '';
+    var visible = chunk;
+    VoidCallback? onSearch;
     final creditOptions = [
       '1',
       '1.5',
@@ -731,62 +1256,98 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     ];
 
     try {
+      final wishlist = await _loadWishlistOptions();
+      final next = await _loadNextSemesterOptions();
+      if (!mounted) return;
+      final sources = <String, List<_CourseOption>>{
+        if (wishlist.isNotEmpty) 'Wishlist': wishlist,
+        if (next != null) next.label: next.options,
+      };
+      var source = sources.keys.firstOrNull ?? customSource;
+
       await showAppBottomSheet<void>(
         context,
         title: 'Add Planned Course',
-        subtitle: 'Simulate a future or hypothetical course',
+        subtitle: '${ordinalWord(term)} Semester',
         initialChildSize: 0.9,
         builder: (sheetContext, textPrimary, textSecondary) {
           return StatefulBuilder(
             builder: (dialogContext, setDialogState) {
+              if (onSearch == null) {
+                onSearch = () {
+                  if (query == searchController.text) return;
+                  setDialogState(() {
+                    query = searchController.text;
+                    visible = chunk;
+                  });
+                };
+                searchController.addListener(onSearch!);
+              }
               final dragController = bottomSheetScrollController(sheetContext);
+              final isCustom = source == customSource;
+              final options = sources[source] ?? const <_CourseOption>[];
+              final needle = query.trim().toUpperCase();
+              final compact = _optionCode(needle);
+              final filtered = needle.isEmpty
+                  ? options
+                  : options
+                        .where(
+                          (item) =>
+                              item.code.contains(compact) ||
+                              item.title.toUpperCase().contains(needle),
+                        )
+                        .toList();
+              final shown = filtered.take(visible).toList();
               return ListView(
                 controller: dragController,
                 physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.only(top: 10, bottom: 24),
                 children: [
-                  _sheetTextField(
-                    codeController,
-                    capitalization: TextCapitalization.characters,
-                    label: 'Course Code',
-                    hint: 'e.g. CSE421',
-                    textPrimary: textPrimary,
-                    textSecondary: textSecondary,
-                  ),
-                  const Gap(12),
-                  _sheetTextField(
-                    titleController,
-                    capitalization: TextCapitalization.words,
-                    label: 'Course Title (Optional)',
-                    hint: 'e.g. Computer Networks',
-                    textPrimary: textPrimary,
-                    textSecondary: textSecondary,
+                  AppChipRow(
+                    children: [
+                      for (final key in [...sources.keys, customSource])
+                        AppSelectChip(
+                          label: key,
+                          selected: source == key,
+                          showArrow: false,
+                          onTap: () => setDialogState(() {
+                            source = key;
+                            visible = chunk;
+                          }),
+                        ),
+                    ],
                   ),
                   const Gap(16),
-                  Text(
-                    'Credits',
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                  if (isCustom) ...[
+                    _sheetTextField(
+                      codeController,
+                      capitalization: TextCapitalization.characters,
+                      label: 'Course Code',
+                      hint: 'e.g. CSE421',
+                      textPrimary: textPrimary,
+                      textSecondary: textSecondary,
                     ),
-                  ),
-                  const Gap(8),
-                  _choiceWrap(
-                    creditOptions,
-                    selected: selectedCredit,
-                    onSelected: (value) =>
-                        setDialogState(() => selectedCredit = value),
-                  ),
-                  const Gap(16),
-                  Text(
-                    'Expected Grade',
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                    const Gap(12),
+                    _sheetTextField(
+                      titleController,
+                      capitalization: TextCapitalization.words,
+                      label: 'Course Title (Optional)',
+                      hint: 'e.g. Computer Networks',
+                      textPrimary: textPrimary,
+                      textSecondary: textSecondary,
                     ),
-                  ),
+                    const Gap(16),
+                    _sheetLabel('Credits', textPrimary),
+                    const Gap(8),
+                    _choiceWrap(
+                      creditOptions,
+                      selected: selectedCredit,
+                      onSelected: (value) =>
+                          setDialogState(() => selectedCredit = value),
+                    ),
+                    const Gap(16),
+                  ],
+                  _sheetLabel('Expected Grade', textPrimary),
                   const Gap(8),
                   _choiceWrap(
                     _gradeOptions.take(13),
@@ -794,36 +1355,85 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                     onSelected: (value) =>
                         setDialogState(() => selectedGrade = value),
                   ),
-                  const Gap(24),
-                  AppActionButton(
-                    onPressed: () {
-                      final rawCode = codeController.text.trim();
-                      final code = rawCode.isEmpty
-                          ? 'PLANNED ${_plannedCourses.length + 1}'
-                          : rawCode.toUpperCase();
-                      final title = titleController.text.trim();
-                      setState(() {
-                        _plannedCourses.add(
+                  const Gap(16),
+                  if (isCustom)
+                    AppActionButton(
+                      onPressed: () {
+                        final rawCode = codeController.text.trim();
+                        _addPlanned(
                           _PlannedCourseDraft(
-                            code: code,
-                            title: title,
+                            term: term,
+                            code: rawCode.isEmpty
+                                ? 'PLANNED ${_plannedCourses.length + 1}'
+                                : rawCode.toUpperCase(),
+                            title: titleController.text.trim(),
                             credit: selectedCredit,
                             grade: selectedGrade,
                           ),
                         );
-                      });
-                      _saveToStorage();
-                      Navigator.of(sheetContext).pop();
-                      showAppBanner('Added $code to planner');
-                    },
-                    outlined: false,
-                    label: 'Add Course',
-                    backgroundColor: AppPalette.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    borderRadius: 14,
-                    fontSize: 15,
-                  ),
+                        Navigator.of(sheetContext).pop();
+                      },
+                      outlined: false,
+                      label: 'Add Course',
+                      backgroundColor: AppPalette.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      borderRadius: 14,
+                      fontSize: 15,
+                    )
+                  else ...[
+                    AppSearchField(
+                      controller: searchController,
+                      hintText: 'Search $source',
+                      query: query,
+                    ),
+                    const Gap(12),
+                    if (filtered.isEmpty)
+                      AppCard(
+                        child: Text(
+                          'No matching courses.',
+                          style: TextStyle(color: textSecondary),
+                        ),
+                      ),
+                    for (final option in shown)
+                      _optionTile(
+                        sheetContext,
+                        option,
+                        term: term,
+                        onTap: () {
+                          final existing = _plannedCourses
+                              .where((item) => item.codeValue == option.code)
+                              .firstOrNull;
+                          if (existing == null) {
+                            _addPlanned(
+                              _PlannedCourseDraft(
+                                term: term,
+                                code: option.code,
+                                title: option.title,
+                                credit: formatCredit(option.credit),
+                                grade: selectedGrade,
+                              ),
+                            );
+                          } else if (existing.term == term) {
+                            _removePlannedCode(option.code);
+                          } else {
+                            setState(() => existing.term = term);
+                            _saveToStorage();
+                            showAppBanner(
+                              'Moved ${option.code} to ${ordinalWord(term)}',
+                            );
+                          }
+                          setDialogState(() {});
+                        },
+                      ),
+                    buildStepButtons(
+                      shown: shown.length,
+                      total: filtered.length,
+                      initial: chunk,
+                      onChanged: (count) =>
+                          setDialogState(() => visible = count),
+                    ),
+                  ],
                   const Gap(16),
                   InkWell(
                     borderRadius: BorderRadius.circular(14),
@@ -887,8 +1497,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         },
       );
     } finally {
-      codeController.dispose();
-      titleController.dispose();
+      if (onSearch case final listener?) {
+        searchController.removeListener(listener);
+      }
     }
   }
 
@@ -898,28 +1509,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   ) {
     return InkWell(
       borderRadius: BorderRadius.circular(18),
-      onTap: () async {
-        final selected = await _pickGrade(
-          courseCode: draft.codeValue,
-          subtitle: 'Choose retake grade',
-          currentGrade: draft.selectedRetakeGrade ?? draft.completedGrade,
-          resetGrade: draft.completedGrade,
-          isRetake: true,
-        );
-        if (!mounted || selected == null) return;
-        final wasReset = selected == draft.completedGrade;
-        setState(() {
-          draft.selectedRetakeGrade = selected == draft.completedGrade
-              ? null
-              : selected;
-        });
-        _saveToStorage();
-        showAppBanner(
-          wasReset
-              ? '${draft.codeValue} retake reset'
-              : '${draft.codeValue} retake set to $selected',
-        );
-      },
+      onTap: () => _pickCompletedRetake(draft),
       child: AppCard(
         child: _buildCourseCard(
           badgeLabel: draft.completedGrade,
@@ -958,7 +1548,10 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       badge: badgeLabel,
       code: resolvedCode,
       title: resolvedTitle,
-      credit: '$resolvedCredit credits',
+      credit: switch (double.tryParse(resolvedCredit)) {
+        final value? => creditLabel(value),
+        null => '$resolvedCredit Credits',
+      },
       status: statusLabel,
       statusColor: statusColor,
       note: trailingNote?.trim() ?? '',
@@ -975,10 +1568,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       qualityPoints += snapshot.qualityPoints;
     }
     if (credits <= 0) return null;
-    return 'GPA ${(qualityPoints / credits).toStringAsFixed(2)}  •  ${formatCredit(credits)} credits';
+    return 'GPA ${(qualityPoints / credits).toStringAsFixed(2)}  •  ${creditLabel(credits)}';
   }
 
-  _ExpectedResult _buildExpectedResult() {
+  _ExpectedResult _buildExpectedResult({int? throughTerm}) {
+    final planned = throughTerm == null
+        ? _plannedCourses
+        : _plannedCourses.where((draft) => draft.term <= throughTerm).toList();
     final baseline = _buildBaseline();
     var selectedCredits = 0.0;
     var selectedQualityPoints = 0.0;
@@ -988,10 +1584,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       for (final draft in _selectedRetakeCourses) draft.codeValue: draft,
     };
     final autoRetakeByCode = <String, _CourseSnapshot>{};
-    final drafts = <_CurrentCourseDraft>[
-      ..._currentCourses,
-      ..._plannedCourses,
-    ];
+    final drafts = <_CurrentCourseDraft>[..._currentCourses, ...planned];
     for (final draft in drafts) {
       final snapshot = draft.toSnapshot();
       if (!snapshot.countsToGpa || snapshot.code.isEmpty) continue;
@@ -1029,13 +1622,8 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       totalQualityPoints += snapshot.qualityPoints;
     }
 
-    final manualRetakesNotInCurrent = manualRetakeByCode.keys
-        .where((k) => !autoRetakeByCode.containsKey(k))
-        .length;
     final evaluatedCourseCount =
-        _currentCourses.length +
-        _plannedCourses.length +
-        manualRetakesNotInCurrent;
+        _currentCourses.length + planned.length + _extraRetakeCourses.length;
     final retakeCount = retakeCodes.length;
 
     final currentCgpa = baseline.cgpa;
@@ -1072,7 +1660,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       derivedQualityPoints += snapshot.qualityPoints;
     }
 
-    final officialCgpa = double.tryParse(widget.currentCgpa.trim());
+    final officialCgpa = double.tryParse(_cgpa.trim());
     final usedOfficialCgpa = officialCgpa != null && derivedCredits > 0;
     final cgpa = usedOfficialCgpa
         ? officialCgpa
@@ -1092,7 +1680,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     required String courseCode,
     required String subtitle,
     required String currentGrade,
-    required String resetGrade,
+    String? resetGrade,
     bool isRetake = false,
   }) {
     return showAppBottomSheet<String>(
@@ -1101,11 +1689,12 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       subtitle: subtitle,
       initialChildSize: 0.64,
       actions: [
-        AppSheetIconButton(
-          onPressed: () => Navigator.of(context).pop(resetGrade),
-          icon: Icons.refresh_rounded,
-          tooltip: 'Reset',
-        ),
+        if (resetGrade != null)
+          AppSheetIconButton(
+            onPressed: () => Navigator.of(context).pop(resetGrade),
+            icon: Icons.refresh_rounded,
+            tooltip: 'Reset',
+          ),
       ],
       builder: (sheetContext, textPrimary, textSecondary) {
         final dragController = bottomSheetScrollController(sheetContext);

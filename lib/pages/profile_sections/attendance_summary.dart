@@ -16,7 +16,8 @@ class AttendanceSummary extends StatelessWidget {
         children: List.generate(attendances.length, (index) {
           final att = attendances[index];
           final total = att.totalClasses;
-          final percentage = total == 0 ? 0.0 : (att.attend / total) * 100;
+          final held = att.attend + att.missed;
+          final percentage = held == 0 ? null : (att.attend / held) * 100;
           final isLast = index == attendances.length - 1;
 
           return Padding(
@@ -56,13 +57,15 @@ class AttendanceSummary extends StatelessWidget {
                     ),
                     _InlineAttendanceStat(
                       label: 'Percentage',
-                      value: '${percentage.toStringAsFixed(0)}%',
+                      value: percentage == null
+                          ? '--'
+                          : '${percentage.toStringAsFixed(0)}%',
                     ),
                   ],
                 ),
                 const Gap(8),
                 SimpleProgressBar(
-                  value: (percentage / 100).clamp(0.0, 1.0),
+                  value: ((percentage ?? 0) / 100).clamp(0.0, 1.0),
                   color: AppPalette.primary,
                 ),
                 if (!isLast) const Gap(12),
