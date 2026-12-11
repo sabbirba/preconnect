@@ -43,7 +43,7 @@ jobs:
 
       - name: Set Up Ruby
         if: steps.play_auth.outputs.enabled == 'true'
-        uses: ruby/setup-ruby@v1.348.0
+        uses: ruby/setup-ruby@v1.349.0
         with:
           ruby-version: "3.3"
           bundler-cache: true
@@ -71,18 +71,19 @@ jobs:
           fetch-depth: 1
 
       - name: Set Up Flutter
+        id: flutter
+        continue-on-error: true
         uses: subosito/flutter-action@v2.23.0
         with:
           channel: "stable"
           cache: true
 
-      - name: Cache Dart Packages
-        uses: actions/cache@v6.1.0
+      - name: Retry Flutter Setup
+        if: steps.flutter.outcome == 'failure'
+        uses: subosito/flutter-action@v2.23.0
         with:
-          path: ~/.pub-cache
-          key: ${{ runner.os }}-pub-cache-${{ hashFiles('pubspec.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-pub-cache-
+          channel: "stable"
+          cache: true
 
       - name: Get Flutter Packages
         shell: bash
@@ -281,7 +282,7 @@ jobs:
           fetch-depth: 1
 
       - name: Set Up Ruby
-        uses: ruby/setup-ruby@v1.348.0
+        uses: ruby/setup-ruby@v1.349.0
         with:
           ruby-version: "3.3"
           bundler-cache: true
