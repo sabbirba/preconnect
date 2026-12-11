@@ -71,9 +71,11 @@ class AppSelectChip extends StatelessWidget {
         ),
         decoration: AppGlass.enabled
             ? BoxDecoration(
-                color: AppGlass.field(context),
+                color: AppGlass.fill(context),
                 borderRadius: BorderRadius.circular(resolvedRadius),
-                border: selected ? Border.all(color: borderColor) : null,
+                border: selected
+                    ? Border.all(color: borderColor)
+                    : Border.fromBorderSide(AppGlass.edge(context)),
               )
             : BoxDecoration(
                 color: backgroundColor,
@@ -486,14 +488,14 @@ class AppSearchField extends StatelessWidget {
         isDense: true,
         contentPadding: contentPadding,
         filled: AppGlass.enabled ? true : null,
-        fillColor: AppGlass.enabled ? AppGlass.field(context) : null,
+        fillColor: AppGlass.enabled ? AppGlass.fill(context) : null,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(borderRadius),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(borderRadius),
           borderSide: AppGlass.enabled
-              ? BorderSide.none
+              ? AppGlass.edge(context)
               : BorderSide(color: borderColor),
         ),
         focusedBorder: OutlineInputBorder(

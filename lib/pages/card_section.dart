@@ -403,10 +403,22 @@ class _CardFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(16));
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.45 : 0.12),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      foregroundDecoration: AppGlass.sheen(context, radius),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: radius,
         child: Container(color: color, width: width, child: child),
       ),
     );

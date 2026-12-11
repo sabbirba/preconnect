@@ -9,8 +9,19 @@ class AppPalette {
   static const Color warning = Color(0xFFEF6C35);
   static const Color favorite = Color(0xFFFFA726);
   static const Color danger = Color(0xFFD63B3B);
-  static const Color cardLight = Colors.white;
-  static const Color cardDark = Colors.black;
+  static const Color cardLight = Color(0xFFF3F4F6);
+  static const Color cardDarkSurface = Color(0xFF1C1C1E);
+  static const Color overlayLight = Color(0x1F767680);
+  static const Color overlayDark = Color(0x3D767680);
+  static const Color borderLight = Color(0x24000000);
+  static const Color borderDark = Color(0x29FFFFFF);
+
+  static Color surfaceFor(bool dark) => dark ? cardDarkSurface : cardLight;
+
+  static Color raisedFor(bool dark) =>
+      Color.alphaBlend(dark ? overlayDark : overlayLight, surfaceFor(dark));
+
+  static Color borderFor(bool dark) => dark ? borderDark : borderLight;
 
   static bool _isDark(BuildContext context) {
     return Theme.of(context).brightness == Brightness.dark;
@@ -52,9 +63,7 @@ class AppPalette {
     );
   }
 
-  static Color card(BuildContext context) {
-    return _isDark(context) ? cardDark : cardLight;
-  }
+  static Color card(BuildContext context) => surfaceFor(_isDark(context));
 
   static Color decorColor(BuildContext context) {
     return _isDark(context)
@@ -638,21 +647,21 @@ abstract final class AppGlass {
   static bool _tinted(Color color) =>
       color.a > 0 && HSLColor.fromColor(color).saturation > 0.25;
 
-  static Color rim(BuildContext context) => _dark(context)
-      ? Colors.white.withValues(alpha: 0.16)
-      : Colors.black.withValues(alpha: 0.08);
+  static Color rim(BuildContext context) =>
+      AppPalette.borderFor(_dark(context));
 
-  static Color fill(BuildContext context) {
-    final dark = _dark(context);
-    if (nested(context)) {
-      return Colors.white.withValues(alpha: dark ? 0.06 : 0.38);
-    }
-    return Colors.white.withValues(alpha: dark ? 0.08 : 0.5);
-  }
+  static Color surface(BuildContext context) =>
+      AppPalette.surfaceFor(_dark(context));
+
+  static Color overlay(BuildContext context) =>
+      _dark(context) ? AppPalette.overlayDark : AppPalette.overlayLight;
+
+  static Color fill(BuildContext context) =>
+      nested(context) ? overlay(context) : surface(context);
 
   static Color solid(BuildContext context) => _dark(context)
       ? const Color(0xE61C1C1E)
-      : Colors.white.withValues(alpha: 0.9);
+      : AppPalette.cardLight.withValues(alpha: 0.95);
 
   static double sheetBottom(BuildContext context) {
     if (defaultTargetPlatform == TargetPlatform.iOS) return 18;
@@ -681,17 +690,9 @@ abstract final class AppGlass {
     final blur = defaultTargetPlatform != TargetPlatform.android;
     final surface = DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? (blur
-                    ? const [Color(0xD62C2C2E), Color(0xC71C1C1E)]
-                    : const [Color(0xFA2C2C2E), Color(0xF71C1C1E)])
-              : (blur
-                    ? const [Color(0xD6FFFFFF), Color(0xB8FFFFFF)]
-                    : const [Color(0xFAFFFFFF), Color(0xF5FFFFFF)]),
-        ),
+        color: dark
+            ? (blur ? const Color(0xCF242426) : const Color(0xF8242426))
+            : (blur ? const Color(0xEBFFFFFF) : const Color(0xF7FFFFFF)),
         borderRadius: radius,
         border: _GlassRim(dark: dark),
       ),
@@ -723,19 +724,8 @@ abstract final class AppGlass {
   ) {
     if (!enabled) return decoration;
     final dark = _dark(context);
-    final inner = nested(context);
     final base = decoration.color;
     final tinted = base != null && _tinted(base);
-    final top = tinted
-        ? Color.lerp(base, Colors.white, dark ? 0.08 : 0.3)!
-        : Colors.white.withValues(
-            alpha: dark ? (inner ? 0.08 : 0.11) : (inner ? 0.5 : 0.62),
-          );
-    final bottom = tinted
-        ? base
-        : Colors.white.withValues(
-            alpha: dark ? (inner ? 0.03 : 0.05) : (inner ? 0.22 : 0.34),
-          );
     final border = decoration.border;
     final side = border is Border ? border.top : null;
     final keep =
@@ -744,13 +734,19 @@ abstract final class AppGlass {
         side.color.a > 0.3 &&
         _tinted(side.color);
     return BoxDecoration(
+      color: decoration.gradient != null || tinted ? null : fill(context),
       gradient:
           decoration.gradient ??
-          LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [top, bottom],
-          ),
+          (tinted
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.lerp(base, Colors.white, dark ? 0.08 : 0.3)!,
+                    base,
+                  ],
+                )
+              : null),
       borderRadius: decoration.borderRadius,
       shape: decoration.shape,
       border: keep ? border : _GlassRim(dark: dark),
@@ -758,16 +754,35 @@ abstract final class AppGlass {
     );
   }
 
-  static Color field(BuildContext context) =>
-      _dark(context) ? const Color(0x3D767680) : const Color(0x1F767680);
-
   static bool faint(Color color) =>
       color.a < 0.2 && HSLColor.fromColor(color).saturation < 0.25;
 
   static Widget layer(Widget child) =>
       enabled ? _GlassLayer(child: child) : child;
 
-  static Color buttonFill(BuildContext context) => field(context);
+  static BorderSide edge(BuildContext context) =>
+      BorderSide(color: rim(context));
+
+  static BoxDecoration sheen(BuildContext context, BorderRadius radius) =>
+      BoxDecoration(
+        borderRadius: radius,
+        gradient: enabled ? _sheen : null,
+        border: enabled
+            ? _GlassRim(dark: _dark(context))
+            : Border.all(color: rim(context)),
+      );
+
+  static const _sheen = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0x47FFFFFF),
+      Color(0x0DFFFFFF),
+      Color(0x00FFFFFF),
+      Color(0x1FFFFFFF),
+    ],
+    stops: [0, 0.35, 0.7, 1],
+  );
 }
 
 class _GlassLayer extends InheritedWidget {
@@ -817,7 +832,7 @@ class _GlassRim extends BoxBorder {
       ..strokeWidth = 1
       ..color = dark
           ? Colors.black.withValues(alpha: 0.35)
-          : Colors.black.withValues(alpha: 0.06);
+          : AppPalette.borderLight;
     final shine = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
@@ -843,7 +858,7 @@ class _GlassRim extends BoxBorder {
   static const _lightShine = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFFFFF), Color(0x59FFFFFF), Color(0xCCFFFFFF)],
+    colors: [Color(0xB3FFFFFF), Color(0x1AFFFFFF), Color(0x66FFFFFF)],
     stops: [0, 0.55, 1],
   );
 }
@@ -876,19 +891,13 @@ class AppGlassContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveRadius = borderRadius ?? BorderRadius.circular(20);
-    final effectiveBg =
-        backgroundColor ??
-        (isDark
-            ? Colors.black.withValues(alpha: 0.20)
-            : Colors.white.withValues(alpha: 0.25));
+    final effectiveBg = backgroundColor ?? AppPalette.card(context);
     final highlight = highlightColor ?? AppPalette.primary;
     final effectiveBorderColor =
         borderColor ??
         (isHighlighted
             ? highlight.withValues(alpha: isDark ? 0.7 : 0.9)
-            : (isDark
-                  ? Colors.white.withValues(alpha: 0.12)
-                  : Colors.black.withValues(alpha: 0.08)));
+            : AppGlass.rim(context));
 
     Widget content = Container(
       padding: padding,
@@ -906,7 +915,7 @@ class AppGlassContainer extends StatelessWidget {
       child: AppGlass.layer(child),
     );
 
-    if (blurSigma > 0) {
+    if (blurSigma > 0 && !AppGlass.enabled) {
       content = ClipRRect(
         borderRadius: effectiveRadius,
         child: BackdropFilter(
@@ -944,9 +953,7 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final highlight = highlightColor ?? AppPalette.primary;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseBorderColor = AppPalette.textSecondary(
-      context,
-    ).withValues(alpha: isDark ? 0.22 : 0.16);
+    final baseBorderColor = AppGlass.rim(context);
     return Container(
       padding: padding,
       decoration: AppGlass.decorate(
@@ -1133,7 +1140,11 @@ class AppEmptyState extends StatelessWidget {
 List<Widget> pageDecorations(BuildContext context) {
   final color = AppPalette.decorColor(context);
   return [
-    Positioned(top: -90, right: -70, child: DecorBlob(color: color, size: 240)),
+    Positioned(
+      top: 130,
+      right: -130,
+      child: DecorBlob(color: color, size: 240),
+    ),
     Positioned.fill(
       child: Align(
         alignment: Alignment.center,
@@ -1749,6 +1760,8 @@ class AppGlassIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
+    final tint = color;
+    final content = child;
     return Tooltip(
       message: tooltip,
       child: Semantics(
@@ -1762,15 +1775,16 @@ class AppGlassIconButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            child: Opacity(
-              opacity: enabled ? 1 : 0.45,
-              child: AppGlassIcon(
-                icon: icon,
-                color: color,
-                size: size,
-                iconSize: iconSize ?? (size * 0.53).roundToDouble(),
-                child: child,
-              ),
+            child: AppGlassIcon(
+              icon: icon,
+              color: enabled || tint == null
+                  ? tint
+                  : tint.withValues(alpha: tint.a * 0.45),
+              size: size,
+              iconSize: iconSize ?? (size * 0.53).roundToDouble(),
+              child: enabled || content == null
+                  ? content
+                  : Opacity(opacity: 0.45, child: content),
             ),
           ),
         ),

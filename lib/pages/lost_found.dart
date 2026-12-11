@@ -740,7 +740,7 @@ class _PostSheetState extends State<_PostSheet> {
     final picked = await showAppDatePicker(
       context,
       initialDate: _when,
-      dayCount: 60,
+      dayCount: 30,
       past: true,
     );
     if (picked == null || !mounted) return;

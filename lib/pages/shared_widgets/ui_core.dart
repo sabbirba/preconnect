@@ -32,7 +32,7 @@ ButtonStyle appOutlinedButtonStyle(
   return OutlinedButton.styleFrom(
     foregroundColor: foregroundColor ?? AppPalette.textPrimary(context),
     backgroundColor: glass && neutral
-        ? AppGlass.buttonFill(context)
+        ? AppGlass.fill(context)
         : backgroundColor ?? Colors.transparent,
     elevation: 0,
     shadowColor: Colors.black.withValues(alpha: 0.12),
@@ -149,7 +149,7 @@ class AppActionButton extends StatelessWidget {
       onPressed: handler,
       style: TextButton.styleFrom(
         foregroundColor: foregroundColor ?? AppPalette.textPrimary(context),
-        backgroundColor: glassy ? AppGlass.buttonFill(context) : bg,
+        backgroundColor: glassy ? AppGlass.fill(context) : bg,
         side: glassy ? BorderSide(color: AppGlass.rim(context)) : null,
         elevation: 0,
         shadowColor: Colors.black.withValues(alpha: 0.12),
@@ -388,11 +388,11 @@ InputDecoration appInputDecoration(
     suffixIcon: suffixIcon,
     suffixIconConstraints: suffixIconConstraints,
     filled: AppGlass.enabled ? true : null,
-    fillColor: AppGlass.enabled ? AppGlass.field(context) : null,
+    fillColor: AppGlass.enabled ? AppGlass.fill(context) : null,
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(borderRadius),
       borderSide: AppGlass.enabled
-          ? BorderSide.none
+          ? AppGlass.edge(context)
           : BorderSide(
               color: AppPalette.textSecondary(context).withValues(alpha: 0.2),
             ),

@@ -2037,13 +2037,7 @@ class _PrinterPreferencesPanel extends StatelessWidget {
                   BoxDecoration(
                     color: AppPalette.card(context),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppPalette.textSecondary(context).withValues(
-                        alpha: Theme.of(context).brightness == Brightness.dark
-                            ? 0.22
-                            : 0.16,
-                      ),
-                    ),
+                    border: Border.all(color: AppGlass.rim(context)),
                   ),
                 ),
                 child: Row(

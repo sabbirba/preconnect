@@ -394,7 +394,7 @@ class ChatService {
       kept,
       reactions.where((r) => ids.contains(r.messageId)).toList(),
     );
-    recentVersion.value++;
+    scheduleMicrotask(() => recentVersion.value++);
     _persistRecentSoon();
     unawaited(scheduleEvents(kept));
   }

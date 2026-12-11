@@ -118,7 +118,7 @@ class _OverviewLoadingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final borderColor = AppPalette.textSecondary(
       context,
-    ).withValues(alpha: isDark ? 0.35 : 0.18);
+    ).withValues(alpha: isDark ? 0.35 : 0.28);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -286,7 +286,7 @@ class _OverviewHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final baseBorderColor = AppPalette.textSecondary(
       context,
-    ).withValues(alpha: isDark ? 0.35 : 0.18);
+    ).withValues(alpha: isDark ? 0.35 : 0.28);
     final normalizedSemester = formatSemesterTitle(currentSemester);
     final fallbackSemester = formatSemesterFromSessionId(
       currentSessionSemesterId,

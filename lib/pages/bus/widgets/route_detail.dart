@@ -155,8 +155,8 @@ class _RouteLiveMapCard extends StatelessWidget {
               width: double.infinity,
               height: 280,
               child: hasLocation
-                  ? Container(
-                      color: const Color(0xFFEEF5FF),
+                  ? ColoredBox(
+                      color: AppGlass.surface(context),
                       child: BusFleetMapView(
                         markers: <BusFleetMarker>[marker!],
                       ),

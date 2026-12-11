@@ -34,12 +34,20 @@ class _BusLiveMapWebView extends StatefulWidget {
 class _BusLiveMapWebViewState extends State<_BusLiveMapWebView> {
   WebViewController? _controller;
   String? _lastHtml;
+  bool _dark = false;
 
   @override
   void initState() {
     super.initState();
     _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted);
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.transparent);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _dark = Theme.of(context).brightness == Brightness.dark;
     _reloadMap();
   }
 
@@ -65,7 +73,7 @@ class _BusLiveMapWebViewState extends State<_BusLiveMapWebView> {
     return Semantics(
       label: 'Live fleet bus map',
       child: ColoredBox(
-        color: const Color(0xFFEEF5FF),
+        color: AppGlass.surface(context),
         child: WebViewWidget(controller: controller),
       ),
     );
@@ -73,6 +81,8 @@ class _BusLiveMapWebViewState extends State<_BusLiveMapWebView> {
 
   String _buildFleetEmbedHtml(List<BusFleetMarker> markers) {
     final embedUrl = _buildGoogleMapsEmbedUrl(markers);
+    final background = _dark ? '#1c1c1e' : '#f3f4f6';
+    final filter = _dark ? 'invert(0.9) hue-rotate(180deg)' : 'none';
     return '''
 <!DOCTYPE html>
 <html>
@@ -86,14 +96,14 @@ class _BusLiveMapWebViewState extends State<_BusLiveMapWebView> {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #eef5ff;
+      background: $background;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
     .wrap {
       position: relative;
       width: 100%;
       height: 100%;
-      background: #eef5ff;
+      background: $background;
     }
     iframe {
       display: block;
@@ -102,7 +112,8 @@ class _BusLiveMapWebViewState extends State<_BusLiveMapWebView> {
       border: 0;
       margin: 0;
       padding: 0;
-      background: #eef5ff;
+      background: $background;
+      filter: $filter;
     }
   </style>
 </head>

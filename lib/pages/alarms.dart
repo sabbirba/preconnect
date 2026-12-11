@@ -625,7 +625,7 @@ class _AlarmPageState extends State<AlarmPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: glass ? AppGlass.buttonFill(context) : null,
+        color: glass ? AppGlass.fill(context) : null,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: glass

@@ -470,13 +470,13 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                   horizontal: 10,
                   vertical: 8,
                 ),
-                decoration: AppGlass.decorate(
-                  context,
-                  BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: AppPalette.primary.withValues(alpha: 0.2),
-                    ),
+                decoration: BoxDecoration(
+                  color: AppGlass.enabled ? AppGlass.fill(context) : null,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppGlass.enabled
+                        ? AppGlass.rim(context)
+                        : AppPalette.primary.withValues(alpha: 0.2),
                   ),
                 ),
                 child: Row(

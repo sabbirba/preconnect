@@ -1044,8 +1044,9 @@ class _MyAppState extends State<MyApp>
         : ColorScheme.light(primary: primary, secondary: secondary);
     final glass = AppGlass.enabled;
     final dark = brightness == Brightness.dark;
-    final glassFill = Colors.white.withValues(alpha: dark ? 0.08 : 0.5);
-    final glassRim = Colors.white.withValues(alpha: dark ? 0.18 : 0.9);
+    final glassSurface = AppPalette.surfaceFor(dark);
+    final glassFill = AppPalette.raisedFor(dark);
+    final glassRim = AppPalette.borderFor(dark);
     final glassSolid = dark
         ? const Color(0xF21C1C1E)
         : Colors.white.withValues(alpha: 0.95);
@@ -1078,7 +1079,7 @@ class _MyAppState extends State<MyApp>
       focusColor: Colors.transparent,
       cardTheme: glass
           ? CardThemeData(
-              color: glassFill,
+              color: glassSurface,
               elevation: 0,
               surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
@@ -1202,20 +1203,13 @@ class _MyAppState extends State<MyApp>
           splashFactory: NoSplash.splashFactory,
           overlayColor: Colors.transparent,
           enableFeedback: false,
-          backgroundColor: AppGlass.enabled
-              ? Colors.white.withValues(
-                  alpha: brightness == Brightness.dark ? 0.08 : 0.6,
-                )
-              : null,
+          backgroundColor: AppGlass.enabled ? glassFill : null,
           elevation: AppGlass.enabled ? 0 : null,
           surfaceTintColor: Colors.transparent,
           side: BorderSide(
             color: AppGlass.enabled
-                ? Colors.white.withValues(
-                    alpha: brightness == Brightness.dark ? 0.16 : 0.85,
-                  )
-                : (brightness == Brightness.dark ? Colors.white : primary)
-                      .withValues(alpha: 0.30),
+                ? glassRim
+                : (dark ? Colors.white : primary).withValues(alpha: 0.30),
           ),
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
