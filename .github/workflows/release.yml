@@ -931,6 +931,7 @@ jobs:
                 -workspace macos/Runner.xcworkspace \
                 -scheme Runner \
                 -configuration Release \
+                -destination "generic/platform=macOS" \
                 -archivePath "$RUNNER_TEMP/PreConnect_DevID.xcarchive" \
                 CODE_SIGN_STYLE=Manual \
                 CODE_SIGN_IDENTITY="Developer ID Application" \
@@ -980,6 +981,7 @@ jobs:
                 -workspace macos/Runner.xcworkspace \
                 -scheme Runner \
                 -configuration Release \
+                -destination "generic/platform=macOS" \
                 -archivePath "$RUNNER_TEMP/PreConnect_Store.xcarchive" \
                 CODE_SIGN_STYLE=Manual \
                 CODE_SIGN_IDENTITY="Apple Distribution" \

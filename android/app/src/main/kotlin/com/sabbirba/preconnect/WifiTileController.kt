@@ -144,7 +144,7 @@ internal object WifiTileController {
         try {
             cm?.bindProcessToNetwork(null)
             if (wifi != null && (result == "login_ok" || result == "logout_ok")) {
-                cm?.reportNetworkConnectivity(wifi, loggedIn)
+                cm.reportNetworkConnectivity(wifi, loggedIn)
             }
         } catch (error: Exception) {
             Log.w("PreConnect", "Unable to release the Wi-Fi tile network", error)
