@@ -38,6 +38,18 @@ class AuthService {
   static DateTime? _lastRefreshTime;
   static const Duration _refreshResultTtl = Duration(seconds: 5);
 
+  static Future<void>? _signingIn;
+
+  static Future<void>? get pendingSignIn => _signingIn;
+
+  static void trackSignIn(Future<Object?> signIn) {
+    late final Future<void> tracked;
+    tracked = _signingIn = signIn.then<void>((_) {}, onError: (_) {});
+    tracked.whenComplete(() {
+      if (identical(_signingIn, tracked)) _signingIn = null;
+    });
+  }
+
   static bool _isLoggingOut = false;
   Future<void> logout() async {
     if (_isLoggingOut) return;
@@ -296,11 +308,13 @@ class AuthService {
   }
 
   Future<bool> isLoggedIn() async {
+    await pendingSignIn;
     final token = await _storage.read(key: PreConnectStorageKeys.accessToken);
     return token != null && token.isNotEmpty;
   }
 
   Future<bool> ensureSignedIn() async {
+    await pendingSignIn;
     final accessToken = await _storage.read(
       key: PreConnectStorageKeys.accessToken,
     );

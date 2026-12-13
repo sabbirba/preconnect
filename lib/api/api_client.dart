@@ -112,6 +112,8 @@ class ApiClient {
   }
 
   Future<String?> getAccessToken() async {
+    final signingIn = AuthService.pendingSignIn;
+    if (signingIn != null) await signingIn;
     final cachedToken = _cachedAccessToken;
     final cachedAt = _cachedAccessTokenAt;
     if (cachedToken != null &&

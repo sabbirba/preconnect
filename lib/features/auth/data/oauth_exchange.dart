@@ -154,19 +154,19 @@ class OAuthCodeExchange {
   }
 
   Future<void> persist(AuthTokens tokens) async {
-    await TokenStorage.instance.write(
-      key: PreConnectStorageKeys.accessToken,
-      value: tokens.accessToken,
-    );
-    await TokenStorage.instance.write(
-      key: PreConnectStorageKeys.refreshToken,
-      value: tokens.refreshToken,
-    );
-    await TokenStorage.instance.write(
-      key: PreConnectStorageKeys.idToken,
-      value: tokens.idToken,
-    );
-    await AppStorage.instance.remove(StorageKeys.chatSignInExpired);
+    final storage = TokenStorage.instance;
+    await Future.wait([
+      storage.write(
+        key: PreConnectStorageKeys.accessToken,
+        value: tokens.accessToken,
+      ),
+      storage.write(
+        key: PreConnectStorageKeys.refreshToken,
+        value: tokens.refreshToken,
+      ),
+      storage.write(key: PreConnectStorageKeys.idToken, value: tokens.idToken),
+      AppStorage.instance.remove(StorageKeys.chatSignInExpired),
+    ]);
   }
 
   Future<AuthTokens> exchangeAndPersist({
