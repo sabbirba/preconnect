@@ -10,6 +10,9 @@ on:
       - synchronize
       - reopened
       - ready_for_review
+  schedule:
+    - cron: '30 19 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -22,7 +25,7 @@ jobs:
   auto-merge:
     name: Approve and Enable Auto-Merge
     runs-on: ubuntu-latest
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.base.ref == 'main' && github.repository == 'sabbirba/preconnect'
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.base.ref == 'main' && github.repository == 'sabbirba/preconnect'
     env:
       GITHUB_TOKEN: ${{ github.token }}
       PR_URL: ${{ github.event.pull_request.html_url }}
@@ -34,3 +37,22 @@ jobs:
       - name: Enable Auto-Merge
         shell: bash
         run: gh pr merge "$PR_URL" --auto --squash
+
+  sweep:
+    name: Approve and Auto-Merge Missed Pull Requests
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request_target' && github.repository == 'sabbirba/preconnect'
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Approve and Enable Auto-Merge
+        shell: bash
+        run: |
+          gh pr list --author app/dependabot --base main --state open \
+            --json url,reviewDecision,autoMergeRequest \
+            --jq '.[] | "\(.url) \(.autoMergeRequest != null) \(.reviewDecision)"' |
+          while read -r url auto decision; do
+            [ "$decision" = "APPROVED" ] || gh pr review "$url" --approve
+            [ "$auto" = "true" ] || gh pr merge "$url" --auto --squash
+          done
