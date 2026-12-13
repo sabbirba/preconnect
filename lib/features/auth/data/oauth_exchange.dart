@@ -121,6 +121,38 @@ class OAuthCodeExchange {
     );
   }
 
+  Future<bool?> hasConnectProfile(
+    AuthTokens tokens, {
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    try {
+      final response = await _client
+          .get(
+            Uri.parse('${ApiConfig.connectApiBase}${ApiConfig.profilePath}'),
+            headers: <String, String>{
+              'Authorization': 'Bearer ${tokens.accessToken}',
+              ...ApiConfig.apiHeaders,
+              'Origin': ApiConfig.connectOrigin,
+              if (tokens.idToken != null) 'X-ID-Token': tokens.idToken!,
+            },
+          )
+          .timeout(timeout);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data is List && data.isNotEmpty;
+      }
+      unawaited(
+        AppLog.write('Sign-in profile check: HTTP ${response.statusCode}'),
+      );
+      return response.statusCode >= 400 && response.statusCode < 500
+          ? false
+          : null;
+    } catch (error) {
+      unawaited(AppLog.write('Sign-in profile check failed: $error'));
+      return null;
+    }
+  }
+
   Future<void> persist(AuthTokens tokens) async {
     await TokenStorage.instance.write(
       key: PreConnectStorageKeys.accessToken,

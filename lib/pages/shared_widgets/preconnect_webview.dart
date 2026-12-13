@@ -28,6 +28,8 @@ class PreConnectWebViewPage extends StatefulWidget {
     this.url,
     this.controller,
     this.onBack,
+    this.onHome,
+    this.loading,
     this.onNavigationRequest,
     this.onPageStarted,
     this.onPageFinished,
@@ -37,6 +39,8 @@ class PreConnectWebViewPage extends StatefulWidget {
   final Uri? url;
   final WebViewController? controller;
   final Future<void> Function()? onBack;
+  final VoidCallback? onHome;
+  final ValueListenable<bool>? loading;
   final NavigationDecision Function(NavigationRequest request)?
   onNavigationRequest;
   final void Function(String url)? onPageStarted;
@@ -50,7 +54,9 @@ class PreConnectWebViewPage extends StatefulWidget {
 class _PreConnectWebViewPageState extends State<PreConnectWebViewPage> {
   late final WebViewController _controller =
       widget.controller ?? preConnectWebViewController();
-  late bool _loading = widget.controller == null;
+  late final ValueNotifier<bool> _loading = ValueNotifier(
+    widget.controller == null,
+  );
 
   @override
   void initState() {
@@ -62,17 +68,23 @@ class _PreConnectWebViewPageState extends State<PreConnectWebViewPage> {
             widget.onNavigationRequest?.call(request) ??
             NavigationDecision.navigate,
         onPageStarted: (url) {
-          if (mounted) setState(() => _loading = true);
+          if (mounted) _loading.value = true;
           widget.onPageStarted?.call(url);
         },
         onPageFinished: (url) {
-          if (mounted) setState(() => _loading = false);
+          if (mounted) _loading.value = false;
           widget.onPageFinished?.call(url);
         },
         onSslAuthError: widget.onSslAuthError,
       ),
     );
     _controller.loadRequest(widget.url!);
+  }
+
+  @override
+  void dispose() {
+    _loading.dispose();
+    super.dispose();
   }
 
   Future<void> _back() async {
@@ -129,10 +141,25 @@ class _PreConnectWebViewPageState extends State<PreConnectWebViewPage> {
                           ),
                           onPressed: _back,
                         ),
-                        AppRefreshButton(
-                          onPressed: _controller.reload,
-                          isLoading: _loading,
-                          icon: Icons.refresh_rounded,
+                        IconButton(
+                          tooltip: 'Home',
+                          icon: const AppIcon(
+                            Icons.home_outlined,
+                            color: AppPalette.primary,
+                          ),
+                          onPressed:
+                              widget.onHome ??
+                              () => Navigator.of(
+                                context,
+                              ).popUntil((route) => route.isFirst),
+                        ),
+                        ValueListenableBuilder<bool>(
+                          valueListenable: widget.loading ?? _loading,
+                          builder: (context, loading, _) => AppRefreshButton(
+                            onPressed: _controller.reload,
+                            isLoading: loading,
+                            icon: Icons.refresh_rounded,
+                          ),
                         ),
                       ],
                     ),

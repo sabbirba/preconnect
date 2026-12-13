@@ -62,20 +62,10 @@ class WebExtensionLoginFlow {
     try {
       final verifier = generatePkceVerifier();
       final challenge = codeChallengeS256(verifier);
-      var authUrl = WebExtensionApiConfig.authUrlWithPkce(challenge);
-      if (idp != null && idp.isNotEmpty) {
-        try {
-          final parsed = Uri.parse(authUrl);
-          authUrl = parsed
-              .replace(
-                queryParameters: {
-                  ...parsed.queryParameters,
-                  'kc_idp_hint': idp,
-                },
-              )
-              .toString();
-        } catch (_) {}
-      }
+      final authUrl = WebExtensionApiConfig.authUrlWithPkce(
+        challenge,
+        idp: idp,
+      );
 
       final createProps =
           {'url': authUrl, 'active': true}.jsify() as $js.CreateProperties;

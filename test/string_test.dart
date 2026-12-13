@@ -84,6 +84,21 @@ void main() {
       expect(uri.queryParameters['code_challenge'], 'a+b/c=');
       expect(uri.queryParameters['code_challenge_method'], 'S256');
       expect(uri.queryParameters['response_type'], 'code');
+      expect(uri.queryParameters.containsKey('kc_idp_hint'), isFalse);
+    });
+
+    test('adds the identity provider hint when given', () {
+      final uri = Uri.parse(
+        ApiConfig.pkceAuthUrl(
+          endpoint: 'https://sso.example/auth',
+          clientId: 'client',
+          redirectUri: 'https://app.example/cb',
+          codeChallenge: 'abc',
+          idp: 'google',
+        ),
+      );
+      expect(uri.queryParameters['kc_idp_hint'], 'google');
+      expect(uri.queryParameters['code_challenge'], 'abc');
     });
   });
 }

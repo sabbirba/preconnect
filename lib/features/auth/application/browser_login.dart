@@ -15,12 +15,7 @@ class BrowserLogin {
       value: verifier,
     );
 
-    final baseUri = Uri.parse(ApiConfig.authUrlWithPkce(challenge));
-    final authUri = idp == null || idp.isEmpty
-        ? baseUri
-        : baseUri.replace(
-            queryParameters: {...baseUri.queryParameters, 'kc_idp_hint': idp},
-          );
+    final authUri = Uri.parse(ApiConfig.authUrlWithPkce(challenge, idp: idp));
     var opened = await launchUrl(
       authUri,
       mode: LaunchMode.inAppBrowserView,

@@ -263,12 +263,13 @@ class ApiConfig {
     return '$connectApiBase${wishlistPath(studentId)}';
   }
 
-  static String authUrlWithPkce(String codeChallenge) {
+  static String authUrlWithPkce(String codeChallenge, {String? idp}) {
     return pkceAuthUrl(
       endpoint: authEndpoint,
       clientId: clientId,
       redirectUri: redirectUri,
       codeChallenge: codeChallenge,
+      idp: idp,
     );
   }
 
@@ -277,6 +278,7 @@ class ApiConfig {
     required String clientId,
     required String redirectUri,
     required String codeChallenge,
+    String? idp,
   }) {
     return '$endpoint'
         '?client_id=$clientId'
@@ -285,7 +287,8 @@ class ApiConfig {
         '&response_mode=query'
         '&scope=openid offline_access'
         '&code_challenge=${Uri.encodeQueryComponent(codeChallenge)}'
-        '&code_challenge_method=S256';
+        '&code_challenge_method=S256'
+        '${idp == null || idp.isEmpty ? '' : '&kc_idp_hint=${Uri.encodeQueryComponent(idp)}'}';
   }
 
   static String? photoUrl(String? filePath) {

@@ -43,20 +43,16 @@ class AuthService {
     if (_isLoggingOut) return;
     _isLoggingOut = true;
     try {
-      final (refreshToken, accessToken, pending) = await (
+      final (refreshToken, accessToken) = await (
         _storage.read(key: PreConnectStorageKeys.refreshToken),
         _storage.read(key: PreConnectStorageKeys.accessToken),
-        _storage.read(key: PreConnectStorageKeys.pendingSignOuts),
       ).all;
       final extensionHandled =
           kIsWeb && await WebLogoutFlow.openConnectLogoutPage();
       await clearLocalSession();
       if (!extensionHandled) {
         unawaited(
-          _revokeServerSession([
-            ?refreshToken,
-            ...?pending?.split('\n'),
-          ], accessToken: accessToken),
+          _revokeServerSession([?refreshToken], accessToken: accessToken),
         );
       }
     } finally {
@@ -65,11 +61,7 @@ class AuthService {
   }
 
   Future<void> retryPendingSignOuts() async {
-    if (kIsWeb) return;
-    final pending = await _storage.read(
-      key: PreConnectStorageKeys.pendingSignOuts,
-    );
-    if (pending != null) await _endSsoSessions(pending.split('\n'));
+    if (!kIsWeb) await endSsoSessions(const []);
   }
 
   Future<void> _revokeServerSession(
@@ -88,19 +80,23 @@ class AuthService {
     }
     await (
       _revokeMercureSession(accessToken),
-      _endSsoSessions(refreshTokens),
+      endSsoSessions(refreshTokens),
     ).all;
   }
 
-  Future<void> _endSsoSessions(List<String> refreshTokens) async {
+  Future<void> endSsoSessions(List<String> refreshTokens) async {
+    final pending = await _storage.read(
+      key: PreConnectStorageKeys.pendingSignOuts,
+    );
     final now = DateTime.now();
     final tokens = [
-      for (final token in refreshTokens.toSet())
+      for (final token in {...refreshTokens, ...?pending?.split('\n')})
         if (token.isNotEmpty &&
             (tokenExpiry(token).millisecondsSinceEpoch == 0 ||
                 tokenExpiry(token).isAfter(now)))
           token,
     ];
+    if (tokens.isEmpty && pending == null) return;
     final ended = await Future.wait(tokens.map(_endSsoSession));
     final left = [
       for (var i = 0; i < tokens.length; i++)

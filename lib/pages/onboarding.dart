@@ -17,7 +17,6 @@ import 'package:preconnect/tools/runtime_stub.dart'
 import 'package:preconnect/tools/build_info.dart';
 import 'package:preconnect/pages/login.dart';
 import 'package:preconnect/pages/home.dart';
-import 'package:preconnect/tools/pkce.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -50,32 +49,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
       _isGoogleLoggingIn = true;
     });
     try {
-      LoginPage.pkceVerifier = generatePkceVerifier();
-      final challenge = codeChallengeS256(LoginPage.pkceVerifier!);
-
-      final googleSsoUri = Uri.parse(ApiConfig.authUrlWithPkce(challenge))
-          .replace(
-            queryParameters: {
-              ...Uri.parse(
-                ApiConfig.authUrlWithPkce(challenge),
-              ).queryParameters,
-              'kc_idp_hint': 'google',
-            },
-          );
-
-      if (!mounted) return;
-
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => LoginPage(customAuthUrl: googleSsoUri.toString()),
-        ),
-      );
-    } catch (e) {
-      if (mounted) {
-        showAppBanner(
-          'Google sign-in failed: ${e.toString().replaceAll('Exception: ', '')}',
-        );
-      }
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const LoginPage(idp: 'google')));
     } finally {
       if (mounted) {
         setState(() {

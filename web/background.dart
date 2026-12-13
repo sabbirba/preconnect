@@ -741,19 +741,7 @@ Future<void> _startLogin({String? idp}) async {
 
   final verifier = generatePkceVerifier();
   final challenge = codeChallengeS256(verifier);
-  var authUrl = WebExtensionApiConfig.authUrlWithPkce(challenge);
-  if (idp != null && idp.isNotEmpty) {
-    try {
-      final parsed = Uri.parse(authUrl);
-      authUrl = parsed
-          .replace(
-            queryParameters: {...parsed.queryParameters, 'kc_idp_hint': idp},
-          )
-          .toString();
-    } catch (error, stackTrace) {
-      _reportBackgroundError(error, stackTrace);
-    }
-  }
+  final authUrl = WebExtensionApiConfig.authUrlWithPkce(challenge, idp: idp);
 
   try {
     final tab = await _safeTabsCreate(url: authUrl, active: true);

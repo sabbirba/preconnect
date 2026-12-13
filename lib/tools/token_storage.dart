@@ -112,7 +112,10 @@ class TokenStorage {
   Future<void> deleteAll() async {
     await Future.wait([
       for (final key in _sensitiveKeys)
-        kIsWeb ? AppStorage.instance.remove(key) : _writeSecureValue(key, null),
+        if (key != PreConnectStorageKeys.pendingSignOuts)
+          kIsWeb
+              ? AppStorage.instance.remove(key)
+              : _writeSecureValue(key, null),
     ]);
 
     await AppStorage.instance.setBool(_cachedHasSessionKey, false);

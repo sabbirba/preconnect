@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/api_config.dart';
+import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/api/profile.dart';
 import 'package:preconnect/api/progress.dart';
 import 'package:preconnect/api/schedule.dart';
@@ -10,26 +11,32 @@ import 'package:preconnect/features/auth/data/oauth_exchange.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/pages/home.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/pkce.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
-import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/pages/onboarding.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:preconnect/pages/shared_widgets/preconnect_webview.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.customAuthUrl});
+  const LoginPage({super.key, this.idp});
 
-  final String? customAuthUrl;
+  final String? idp;
 
   static String? pkceVerifier;
 
   static Future<void> clearSessionArtifacts() async {
     pkceVerifier = null;
+    await _clearWebSession();
+  }
+
+  static Future<void> _clearWebSession([WebViewController? controller]) async {
     if (kIsWeb) return;
     try {
-      final manager = WebViewCookieManager();
-      await manager.clearCookies();
+      await (
+        WebViewCookieManager().clearCookies(),
+        controller?.clearLocalStorage() ?? Future<void>.value(),
+      ).all;
     } catch (_) {}
   }
 
@@ -55,6 +62,7 @@ class _LoginPageState extends State<LoginPage> {
   static const Duration _loginRequestTimeout = Duration(seconds: 12);
 
   WebViewController? _webViewController;
+  final ValueNotifier<bool> _pageLoading = ValueNotifier(true);
   bool _handledRedirect = false;
   bool _isLoggingIn = false;
 
@@ -62,24 +70,28 @@ class _LoginPageState extends State<LoginPage> {
   void initState() {
     super.initState();
     if (kIsWeb) return;
-    final controller = _buildMobileWebView();
+    final controller = preConnectWebViewController();
     _attachNavigationDelegate(controller);
     _webViewController = controller;
+    unawaited(_loadFreshLogin(controller));
   }
 
-  WebViewController _buildMobileWebView() {
-    LoginPage.pkceVerifier ??= generatePkceVerifier();
-    final codeChallenge = codeChallengeS256(LoginPage.pkceVerifier!);
-    final controller = preConnectWebViewController();
-    final url =
-        widget.customAuthUrl ?? ApiConfig.authUrlWithPkce(codeChallenge);
-    controller.loadRequest(Uri.parse(url));
-    return controller;
+  Future<void> _loadFreshLogin(WebViewController controller) async {
+    final verifier = LoginPage.pkceVerifier = generatePkceVerifier();
+    final url = ApiConfig.authUrlWithPkce(
+      codeChallengeS256(verifier),
+      idp: widget.idp,
+    );
+    await LoginPage._clearWebSession(controller);
+    if (mounted) await controller.loadRequest(Uri.parse(url));
   }
 
   void _attachNavigationDelegate(WebViewController controller) {
     controller.setNavigationDelegate(
       NavigationDelegate(
+        onPageStarted: (_) => _setPageLoading(true),
+        onPageFinished: (_) => _setPageLoading(false),
+        onWebResourceError: (_) => _setPageLoading(false),
         onNavigationRequest: (request) {
           if (_isRedirectUrl(request.url)) {
             _handleRedirect(request.url);
@@ -91,74 +103,86 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  void _setPageLoading(bool value) {
+    if (mounted) _pageLoading.value = value;
+  }
+
   bool _isRedirectUrl(String url) {
     final uri = Uri.tryParse(url);
     return uri != null && uri.host == 'connect.bracu.ac.bd';
   }
 
   void _handleRedirect(String url) {
-    if (_handledRedirect || _isLoggingIn) return;
-
-    final uri = Uri.parse(url);
-    final authCode = uri.queryParameters['code'];
+    if (_handledRedirect) return;
+    final authCode = Uri.parse(url).queryParameters['code'];
     if (authCode == null || authCode.isEmpty) return;
-
     _handledRedirect = true;
-    if (mounted) setState(() => _isLoggingIn = true);
-
-    _exchangeCodeForToken(authCode)
-        .then((didLogin) {
-          if (!mounted) return;
-          setState(() => _isLoggingIn = false);
-          if (!didLogin) {
-            showAppBanner('Login failed. Please try again.');
-            _handledRedirect = false;
-          }
-        })
-        .catchError((_) {
-          if (!mounted) return;
-          setState(() => _isLoggingIn = false);
-          _handledRedirect = false;
-        });
+    setState(() => _isLoggingIn = true);
+    unawaited(_completeLogin(authCode));
   }
 
-  Future<bool> _exchangeCodeForToken(String code) async {
+  Future<void> _completeLogin(String code) async {
+    final error = await _signIn(code);
+    if (error == null || !mounted) return;
+    setState(() {
+      _isLoggingIn = false;
+      _handledRedirect = false;
+    });
+    showAppBanner(error);
+    await _loadFreshLogin(_webViewController!);
+  }
+
+  Future<String?> _signIn(String code) async {
+    const failed = 'Sign-in failed. Please try again.';
+    final verifier = LoginPage.pkceVerifier;
+    if (verifier == null || verifier.isEmpty) return failed;
+    final exchange = OAuthCodeExchange();
+    final AuthTokens tokens;
     try {
-      final verifier = LoginPage.pkceVerifier;
-      if (verifier == null || verifier.isEmpty) {
-        return false;
-      }
-
-      try {
-        await OAuthCodeExchange().exchangeAndPersist(
-          code: code,
-          verifier: verifier,
-          timeout: _loginRequestTimeout,
-        );
-      } on OAuthCodeExchangeException {
-        return false;
-      } on TokenPersistenceException {
-        return false;
-      }
-
-      RefreshBus.instance.notify(reason: 'auth');
-      if (mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const HomePage()),
-          (route) => false,
-        );
-      }
-      unawaited(_warmAuthenticatedData());
-      return true;
+      tokens = await exchange.exchange(
+        code: code,
+        verifier: verifier,
+        timeout: _loginRequestTimeout,
+      );
     } catch (_) {
-      return false;
+      return failed;
     }
+    final linked = await exchange.hasConnectProfile(
+      tokens,
+      timeout: _loginRequestTimeout,
+    );
+    if (linked != true) {
+      unawaited(AuthService().endSsoSessions([tokens.refreshToken]));
+      return linked == false
+          ? 'This account is not linked to BRACU Connect. Sign in with your Connect account.'
+          : failed;
+    }
+    Future<String> rollBack() async {
+      await AuthService().clearLocalSession();
+      unawaited(AuthService().endSsoSessions([tokens.refreshToken]));
+      return failed;
+    }
+
+    try {
+      await exchange.persist(tokens);
+      if (!await _warmAuthenticatedData()) return await rollBack();
+    } catch (_) {
+      return rollBack();
+    }
+    if (!mounted) return rollBack();
+    RefreshBus.instance.notify(reason: 'auth');
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const HomePage()),
+      (route) => false,
+    );
+    return null;
   }
 
-  Future<void> _warmAuthenticatedData() async {
+  Future<bool> _warmAuthenticatedData() async {
+    final profile = ProfileService().fetchProfile();
     await Future.wait(
       [
-        ProfileService().fetchProfile().then((_) {}),
+        profile.then((_) {}),
         AttendanceService().getAttendanceInfo().then((_) {}),
         PaymentService().getPaymentInfo().then((_) {}),
         ProgressService().getProgress().then((_) {}),
@@ -172,6 +196,7 @@ class _LoginPageState extends State<LoginPage> {
         }(),
       ].map((task) => task.catchError((_) {})),
     );
+    return await profile.catchError((_) => null) != null;
   }
 
   @override
@@ -182,23 +207,46 @@ class _LoginPageState extends State<LoginPage> {
       );
     }
 
-    return PreConnectWebViewPage(
-      controller: _webViewController,
-      onBack: () async {
-        final controller = _webViewController!;
-        if (await controller.canGoBack()) return controller.goBack();
-        if (!mounted) return;
-        Navigator.of(this.context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const OnboardingPage()),
-          (route) => false,
-        );
-      },
+    return Stack(
+      children: [
+        PreConnectWebViewPage(
+          controller: _webViewController,
+          loading: _pageLoading,
+          onBack: _back,
+          onHome: _exit,
+        ),
+        if (_isLoggingIn)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              child: const AppLoading(),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _back() async {
+    if (_isLoggingIn) return;
+    final controller = _webViewController!;
+    if (await controller.canGoBack()) return controller.goBack();
+    if (mounted) _exit();
+  }
+
+  void _exit() {
+    if (_isLoggingIn) return;
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) return navigator.popUntil((route) => route.isFirst);
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const OnboardingPage()),
+      (route) => false,
     );
   }
 
   @override
   void dispose() {
     _webViewController = null;
+    _pageLoading.dispose();
     super.dispose();
   }
 }

@@ -9,12 +9,13 @@ class WebExtensionApiConfig {
   static const String redirectUri =
       '${ApiConfig.connectOrigin}/student/profile/overview';
 
-  static String authUrlWithPkce(String codeChallenge) {
+  static String authUrlWithPkce(String codeChallenge, {String? idp}) {
     return ApiConfig.pkceAuthUrl(
       endpoint: authEndpoint,
       clientId: clientId,
       redirectUri: redirectUri,
       codeChallenge: codeChallenge,
+      idp: idp,
     );
   }
 }
