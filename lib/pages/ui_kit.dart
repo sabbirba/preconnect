@@ -721,13 +721,13 @@ class AppStatCell extends StatelessWidget {
     required this.value,
     required this.label,
     this.width,
-    this.dotScale,
+    this.large = false,
   });
 
   final String value;
   final String label;
   final double? width;
-  final double? dotScale;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -736,29 +736,22 @@ class AppStatCell extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (dotScale != null)
-            DotMatrixText(
-              value,
-              scale: dotScale!,
+          Text(
+            value,
+            style: TextStyle(
               color: AppPalette.textPrimary(context),
-            )
-          else
-            Text(
-              value,
-              style: TextStyle(
-                color: AppPalette.textPrimary(context),
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              fontWeight: FontWeight.w700,
+              fontSize: large ? 20 : 14,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-          Gap(dotScale != null ? 4 : 2),
+          ),
+          Gap(large ? 4 : 2),
           Text(
             label,
             style: TextStyle(
               color: AppPalette.textSecondary(context),
               fontWeight: FontWeight.w600,
-              fontSize: dotScale != null ? 12 : 10,
+              fontSize: large ? 12 : 10,
             ),
           ),
         ],
@@ -784,48 +777,6 @@ const Map<String, List<int>> _dotGlyphs = {
 const double _dotPitch = 1.9;
 const double _dotRowPitch = 2.4;
 const double _dotRadius = 0.8;
-
-class DotMatrixText extends StatelessWidget {
-  const DotMatrixText(
-    this.text, {
-    super.key,
-    required this.color,
-    this.scale = 1,
-    this.advance = 11,
-  });
-
-  final String text;
-  final Color color;
-  final double scale;
-  final double advance;
-
-  @override
-  Widget build(BuildContext context) {
-    final span = text
-        .split('')
-        .fold<double>(
-          0,
-          (sum, char) => sum + _dotAdvanceFor(char, advance, true),
-        );
-    final last = text.isEmpty
-        ? 0
-        : _dotAdvanceFor(text[text.length - 1], advance, true);
-    return SizedBox(
-      width: (span - last + 4 * _dotPitch + 2 * _dotRadius) * scale,
-      height: (_dotRowPitch * 6 + 2 * _dotRadius) * scale,
-      child: CustomPaint(
-        painter: DotMatrixPainter(
-          text,
-          color: color,
-          advance: advance,
-          scale: scale,
-          inset: _dotRadius,
-          tightPunctuation: true,
-        ),
-      ),
-    );
-  }
-}
 
 class DotMatrixPainter extends CustomPainter {
   const DotMatrixPainter(

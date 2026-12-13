@@ -1296,7 +1296,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                   AppStatCell(
                     value: formatAmount(_printedCount),
                     label: 'Jobs Printed',
-                    dotScale: 1.25,
+                    large: true,
                   ),
                   const Gap(16),
                   AppStatCell(
@@ -1304,7 +1304,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                       (_printedCount * _minutesSavedPerJob / 60).round(),
                     ),
                     label: 'Hours Saved',
-                    dotScale: 1.25,
+                    large: true,
                   ),
                 ],
               ),
