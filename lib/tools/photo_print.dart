@@ -124,30 +124,39 @@ Float64List exifTransform(int orientation, double width, double height) {
   ]);
 }
 
-Future<JpegPage> printablePhoto(Uint8List bytes) async {
-  const unreadable = PrintComposeException('This image could not be read');
-  final ui.Image source;
-  try {
-    final codec = await ui.instantiateImageCodec(bytes);
-    source = (await codec.getNextFrame()).image;
-    codec.dispose();
-  } catch (_) {
-    throw unreadable;
-  }
-  try {
+class UprightPhoto {
+  UprightPhoto._(this._source, this._orientation);
+
+  final ui.Image _source;
+  final int _orientation;
+
+  static Future<UprightPhoto?> read(Uint8List bytes) async {
+    final ui.Image source;
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      source = (await codec.getNextFrame()).image;
+      codec.dispose();
+    } catch (_) {
+      return null;
+    }
     final orientation = await _decoderAppliesOrientation()
         ? 1
         : exifOrientation(bytes);
-    final swapped = orientation >= 5;
-    final uprightWidth = (swapped ? source.height : source.width).toDouble();
-    final uprightHeight = (swapped ? source.width : source.height).toDouble();
-    final turn = uprightWidth > uprightHeight;
-    final pageWidth = turn ? uprightHeight : uprightWidth;
-    final pageHeight = turn ? uprightWidth : uprightHeight;
-    final scale = pageWidth > _maxPhotoWidth ? _maxPhotoWidth / pageWidth : 1.0;
-    final width = (pageWidth * scale).round();
-    final height = (pageHeight * scale).round();
+    return UprightPhoto._(source, orientation);
+  }
 
+  double get width =>
+      (_orientation >= 5 ? _source.height : _source.width).toDouble();
+
+  double get height =>
+      (_orientation >= 5 ? _source.width : _source.height).toDouble();
+
+  Future<Uint8List> pixels(
+    int width,
+    int height,
+    double scale, {
+    bool turn = false,
+  }) async {
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
     canvas.drawRect(
@@ -155,18 +164,18 @@ Future<JpegPage> printablePhoto(Uint8List bytes) async {
       ui.Paint()..color = const ui.Color(0xFFFFFFFF),
     );
     canvas.scale(scale);
-    if (turn) canvas.transform(exifTransform(6, uprightWidth, uprightHeight));
-    if (orientation != 1) {
+    if (turn) canvas.transform(exifTransform(6, this.width, this.height));
+    if (_orientation != 1) {
       canvas.transform(
         exifTransform(
-          orientation,
-          source.width.toDouble(),
-          source.height.toDouble(),
+          _orientation,
+          _source.width.toDouble(),
+          _source.height.toDouble(),
         ),
       );
     }
     canvas.drawImage(
-      source,
+      _source,
       ui.Offset.zero,
       ui.Paint()..filterQuality = ui.FilterQuality.high,
     );
@@ -175,12 +184,31 @@ Future<JpegPage> printablePhoto(Uint8List bytes) async {
     final data = await flat.toByteData(format: ui.ImageByteFormat.rawRgba);
     flat.dispose();
     picture.dispose();
+    return data!.buffer.asUint8List();
+  }
+
+  void dispose() => _source.dispose();
+}
+
+Future<JpegPage> printablePhoto(Uint8List bytes) async {
+  final photo = await UprightPhoto.read(bytes);
+  if (photo == null) {
+    throw const PrintComposeException('This image could not be read');
+  }
+  try {
+    final turn = photo.width > photo.height;
+    final pageWidth = turn ? photo.height : photo.width;
+    final pageHeight = turn ? photo.width : photo.height;
+    final scale = pageWidth > _maxPhotoWidth ? _maxPhotoWidth / pageWidth : 1.0;
+    final width = (pageWidth * scale).round();
+    final height = (pageHeight * scale).round();
+    final rgba = await photo.pixels(width, height, scale, turn: turn);
     final jpeg = await compute(
       encodeJpegPixels,
-      JpegPixels(width, height, data!.buffer.asUint8List(), _photoQuality),
+      JpegPixels(width, height, rgba, _photoQuality),
     );
     return JpegPage(jpeg, width, height, fill: false);
   } finally {
-    source.dispose();
+    photo.dispose();
   }
 }

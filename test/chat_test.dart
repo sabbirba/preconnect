@@ -458,25 +458,28 @@ void main() {
     expect(failed.localImages, pending.localImages);
   });
 
-  test('chat photos are resized, compressed and stripped of location', () {
-    final source = img.Image(width: 3200, height: 1600);
-    img.fill(source, color: img.ColorRgb8(30, 120, 220));
-    source.exif.gpsIfd['GPSLatitude'] = img.IfdValueAscii('23.7');
-    source.exif.imageIfd['Model'] = img.IfdValueAscii('Test Phone');
-    final original = img.encodeJpg(source, quality: 100);
-    expect(img.decodeJpg(original)!.exif.isEmpty, isFalse);
+  test(
+    'chat photos are resized, compressed and stripped of location',
+    () async {
+      final source = img.Image(width: 3200, height: 1600);
+      img.fill(source, color: img.ColorRgb8(30, 120, 220));
+      source.exif.gpsIfd['GPSLatitude'] = img.IfdValueAscii('23.7');
+      source.exif.imageIfd['Model'] = img.IfdValueAscii('Test Phone');
+      final original = img.encodeJpg(source, quality: 100);
+      expect(img.decodeJpg(original)!.exif.isEmpty, isFalse);
 
-    final shrunk = shrinkChatImage(original);
-    final decoded = img.decodeJpg(shrunk)!;
-    expect(decoded.width, chatImageMaxSide);
-    expect(decoded.height, chatImageMaxSide ~/ 2);
-    expect(decoded.exif.isEmpty, isTrue);
-    expect(shrunk.length, lessThanOrEqualTo(chatImageMaxBytes));
-  });
+      final shrunk = await compressChatImage(original);
+      final decoded = img.decodeJpg(shrunk)!;
+      expect(decoded.width, chatImageMaxSide);
+      expect(decoded.height, chatImageMaxSide ~/ 2);
+      expect(decoded.exif.isEmpty, isTrue);
+      expect(shrunk.length, lessThanOrEqualTo(chatImageMaxBytes));
+    },
+  );
 
-  test('non-image files are refused', () {
-    expect(
-      () => shrinkChatImage(
+  test('non-image files are refused', () async {
+    await expectLater(
+      () => compressChatImage(
         img.encodePng(img.Image(width: 1, height: 1)).sublist(0, 8),
       ),
       throwsFormatException,

@@ -43,10 +43,10 @@ dependencies:
   printing: ^5.15.1
   cupertino_http: ^3.2.0
   cronet_http: ^1.10.2
-  image: ^4.13.1
   cupertino_icons: ^2.0.0
 
 dev_dependencies:
+  image: ^4.13.1
   flutter_lints: ^6.0.0
   shared_preferences_platform_interface: ^2.4.1
   flutter_test:
