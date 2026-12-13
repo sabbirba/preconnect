@@ -41,7 +41,7 @@ jobs:
       - name: Set Up Ruby
         uses: ruby/setup-ruby@v1.349.0
         with:
-          ruby-version: "3.3"
+          ruby-version: "4.0"
           bundler-cache: true
 
       - name: Promote Google Play Track
@@ -68,14 +68,14 @@ jobs:
       - name: Set Up Flutter
         id: flutter
         continue-on-error: true
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
 
       - name: Retry Flutter Setup
         if: steps.flutter.outcome == 'failure'
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
@@ -259,7 +259,7 @@ jobs:
 
   promote-apple:
     name: Promote Apple App Store
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
     env:
       APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
@@ -276,7 +276,7 @@ jobs:
       - name: Set Up Ruby
         uses: ruby/setup-ruby@v1.349.0
         with:
-          ruby-version: "3.3"
+          ruby-version: "4.0"
           bundler-cache: true
 
       - name: Promote iOS TestFlight Build

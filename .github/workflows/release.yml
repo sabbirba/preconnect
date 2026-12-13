@@ -150,14 +150,14 @@ jobs:
       - name: Set Up Flutter
         id: flutter
         continue-on-error: true
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
 
       - name: Retry Flutter Setup
         if: steps.flutter.outcome == 'failure'
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
@@ -246,7 +246,7 @@ jobs:
         uses: actions/setup-java@v6.3.0
         with:
           distribution: "temurin"
-          java-version: "17"
+          java-version: "25"
 
       - name: Setup Gradle Cache
         uses: gradle/actions/setup-gradle@v6
@@ -256,14 +256,14 @@ jobs:
       - name: Set Up Flutter
         id: flutter
         continue-on-error: true
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
 
       - name: Retry Flutter Setup
         if: steps.flutter.outcome == 'failure'
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
@@ -386,7 +386,7 @@ jobs:
         uses: actions/setup-java@v6.3.0
         with:
           distribution: "temurin"
-          java-version: "17"
+          java-version: "25"
 
       - name: Setup Gradle Cache
         uses: gradle/actions/setup-gradle@v6
@@ -396,14 +396,14 @@ jobs:
       - name: Set Up Flutter
         id: flutter
         continue-on-error: true
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
 
       - name: Retry Flutter Setup
         if: steps.flutter.outcome == 'failure'
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
@@ -532,7 +532,7 @@ jobs:
       - name: Set Up Ruby
         uses: ruby/setup-ruby@v1.349.0
         with:
-          ruby-version: "3.3"
+          ruby-version: "4.0"
           bundler-cache: true
 
       - name: Upload to Google Play
@@ -580,14 +580,14 @@ jobs:
       - name: Set Up Flutter
         id: flutter
         continue-on-error: true
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
 
       - name: Retry Flutter Setup
         if: steps.flutter.outcome == 'failure'
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
@@ -600,7 +600,7 @@ jobs:
       - name: Set Up Ruby
         uses: ruby/setup-ruby@v1.349.0
         with:
-          ruby-version: "3.3"
+          ruby-version: "4.0"
           bundler-cache: true
 
       - name: Get Flutter Packages
@@ -807,14 +807,14 @@ jobs:
       - name: Set Up Flutter
         id: flutter
         continue-on-error: true
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
 
       - name: Retry Flutter Setup
         if: steps.flutter.outcome == 'failure'
-        uses: subosito/flutter-action@v2.23.0
+        uses: subosito/flutter-action@v2.24.0
         with:
           channel: "stable"
           cache: true
@@ -827,7 +827,7 @@ jobs:
       - name: Set Up Ruby
         uses: ruby/setup-ruby@v1.349.0
         with:
-          ruby-version: "3.3"
+          ruby-version: "4.0"
           bundler-cache: true
 
       - name: Get Flutter Packages
