@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/model/progress_info.dart';
@@ -104,20 +106,32 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
                 'CGPA',
                 CrossAxisAlignment.end,
                 GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: _toggleCgpa,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_isCgpaRevealed ? cgpa : '', style: valueStyle),
-                      const Gap(4),
-                      AppIcon(
-                        _isCgpaRevealed
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                        size: 16,
-                        color: textSecondary,
+                  child: Semantics(
+                    button: true,
+                    label: _isCgpaRevealed ? 'CGPA $cgpa' : 'Reveal CGPA',
+                    excludeSemantics: true,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: _isCgpaRevealed ? 0 : 3.2),
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      builder: (context, sigma, child) => ImageFiltered(
+                        enabled: sigma > 0.01,
+                        imageFilter: ui.ImageFilter.blur(
+                          sigmaX: sigma,
+                          sigmaY: sigma,
+                          tileMode: TileMode.clamp,
+                        ),
+                        child: child,
                       ),
-                    ],
+                      child: Text(
+                        _isCgpaRevealed
+                            ? cgpa
+                            : cgpa.replaceAll(RegExp(r'\d'), '8'),
+                        style: valueStyle,
+                      ),
+                    ),
                   ),
                 ),
               ),

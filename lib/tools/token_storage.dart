@@ -389,6 +389,30 @@ class HomeCardPreferences {
     }
   }
 
+  static const String cardStudentIdKey = 'profile_card_student_id';
+
+  static final cardStudentIdNotifier = ValueNotifier<String?>(
+    _storedCardStudentId(),
+  );
+
+  static String? _storedCardStudentId() {
+    try {
+      final value = AppStorage.instance.getStringSync(cardStudentIdKey)?.trim();
+      return value == null || value.isEmpty ? null : value;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> setCardStudentId(String? value) async {
+    cardStudentIdNotifier.value = value;
+    if (value == null) {
+      await AppStorage.instance.remove(cardStudentIdKey);
+    } else {
+      await AppStorage.instance.setString(cardStudentIdKey, value);
+    }
+  }
+
   static const String showQuickAccessSectionKey =
       'home_show_quick_access_section';
   static const String showRamadanCardKey = 'home_show_ramadan_card';

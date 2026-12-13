@@ -23,6 +23,7 @@ import 'package:preconnect/tools/print_upload.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/string_utils.dart';
+import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/tools/sse_client.dart';
 import 'package:http/http.dart' as http;
 
@@ -309,13 +310,14 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   final TextEditingController _copiesController = TextEditingController(
     text: '1',
   );
-  final TextEditingController _studentIdController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _copiesController.addListener(_handleCopiesControllerChanged);
-    _studentIdController.addListener(_handleStudentIdControllerChanged);
+    HomeCardPreferences.cardStudentIdNotifier.addListener(
+      _handleCardStudentIdChanged,
+    );
     _networkStatusSubscription = Connectivity().onConnectivityChanged.listen((
       results,
     ) {
@@ -337,14 +339,11 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
     unawaited(_savePrinterPreferences());
   }
 
-  void _handleStudentIdControllerChanged() {
-    final value = _studentIdController.text.trim();
-    if (value != _studentId) {
-      setState(() {
-        _studentId = value;
-      });
-      AppStorage.instance.setString(StorageKeys.studentId, value);
-    }
+  String get _cardStudentId =>
+      HomeCardPreferences.cardStudentIdNotifier.value ?? _studentId;
+
+  void _handleCardStudentIdChanged() {
+    if (mounted) setState(() {});
   }
 
   void _setCopiesControllerText(int copies) {
@@ -421,7 +420,6 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       _copies = bootstrap.copies;
       _history = bootstrap.history;
       _studentId = bootstrap.studentId;
-      _studentIdController.text = bootstrap.studentId;
       _studentName = bootstrap.studentName;
       _duplexMode = bootstrap.duplexMode;
       _collateMode = bootstrap.collateMode;
@@ -466,8 +464,9 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
 
     _copiesController.removeListener(_handleCopiesControllerChanged);
     _copiesController.dispose();
-    _studentIdController.removeListener(_handleStudentIdControllerChanged);
-    _studentIdController.dispose();
+    HomeCardPreferences.cardStudentIdNotifier.removeListener(
+      _handleCardStudentIdChanged,
+    );
     super.dispose();
   }
 
@@ -936,7 +935,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   Future<void> _sendToPrinter() async {
     if (_busy) return;
     final host = _printerHost.trim();
-    final studentId = _studentId.trim();
+    final studentId = _cardStudentId.trim();
     final user = studentId;
     final clientName = _studentName.trim().isNotEmpty
         ? _studentName.trim()
@@ -1051,7 +1050,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
         !_busy &&
         !_discovering &&
         _selectedFiles.isNotEmpty &&
-        _studentId.isNotEmpty &&
+        _cardStudentId.isNotEmpty &&
         _studentName.isNotEmpty &&
         hasConnection;
 
@@ -1096,13 +1095,12 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
         children: [
           if (_studentName.trim().isNotEmpty ||
-              _studentId.trim().isNotEmpty) ...[
+              _cardStudentId.trim().isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: CardSection(
-                profile: _profile,
+                profile: {...?_profile, 'studentId': _studentId},
                 photoUrl: _photoUrl,
-                studentIdController: _studentIdController,
               ),
             ),
             const Gap(8),

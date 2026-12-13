@@ -230,6 +230,7 @@ class AuthService {
     Drafts.instance.reset();
     await AppStorage.instance.clear();
     HomeCardPreferences.cardNumberNotifier.value = null;
+    HomeCardPreferences.cardStudentIdNotifier.value = null;
     await ProfileImageCache.instance.clear();
     CachedImage.clearMemoryCache();
     resetCachedCurrentSessionSemesterId();

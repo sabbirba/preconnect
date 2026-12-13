@@ -11,23 +11,26 @@ import 'package:preconnect/tools/cached_image.dart';
 import 'package:preconnect/tools/token_storage.dart';
 
 class CardSection extends StatelessWidget {
-  const CardSection({
-    super.key,
-    required this.profile,
-    required this.photoUrl,
-    this.studentIdController,
-  });
+  const CardSection({super.key, required this.profile, required this.photoUrl});
 
   final Map<String, String?>? profile;
   final String? photoUrl;
-  final TextEditingController? studentIdController;
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<String?>(
+      valueListenable: HomeCardPreferences.cardStudentIdNotifier,
+      builder: (context, savedId, _) =>
+          MediaQuery.withNoTextScaling(child: _buildCard(context, savedId)),
+    );
+  }
+
+  Widget _buildCard(BuildContext context, String? savedId) {
     final profile = this.profile ?? {};
     final fullName = (profile['fullName'] ?? '').trim();
     final degreeName = (profile['program'] ?? '').trim();
-    final studentId = (profile['studentId'] ?? '').trim();
+    final accountId = (profile['studentId'] ?? '').trim();
+    final studentId = savedId ?? accountId;
     final enrolledSession = int.tryParse(
       (profile['enrolledSessionSemesterId'] ?? '').trim(),
     );
@@ -41,6 +44,8 @@ class CardSection extends StatelessWidget {
     final displayStudentId = studentId.isNotEmpty ? studentId : '';
     final displayBloodGroup = bloodGroup.isNotEmpty ? bloodGroup : '--';
     final shortCode = (profile['shortCode'] ?? '').trim();
+    void editStudentId() =>
+        _editStudentId(context, saved: savedId, accountId: accountId);
     final newValidity = enrolledSession == null
         ? ''
         : '${switch (enrolledSession % 10) {
@@ -79,7 +84,7 @@ class CardSection extends StatelessWidget {
                               displayBloodGroup: displayBloodGroup,
                               validation: newValidity,
                               photoUrl: photoUrl,
-                              studentIdController: studentIdController,
+                              onEditStudentId: editStudentId,
                             ),
                           ),
                           const Gap(10),
@@ -102,7 +107,7 @@ class CardSection extends StatelessWidget {
                       displayBloodGroup: displayBloodGroup,
                       validation: validation,
                       photoUrl: photoUrl,
-                      studentIdController: studentIdController,
+                      onEditStudentId: editStudentId,
                     ),
                     backWidget: _CardBack(displayStudentId: displayStudentId),
                   ),
@@ -121,7 +126,7 @@ class _CardFront extends StatelessWidget {
     required this.displayBloodGroup,
     required this.validation,
     required this.photoUrl,
-    this.studentIdController,
+    this.onEditStudentId,
   });
 
   final String displayName;
@@ -130,7 +135,7 @@ class _CardFront extends StatelessWidget {
   final String displayBloodGroup;
   final String validation;
   final String? photoUrl;
-  final TextEditingController? studentIdController;
+  final VoidCallback? onEditStudentId;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +237,7 @@ class _CardFront extends StatelessWidget {
                                       label: 'Student ID',
                                       value: displayStudentId,
                                       enableCopy: false,
-                                      editController: studentIdController,
+                                      onTap: onEditStudentId,
                                     ),
                                     const Gap(5),
                                     _CardInfoRow(
@@ -401,13 +406,13 @@ class _CardInfoRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.enableCopy = false,
-    this.editController,
+    this.onTap,
   });
 
   final String label;
   final String value;
   final bool enableCopy;
-  final TextEditingController? editController;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -416,31 +421,19 @@ class _CardInfoRow extends StatelessWidget {
       fontSize: 9,
       fontWeight: FontWeight.w700,
     );
-    return Row(
-      children: [
-        SizedBox(width: 74, child: Text(label, style: textStyle)),
-        const Text(':', style: textStyle),
-        const Gap(8),
-        Expanded(
-          child: editController != null
-              ? TextField(
-                  controller: editController,
-                  style: textStyle,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                    border: InputBorder.none,
-                  ),
-                  textInputAction: TextInputAction.done,
-                )
-              : enableCopy
-              ? GestureDetector(
-                  onTap: () => copyToClipboard(value),
-                  child: Text(value, style: textStyle),
-                )
-              : Text(value, style: textStyle),
-        ),
-      ],
+    final onTap =
+        this.onTap ?? (enableCopy ? () => copyToClipboard(value) : null);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Row(
+        children: [
+          SizedBox(width: 74, child: Text(label, style: textStyle)),
+          const Text(':', style: textStyle),
+          const Gap(8),
+          Expanded(child: Text(value, style: textStyle)),
+        ],
+      ),
     );
   }
 }
@@ -659,7 +652,7 @@ class _NewCardFront extends StatelessWidget {
     required this.displayBloodGroup,
     required this.validation,
     required this.photoUrl,
-    this.studentIdController,
+    this.onEditStudentId,
   });
 
   final String displayName;
@@ -668,7 +661,7 @@ class _NewCardFront extends StatelessWidget {
   final String displayBloodGroup;
   final String validation;
   final String? photoUrl;
-  final TextEditingController? studentIdController;
+  final VoidCallback? onEditStudentId;
 
   @override
   Widget build(BuildContext context) {
@@ -740,7 +733,7 @@ class _NewCardFront extends StatelessWidget {
               _NewCardRow(
                 label: 'ID No.',
                 value: displayStudentId,
-                editController: studentIdController,
+                onTap: onEditStudentId,
               ),
               _NewCardRow(label: 'Validity', value: validation),
               _NewCardRow(label: 'Blood Group', value: displayBloodGroup),
@@ -753,52 +746,40 @@ class _NewCardFront extends StatelessWidget {
 }
 
 class _NewCardRow extends StatelessWidget {
-  const _NewCardRow({
-    required this.label,
-    required this.value,
-    this.editController,
-  });
+  const _NewCardRow({required this.label, required this.value, this.onTap});
 
   final String label;
   final String value;
-  final TextEditingController? editController;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final style = _newCardText(12.3).copyWith(letterSpacing: -0.15);
-    return SizedBox(
-      height: 18.75,
-      child: Row(
-        children: [
-          SizedBox(width: 89, child: Text(label, style: style)),
-          Text(':', style: style),
-          Expanded(
-            child: editController != null
-                ? TextField(
-                    controller: editController,
-                    style: style,
-                    textAlign: TextAlign.right,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                      border: InputBorder.none,
-                    ),
-                    textInputAction: TextInputAction.done,
-                  )
-                : Text(value, textAlign: TextAlign.right, style: style),
-          ),
-        ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        height: 18.75,
+        child: Row(
+          children: [
+            SizedBox(width: 89, child: Text(label, style: style)),
+            Text(':', style: style),
+            Expanded(
+              child: Text(value, textAlign: TextAlign.right, style: style),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 const List<String> _newCardBackLines = [
-  'Please wear this ID card',
-  'at all times in a visible manner',
-  'when on the campus.',
-  'This card is non-transferable.',
-  'If found, kindly return to:',
+  'Unauthorized',
+  'virtual ID card for',
+  'personal reference only.',
+  'For the physical card,',
+  'contact:',
   '',
   'BRAC University',
   'Kha 224, Pragati Sarani,',
@@ -818,7 +799,10 @@ class _NewCardBackLine extends StatelessWidget {
     return SizedBox(
       height: 12.72,
       child: Center(
-        child: Text(text, maxLines: 1, softWrap: false, style: style),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(text, maxLines: 1, softWrap: false, style: style),
+        ),
       ),
     );
   }
@@ -847,8 +831,8 @@ class _NewCardBack extends StatelessWidget {
           child: Center(child: BracuLogo(width: 115, height: 115)),
         ),
         Positioned(
-          left: 21,
-          top: 159,
+          left: 15,
+          top: 170,
           width: 24,
           height: _dotNumberAdvance * 20,
           child: ValueListenableBuilder<int?>(
@@ -1023,8 +1007,12 @@ Future<void> _editCardNumber(BuildContext context, int? saved) async {
     draggable: false,
     isScrollControlled: true,
     fitContent: true,
-    builder: (sheetContext, textPrimary, textSecondary) =>
-        _CardNumberSheet(saved: saved, textPrimary: textPrimary),
+    builder: (sheetContext, textPrimary, textSecondary) => _CardFieldSheet(
+      initial: saved?.toString().padLeft(10, '0') ?? '',
+      hint: 'Leave empty to use a generated number',
+      maxLength: 10,
+      textPrimary: textPrimary,
+    ),
   );
   if (result == null) return;
   if (result.isEmpty) {
@@ -1039,20 +1027,64 @@ Future<void> _editCardNumber(BuildContext context, int? saved) async {
   await HomeCardPreferences.setCardNumber(value);
 }
 
-class _CardNumberSheet extends StatefulWidget {
-  const _CardNumberSheet({required this.saved, required this.textPrimary});
+final RegExp _studentIdPattern = RegExp(r'^\d{8}$');
 
-  final int? saved;
+Future<void> _editStudentId(
+  BuildContext context, {
+  required String? saved,
+  required String accountId,
+}) async {
+  final result = await showAppBottomSheet<String>(
+    context,
+    title: 'Student ID',
+    subtitle: 'Shown on every card and used for printing',
+    draggable: false,
+    isScrollControlled: true,
+    fitContent: true,
+    builder: (sheetContext, textPrimary, textSecondary) => _CardFieldSheet(
+      initial: saved ?? accountId,
+      hint: accountId.isEmpty
+          ? 'Your 8 digit student ID'
+          : 'Leave empty to use $accountId',
+      maxLength: 8,
+      textPrimary: textPrimary,
+    ),
+  );
+  if (result == null) return;
+  if (result.isEmpty || result == accountId) {
+    if (accountId.isEmpty && result.isEmpty) {
+      showAppBanner('Enter your 8 digit student ID');
+      return;
+    }
+    await HomeCardPreferences.setCardStudentId(null);
+    return;
+  }
+  if (!_studentIdPattern.hasMatch(result)) {
+    showAppBanner('Enter your 8 digit student ID');
+    return;
+  }
+  await HomeCardPreferences.setCardStudentId(result);
+}
+
+class _CardFieldSheet extends StatefulWidget {
+  const _CardFieldSheet({
+    required this.initial,
+    required this.hint,
+    required this.maxLength,
+    required this.textPrimary,
+  });
+
+  final String initial;
+  final String hint;
+  final int maxLength;
   final Color textPrimary;
 
   @override
-  State<_CardNumberSheet> createState() => _CardNumberSheetState();
+  State<_CardFieldSheet> createState() => _CardFieldSheetState();
 }
 
-class _CardNumberSheetState extends State<_CardNumberSheet> {
-  late final _controller = TextEditingController(
-    text: widget.saved?.toString().padLeft(10, '0') ?? '',
-  );
+class _CardFieldSheetState extends State<_CardFieldSheet> {
+  late final _controller = TextEditingController(text: widget.initial);
 
   @override
   void dispose() {
@@ -1079,13 +1111,13 @@ class _CardNumberSheetState extends State<_CardNumberSheet> {
             textInputAction: TextInputAction.done,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(10),
+              LengthLimitingTextInputFormatter(widget.maxLength),
             ],
             onSubmitted: (_) => _submit(),
             style: TextStyle(color: widget.textPrimary),
             decoration: appInputDecoration(
               context,
-              hintText: 'Leave empty to use a generated number',
+              hintText: widget.hint,
               borderRadius: 14,
             ),
           ),

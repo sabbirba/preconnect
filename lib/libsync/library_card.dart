@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:flutter_flip_card/flutter_flip_card.dart';
 import 'package:preconnect/pages/shared_widgets/bracu_logo.dart';
 import 'package:preconnect/tools/cached_image.dart';
+import 'package:preconnect/tools/token_storage.dart';
 
 class LibraryCard extends StatelessWidget {
   const LibraryCard({super.key, required this.profile});
@@ -11,18 +12,26 @@ class LibraryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) => GestureFlipCard(
-        animationDuration: const Duration(milliseconds: 300),
-        axis: FlipAxis.vertical,
-        frontWidget: _LibraryCardFront(
-          profile: profile,
-          photoWidth: constraints.maxWidth < 450
-              ? constraints.maxWidth * 0.20
-              : 90,
-        ),
-        backWidget: _LibraryCardBack(profile: profile),
-      ),
+    return ValueListenableBuilder<String?>(
+      valueListenable: HomeCardPreferences.cardStudentIdNotifier,
+      builder: (context, savedId, _) {
+        final profile = savedId == null
+            ? this.profile
+            : {...this.profile, 'student_id': savedId};
+        return LayoutBuilder(
+          builder: (context, constraints) => GestureFlipCard(
+            animationDuration: const Duration(milliseconds: 300),
+            axis: FlipAxis.vertical,
+            frontWidget: _LibraryCardFront(
+              profile: profile,
+              photoWidth: constraints.maxWidth < 450
+                  ? constraints.maxWidth * 0.20
+                  : 90,
+            ),
+            backWidget: _LibraryCardBack(profile: profile),
+          ),
+        );
+      },
     );
   }
 }
