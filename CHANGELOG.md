@@ -5,6 +5,17 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-14
+
+- Sign in: Home opens the moment you finish signing in. Picked the wrong Google account? You'll be told, and can sign in again with your Connect one.
+- Sign out: instant, ends your BRACU session and clears everything saved on your phone.
+- Notifications: grouped by day and by category, like News and Announcement.
+- Faster loading across the app and smoother Home on older phones.
+- CGPA, Grade Sheet and CGPA Calculator ask for your face, fingerprint or passcode.
+- Printer: recent prints with Show More, plus jobs printed and hours saved.
+- Web pages: a Home button next to Refresh.
+- Many fixes.
+
 ## [2.1.9] — 2026-12-12
 
 - ID Card: new design like your real BRAC card, front and back, with your own card number. Switch back to the old card in Settings.

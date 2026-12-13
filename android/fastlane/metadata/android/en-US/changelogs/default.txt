@@ -1,4 +1,5 @@
-• ID Card: new design like your real BRAC card, front and back, with your own card number. Switch back to the old card in Settings.
-• Widget: turn on a transparent background on Android to show your classes right on your wallpaper.
-• Widget: see yesterday's classes, and the class running now or next shows its section in blue.
-• CGPA: plan your courses semester by semester, with GPA, CGPA and credits for each.
+• Sign in: Home opens the moment you finish signing in. Picked the wrong Google account? You'll be told, and can sign in again with your Connect one.
+• Sign out: instant, ends your BRACU session and clears everything saved on your phone.
+• Notifications: grouped by day and by category, like News and Announcement.
+• Faster loading across the app and smoother Home on older phones.
+• CGPA, Grade Sheet and CGPA Calculator ask for your face, fingerprint or passcode.
