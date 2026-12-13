@@ -1,0 +1,70 @@
+def preconnect_app_id
+  "com.sabbirba.preconnect"
+end
+
+def asc_api_key
+  key_content = ENV["APP_STORE_CONNECT_API_KEY"].to_s.gsub("\\n", "\n")
+  key_id = ENV["APP_STORE_CONNECT_KEY_ID"].to_s
+  issuer_id = ENV["APP_STORE_CONNECT_ISSUER_ID"].to_s
+  if key_content.empty? || key_id.empty? || issuer_id.empty?
+    UI.user_error!("App Store Connect API secrets are missing.")
+  end
+  app_store_connect_api_key(
+    key_id: key_id,
+    issuer_id: issuer_id,
+    key_content: key_content,
+    is_key_content_base64: !key_content.include?("PRIVATE KEY")
+  )
+end
+
+def latest_release_notes
+  changelog_path = File.expand_path("../../CHANGELOG.md", Dir.pwd)
+  match = File.exist?(changelog_path) && File.read(changelog_path).match(/##\s*\[[0-9]+(?:\.[0-9]+)*\][^\n]*\n+([\s\S]*?)(?=\n+##\s*\[|\z)/)
+  notes = match ? match[1].strip : ""
+  UI.user_error!("CHANGELOG.md has no notes for the latest version.") if notes.empty?
+  notes
+end
+
+def upload_build(platform, file)
+  UI.user_error!("No build file to upload.") if file.to_s.empty? || !File.exist?(file)
+  upload_to_testflight(
+    **(platform == "osx" ? { pkg: file } : { ipa: file }),
+    app_identifier: preconnect_app_id,
+    app_platform: platform,
+    skip_waiting_for_build_processing: true,
+    api_key: asc_api_key
+  )
+end
+
+def promote_latest_build(platform)
+  api_key = asc_api_key
+  build_number = latest_testflight_build_number(
+    platform: platform,
+    app_identifier: preconnect_app_id,
+    api_key: api_key,
+    initial_build_number: 0
+  )
+  version_name = lane_context[SharedValues::LATEST_TESTFLIGHT_VERSION]
+  if build_number.to_i <= 0 || version_name.to_s.empty?
+    UI.user_error!("No #{platform} build was found on TestFlight to promote.")
+  end
+  UI.message("Promoting #{platform} #{version_name} (#{build_number}) from TestFlight to the App Store.")
+  upload_to_app_store(
+    app_identifier: preconnect_app_id,
+    platform: platform,
+    app_version: version_name,
+    build_number: build_number.to_s,
+    skip_binary_upload: true,
+    skip_metadata: false,
+    skip_screenshots: true,
+    force: true,
+    reject_if_possible: true,
+    submit_for_review: true,
+    automatic_release: true,
+    phased_release: false,
+    run_precheck_before_submit: false,
+    release_notes: { "en-US" => latest_release_notes },
+    submission_information: { export_compliance_uses_encryption: false },
+    api_key: api_key
+  )
+end

@@ -1,134 +1,17 @@
 opt_out_usage
 
+import("../../fastlane/AppleFastfile")
+
 default_platform(:ios)
 
 platform :ios do
-  desc "Upload iOS build to TestFlight"
+  desc "Upload the iOS build to TestFlight"
   lane :upload_build_to_testflight do |options|
-    key_content = options[:api_key_content] || ENV["APP_STORE_CONNECT_API_KEY"]
-    key_content = key_content.gsub("\\n", "\n") if key_content
-    key_id = options[:api_key_id] || ENV["APP_STORE_CONNECT_KEY_ID"]
-    issuer_id = options[:api_issuer_id] || ENV["APP_STORE_CONNECT_ISSUER_ID"]
-
-    is_base64 = !key_content.include?("PRIVATE KEY")
-    api_key = app_store_connect_api_key(
-      key_id: key_id,
-      issuer_id: issuer_id,
-      key_content: key_content,
-      is_key_content_base64: is_base64
-    )
-
-    version_name = ENV["IOS_VERSION_NAME"]
-    version_code = ENV["IOS_VERSION_CODE"]
-    if version_name && version_code
-      begin
-        latest_build = latest_testflight_build_number(
-          version: version_name,
-          app_identifier: "com.sabbirba.preconnect",
-          api_key: api_key
-        )
-        if latest_build && latest_build.to_i >= version_code.to_i
-          UI.message("Build #{version_code} for version #{version_name} already exists on TestFlight (latest is #{latest_build}). Skipping upload.")
-          next
-        end
-      rescue => e
-        UI.message("Could not fetch latest TestFlight build: #{e.message}. Proceeding with upload.")
-      end
-    end
-
-    begin
-      upload_to_testflight(
-        ipa: options[:ipa],
-        skip_waiting_for_build_processing: true,
-        api_key: api_key
-      )
-    rescue => e
-      if e.message.include?("already been used") || e.message.include?("must be higher than the previously uploaded version")
-        UI.message("Build already exists on TestFlight (duplicate). Skipping upload error.")
-      else
-        raise e
-      end
-    end
+    upload_build("ios", options[:ipa])
   end
 
-  desc "Upload an iOS build to App Store Connect and submit it for review"
-  lane :release_to_app_store do |options|
-    key_content = options[:api_key_content] || ENV["APP_STORE_CONNECT_API_KEY"]
-    key_content = key_content.gsub("\\n", "\n") if key_content
-    key_id = options[:api_key_id] || ENV["APP_STORE_CONNECT_KEY_ID"]
-    issuer_id = options[:api_issuer_id] || ENV["APP_STORE_CONNECT_ISSUER_ID"]
-
-    is_base64 = !key_content.include?("PRIVATE KEY")
-    api_key = app_store_connect_api_key(
-      key_id: key_id,
-      issuer_id: issuer_id,
-      key_content: key_content,
-      is_key_content_base64: is_base64
-    )
-
-    version_name = ENV["IOS_VERSION_NAME"]
-    version_code = ENV["IOS_VERSION_CODE"]
-    skip_upload = false
-    if version_code
-      begin
-        latest_build = latest_testflight_build_number(
-          app_identifier: "com.sabbirba.preconnect",
-          api_key: api_key
-        )
-        if latest_build && latest_build.to_i >= version_code.to_i
-          UI.message("Build #{version_code} for version #{version_name} already exists on App Store Connect. Skipping binary upload.")
-          skip_upload = true
-        end
-      rescue => e
-        UI.message("Could not fetch latest TestFlight build: #{e.message}. Proceeding with upload.")
-      end
-    end
-
-    release_notes = nil
-    changelog_path = File.expand_path("../../CHANGELOG.md", __dir__)
-    if File.exist?(changelog_path)
-      content = File.read(changelog_path)
-      match = content.match(/##\s*\[[0-9]+(?:\.[0-9]+)*\][^\n]*\n+([\s\S]*?)(?=\n+##\s*\[|\z)/)
-      release_notes = match[1].strip if match && match[1]
-    end
-    if release_notes.nil? || release_notes.empty?
-      release_notes = "We update PreConnect regularly to make your academic experience smoother and faster. This release includes performance improvements, bug fixes, and general stability enhancements."
-    end
-
-    upload_kwargs = {
-      ipa: options[:ipa],
-      skip_binary_upload: skip_upload,
-      skip_metadata: false,
-      skip_screenshots: true,
-      force: true,
-      reject_if_possible: true,
-      submit_for_review: true,
-      automatic_release: true,
-      phased_release: false,
-      run_precheck_before_submit: false,
-      release_notes: {
-        "en-US" => release_notes
-      },
-      submission_information: {
-        export_compliance_uses_encryption: false
-      },
-      api_key: api_key
-    }
-    upload_kwargs[:app_version] = version_name if version_name && !version_name.to_s.empty?
-
-    begin
-      upload_to_app_store(**upload_kwargs)
-    rescue => e
-      msg = e.message.to_s.downcase
-      if msg.include?("already been used") || msg.include?("higher than") || msg.include?("already exists") || msg.include?("previously uploaded")
-        UI.message("iOS build #{version_code} for version #{version_name} is already uploaded to App Store Connect. Skipping upload error.")
-      elsif msg.include?("not in valid state") || msg.include?("cannot be reviewed") || msg.include?("whatsnew")
-        UI.message("Binary uploaded successfully to App Store Connect. Retrying submission without blocking: #{e.message}")
-        upload_kwargs[:submit_for_review] = false
-        upload_to_app_store(**upload_kwargs) rescue UI.message("iOS release completed with warnings: #{e.message}")
-      else
-        UI.user_error!("Failed to upload/submit to App Store: #{e.message}")
-      end
-    end
+  desc "Submit the latest TestFlight build for App Store review"
+  lane :promote_to_app_store do
+    promote_latest_build("ios")
   end
 end

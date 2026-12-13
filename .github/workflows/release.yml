@@ -487,19 +487,16 @@ jobs:
           fi
 
       - name: Check Google Play Credentials
-        id: play_auth
         shell: bash
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          if [ -n "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not provided." >&2
+            exit 1
           fi
 
       - name: Generate Google Play Release Notes
-        if: steps.play_auth.outputs.enabled == 'true'
         shell: bash
         run: |
           CHANGELOG_DIR="android/fastlane/metadata/android/en-US/changelogs"
@@ -533,14 +530,12 @@ jobs:
               ' > "$CHANGELOG_DIR/default.txt"
 
       - name: Set Up Ruby
-        if: steps.play_auth.outputs.enabled == 'true'
         uses: ruby/setup-ruby@v1.349.0
         with:
           ruby-version: "3.3"
           bundler-cache: true
 
       - name: Upload to Google Play
-        if: steps.play_auth.outputs.enabled == 'true'
         shell: bash
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -760,6 +755,23 @@ jobs:
           if [ -d artifacts ] && find artifacts -type f -print -quit | grep -q .; then
             gh release upload "${{ needs.prepare-version.outputs.release_tag }}" artifacts/* --clobber
           fi
+
+      - name: Upload to TestFlight
+        shell: bash
+        env:
+          IOS_SIGNING: ${{ steps.ios_signing.outputs.enabled }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+        run: |
+          set -euo pipefail
+          if [ "$IOS_SIGNING" != "true" ]; then
+            echo "iOS signing secrets are missing, so there is no signed IPA for TestFlight." >&2
+            exit 1
+          fi
+          IPA="$(find "$GITHUB_WORKSPACE/artifacts" -maxdepth 1 -name 'PreConnect-ios-release-*.ipa' ! -name '*-unsigned.ipa' | head -n1)"
+          cd ios && bundle exec fastlane upload_build_to_testflight ipa:"$IPA"
 
   build-macos:
     name: Build macOS
@@ -1039,8 +1051,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$APP_STORE_CONNECT_API_KEY" ] || [ -z "$APP_STORE_CONNECT_KEY_ID" ] || [ -z "$APP_STORE_CONNECT_ISSUER_ID" ]; then
-            echo "App Store Connect API secrets missing; skipping notarization."
-            exit 0
+            echo "App Store Connect API secrets are missing, so the macOS build cannot be notarized." >&2
+            exit 1
           fi
 
           PKG_PATH=$(find "$RUNNER_TEMP/macos_store_export" -maxdepth 2 -name "*.pkg" 2>/dev/null | head -n1 || true)
@@ -1116,3 +1128,14 @@ jobs:
             gh release upload "${{ needs.prepare-version.outputs.release_tag }}" artifacts/* --clobber
           fi
 
+      - name: Upload to TestFlight
+        shell: bash
+        env:
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          BUNDLE_GEMFILE: ${{ github.workspace }}/Gemfile
+        run: |
+          set -euo pipefail
+          PKG="$(find "$GITHUB_WORKSPACE/artifacts" -maxdepth 1 -name 'PreConnect-macos-release-*.pkg' | head -n1)"
+          cd macos && bundle exec fastlane upload_mac_to_testflight pkg:"$PKG"

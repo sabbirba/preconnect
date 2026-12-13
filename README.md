@@ -192,7 +192,10 @@ Main flow on push to `main`:
 4. Builds and uploads platform artifacts (Android, iOS, macOS)
 5. Builds and uploads Chrome and Firefox extension artifacts for deployment
 6. Builds the Flutter web app and packages it as a release artifact
-7. Publishes Android AAB to Google Play Internal and Beta testing tracks when required secrets are available
+7. Publishes the Android AAB to the Google Play internal track
+8. Uploads the iOS IPA and macOS PKG to TestFlight
+
+[`.github/workflows/store-promotion.yml`](.github/workflows/store-promotion.yml) then promotes those builds without uploading them again: Google Play internal to production, and the latest iOS and macOS TestFlight builds to App Store review. It also publishes the Chrome and Firefox extensions. Any missing credential or store error fails the run.
 
 ## Architecture
 
