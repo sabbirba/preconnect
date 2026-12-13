@@ -1,4 +1,3 @@
-import 'package:preconnect/tools/time_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/notification.dart';
@@ -54,14 +53,6 @@ class NotificationCardItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final created = item.createdOn;
-    final hasTime =
-        created != null &&
-        (created.hour != 0 || created.minute != 0 || created.second != 0);
-    final meta = [
-      item.module.trim(),
-      if (hasTime) AppTime.formatDateTime(created),
-    ].where((part) => part.isNotEmpty).join('  •  ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
@@ -105,22 +96,6 @@ class NotificationCardItem extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (meta.isNotEmpty) ...[
-                      const Gap(6),
-                      Padding(
-                        padding: EdgeInsets.only(left: item.seen ? 0 : 15),
-                        child: Text(
-                          meta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppPalette.textSecondary(context),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -138,10 +113,12 @@ class NotificationDaySection extends StatelessWidget {
     required this.label,
     required this.dateLabel,
     required this.children,
+    this.category = '',
   });
 
   final String label;
   final String dateLabel;
+  final String category;
   final List<Widget> children;
 
   @override
@@ -165,9 +142,12 @@ class NotificationDaySection extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (dateLabel.isNotEmpty)
+                if (dateLabel.isNotEmpty || category.isNotEmpty)
                   Text(
-                    dateLabel,
+                    [
+                      category,
+                      dateLabel,
+                    ].where((part) => part.isNotEmpty).join('  •  '),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,

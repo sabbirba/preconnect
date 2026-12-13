@@ -367,11 +367,12 @@ class _NotificationsPageState extends State<NotificationsPage>
                 ...groupedItems.entries.map(
                   (entry) => NotificationDaySection(
                     label: formatRelativeDayLabel(
-                      entry.key,
+                      entry.key.$1,
                       includeYesterday: true,
                       unknownLabel: 'Unknown',
                     ),
-                    dateLabel: _dateLabel(entry.key),
+                    dateLabel: _dateLabel(entry.key.$1),
+                    category: entry.key.$2,
                     children: entry.value
                         .map(
                           (item) => NotificationCardItem(
@@ -467,16 +468,21 @@ class _NotificationsPageState extends State<NotificationsPage>
     return output;
   }
 
-  Map<DateTime, List<NotificationListItem>> _groupItemsByDate(
+  Map<(DateTime, String), List<NotificationListItem>> _groupItemsByDate(
     List<NotificationListItem> items,
   ) {
-    final grouped = <DateTime, List<NotificationListItem>>{};
+    final grouped = <(DateTime, String), List<NotificationListItem>>{};
     for (final item in items) {
       final local = item.createdOn?.toLocal();
       final key = local == null
           ? DateTime(1970)
           : DateTime(local.year, local.month, local.day);
-      grouped.putIfAbsent(key, () => <NotificationListItem>[]).add(item);
+      grouped
+          .putIfAbsent((
+            key,
+            item.module.trim(),
+          ), () => <NotificationListItem>[])
+          .add(item);
     }
     return grouped;
   }
