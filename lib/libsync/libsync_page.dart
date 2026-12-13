@@ -22,7 +22,6 @@ import 'package:preconnect/libsync/oauth_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/libsync/oauth_web.dart';
 import 'auth_service.dart';
 import 'libsync_config.dart';
-import 'library_card.dart';
 import 'space_availability.dart';
 import 'error_reporter.dart';
 
@@ -467,8 +466,7 @@ class _LibSyncPageState extends State<LibSyncPage>
               buttonLabel: 'Sign In with Google',
             );
           case LibSyncAuthStatus.authenticated:
-            final profile = state.profile;
-            if (profile == null) return const SizedBox.shrink();
+            if (state.profile == null) return const SizedBox.shrink();
 
             return AppPageScaffold(
               title: 'Library',
@@ -530,8 +528,6 @@ class _LibSyncPageState extends State<LibSyncPage>
                   await _loadReservationData();
                 },
                 children: [
-                  LibraryCard(profile: profile),
-                  const Gap(16),
                   const AppSectionTitle(title: 'Overview'),
                   const Gap(12),
                   () {

@@ -762,27 +762,6 @@ abstract final class AppGlass {
 
   static BorderSide edge(BuildContext context) =>
       BorderSide(color: rim(context));
-
-  static BoxDecoration sheen(BuildContext context, BorderRadius radius) =>
-      BoxDecoration(
-        borderRadius: radius,
-        gradient: enabled ? _sheen : null,
-        border: enabled
-            ? _GlassRim(dark: _dark(context))
-            : Border.all(color: rim(context)),
-      );
-
-  static const _sheen = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      Color(0x47FFFFFF),
-      Color(0x0DFFFFFF),
-      Color(0x00FFFFFF),
-      Color(0x1FFFFFFF),
-    ],
-    stops: [0, 0.35, 0.7, 1],
-  );
 }
 
 class _GlassLayer extends InheritedWidget {

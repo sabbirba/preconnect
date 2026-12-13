@@ -362,21 +362,6 @@ class _SettingsPageState extends State<SettingsPage>
                     persist: HomeCardPreferences.setShowDecorations,
                   ),
                 ),
-                divider,
-                ValueListenableBuilder<bool>(
-                  valueListenable: HomeCardPreferences.newIdCardNotifier,
-                  builder: (context, useNew, _) => _ToggleRow(
-                    title: 'New ID Card',
-                    subtitle: 'Use the new card design',
-                    value: useNew,
-                    onChanged: (val) => _setVisibility(
-                      label: 'New ID Card',
-                      value: val,
-                      applyLocal: () {},
-                      persist: HomeCardPreferences.setNewIdCard,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

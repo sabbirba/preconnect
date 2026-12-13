@@ -352,23 +352,6 @@ class HomeCardPreferences {
 
   static final decorationNotifier = ValueNotifier(true);
 
-  static const String newIdCardKey = 'profile_new_id_card';
-
-  static final newIdCardNotifier = ValueNotifier(_storedNewIdCard());
-
-  static bool _storedNewIdCard() {
-    try {
-      return AppStorage.instance.getBoolSync(newIdCardKey) ?? true;
-    } catch (_) {
-      return true;
-    }
-  }
-
-  static Future<void> setNewIdCard(bool value) async {
-    newIdCardNotifier.value = value;
-    await AppStorage.instance.setBool(newIdCardKey, value);
-  }
-
   static const String cardNumberKey = 'profile_card_number';
 
   static final cardNumberNotifier = ValueNotifier<int?>(_storedCardNumber());
