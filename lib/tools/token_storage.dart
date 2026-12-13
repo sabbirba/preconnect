@@ -47,6 +47,7 @@ class TokenStorage {
     PreConnectStorageKeys.refreshToken,
     PreConnectStorageKeys.idToken,
     PreConnectStorageKeys.chatToken,
+    PreConnectStorageKeys.pendingSignOuts,
     'wifi_captive_password',
     'wifi_captive_session_token',
     'wifi_captive_psession_id',

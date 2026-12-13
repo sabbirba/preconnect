@@ -56,6 +56,9 @@ class CachedImage extends StatefulWidget {
   static void clearMemoryCache() {
     _precached.clear();
     _CachedImageState._fileMemoryCache.clear();
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
     ProfileImageCache.instance.invalidate();
   }
 

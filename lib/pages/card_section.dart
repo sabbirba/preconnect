@@ -1235,8 +1235,8 @@ class _CardPhotoState extends State<_CardPhoto> {
       final mismatch = [
         for (var c = 0; c < 3; c++) (left[c] - right[c]).abs(),
       ].reduce(math.max);
-      if (darkest < 180 || tint > 24 || mismatch > 20) return null;
-      final scale = [for (final v in bg) (255 / v).clamp(1.0, 1.3)];
+      if (darkest < 225 || tint > 16 || mismatch > 12) return null;
+      final scale = [for (final v in bg) 255 / v];
       return ColorFilter.matrix([
         ...[scale[0], 0, 0, 0, 0],
         ...[0, scale[1], 0, 0, 0],

@@ -285,6 +285,7 @@ class _MyAppState extends State<MyApp>
       _onConnectivityChanged,
     );
     unawaited(_autoSignInWifi());
+    unawaited(AuthService().retryPendingSignOuts());
     if (!kIsWeb) {
       _initDeepLinkListener();
     }
@@ -292,12 +293,6 @@ class _MyAppState extends State<MyApp>
 
   void _configurePresentationBridges() {
     AuthUiBridge.configure(
-      openLogoutView: (idToken) async {
-        final context = AppNavigator.key.currentContext;
-        if (context == null || !context.mounted) return false;
-        await LoginPage.openLogoutWebView(context, idToken: idToken);
-        return true;
-      },
       clearLoginArtifacts: LoginPage.clearSessionArtifacts,
       clearPrinterArtifacts: CampusPrinterPage.clearStoredState,
       completeLogout: _completeLogoutNavigation,
@@ -662,11 +657,6 @@ class _MyAppState extends State<MyApp>
     if (!mounted || _logoutNavigationInFlight) return;
     _logoutNavigationInFlight = true;
     MercureService().disconnect();
-    try {
-      await AuthService().clearLocalSession();
-    } catch (error) {
-      unawaited(AppLog.write('Extension sign-out cleanup failed: $error'));
-    }
     _initialLoggedIn = false;
     _canOpenOffline = false;
     _resolvedBootstrapState = const AppBootstrapState(
@@ -699,6 +689,11 @@ class _MyAppState extends State<MyApp>
     }
 
     await Future<void>.delayed(const Duration(milliseconds: 240));
+    try {
+      await AuthService().logout();
+    } catch (error) {
+      unawaited(AppLog.write('Sign-out cleanup failed: $error'));
+    }
     if (mounted) {
       _themeMode.value = ThemeMode.system;
       setState(() {});

@@ -390,6 +390,13 @@ class FCMService {
     try {
       final token = await _getToken();
       if (token == null) return;
+      final topics = await _subscribedTopics(token);
+      await Future.wait<bool>([
+        for (final topic in topics.difference(
+          PreConnectPushConfig.defaultTopics.toSet(),
+        ))
+          _setTopic(topic, subscribe: false, cachedToken: token),
+      ]);
       await _deviceRegistry().unregister(token);
     } catch (error) {
       unawaited(AppLog.write('FCM device unregistration failed: $error'));

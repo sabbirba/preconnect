@@ -43,7 +43,8 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
           return await service.getCachedItems() ?? const <CustomSchedule>[];
         }
       });
-  static List<CustomSchedulesCourseOption>? _cachedCourseOptions;
+  static final PreloadCache<List<CustomSchedulesCourseOption>> _courseOptions =
+      PreloadCache<List<CustomSchedulesCourseOption>>();
   static Future<void>? _preloadFuture;
 
   late Future<List<CustomSchedule>> _future;
@@ -60,8 +61,8 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _latestItems = itemsCache.value;
-    if (_cachedCourseOptions != null) {
-      _latestCourseOptions = _cachedCourseOptions!;
+    if (_courseOptions.value != null) {
+      _latestCourseOptions = _courseOptions.value!;
     }
     _future = itemsCache.value == null
         ? _loadItems()
@@ -79,8 +80,8 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
         itemsCache.value ?? const <CustomSchedule>[],
       );
       _latestItems = itemsCache.value;
-      if (_cachedCourseOptions != null) {
-        _latestCourseOptions = _cachedCourseOptions!;
+      if (_courseOptions.value != null) {
+        _latestCourseOptions = _courseOptions.value!;
       }
     });
   }
@@ -88,8 +89,8 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
   static Future<void> preloadData({bool forceRefresh = false}) async {
     if (!forceRefresh &&
         itemsCache.value != null &&
-        _cachedCourseOptions != null &&
-        _cachedCourseOptions!.isNotEmpty) {
+        _courseOptions.value != null &&
+        _courseOptions.value!.isNotEmpty) {
       return;
     }
     if (!forceRefresh) {
@@ -115,9 +116,9 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
     itemsCache.value = await itemsCache.load(forceRefresh: forceRefresh);
 
     try {
-      _cachedCourseOptions = await _courseOptionsForCurrentSemester();
+      _courseOptions.value = await _courseOptionsForCurrentSemester();
     } catch (_) {
-      _cachedCourseOptions ??= const <CustomSchedulesCourseOption>[];
+      _courseOptions.value ??= const <CustomSchedulesCourseOption>[];
     }
   }
 
@@ -184,14 +185,14 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
     bool forceRefresh = false,
   }) async {
     if (!forceRefresh &&
-        _cachedCourseOptions != null &&
-        _cachedCourseOptions!.isNotEmpty) {
+        _courseOptions.value != null &&
+        _courseOptions.value!.isNotEmpty) {
       if (_latestCourseOptions.isEmpty && mounted) {
         setState(() {
-          _latestCourseOptions = _cachedCourseOptions!;
+          _latestCourseOptions = _courseOptions.value!;
         });
       }
-      return _cachedCourseOptions!;
+      return _courseOptions.value!;
     }
     if (!forceRefresh && _latestCourseOptions.isNotEmpty) {
       return _latestCourseOptions;
@@ -208,7 +209,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
             _latestCourseOptions = options;
           });
         }
-        _cachedCourseOptions = options;
+        _courseOptions.value = options;
         return options;
       } catch (_) {
         return const <CustomSchedulesCourseOption>[];

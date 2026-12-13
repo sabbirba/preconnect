@@ -10,7 +10,6 @@ import 'package:preconnect/features/auth/data/oauth_exchange.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/pages/home.dart';
-import 'package:preconnect/tools/app_logout.dart';
 import 'package:preconnect/tools/pkce.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/token_storage.dart';
@@ -48,79 +47,8 @@ class LoginPage extends StatefulWidget {
     );
   }
 
-  static Future<void> openLogoutWebView(
-    BuildContext context, {
-    required String idToken,
-  }) async {
-    if (kIsWeb || idToken.trim().isEmpty || !context.mounted) return;
-    final logoutUrl = AppLogout.ssoLogoutUri(idToken: idToken);
-    await Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => _MobileLogoutWebViewPage(logoutUrl: logoutUrl),
-      ),
-    );
-  }
-
   @override
   State<LoginPage> createState() => _LoginPageState();
-}
-
-class _MobileLogoutWebViewPage extends StatefulWidget {
-  const _MobileLogoutWebViewPage({required this.logoutUrl});
-
-  final Uri logoutUrl;
-
-  @override
-  State<_MobileLogoutWebViewPage> createState() =>
-      _MobileLogoutWebViewPageState();
-}
-
-class _MobileLogoutWebViewPageState extends State<_MobileLogoutWebViewPage> {
-  static const Duration _logoutTimeout = Duration(seconds: 12);
-
-  Timer? _timeoutTimer;
-  bool _didComplete = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _timeoutTimer = Timer(_logoutTimeout, _complete);
-  }
-
-  void _complete() {
-    if (_didComplete) return;
-    _didComplete = true;
-    _timeoutTimer?.cancel();
-    if (mounted) {
-      Navigator.of(context).maybePop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _timeoutTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PreConnectWebViewPage(
-      url: widget.logoutUrl,
-      onNavigationRequest: (request) {
-        if (AppLogout.isConnectLogoutRedirect(request.url)) {
-          _complete();
-          return NavigationDecision.prevent;
-        }
-        return NavigationDecision.navigate;
-      },
-      onPageStarted: (url) {
-        if (AppLogout.isConnectLogoutRedirect(url)) {
-          _complete();
-        }
-      },
-    );
-  }
 }
 
 class _LoginPageState extends State<LoginPage> {

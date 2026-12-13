@@ -3,7 +3,6 @@ import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/api_config.dart';
-import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/app.dart';
 import 'package:preconnect/features/auth/application/auth_bridge.dart';
 import 'package:preconnect/features/schedule/application/today_widget.dart';
@@ -208,14 +207,12 @@ class _SettingsPageState extends State<SettingsPage>
     final confirmed = await showAppConfirmationWithActionDialog(
       context,
       icon: Icons.logout,
-      title: 'Confirm Sign Out?',
+      title: 'Sign Out & Revoke Session?',
       message:
-          'Sign out will clear stored data. You can sign in again for fresh data.',
+          'Your BRACU session will be revoked on the server, so the saved sign-in tokens stop working. All PreConnect data on this device will be cleared, including cached schedules, photos and chats, and notifications for this account will stop.',
       confirmLabel: 'Sign Out',
       confirmColor: AppPalette.danger,
-      onConfirm: () async {
-        await AuthService().logout(force: true, notify: false);
-      },
+      onConfirm: () async {},
     );
     if (confirmed) await AuthUiBridge.completeLogout();
   }
@@ -490,7 +487,7 @@ class _SettingsPageState extends State<SettingsPage>
           const Gap(_sectionGap),
           AppActionButton(
             icon: Icons.logout,
-            label: 'Sign Out',
+            label: 'Sign Out & Revoke Session',
             foregroundColor: AppPalette.danger,
             onPressed: _confirmSignOut,
           ),

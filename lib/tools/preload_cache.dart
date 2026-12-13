@@ -1,7 +1,26 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 
+abstract final class SessionCaches {
+  static final List<VoidCallback> _resets = [];
+
+  static void register(VoidCallback reset) => _resets.add(reset);
+
+  static void clear() {
+    for (final reset in _resets) {
+      reset();
+    }
+  }
+}
+
 class PreloadCache<T> {
+  PreloadCache() {
+    SessionCaches.register(() {
+      value = null;
+      inFlight = null;
+    });
+  }
+
   T? value;
   Future<T>? inFlight;
 

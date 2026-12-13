@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:preconnect/features/schedule/application/today_widget.dart';
+import 'package:preconnect/tools/image_cache.dart';
+import 'package:preconnect/tools/preload_cache.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -18,7 +21,6 @@ import 'package:preconnect/tools/drafts.dart';
 import 'package:preconnect/tools/web_shared.dart';
 import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/libsync/auth_service.dart';
-import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/api/fcm.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/api/seat_pins.dart';
@@ -26,9 +28,7 @@ import 'package:preconnect/api/seat_pins.dart';
 class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
-  AuthService._internal() {
-    _bootstrapStartTime = DateTime.now();
-  }
+  AuthService._internal();
 
   final TokenStorage _storage = TokenStorage.instance;
   static const Duration _authRequestTimeout = Duration(seconds: 12);
@@ -38,139 +38,103 @@ class AuthService {
   static DateTime? _lastRefreshTime;
   static const Duration _refreshResultTtl = Duration(seconds: 5);
 
-  static DateTime? _bootstrapStartTime;
-  static const Duration _bootstrapGracePeriod = Duration(seconds: 10);
-
   static bool _isLoggingOut = false;
-  Future<void> logout({
-    bool instant = false,
-    bool force = false,
-    bool notify = true,
-  }) async {
-    if (_isLoggingOut) {
-      return;
-    }
+  Future<void> logout() async {
+    if (_isLoggingOut) return;
     _isLoggingOut = true;
-
     try {
-      if (!force && !instant && _bootstrapStartTime != null) {
-        final timeSinceBootstrap = DateTime.now().difference(
-          _bootstrapStartTime!,
-        );
-        if (timeSinceBootstrap < _bootstrapGracePeriod) {
-          return;
-        }
-      }
-
-      try {
-        await FCMService.instance.unregisterDevice();
-      } catch (error) {
-        unawaited(AppLog.write('Push device unregistration failed: $error'));
-      }
-
-      var (refreshToken, accessToken, idToken) = await (
+      final (refreshToken, accessToken, pending) = await (
         _storage.read(key: PreConnectStorageKeys.refreshToken),
         _storage.read(key: PreConnectStorageKeys.accessToken),
-        _storage.read(key: PreConnectStorageKeys.idToken),
+        _storage.read(key: PreConnectStorageKeys.pendingSignOuts),
       ).all;
-      if (accessToken == null && refreshToken == null) {
-        await clearLocalSession();
-        if (notify) {
-          RefreshBus.instance.notify(reason: 'auth');
-        }
-        return;
-      }
-
-      if (!kIsWeb &&
-          refreshToken != null &&
-          refreshToken.isNotEmpty &&
-          (idToken == null || idToken.isEmpty)) {
-        await _performTokenRefresh();
-        (refreshToken, accessToken, idToken) = await (
-          _storage.read(key: PreConnectStorageKeys.refreshToken),
-          _storage.read(key: PreConnectStorageKeys.accessToken),
-          _storage.read(key: PreConnectStorageKeys.idToken),
-        ).all;
-      }
-
-      final canShowMobileLogoutWebView =
-          !kIsWeb && idToken != null && idToken.isNotEmpty;
-      if (canShowMobileLogoutWebView) {
-        await _revokeMercureSession(accessToken);
-        final opened = await AuthUiBridge.openLogoutView(idToken);
-        if (opened) {
-          await clearLocalSession();
-          if (notify) {
-            RefreshBus.instance.notify(reason: 'auth');
-          }
-          return;
-        }
-      }
-
-      if (kIsWeb) {
-        final extensionLogoutStarted =
-            await WebLogoutFlow.openConnectLogoutPage();
-        if (extensionLogoutStarted) {
-          return;
-        }
-      }
-
-      await _clearAuthSessionData();
-      if (instant) {
-        unawaited(_finishLogout(refreshToken, accessToken: accessToken));
-        if (notify) {
-          RefreshBus.instance.notify(reason: 'auth');
-        }
-        return;
-      }
-      await _finishLogout(refreshToken, accessToken: accessToken);
-      if (notify) {
-        RefreshBus.instance.notify(reason: 'auth');
+      final extensionHandled =
+          kIsWeb && await WebLogoutFlow.openConnectLogoutPage();
+      await clearLocalSession();
+      if (!extensionHandled) {
+        unawaited(
+          _revokeServerSession([
+            ?refreshToken,
+            ...?pending?.split('\n'),
+          ], accessToken: accessToken),
+        );
       }
     } finally {
       _isLoggingOut = false;
     }
   }
 
-  Future<void> _finishLogout(
-    String? refreshToken, {
-    String? accessToken,
-  }) async {
-    await _revokeServerSession(refreshToken, accessToken: accessToken);
-    await _clearLocalCaches();
+  Future<void> retryPendingSignOuts() async {
+    if (kIsWeb) return;
+    final pending = await _storage.read(
+      key: PreConnectStorageKeys.pendingSignOuts,
+    );
+    if (pending != null) await _endSsoSessions(pending.split('\n'));
   }
 
   Future<void> _revokeServerSession(
-    String? refreshToken, {
+    List<String> refreshTokens, {
     String? accessToken,
   }) async {
-    try {
-      if (kIsWeb) {
-        final uri = AppLogout.mercureLogoutUri;
-        await HttpUtils.client.delete(uri).timeout(_authRequestTimeout);
-        return;
-      }
-
-      await _revokeMercureSession(accessToken);
-
-      if (refreshToken != null && refreshToken.isNotEmpty) {
-        final uri = Uri.parse(ApiConfig.logoutEndpoint);
-        final body = HttpUtils.formBody(<String, String>{
-          'client_id': ApiConfig.clientId,
-          'refresh_token': refreshToken,
-        });
+    if (kIsWeb) {
+      try {
         await HttpUtils.client
-            .post(
-              uri,
-              headers: <String, String>{
-                'Content-Type': 'application/x-www-form-urlencoded',
-              },
-              body: body,
-            )
+            .delete(AppLogout.mercureLogoutUri)
             .timeout(_authRequestTimeout);
+      } catch (error) {
+        unawaited(AppLog.write('Server logout revocation failed: $error'));
       }
+      return;
+    }
+    await (
+      _revokeMercureSession(accessToken),
+      _endSsoSessions(refreshTokens),
+    ).all;
+  }
+
+  Future<void> _endSsoSessions(List<String> refreshTokens) async {
+    final now = DateTime.now();
+    final tokens = [
+      for (final token in refreshTokens.toSet())
+        if (token.isNotEmpty &&
+            (tokenExpiry(token).millisecondsSinceEpoch == 0 ||
+                tokenExpiry(token).isAfter(now)))
+          token,
+    ];
+    final ended = await Future.wait(tokens.map(_endSsoSession));
+    final left = [
+      for (var i = 0; i < tokens.length; i++)
+        if (!ended[i]) tokens[i],
+    ];
+    await _storage.write(
+      key: PreConnectStorageKeys.pendingSignOuts,
+      value: left.isEmpty ? null : left.join('\n'),
+    );
+  }
+
+  Future<bool> _endSsoSession(String refreshToken) async {
+    try {
+      final response = await HttpUtils.client
+          .post(
+            Uri.parse(ApiConfig.logoutEndpoint),
+            headers: const <String, String>{
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: HttpUtils.formBody(<String, String>{
+              'client_id': ApiConfig.clientId,
+              'refresh_token': refreshToken,
+            }),
+          )
+          .timeout(_authRequestTimeout);
+      final ended =
+          response.statusCode < 300 || response.body.contains('invalid_grant');
+      if (!ended) {
+        unawaited(AppLog.write('SSO sign-out refused: ${response.statusCode}'));
+      }
+      return ended;
     } catch (error) {
-      unawaited(AppLog.write('Server logout revocation failed: $error'));
+      unawaited(AppLog.write('SSO sign-out failed: $error'));
+      return false;
     }
   }
 
@@ -223,9 +187,18 @@ class AuthService {
   }
 
   Future<void> _clearLocalCaches() async {
-    await (ChatService.instance.reset(), SeatPins.instance.reset()).all;
+    await (
+      FCMService.instance.unregisterDevice(),
+      ChatService.instance.reset(),
+      SeatPins.instance.reset(),
+      TodayWidget.sync(const []),
+    ).all;
     Drafts.instance.reset();
-    await AppStorage.instance.clear();
+    SessionCaches.clear();
+    await (
+      AppStorage.instance.clear(),
+      AppImageCache.instance.emptyCache(),
+    ).all;
     HomeCardPreferences.cardNumberNotifier.value = null;
     HomeCardPreferences.cardStudentIdNotifier.value = null;
     await ProfileImageCache.instance.clear();
@@ -235,16 +208,19 @@ class AuthService {
     try {
       final tempDir = await AppPaths.temporaryDirectory();
       if (await tempDir.exists()) {
-        final entities = tempDir.listSync();
-        for (final entity in entities) {
-          try {
-            entity.deleteSync(recursive: true);
-          } catch (error) {
-            unawaited(
-              AppLog.write('Temporary logout file cleanup failed: $error'),
-            );
-          }
-        }
+        await Future.wait([
+          await for (final entity in tempDir.list())
+            entity
+                .delete(recursive: true)
+                .then<void>(
+                  (_) {},
+                  onError: (Object error) => unawaited(
+                    AppLog.write(
+                      'Temporary logout file cleanup failed: $error',
+                    ),
+                  ),
+                ),
+        ]);
       }
     } catch (error) {
       unawaited(AppLog.write('Temporary logout cleanup failed: $error'));

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:preconnect/tools/preload_cache.dart';
 import 'package:preconnect/tools/json_decode.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
@@ -34,8 +35,8 @@ class StudentProfile extends StatefulWidget {
 
 class _StudentProfileState extends State<StudentProfile>
     with SingleTickerProviderStateMixin, RefreshBusState {
-  static _StudentProfileSnapshot? _cachedSnapshot;
-  static Future<_StudentProfileSnapshot>? _preloadFuture;
+  static final PreloadCache<_StudentProfileSnapshot> _snapshot =
+      PreloadCache<_StudentProfileSnapshot>();
   Map<String, String?>? _profile;
   String? _photoUrl;
   List<PaymentInfo> _payments = [];
@@ -71,7 +72,7 @@ class _StudentProfileState extends State<StudentProfile>
   }
 
   void _seedCachedSnapshot() {
-    final snapshot = _cachedSnapshot;
+    final snapshot = _snapshot.value;
     if (snapshot != null) {
       _applySnapshot(snapshot);
       return;
@@ -87,27 +88,12 @@ class _StudentProfileState extends State<StudentProfile>
   static Future<_StudentProfileSnapshot> preloadData({
     bool forceRefresh = false,
   }) async {
-    if (!forceRefresh && _cachedSnapshot != null) {
-      return _cachedSnapshot!;
-    }
-    if (!forceRefresh) {
-      final inFlight = _preloadFuture;
-      if (inFlight != null) {
-        return inFlight;
-      }
-    }
-
-    final future = _loadProfileSnapshot(forceRefresh: forceRefresh);
-    _preloadFuture = future;
-    try {
-      final snapshot = await future;
-      _cachedSnapshot = snapshot;
-      return snapshot;
-    } finally {
-      if (identical(_preloadFuture, future)) {
-        _preloadFuture = null;
-      }
-    }
+    final cached = _snapshot.value;
+    if (!forceRefresh && cached != null) return cached;
+    final snapshot = await (forceRefresh
+        ? _loadProfileSnapshot(forceRefresh: true)
+        : _snapshot.share(_loadProfileSnapshot));
+    return _snapshot.value = snapshot;
   }
 
   @override
@@ -124,8 +110,6 @@ class _StudentProfileState extends State<StudentProfile>
       return;
     }
     if (reason == 'auth') {
-      _cachedSnapshot = null;
-      _preloadFuture = null;
       setState(() {
         _profile = null;
         _photoUrl = null;
@@ -352,7 +336,7 @@ class _StudentProfileState extends State<StudentProfile>
       final snapshot = await preloadData(forceRefresh: true);
       if (!mounted) return;
       setState(() => _applySnapshot(snapshot));
-      _cachedSnapshot = snapshot;
+      _snapshot.value = snapshot;
       RefreshBus.instance.notify(reason: 'student_profile');
     } finally {
       if (mounted) {
