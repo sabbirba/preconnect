@@ -4,7 +4,6 @@ import 'package:home_widget/home_widget.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/network_assist.dart';
-import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/tools/wifi_http.dart';
 
@@ -43,9 +42,7 @@ abstract final class WifiTile {
 
   static Future<String> _login(AndroidNetworkStatus status) async {
     final password = (await CaptiveLoginStore.instance.read())?.password ?? '';
-    final studentId =
-        (await AppStorage.instance.getString(StorageKeys.studentId) ?? '')
-            .trim();
+    final studentId = await HomeCardPreferences.loginStudentId();
     if (password.isEmpty || studentId.isEmpty) return 'needs_app';
 
     var portal = CaptiveWifiHttp.resolvePortalUri(status);

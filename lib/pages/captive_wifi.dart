@@ -10,8 +10,6 @@ import 'package:preconnect/api/profile.dart';
 import 'package:preconnect/tools/network_assist.dart';
 import 'package:preconnect/tools/wifi_http.dart';
 import 'package:preconnect/tools/token_storage.dart';
-import 'package:preconnect/tools/app_storage.dart';
-import 'package:preconnect/tools/storage_keys.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:preconnect/libsync/flow_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/libsync/flow_web.dart';
@@ -49,7 +47,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   @override
   void initState() {
     super.initState();
-    _studentIdController.addListener(_handleStudentIdChanged);
     _passwordController.addListener(_handlePasswordChanged);
     if (AndroidNetworkAssist.isSupported) {
       _networkStatusSubscription = AndroidNetworkAssist.statusStream.listen(
@@ -90,11 +87,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     return portalUri;
   }
 
-  void _handleStudentIdChanged() {
-    final value = _studentIdController.text.trim();
-    AppStorage.instance.setString(StorageKeys.studentId, value);
-  }
-
   Future<void> _loadStoredCredentials() async {
     if (!mounted) return;
     setState(() {
@@ -106,9 +98,9 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
         store.read(),
         store.readValidPeriod(),
         store.readRemainTime(),
-        AppStorage.instance.getString(StorageKeys.studentId),
+        HomeCardPreferences.loginStudentId(),
       ).wait;
-      var studentId = (savedId ?? '').trim();
+      var studentId = savedId;
       if (studentId.isEmpty) {
         final profile = await ProfileService().getProfile(fromFetch: true);
         studentId = (profile?['studentId'] ?? '').trim();
@@ -252,6 +244,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       final password = _passwordController.text;
 
       await CaptiveLoginStore.instance.save(password: password);
+      await HomeCardPreferences.saveLoginStudentId(studentId);
 
       final suggestion = await _registerWifiSuggestion();
 
@@ -778,7 +771,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     _networkStatusSubscription?.cancel().catchError((_) {});
     _iosProbeTimer?.cancel();
     _heartbeatTimer?.cancel();
-    _studentIdController.removeListener(_handleStudentIdChanged);
     _passwordController.removeListener(_handlePasswordChanged);
     _studentIdController.dispose();
     _passwordController.dispose();

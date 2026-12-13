@@ -667,7 +667,7 @@ class CountdownDigital extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < units.length; i++) ...[
-          _CountdownCell(
+          AppStatCell(
             value: units[i].value,
             label: units[i].label,
             width: showSeconds ? 52 : 48,
@@ -705,16 +705,19 @@ class CountdownDigital extends StatelessWidget {
   }
 }
 
-class _CountdownCell extends StatelessWidget {
-  const _CountdownCell({
+class AppStatCell extends StatelessWidget {
+  const AppStatCell({
+    super.key,
     required this.value,
     required this.label,
-    required this.width,
+    this.width,
+    this.dotScale,
   });
 
   final String value;
   final String label;
-  final double width;
+  final double? width;
+  final double? dotScale;
 
   @override
   Widget build(BuildContext context) {
@@ -723,28 +726,154 @@ class _CountdownCell extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            value,
-            style: TextStyle(
+          if (dotScale != null)
+            DotMatrixText(
+              value,
+              scale: dotScale!,
               color: AppPalette.textPrimary(context),
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            )
+          else
+            Text(
+              value,
+              style: TextStyle(
+                color: AppPalette.textPrimary(context),
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-          const Gap(2),
+          Gap(dotScale != null ? 4 : 2),
           Text(
             label,
             style: TextStyle(
               color: AppPalette.textSecondary(context),
               fontWeight: FontWeight.w600,
-              fontSize: 10,
+              fontSize: dotScale != null ? 12 : 10,
             ),
           ),
         ],
       ),
     );
   }
+}
+
+const Map<String, List<int>> _dotGlyphs = {
+  '0': [0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E],
+  '1': [0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E],
+  '2': [0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F],
+  '3': [0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E],
+  '4': [0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02],
+  '5': [0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E],
+  '6': [0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E],
+  '7': [0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
+  '8': [0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E],
+  '9': [0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C],
+  ',': [0x00, 0x00, 0x00, 0x00, 0x0C, 0x04, 0x08],
+};
+
+const double _dotPitch = 1.9;
+const double _dotRowPitch = 2.4;
+const double _dotRadius = 0.8;
+
+class DotMatrixText extends StatelessWidget {
+  const DotMatrixText(
+    this.text, {
+    super.key,
+    required this.color,
+    this.scale = 1,
+    this.advance = 11,
+  });
+
+  final String text;
+  final Color color;
+  final double scale;
+  final double advance;
+
+  @override
+  Widget build(BuildContext context) {
+    final span = text
+        .split('')
+        .fold<double>(
+          0,
+          (sum, char) => sum + _dotAdvanceFor(char, advance, true),
+        );
+    final last = text.isEmpty
+        ? 0
+        : _dotAdvanceFor(text[text.length - 1], advance, true);
+    return SizedBox(
+      width: (span - last + 4 * _dotPitch + 2 * _dotRadius) * scale,
+      height: (_dotRowPitch * 6 + 2 * _dotRadius) * scale,
+      child: CustomPaint(
+        painter: DotMatrixPainter(
+          text,
+          color: color,
+          advance: advance,
+          scale: scale,
+          inset: _dotRadius,
+          tightPunctuation: true,
+        ),
+      ),
+    );
+  }
+}
+
+class DotMatrixPainter extends CustomPainter {
+  const DotMatrixPainter(
+    this.text, {
+    required this.color,
+    this.advance = 12,
+    this.scale = 1,
+    this.inset = 2,
+    this.tightPunctuation = false,
+  });
+
+  final String text;
+  final Color color;
+  final double advance;
+  final double scale;
+  final double inset;
+  final bool tightPunctuation;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dot = Paint()..color = color;
+    final top = (size.height - _dotRowPitch * 6 * scale) / 2;
+    var cursor = inset;
+    for (var i = 0; i < text.length; i++) {
+      final char = text[i];
+      final rows = _dotGlyphs[char];
+      final left = cursor * scale;
+      cursor += _dotAdvanceFor(char, advance, tightPunctuation);
+      if (rows == null) continue;
+      for (var row = 0; row < rows.length; row++) {
+        for (var col = 0; col < 5; col++) {
+          if (rows[row] & (0x10 >> col) == 0) continue;
+          canvas.drawCircle(
+            Offset(
+              left + col * _dotPitch * scale,
+              top + row * _dotRowPitch * scale,
+            ),
+            _dotRadius * scale,
+            dot,
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(DotMatrixPainter oldDelegate) =>
+      oldDelegate.text != text ||
+      oldDelegate.color != color ||
+      oldDelegate.advance != advance ||
+      oldDelegate.scale != scale ||
+      oldDelegate.inset != inset ||
+      oldDelegate.tightPunctuation != tightPunctuation;
+}
+
+double _dotAdvanceFor(String char, double advance, bool tight) {
+  if (tight && char == ',') return advance - 2;
+  return advance;
 }
 
 String normalizeWeekday(String? day) {

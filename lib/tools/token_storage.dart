@@ -20,6 +20,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
+import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/platform_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/tools/storage_web.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -402,6 +403,20 @@ class HomeCardPreferences {
     } catch (_) {
       return null;
     }
+  }
+
+  static Future<String> loginStudentId() async {
+    final storage = AppStorage.instance;
+    final card = (await storage.getString(cardStudentIdKey) ?? '').trim();
+    if (card.isNotEmpty) return card;
+    return (await storage.getString(StorageKeys.studentId) ?? '').trim();
+  }
+
+  static Future<void> saveLoginStudentId(String value) async {
+    final account =
+        (await AppStorage.instance.getString(StorageKeys.studentId) ?? '')
+            .trim();
+    await setCardStudentId(value.isEmpty || value == account ? null : value);
   }
 
   static Future<void> setCardStudentId(String? value) async {

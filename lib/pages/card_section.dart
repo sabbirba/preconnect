@@ -839,14 +839,20 @@ class _NewCardBack extends StatelessWidget {
             valueListenable: HomeCardPreferences.cardNumberNotifier,
             builder: (context, saved, _) => GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => _editCardNumber(context, saved),
+              onTap: () => _editCardNumber(
+                context,
+                saved,
+                _generatedCardNumber(displayStudentId),
+              ),
               child: RotatedBox(
                 quarterTurns: 1,
                 child: CustomPaint(
-                  painter: _DotNumberPainter(
+                  painter: DotMatrixPainter(
                     _cardNumberText(
                       saved ?? _generatedCardNumber(displayStudentId),
                     ),
+                    color: _newCardInk,
+                    advance: _dotNumberAdvance,
                   ),
                 ),
               ),
@@ -953,63 +959,20 @@ String _cardNumberText(int value) {
   return '${value.toString().padLeft(10, '0')} $group,$card';
 }
 
-const Map<String, List<int>> _dotGlyphs = {
-  '0': [0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E],
-  '1': [0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E],
-  '2': [0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F],
-  '3': [0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E],
-  '4': [0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02],
-  '5': [0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E],
-  '6': [0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E],
-  '7': [0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
-  '8': [0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E],
-  '9': [0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C],
-  ',': [0x00, 0x00, 0x00, 0x00, 0x0C, 0x04, 0x08],
-};
-
-class _DotNumberPainter extends CustomPainter {
-  const _DotNumberPainter(this.text);
-
-  final String text;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const pitch = 1.9;
-    const rowPitch = 2.4;
-    final dot = Paint()..color = _newCardInk;
-    final top = (size.height - rowPitch * 6) / 2;
-    for (var i = 0; i < text.length; i++) {
-      final rows = _dotGlyphs[text[i]];
-      if (rows == null) continue;
-      final left = i * _dotNumberAdvance + 2;
-      for (var row = 0; row < rows.length; row++) {
-        for (var col = 0; col < 5; col++) {
-          if (rows[row] & (0x10 >> col) == 0) continue;
-          canvas.drawCircle(
-            Offset(left + col * pitch, top + row * rowPitch),
-            0.8,
-            dot,
-          );
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DotNumberPainter oldDelegate) => oldDelegate.text != text;
-}
-
-Future<void> _editCardNumber(BuildContext context, int? saved) async {
+Future<void> _editCardNumber(
+  BuildContext context,
+  int? saved,
+  int generated,
+) async {
   final result = await showAppBottomSheet<String>(
     context,
     title: 'Card Number',
-    subtitle: 'From the side of your card, stays on this phone',
     draggable: false,
     isScrollControlled: true,
     fitContent: true,
     builder: (sheetContext, textPrimary, textSecondary) => _CardFieldSheet(
-      initial: saved?.toString().padLeft(10, '0') ?? '',
-      hint: 'Leave empty to use a generated number',
+      initial: (saved ?? generated).toString().padLeft(10, '0'),
+      hint: generated.toString().padLeft(10, '0'),
       maxLength: 10,
       textPrimary: textPrimary,
     ),
@@ -1024,7 +987,7 @@ Future<void> _editCardNumber(BuildContext context, int? saved) async {
     showAppBanner('Enter the number printed on your card');
     return;
   }
-  await HomeCardPreferences.setCardNumber(value);
+  await HomeCardPreferences.setCardNumber(value == generated ? null : value);
 }
 
 final RegExp _studentIdPattern = RegExp(r'^\d{8}$');
@@ -1037,15 +1000,12 @@ Future<void> _editStudentId(
   final result = await showAppBottomSheet<String>(
     context,
     title: 'Student ID',
-    subtitle: 'Shown on every card and used for printing',
     draggable: false,
     isScrollControlled: true,
     fitContent: true,
     builder: (sheetContext, textPrimary, textSecondary) => _CardFieldSheet(
       initial: saved ?? accountId,
-      hint: accountId.isEmpty
-          ? 'Your 8 digit student ID'
-          : 'Leave empty to use $accountId',
+      hint: accountId,
       maxLength: 8,
       textPrimary: textPrimary,
     ),
@@ -1117,7 +1077,7 @@ class _CardFieldSheetState extends State<_CardFieldSheet> {
             style: TextStyle(color: widget.textPrimary),
             decoration: appInputDecoration(
               context,
-              hintText: widget.hint,
+              hintText: widget.hint.isEmpty ? null : widget.hint,
               borderRadius: 14,
             ),
           ),

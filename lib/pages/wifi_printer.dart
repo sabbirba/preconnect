@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -240,7 +241,7 @@ startxref
             .map(_PrintHistoryEntry.fromJson)
             .where((entry) => entry.fileName.isNotEmpty)
             .toList(growable: false);
-        return _deduplicateHistory(entries);
+        return _deduplicateHistory(entries).take(25).toList(growable: false);
       }
     } catch (_) {}
     return const [];
@@ -252,7 +253,7 @@ startxref
 
 class _CampusPrinterPageState extends State<CampusPrinterPage> {
   static const String _historyKey = CampusPrinterPage.historyKey;
-  static const int _maxHistoryEntries = 100;
+  static const int _maxHistoryEntries = 25;
   static const String _copiesKey = CampusPrinterPage.copiesKey;
   static const String _msgFileReadFailed =
       'Only PDF, JPG and PNG files can be printed.';
@@ -1243,24 +1244,22 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                   ),
                 ],
               ),
-              if (_history.isNotEmpty) ...[
-                const Gap(12),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppActionButton(
-                    onPressed: _busy ? null : _clearHistory,
-                    outlined: true,
-                    backgroundColor: Colors.transparent,
-                    foregroundColor: AppPalette.textSecondary(context),
-                    label: 'Clear History',
-                  ),
-                ),
-              ],
             ],
           ),
           const Gap(12),
           _buildEmailPrinting(context),
           if (_history.isNotEmpty) ...[
+            const Gap(12),
+            SizedBox(
+              width: double.infinity,
+              child: AppActionButton(
+                onPressed: _busy ? null : _clearHistory,
+                outlined: true,
+                backgroundColor: Colors.transparent,
+                foregroundColor: AppPalette.textSecondary(context),
+                label: 'Clear History',
+              ),
+            ),
             const Gap(12),
             _PrintHistoryCard(history: _history),
           ],
@@ -1279,30 +1278,34 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
           if (_printedCount > 0) ...[
             const Gap(16),
             AppCard(
-              child: SizedBox(
-                width: double.infinity,
-                child: Column(
-                  children: [
-                    Text(
-                      formatAmount(_printedCount),
+              backgroundColor: Colors.transparent,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'With PreConnect',
                       style: TextStyle(
                         color: AppPalette.textPrimary(context),
-                        fontSize: 30,
                         fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        height: 1.15,
                       ),
                     ),
-                    const Gap(2),
-                    Text(
-                      'Jobs printed with PreConnect',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppPalette.textSecondary(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                  AppStatCell(
+                    value: formatAmount(_printedCount),
+                    label: 'Jobs Printed',
+                    dotScale: 1.25,
+                  ),
+                  const Gap(16),
+                  AppStatCell(
+                    value: formatAmount(
+                      (_printedCount * _minutesSavedPerJob / 60).round(),
                     ),
-                  ],
-                ),
+                    label: 'Hours Saved',
+                    dotScale: 1.25,
+                  ),
+                ],
               ),
             ),
           ],
@@ -1563,16 +1566,28 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   }
 }
 
-class _PrintHistoryCard extends StatelessWidget {
+const int _minutesSavedPerJob = 5;
+
+class _PrintHistoryCard extends StatefulWidget {
   const _PrintHistoryCard({required this.history});
 
   final List<_PrintHistoryEntry> history;
 
   @override
+  State<_PrintHistoryCard> createState() => _PrintHistoryCardState();
+}
+
+class _PrintHistoryCardState extends State<_PrintHistoryCard> {
+  static const int _initial = 5;
+  int _shown = _initial;
+
+  @override
   Widget build(BuildContext context) {
+    final history = widget.history;
     if (history.isEmpty) {
       return const SizedBox.shrink();
     }
+    final shown = math.min(_shown, history.length);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -1580,10 +1595,17 @@ class _PrintHistoryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var index = 0; index < history.length; index++) ...[
+          for (var index = 0; index < shown; index++) ...[
             _PrintHistoryRow(entry: history[index]),
-            if (index != history.length - 1) const Gap(8),
+            if (index != shown - 1) const Gap(8),
           ],
+          buildStepButtons(
+            shown: shown,
+            total: history.length,
+            initial: _initial,
+            padding: const EdgeInsets.only(top: 8),
+            onChanged: (value) => setState(() => _shown = value),
+          ),
         ],
       ),
     );

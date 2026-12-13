@@ -2,9 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/network_assist.dart';
-import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/token_storage.dart';
 
 class CaptiveWifiHttpResult {
@@ -806,9 +804,7 @@ class CaptiveWifiHttp {
       return false;
     }
     final password = (await CaptiveLoginStore.instance.read())?.password ?? '';
-    final studentId =
-        (await AppStorage.instance.getString(StorageKeys.studentId) ?? '')
-            .trim();
+    final studentId = await HomeCardPreferences.loginStudentId();
     if (password.isEmpty || studentId.isEmpty) return false;
     _autoSigningIn = true;
     _autoSignInAt = now;
