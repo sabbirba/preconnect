@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:preconnect/api/api_config.dart';
@@ -67,13 +68,11 @@ class AuthService {
         unawaited(AppLog.write('Push device unregistration failed: $error'));
       }
 
-      var refreshToken = await _storage.read(
-        key: PreConnectStorageKeys.refreshToken,
-      );
-      var accessToken = await _storage.read(
-        key: PreConnectStorageKeys.accessToken,
-      );
-      var idToken = await _storage.read(key: PreConnectStorageKeys.idToken);
+      var (refreshToken, accessToken, idToken) = await (
+        _storage.read(key: PreConnectStorageKeys.refreshToken),
+        _storage.read(key: PreConnectStorageKeys.accessToken),
+        _storage.read(key: PreConnectStorageKeys.idToken),
+      ).all;
       if (accessToken == null && refreshToken == null) {
         await clearLocalSession();
         if (notify) {
@@ -87,13 +86,11 @@ class AuthService {
           refreshToken.isNotEmpty &&
           (idToken == null || idToken.isEmpty)) {
         await _performTokenRefresh();
-        refreshToken = await _storage.read(
-          key: PreConnectStorageKeys.refreshToken,
-        );
-        accessToken = await _storage.read(
-          key: PreConnectStorageKeys.accessToken,
-        );
-        idToken = await _storage.read(key: PreConnectStorageKeys.idToken);
+        (refreshToken, accessToken, idToken) = await (
+          _storage.read(key: PreConnectStorageKeys.refreshToken),
+          _storage.read(key: PreConnectStorageKeys.accessToken),
+          _storage.read(key: PreConnectStorageKeys.idToken),
+        ).all;
       }
 
       final canShowMobileLogoutWebView =
@@ -226,7 +223,7 @@ class AuthService {
   }
 
   Future<void> _clearLocalCaches() async {
-    await (ChatService.instance.reset(), SeatPins.instance.reset()).wait;
+    await (ChatService.instance.reset(), SeatPins.instance.reset()).all;
     Drafts.instance.reset();
     await AppStorage.instance.clear();
     HomeCardPreferences.cardNumberNotifier.value = null;

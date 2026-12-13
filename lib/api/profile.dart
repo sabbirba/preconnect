@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/api_client.dart';
@@ -732,7 +733,7 @@ class PaymentService {
         request.fields['driver'] = 'weasy';
 
         request.fields['data'] = jsonEncode(detail.printData(banks));
-        return request.send();
+        return HttpUtils.client.send(request);
       }
 
       var streamedResponse = await sendRequest(token);

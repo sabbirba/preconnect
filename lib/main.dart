@@ -102,6 +102,14 @@ Future<void> main() async {
       }
 
       runApp(MyApp(bootstrapState: initialState));
+      unawaited(
+        WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
+          (_) => Future<void>.delayed(
+            const Duration(seconds: 8),
+            AppStorage.moveLargeValuesToFiles,
+          ),
+        ),
+      );
     },
     (error, stackTrace) {
       unawaited(AppLog.write('Uncaught zone error: $error\n$stackTrace'));

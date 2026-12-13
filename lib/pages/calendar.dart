@@ -224,7 +224,7 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
               ),
               SliverPadding(
                 key: _centerKey,
-                padding: EdgeInsets.fromLTRB(14, 12, 14, bottomPadding),
+                padding: EdgeInsets.fromLTRB(14, 8, 14, bottomPadding),
                 sliver: SliverList.builder(
                   itemCount: sortedDates.length - centerIndex,
                   itemBuilder: (context, index) =>

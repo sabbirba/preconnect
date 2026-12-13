@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:gap/gap.dart';
-import 'package:preconnect/tools/string_utils.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/pages/chat_room.dart';
 import 'package:preconnect/pages/shared_widgets/info_line.dart';
+import 'package:preconnect/pages/shared_widgets/my_posts_list.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
@@ -244,16 +244,27 @@ class _LostFoundPageState extends State<LostFoundPage> {
     return showAppBottomSheet<void>(
       context,
       title: 'My Posts',
-      builder: (sheetContext, textPrimary, textSecondary) => _MyPostsSheet(
-        posts: _myPosts,
-        roomsFor: _roomsFor,
-        onChats: (rooms) {
-          Navigator.of(sheetContext).pop();
-          unawaited(openChatRoom(context, rooms.first));
-        },
-        onResolve: (post) => _close(sheetContext, post, resolve: true),
-        onDelete: (post) => _close(sheetContext, post, resolve: false),
-      ),
+      builder: (sheetContext, textPrimary, textSecondary) =>
+          MyPostsList<LostFoundPost>(
+            posts: _myPosts,
+            emptyIcon: Icons.travel_explore_rounded,
+            emptyMessage: 'You have no posts yet.',
+            title: (post) => post.title,
+            subtitle: (post) =>
+                '${post.found ? 'Found' : 'Lost'} · ${_whenLabel(post.when)}',
+            closed: (post) => post.resolved,
+            closedLabel: 'Resolved',
+            doneLabel: _resolveLabel,
+            removeLabel: 'Delete',
+            removeWhenClosed: true,
+            roomsFor: _roomsFor,
+            onChats: (rooms) {
+              Navigator.of(sheetContext).pop();
+              openPostChats(context, rooms);
+            },
+            onDone: (post) => _close(sheetContext, post, resolve: true),
+            onRemove: (post) => _close(sheetContext, post, resolve: false),
+          ),
     );
   }
 
@@ -332,7 +343,6 @@ class _LostFoundPageState extends State<LostFoundPage> {
           AppSearchField(
             controller: _search,
             query: _query,
-            hintText: 'Search item, category or place',
             keySuffix: 'lost_found',
           ),
           const Gap(12),
@@ -516,117 +526,6 @@ class _PostCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MyPostsSheet extends StatelessWidget {
-  const _MyPostsSheet({
-    required this.posts,
-    required this.roomsFor,
-    required this.onChats,
-    required this.onResolve,
-    required this.onDelete,
-  });
-
-  final List<LostFoundPost> posts;
-  final List<ChatRoom> Function(LostFoundPost post) roomsFor;
-  final void Function(List<ChatRoom> rooms) onChats;
-  final Future<void> Function(LostFoundPost post) onResolve;
-  final Future<void> Function(LostFoundPost post) onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final textPrimary = AppPalette.textPrimary(context);
-    final textSecondary = AppPalette.textSecondary(context);
-    if (posts.isEmpty) {
-      return const AppEmptyState(
-        icon: Icons.travel_explore_rounded,
-        message: 'You have no posts yet.',
-      );
-    }
-    return ListView(
-      controller: bottomSheetScrollController(context),
-      physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        for (final post in posts)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          post.title,
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
-                          ),
-                        ),
-                      ),
-                      _status(post),
-                    ],
-                  ),
-                  const Gap(2),
-                  Text(
-                    '${post.found ? 'Found' : 'Lost'} · ${_whenLabel(post.when)}',
-                    style: TextStyle(fontSize: 13, color: textSecondary),
-                  ),
-                  const Gap(12),
-                  Row(
-                    children: [
-                      if (!post.resolved) ...[
-                        Expanded(
-                          child: AppActionButton(
-                            label: _resolveLabel(post),
-                            icon: Icons.check_rounded,
-                            onPressed: () => onResolve(post),
-                          ),
-                        ),
-                        const Gap(8),
-                      ],
-                      Expanded(
-                        child: AppActionButton(
-                          label: 'Delete',
-                          icon: Icons.delete_outline_rounded,
-                          foregroundColor: AppPalette.danger,
-                          onPressed: () => onDelete(post),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _status(LostFoundPost post) {
-    const style = TextStyle(fontSize: 12, fontWeight: FontWeight.w700);
-    if (post.resolved) {
-      return Text('Resolved', style: style.copyWith(color: AppPalette.accent));
-    }
-    final rooms = roomsFor(post);
-    if (rooms.isEmpty) {
-      return Text('Open', style: style.copyWith(color: AppPalette.primary));
-    }
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: () => onChats(rooms),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: Text(
-          countLabel(rooms.length, 'Chat'),
-          style: style.copyWith(color: AppPalette.primary),
-        ),
       ),
     );
   }

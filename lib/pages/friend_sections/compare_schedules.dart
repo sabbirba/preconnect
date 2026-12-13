@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/model/friend_schedule.dart';
 import 'package:preconnect/pages/friend_sections/friend_header.dart';
 import 'package:preconnect/pages/shared_widgets/scroll_helper.dart';
@@ -272,7 +273,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
       final (next, _) = await (
         widget.onRefresh?.call() ?? Future<List<Course>?>.value(),
         _loadPins(),
-      ).wait;
+      ).all;
       if (mounted && next != null && next.isNotEmpty) {
         setState(() => _personal = next);
       }
@@ -499,7 +500,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
         ],
         body: const Center(
           child: AppEmptyState(
-            message: 'You need to have your own schedule to compare',
+            message: 'You need to have your own schedule to compare.',
           ),
         ),
       );

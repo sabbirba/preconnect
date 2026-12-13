@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/profile.dart';
@@ -84,10 +85,12 @@ class GradeSheetService {
   }
 
   Future<String> gradeSheetFileName() async {
-    final fullName = (await AppStorage.instance.getString('fullName') ?? '')
-        .trim();
-    final studentId = (await AppStorage.instance.getString('studentId') ?? '')
-        .trim();
+    final (rawName, rawId) = await (
+      AppStorage.instance.getString('fullName'),
+      AppStorage.instance.getString('studentId'),
+    ).all;
+    final fullName = (rawName ?? '').trim();
+    final studentId = (rawId ?? '').trim();
     final safeName = fullName
         .replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')

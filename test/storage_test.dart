@@ -87,6 +87,24 @@ void main() {
     expect(await storage.getString('cache'), 'previous');
   });
 
+  test('large values already in preferences move to files', () async {
+    final large = 'z' * (64 * 1024);
+    SharedPreferences.setMockInitialValues({
+      'flutter.big': large,
+      'flutter.small': 'tiny',
+    });
+    SharedPreferences.resetStatic();
+    await AppStorage.initialize(cacheDirectory: directory);
+    await AppStorage.moveLargeValuesToFiles();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('big'), '__fscache__:big');
+    expect(prefs.getString('small'), 'tiny');
+    await AppStorage.initialize(cacheDirectory: directory);
+    expect(await storage.getString('big'), large);
+    expect(storage.getStringSync('big'), large);
+    expect(await storage.getString('small'), 'tiny');
+  });
+
   test('remove and clear delete persisted large values', () async {
     await storage.setString('first', 'x' * (256 * 1024 + 1));
     await storage.setString('second', 'y' * (256 * 1024 + 1));

@@ -2,15 +2,16 @@ import 'dart:async';
 
 import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/api/seat_stream.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/model/section_info.dart' show ClassSchedule, Section;
-import 'package:preconnect/pages/chat.dart';
 import 'package:preconnect/pages/chat_room.dart';
 import 'package:preconnect/pages/shared_widgets/seat_blocks.dart';
 import 'package:preconnect/pages/shared_widgets/entry_card.dart';
+import 'package:preconnect/pages/shared_widgets/my_posts_list.dart';
 import 'package:preconnect/pages/shared_widgets/seat_card.dart';
 import 'package:preconnect/pages/shared_widgets/seat_filters.dart';
 import 'package:preconnect/pages/ui_kit.dart';
@@ -167,7 +168,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
         _chat.loadSwaps(),
         _chat.enrolledSections(),
         _latestSemesterId(),
-      ).wait;
+      ).all;
       if (!mounted) return;
       final semesterId = latestId > 0 ? latestId : enrolledId;
       setState(() {
@@ -300,7 +301,6 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
     final posted = await showAppBottomSheet<bool>(
       context,
       title: 'Create Swap',
-      subtitle: 'Offer your section, pick what you want',
       initialChildSize: 0.86,
       builder: (sheetContext, textPrimary, textSecondary) => _CreateSwapSheet(
         mine: _mine,
@@ -325,25 +325,26 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
     await showAppBottomSheet<void>(
       context,
       title: 'My Swaps',
-      subtitle: 'Your posts and chats',
-      builder: (sheetContext, textPrimary, textSecondary) => _MySwapsSheet(
-        posts: posts,
-        label: _sectionLabel,
-        roomsFor: _roomsFor,
-        onChats: (rooms) {
-          Navigator.of(sheetContext).pop();
-          if (rooms.length == 1) {
-            unawaited(openChatRoom(context, rooms.first));
-          } else {
-            unawaited(
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => const ChatPage())),
-            );
-          }
-        },
-        onClose: (post, done) => _close(sheetContext, post, done),
-      ),
+      builder: (sheetContext, textPrimary, textSecondary) =>
+          MyPostsList<SwapPost>(
+            posts: posts,
+            emptyIcon: Icons.swap_horiz_rounded,
+            emptyMessage: 'You have no swaps yet.',
+            title: (post) => '${post.courseCode} - ${post.sectionName}',
+            subtitle: (post) =>
+                'Wants ${post.wants.map(_sectionLabel).join(', ')}',
+            closed: (post) => post.done,
+            closedLabel: 'Swapped',
+            doneLabel: (_) => 'Swap Done',
+            removeLabel: 'Remove',
+            roomsFor: _roomsFor,
+            onChats: (rooms) {
+              Navigator.of(sheetContext).pop();
+              openPostChats(context, rooms);
+            },
+            onDone: (post) => _close(sheetContext, post, true),
+            onRemove: (post) => _close(sheetContext, post, false),
+          ),
     );
   }
 
@@ -417,12 +418,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
       builder: (context, _, _) => AppRefreshList(
         onRefresh: _load,
         children: [
-          AppSearchField(
-            controller: _search,
-            query: _query,
-            hintText: 'Search course, section or faculty',
-            keySuffix: 'swap',
-          ),
+          AppSearchField(controller: _search, query: _query, keySuffix: 'swap'),
           const Gap(12),
           AppChipRow(
             children: [
@@ -777,7 +773,6 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
         AppSearchField(
           controller: _otherSearch,
           query: _otherQuery,
-          hintText: 'Search course, section or faculty',
           keySuffix: 'swap_offer',
         ),
         const Gap(12),
@@ -890,7 +885,6 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
           AppSearchField(
             controller: _search,
             query: _query,
-            hintText: 'Search course, section or faculty',
             keySuffix: 'swap_want',
           ),
           const Gap(12),
@@ -1032,117 +1026,6 @@ class _SwapPickCard extends StatelessWidget {
       highlighted: selected,
       onTap: onTap,
       trailing: PickTick(selected: selected),
-    );
-  }
-}
-
-class _MySwapsSheet extends StatelessWidget {
-  const _MySwapsSheet({
-    required this.posts,
-    required this.label,
-    required this.roomsFor,
-    required this.onChats,
-    required this.onClose,
-  });
-
-  final List<SwapPost> posts;
-  final String Function(int id) label;
-  final List<ChatRoom> Function(SwapPost post) roomsFor;
-  final void Function(List<ChatRoom> rooms) onChats;
-  final Future<void> Function(SwapPost post, bool done) onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final textPrimary = AppPalette.textPrimary(context);
-    final textSecondary = AppPalette.textSecondary(context);
-    if (posts.isEmpty) {
-      return const AppEmptyState(
-        icon: Icons.swap_horiz_rounded,
-        message: 'You have no swaps yet.',
-      );
-    }
-    return ListView(
-      controller: bottomSheetScrollController(context),
-      physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        for (final post in posts)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${post.courseCode} - ${post.sectionName}',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
-                          ),
-                        ),
-                      ),
-                      _status(post),
-                    ],
-                  ),
-                  const Gap(2),
-                  Text(
-                    'Wants ${post.wants.map(label).join(', ')}',
-                    style: TextStyle(fontSize: 13, color: textSecondary),
-                  ),
-                  if (!post.done) ...[
-                    const Gap(12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppActionButton(
-                            label: 'Swap Done',
-                            icon: Icons.check_rounded,
-                            onPressed: () => onClose(post, true),
-                          ),
-                        ),
-                        const Gap(8),
-                        Expanded(
-                          child: AppActionButton(
-                            label: 'Remove',
-                            icon: Icons.delete_outline_rounded,
-                            foregroundColor: AppPalette.danger,
-                            onPressed: () => onClose(post, false),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _status(SwapPost post) {
-    const style = TextStyle(fontSize: 12, fontWeight: FontWeight.w700);
-    if (post.done) {
-      return Text('Swapped', style: style.copyWith(color: AppPalette.accent));
-    }
-    final rooms = roomsFor(post);
-    if (rooms.isEmpty) {
-      return Text('Open', style: style.copyWith(color: AppPalette.primary));
-    }
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: () => onChats(rooms),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: Text(
-          countLabel(rooms.length, 'Chat'),
-          style: style.copyWith(color: AppPalette.primary),
-        ),
-      ),
     );
   }
 }

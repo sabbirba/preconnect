@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/time_utils.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/features/schedule/application/today_widget.dart';
@@ -54,10 +55,13 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
   }
 
   Future<void> _initData() async {
-    final supported = await TodayWidget.isPinWidgetSupported();
-    final needsExact = await TodayWidget.needsExactUpdates();
-    final clear = await TodayWidget.isClear();
-    var data = await TodayWidget.loadCurrent();
+    final (supported, needsExact, clear, current) = await (
+      TodayWidget.isPinWidgetSupported(),
+      TodayWidget.needsExactUpdates(),
+      TodayWidget.isClear(),
+      TodayWidget.loadCurrent(),
+    ).all;
+    var data = current;
     if (data == null || (data.title.isEmpty && data.items.isEmpty)) {
       try {
         await syncTodayWidgetInBackground(forceRefresh: true);

@@ -101,7 +101,7 @@ struct TodayWidgetEntryView: View {
       Image(systemName: symbol)
         .font(.system(size: 12, weight: .bold))
         .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.4))
-        .frame(width: 18, height: 24, alignment: alignment)
+        .frame(width: 14, height: 24, alignment: alignment)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

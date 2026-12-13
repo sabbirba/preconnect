@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/ui_kit.dart';
@@ -71,7 +72,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
       final (next, _) = await (
         widget.onRefresh?.call() ?? Future<ProgressInfo?>.value(),
         _loadPins(),
-      ).wait;
+      ).all;
       if (mounted && next != null) setState(() => _info = next);
     } finally {
       if (mounted) setState(() => _isRefreshing = false);

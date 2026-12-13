@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/network_assist.dart';
 import 'package:preconnect/tools/token_storage.dart';
 
@@ -273,7 +274,7 @@ class CaptiveWifiHttp {
   }
 
   static Future<(bool, Uri?)> detectCampusAndPortal() {
-    return (checkIfOnCampusNetwork(), detectCaptivePortal()).wait;
+    return (checkIfOnCampusNetwork(), detectCaptivePortal()).all;
   }
 
   static final _inputTag = RegExp(r'''<input\b[^>]*>''', caseSensitive: false);

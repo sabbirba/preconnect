@@ -3,12 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/app_paths.dart';
 import 'package:preconnect/tools/platform_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/tools/storage_web.dart';
 
-const int _kLargeValueThreshold = 256 * 1024;
+const int _kLargeValueThreshold = 8 * 1024;
 const String _kFileCacheMarker = '__fscache__:';
 
 class AppStorage {
@@ -33,13 +34,46 @@ class AppStorage {
       return;
     }
     try {
-      _prefs = await SharedPreferences.getInstance();
-      if (cacheDirectory != null) {
-        _cacheDir = cacheDirectory;
-      } else {
-        await _initCacheDir();
-      }
+      if (cacheDirectory != null) _cacheDir = cacheDirectory;
+      final (prefs, _) = await (
+        SharedPreferences.getInstance(),
+        cacheDirectory != null ? Future<void>.value() : _initCacheDir(),
+      ).all;
+      _prefs = prefs;
     } catch (_) {}
+  }
+
+  static Future<void> moveLargeValuesToFiles() async {
+    if (kIsWeb) return;
+    final prefs = _prefs;
+    if (prefs == null) return;
+    for (final key in prefs.getKeys().toList()) {
+      final value = prefs.get(key);
+      if (value is! String ||
+          value.length <= _kLargeValueThreshold ||
+          value.startsWith(_kFileCacheMarker)) {
+        continue;
+      }
+      try {
+        await _persist(() async {
+          final current = (await _getInstance()).get(key);
+          if (current is! String ||
+              current.length <= _kLargeValueThreshold ||
+              current.startsWith(_kFileCacheMarker)) {
+            return;
+          }
+          await _writeToFile(key, current);
+          if (!await (await _getInstance()).setString(
+            key,
+            '$_kFileCacheMarker$key',
+          )) {
+            throw StateError('Cache marker could not be persisted.');
+          }
+          _memCache[key] = current;
+        });
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
   }
 
   static Future<void> _initCacheDir() async {

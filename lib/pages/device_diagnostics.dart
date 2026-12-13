@@ -37,8 +37,7 @@ class _DeviceDiagnosticsPageState extends State<DeviceDiagnosticsPage> {
     if (mounted) {
       setState(() => _loading = true);
     }
-    await _loadDeviceInfo();
-    await _loadNetworkInfo();
+    await Future.wait([_loadDeviceInfo(), _loadNetworkInfo()]);
     if (mounted) {
       setState(() => _loading = false);
     }

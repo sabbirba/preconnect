@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter/services.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/api/profile.dart';
@@ -175,7 +176,7 @@ startxref
         storage.getString('campus_printer_slipsheet'),
         storage.getString('campus_printer_booklet'),
       ]),
-    ).wait;
+    ).all;
     String identity(String key, String? stored) =>
         (profile?[key] ?? stored ?? '').trim();
     final studentId = identity('studentId', saved[0]);
@@ -1093,7 +1094,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       ],
       body: AppRefreshList(
         onRefresh: _refreshPrinterInfo,
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
+        padding: kPageListPadding,
         children: [
           if (_studentName.trim().isNotEmpty ||
               _cardStudentId.trim().isNotEmpty) ...[

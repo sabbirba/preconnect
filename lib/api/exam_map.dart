@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/notification.dart';
 import 'package:preconnect/api/repository_cache.dart';
@@ -176,26 +177,42 @@ class ExamMapService {
 
     final merged = <String, ExamScheduleOverride>{};
 
-    dynamic midJson;
-    if (midUrl != null && midUrl.isNotEmpty) {
-      midJson = await _fetchJsonWithCache(
-        url: midUrl,
-        cacheKey: StorageKeys.examMapMid(semesterSessionId),
-        ttl: _examJsonCacheTtl,
-        forceRefresh: forceRefresh,
-      );
+    final hasMid = midUrl != null && midUrl.isNotEmpty;
+    final hasFinal = finalUrl != null && finalUrl.isNotEmpty;
+    final midFuture = hasMid
+        ? _fetchJsonWithCache(
+            url: midUrl,
+            cacheKey: StorageKeys.examMapMid(semesterSessionId),
+            ttl: _examJsonCacheTtl,
+            forceRefresh: forceRefresh,
+          )
+        : Future<dynamic>.value();
+    final finalFuture = hasFinal && !(hasMid && finalUrl == midUrl)
+        ? _fetchJsonWithCache(
+            url: finalUrl,
+            cacheKey: StorageKeys.examMapFinal(semesterSessionId),
+            ttl: _examJsonCacheTtl,
+            forceRefresh: forceRefresh,
+          )
+        : Future<dynamic>.value();
+    final (midJson, separateFinalJson) = await (midFuture, finalFuture).all;
+
+    if (hasMid) {
       _mergeExamRows(merged, midJson, examTypeHint: 'Mid', pdfUrls: midPdfUrls);
     }
 
-    if (finalUrl != null && finalUrl.isNotEmpty) {
+    if (hasFinal) {
       final finalJson = finalUrl == midUrl && midJson != null
           ? midJson
-          : await _fetchJsonWithCache(
-              url: finalUrl,
-              cacheKey: StorageKeys.examMapFinal(semesterSessionId),
-              ttl: _examJsonCacheTtl,
-              forceRefresh: forceRefresh,
-            );
+          : separateFinalJson ??
+                (finalUrl == midUrl
+                    ? await _fetchJsonWithCache(
+                        url: finalUrl,
+                        cacheKey: StorageKeys.examMapFinal(semesterSessionId),
+                        ttl: _examJsonCacheTtl,
+                        forceRefresh: forceRefresh,
+                      )
+                    : null);
       _mergeExamRows(
         merged,
         finalJson,

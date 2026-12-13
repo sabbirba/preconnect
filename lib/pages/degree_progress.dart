@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/progress.dart';
 import 'package:preconnect/api/schedule.dart';
 import 'package:preconnect/model/progress_info.dart';
@@ -151,12 +152,12 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
 
   Future<void> _loadCgpa() async {
     if (!mounted) return;
-    final value =
-        (await RepositoryCache.instance.readString(StorageKeys.cgpa) ?? '')
-            .trim();
-    final resolvedProgram =
-        (await RepositoryCache.instance.readString(StorageKeys.program) ?? '')
-            .trim();
+    final (rawCgpa, rawProgram) = await (
+      RepositoryCache.instance.readString(StorageKeys.cgpa),
+      RepositoryCache.instance.readString(StorageKeys.program),
+    ).all;
+    final value = (rawCgpa ?? '').trim();
+    final resolvedProgram = (rawProgram ?? '').trim();
     final nextCgpa = value.isEmpty ? '--' : value;
     if (_cgpa == nextCgpa && _fullProgramName == resolvedProgram) return;
     setState(() {
@@ -492,8 +493,12 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                   icon: Icons.calculate_outlined,
                   title: 'CGPA Calculator',
                   subtitle: 'Estimate your grade point average',
-                  onTap: () {
-                    Navigator.of(context).push(
+                  onTap: () async {
+                    if (!await requireLocalAuth('open CGPA Calculator') ||
+                        !context.mounted) {
+                      return;
+                    }
+                    await Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => CgpaCalculatorPage(
                           info: info,

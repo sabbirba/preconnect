@@ -258,6 +258,8 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
         return;
       }
       if (!mounted) return;
+      final current = _latestData;
+      if (current != null && fresh.sameContentAs(current)) return;
       setState(() {
         _latestData = fresh;
         _cachedData = fresh;
@@ -388,14 +390,18 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
                   : AdvisingService().getAdvisingInfo())
               .catchError((e) => null);
 
-      final (cardVisibility, currentSessionSemesterId) = await (
-        HomeCardPreferences.load().catchError(
-          (_) => HomeCardPreferences.defaults,
-        ),
-        resolveCurrentSessionSemesterId(
-          forceRefresh: forceRefresh,
-        ).catchError((_) => null),
-      ).wait;
+      final cardVisibility = await HomeCardPreferences.load().catchError(
+        (_) => HomeCardPreferences.defaults,
+      );
+      final storedSemesterId = AppStorage.instance.getIntSync(
+        StorageKeys.currentSessionSemesterId,
+      );
+      final cachedSemesterId = storedSemesterId != null && storedSemesterId > 0
+          ? storedSemesterId
+          : null;
+      final semesterFuture = resolveCurrentSessionSemesterId(
+        forceRefresh: forceRefresh,
+      ).catchError((_) => null);
 
       final needsSchedule =
           cardVisibility.showTodaySchedule ||
@@ -404,14 +410,73 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
           cardVisibility.showRamadanCard || cardVisibility.showTodaySchedule;
       final needsHoliday = cardVisibility.showTodaySchedule;
 
-      final scheduleFuture = currentSessionSemesterId == null || !needsSchedule
+      Future<List<section.Section>> loadSchedule(int? semesterId) =>
+          semesterId == null || !needsSchedule
           ? Future<List<section.Section>>.value(const <section.Section>[])
           : ScheduleService()
                 .getUnifiedStudentSchedule(
-                  semesterSessionId: currentSessionSemesterId,
+                  semesterSessionId: semesterId,
                   forceRefresh: forceRefresh,
                 )
                 .catchError((e) => const <section.Section>[]);
+
+      Future<Map<String, ExamScheduleOverride>> loadOverrides(
+        int? semesterId,
+      ) => semesterId == null || !cardVisibility.showExamCountdownCard
+          ? Future.value(const <String, ExamScheduleOverride>{})
+          : ExamMapService()
+                .getOverridesForSemester(
+                  semesterSessionId: semesterId,
+                  forceRefresh: forceRefresh,
+                )
+                .catchError((e) => const <String, ExamScheduleOverride>{});
+
+      Future<(List<section.Section>, Map<String, ExamScheduleOverride>)>
+      loadSemesterData(int? semesterId) async {
+        final scheduleFuture = loadSchedule(semesterId);
+        final overridesFuture = loadOverrides(semesterId);
+        final sections = await scheduleFuture;
+        if (sections.isEmpty) {
+          unawaited(overridesFuture.then((_) {}));
+          return (sections, const <String, ExamScheduleOverride>{});
+        }
+        final resolvedId = ExamScheduleService().resolveSemesterSessionId(
+          sections,
+        );
+        if (resolvedId == semesterId) {
+          return (sections, await overridesFuture);
+        }
+        unawaited(overridesFuture.then((_) {}));
+        return (
+          sections,
+          cardVisibility.showExamCountdownCard
+              ? await ExamScheduleService()
+                    .getOverridesForSections(
+                      sections,
+                      forceRefresh: forceRefresh,
+                    )
+                    .catchError((e) => const <String, ExamScheduleOverride>{})
+              : const <String, ExamScheduleOverride>{},
+        );
+      }
+
+      Future<(int?, List<section.Section>, Map<String, ExamScheduleOverride>)>
+      loadCurrentSemester() async {
+        if (cachedSemesterId == null) {
+          final freshId = await semesterFuture;
+          final (sections, overrides) = await loadSemesterData(freshId);
+          return (freshId, sections, overrides);
+        }
+        final optimistic = loadSemesterData(cachedSemesterId);
+        final freshId = await semesterFuture;
+        if (freshId == null || freshId == cachedSemesterId) {
+          final (sections, overrides) = await optimistic;
+          return (freshId ?? cachedSemesterId, sections, overrides);
+        }
+        unawaited(optimistic.then((_) {}));
+        final (sections, overrides) = await loadSemesterData(freshId);
+        return (freshId, sections, overrides);
+      }
 
       final ramadanFuture = needsRamadan
           ? RamadanTiming.getRamadanStatus(
@@ -429,7 +494,7 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
         profileFuture,
         customSchedulesFuture,
         advisingFuture,
-        scheduleFuture,
+        loadCurrentSemester(),
         ramadanFuture,
         holidayFuture,
       ]);
@@ -465,26 +530,22 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
       }
       final personalSchedules = results[1] as List<CustomSchedule>;
       final advisingInfo = results[2] as Map<String, String?>?;
-      final sections = results[3] as List<section.Section>;
+      final (
+        int? currentSessionSemesterId,
+        List<section.Section> sections,
+        Map<String, ExamScheduleOverride> examOverrides,
+      ) = results[3]
+          as (int?, List<section.Section>, Map<String, ExamScheduleOverride>);
       final ramadan = results[4] as RamadanStatus;
       final isRamadan = ramadan.isRamadan;
       final holidayStatus = results[5] as HolidayStatus;
 
       final photoUrl = ApiConfig.photoUrl(profile?['photoFilePath']);
-      final examOverridesFuture =
-          sections.isNotEmpty && cardVisibility.showExamCountdownCard
-          ? ExamScheduleService()
-                .getOverridesForSections(sections, forceRefresh: forceRefresh)
-                .catchError((e) => const <String, ExamScheduleOverride>{})
-          : Future.value(const <String, ExamScheduleOverride>{});
-      final extraSectionsFuture =
-          currentSessionSemesterId == null || !needsSchedule
-          ? Future.value(const <section.Section>[])
-          : ExtraClassesStore()
+      final extraSections = currentSessionSemesterId == null || !needsSchedule
+          ? const <section.Section>[]
+          : await ExtraClassesStore()
                 .sectionsFor(currentSessionSemesterId, sections)
                 .catchError((_) => const <section.Section>[]);
-      final examOverrides = await examOverridesFuture;
-      final extraSections = await extraSectionsFuture;
       final entries = _ScheduleEntry.buildEntries(
         sections: [...sections, ...extraSections],
         overrides: examOverrides,
@@ -537,17 +598,21 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     }
     if (!mounted) return;
     _isRefreshing = true;
+    _lastBackgroundRefreshAt = DateTime.now();
     try {
       unawaited(fetchCampusMapData(forceRefresh: true));
       unawaited(fetchTransportScheduleUrl(forceRefresh: true));
       final fresh = await _loadData(forceRefresh: true);
       if (!mounted) return;
       if (!fresh.hasProfileIdentity && _latestData != null) return;
-      setState(() {
-        _latestData = fresh;
-        _cachedData = fresh;
-      });
-      unawaited(_saveHomeDashboardSnapshot(fresh));
+      final current = _latestData;
+      if (current == null || !fresh.sameContentAs(current)) {
+        setState(() {
+          _latestData = fresh;
+          _cachedData = fresh;
+        });
+        unawaited(_saveHomeDashboardSnapshot(fresh));
+      }
       if (notify) {
         RefreshBus.instance.notify(reason: 'home_dashboard');
       }

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/calendar_event.dart';
 import 'package:intl/intl.dart';
 import 'package:preconnect/api/exam_map.dart';
@@ -74,7 +75,7 @@ class _AlarmPageState extends State<AlarmPage>
       final (extras, semesterId) = await (
         ExtraClassesStore().load(),
         resolveCurrentSessionSemesterId(),
-      ).wait;
+      ).all;
       if (!mounted) return;
       setState(() {
         _extras = extras;

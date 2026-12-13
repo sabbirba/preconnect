@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/model/friend_schedule.dart';
 import 'package:preconnect/tools/app_storage.dart';
 
@@ -16,8 +17,10 @@ class FriendScheduleStore {
   Future<FriendScheduleStoreSnapshot> loadSnapshot() async {
     try {
       final prefs = AppStorage.instance;
-      final encodedRaw = await prefs.getString(_encodedSchedulesKey);
-      final metadataRawPrimary = await prefs.getString(_metadataKey);
+      final (encodedRaw, metadataRawPrimary) = await (
+        prefs.getString(_encodedSchedulesKey),
+        prefs.getString(_metadataKey),
+      ).all;
 
       List<String> encodedSchedules = <String>[];
       if (encodedRaw != null && encodedRaw.isNotEmpty) {

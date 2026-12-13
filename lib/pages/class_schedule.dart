@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/exam_map.dart';
 import 'package:preconnect/api/extra_classes.dart';
 import 'package:preconnect/model/extra_class.dart';
@@ -176,10 +177,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       currentSessionSemesterId,
       forceRefresh: forceRefresh,
     );
-    final (isRamadan, holidayStatus) = await (
-      ramadanFuture,
-      holidayFuture,
-    ).wait;
+    final (isRamadan, holidayStatus) = await (ramadanFuture, holidayFuture).all;
 
     return _buildScheduleDataFromSectionsStatic(
       sections,
@@ -523,8 +521,10 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       semesterSessionId,
       forceRefresh: forceRefresh,
     );
-    final isRamadan = await RamadanTiming.isRamadan();
-    final currentSessionId = await resolveCurrentSessionSemesterId();
+    final (isRamadan, currentSessionId) = await (
+      RamadanTiming.isRamadan(),
+      resolveCurrentSessionSemesterId(),
+    ).all;
     final isCurrentSemester =
         currentSessionId == null || semesterSessionId == currentSessionId;
     final holidayStatus = isCurrentSemester

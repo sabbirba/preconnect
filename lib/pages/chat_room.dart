@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/api/schedule.dart';
 import 'package:preconnect/model/chat.dart';
@@ -301,7 +302,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     final (reactions, votes) = await (
       _chat.loadReactions(ids.toList()),
       _chat.loadVotes(_pollIds(messages)),
-    ).wait;
+    ).all;
     if (!mounted) return;
     setState(() {
       _reactions = <ChatReaction>[
@@ -347,7 +348,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     final (older, newer) = await (
       _chat.loadMessages(_room.id, before: target),
       _chat.loadNewer(_room.id, target.created, afterId: target.id),
-    ).wait;
+    ).all;
     if (!mounted) return;
     final window = <ChatMessage>[...older, target, ...newer];
     final reachesLatest = newer.length < ChatService.pageSize;
@@ -1722,7 +1723,7 @@ class _SearchSheetState extends State<_SearchSheet> {
         AppSearchField(
           controller: _query,
           query: _query.text,
-          hintText: 'Search this room',
+          hintText: 'Search',
           autofocus: true,
         ),
         const Gap(12),
@@ -2530,7 +2531,7 @@ class _ChatImageState extends State<_ChatImage> {
         ),
       ),
       Future.wait(message.images.map((name) => chat.imageUrl(message, name))),
-    ).wait;
+    ).all;
     final urlKeys = <String>[
       for (final name in message.images)
         chat.imageKey(message, name, thumb: false),

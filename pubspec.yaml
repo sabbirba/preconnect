@@ -24,7 +24,6 @@ dependencies:
   archive: ^4.7.1
   barcode_widget: ^2.0.4
   flutter_flip_card: ^1.1.1
-  cached_network_image: ^4.1.1
   connectivity_plus: ^7.3.2
   url_launcher: ^6.3.2
   app_links: ^7.2.2
@@ -44,7 +43,6 @@ dependencies:
   printing: ^5.15.1
   cupertino_http: ^3.2.0
   cronet_http: ^1.10.2
-  pocketbase: ^0.26.0
   image: ^4.13.1
   cupertino_icons: ^2.0.0
 

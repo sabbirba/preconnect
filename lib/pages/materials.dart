@@ -493,7 +493,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
           ),
         ],
         body: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
           child: Column(
             children: [
               AppSearchField(controller: _searchController),

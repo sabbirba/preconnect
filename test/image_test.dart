@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,8 +63,8 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await settleIo();
     }
-    final widget = tester.widget<CachedNetworkImage>(
-      find.byType(CachedNetworkImage),
+    final widget = tester.widget<CachedNetworkFileImage>(
+      find.byType(CachedNetworkFileImage),
     );
     expect(widget.imageUrl, 'https://example.test/public.png');
     expect(widget.httpHeaders?.containsKey('Authorization'), isFalse);

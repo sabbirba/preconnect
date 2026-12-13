@@ -1,12 +1,9 @@
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/pages/profile_sections/personal_card.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
-import 'package:preconnect/tools/token_storage.dart';
 
 class AcademicSummaryCard extends StatefulWidget {
   const AcademicSummaryCard({
@@ -28,10 +25,7 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
   bool _isCgpaRevealed = false;
 
   Future<void> _toggleCgpa() async {
-    if (!_isCgpaRevealed &&
-        !await AppLockService().unlockSensitive('Authenticate to show CGPA')) {
-      return;
-    }
+    if (!_isCgpaRevealed && !await requireLocalAuth('show CGPA')) return;
     if (mounted) setState(() => _isCgpaRevealed = !_isCgpaRevealed);
   }
 
@@ -112,25 +106,22 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
                     button: true,
                     label: _isCgpaRevealed ? 'CGPA $cgpa' : 'Reveal CGPA',
                     excludeSemantics: true,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: _isCgpaRevealed ? 0 : 3.2),
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOut,
-                      builder: (context, sigma, child) => ImageFiltered(
-                        enabled: sigma > 0.01,
-                        imageFilter: ui.ImageFilter.blur(
-                          sigmaX: sigma,
-                          sigmaY: sigma,
-                          tileMode: TileMode.clamp,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _isCgpaRevealed ? cgpa : '••••',
+                          style: valueStyle,
                         ),
-                        child: child,
-                      ),
-                      child: Text(
-                        _isCgpaRevealed
-                            ? cgpa
-                            : cgpa.replaceAll(RegExp(r'\d'), '8'),
-                        style: valueStyle,
-                      ),
+                        const Gap(6),
+                        AppIcon(
+                          _isCgpaRevealed
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          size: 16,
+                          color: textSecondary,
+                        ),
+                      ],
                     ),
                   ),
                 ),

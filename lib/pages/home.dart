@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
@@ -140,6 +141,7 @@ class _HomePageState extends State<HomePage> {
       _setTab(tab);
     });
     unawaited(_persistSelectedTab(selectedTab));
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onGlobalPointer);
     _prebuildTimer = Timer(const Duration(seconds: 2), _prebuildNext);
     if (!kIsWeb) {
       unawaited(QuietModeController.instance.refresh());
@@ -158,9 +160,19 @@ class _HomePageState extends State<HomePage> {
   ];
 
   Timer? _prebuildTimer;
+  DateTime _lastPointerAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _onGlobalPointer(PointerEvent event) {
+    _lastPointerAt = DateTime.now();
+  }
 
   void _prebuildNext() {
     if (!mounted) return;
+    if (DateTime.now().difference(_lastPointerAt) <
+        const Duration(milliseconds: 1500)) {
+      _prebuildTimer = Timer(const Duration(milliseconds: 700), _prebuildNext);
+      return;
+    }
     final next = _prebuildTabs
         .where((tab) => !_builtTabs.contains(tab))
         .firstOrNull;
@@ -179,6 +191,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _prebuildTimer?.cancel();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onGlobalPointer);
     _shortcutTabSubscription?.cancel();
     HomeTabRegistry.activeTab.removeListener(_onRegistryTabChanged);
     super.dispose();
@@ -553,6 +566,23 @@ class _HomeData {
       extraSections: extraSections,
     );
   }
+
+  bool sameContentAs(_HomeData other) {
+    if (identical(this, other)) return true;
+    try {
+      return jsonEncode(_signature()) == jsonEncode(other._signature());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Map<String, dynamic> _signature() => <String, dynamic>{
+    ...toCacheJson(),
+    'ramadanFull': ramadan.toCacheJson(),
+    'examOverridesFull': examOverrides.map(
+      (key, value) => MapEntry(key, value.toJson()),
+    ),
+  };
 
   Map<String, dynamic> toCacheJson() {
     return <String, dynamic>{

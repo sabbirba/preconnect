@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/progress_info.dart';
@@ -877,7 +878,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     TextEditingController controller, {
     required TextCapitalization capitalization,
     required String label,
-    required String hint,
     required Color textPrimary,
     required Color textSecondary,
   }) {
@@ -887,9 +887,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       style: TextStyle(color: textPrimary),
       decoration: InputDecoration(
         labelText: label,
-        hintText: hint,
         labelStyle: TextStyle(color: textSecondary),
-        hintStyle: TextStyle(color: textSecondary.withValues(alpha: 0.6)),
         isDense: true,
         filled: AppGlass.enabled ? true : null,
         fillColor: AppGlass.enabled ? AppGlass.fill(context) : null,
@@ -1256,8 +1254,10 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     ];
 
     try {
-      final wishlist = await _loadWishlistOptions();
-      final next = await _loadNextSemesterOptions();
+      final (wishlist, next) = await (
+        _loadWishlistOptions(),
+        _loadNextSemesterOptions(),
+      ).all;
       if (!mounted) return;
       final sources = <String, List<_CourseOption>>{
         if (wishlist.isNotEmpty) 'Wishlist': wishlist,
@@ -1323,7 +1323,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                       codeController,
                       capitalization: TextCapitalization.characters,
                       label: 'Course Code',
-                      hint: 'e.g. CSE421',
                       textPrimary: textPrimary,
                       textSecondary: textSecondary,
                     ),
@@ -1332,7 +1331,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                       titleController,
                       capitalization: TextCapitalization.words,
                       label: 'Course Title (Optional)',
-                      hint: 'e.g. Computer Networks',
                       textPrimary: textPrimary,
                       textSecondary: textSecondary,
                     ),

@@ -163,7 +163,6 @@ class AppPermissionHelper {
     await showAppBottomSheet<void>(
       context,
       title: 'Permissions',
-      subtitle: 'Review what PreConnect can access.',
       initialChildSize: 0.7,
       dismissible: false,
       builder: (sheetContext, textPrimary, textSecondary) {

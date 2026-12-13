@@ -235,7 +235,6 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
   await showAppBottomSheet<void>(
     context,
     title: 'Campus Map',
-    subtitle: 'Directions and key contacts',
     builder: (sheetContext, textPrimary, textSecondary) {
       return FutureBuilder<List<dynamic>>(
         future: data,

@@ -5,7 +5,8 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:pocketbase/pocketbase.dart';
+import 'package:preconnect/tools/parallel.dart';
+import 'package:preconnect/api/pocketbase_client.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/app_attest.dart';
 import 'package:preconnect/api/auth.dart';
@@ -158,16 +159,15 @@ class ChatService {
       (saved?['at'] as num?)?.toInt() ?? 0,
     );
     if (student is! Map) return false;
-    final token = await TokenStorage.instance.read(
-      key: PreConnectStorageKeys.chatToken,
-    );
+    final (token, expired, mark) = await (
+      TokenStorage.instance.read(key: PreConnectStorageKeys.chatToken),
+      AppStorage.instance.getString(StorageKeys.chatSignInExpired),
+      _sessionMark(),
+    ).all;
     if (token == null || token.isEmpty || generation != _generation) {
       return false;
     }
-    if (await AppStorage.instance.getString(StorageKeys.chatSignInExpired) ==
-        await _sessionMark()) {
-      return false;
-    }
+    if (expired == mark) return false;
     final record = student.cast<String, dynamic>();
     final pb = _pb ??= _newClient();
     pb.authStore.save(token, RecordModel.fromJson(record));
@@ -203,7 +203,7 @@ class ChatService {
   }
 
   PocketBase _newClient() =>
-      PocketBase(ApiConfig.pocketBaseUrl, reuseHTTPClient: true);
+      PocketBase(ApiConfig.pocketBaseUrl, client: HttpUtils.client);
 
   Future<http.Response> _requestSession(
     String idToken,
@@ -305,12 +305,12 @@ class ChatService {
 
   Future<void> _start() async {
     final generation = _generation;
-    if (await AppStorage.instance.getString(StorageKeys.chatSignInExpired) ==
-        await _sessionMark()) {
-      throw const ChatException(_signInExpired);
-    }
-    final idToken = await _idToken();
-    final enrollment = await _enrollment();
+    final (expired, mark) = await (
+      AppStorage.instance.getString(StorageKeys.chatSignInExpired),
+      _sessionMark(),
+    ).all;
+    if (expired == mark) throw const ChatException(_signInExpired);
+    final (idToken, enrollment) = await (_idToken(), _enrollment()).all;
     final enrollmentKey = _enrollmentKey(enrollment);
     var response = await _requestSession(idToken, enrollment);
     if (response.statusCode == 401) {
@@ -339,19 +339,21 @@ class ChatService {
     _sessionAt = startedAt;
     _resumed = false;
     _fileTokenAt = null;
-    await TokenStorage.instance.write(
-      key: PreConnectStorageKeys.chatToken,
-      value: '${body['token']}',
-    );
-    await AppStorage.instance.setString(
-      StorageKeys.chatSession,
-      jsonEncode(<String, dynamic>{
-        'student': student,
-        'pushTopic': _personalTopic,
-        'at': startedAt.millisecondsSinceEpoch,
-        'enrollment': enrollmentKey,
-      }),
-    );
+    await Future.wait([
+      TokenStorage.instance.write(
+        key: PreConnectStorageKeys.chatToken,
+        value: '${body['token']}',
+      ),
+      AppStorage.instance.setString(
+        StorageKeys.chatSession,
+        jsonEncode(<String, dynamic>{
+          'student': student,
+          'pushTopic': _personalTopic,
+          'at': startedAt.millisecondsSinceEpoch,
+          'enrollment': enrollmentKey,
+        }),
+      ),
+    ]);
     unawaited(AppAttest.instance.syncDevice());
   }
 
@@ -690,7 +692,7 @@ class ChatService {
         pb.collection('chat_members').getFullList(),
         pb.collection('chat_blocks').getFullList(),
         pb.collection('chat_config').getList(perPage: 1, skipTotal: true),
-      ).wait;
+      ).all;
     } on ParallelWaitError catch (error) {
       final (rooms, members, blocks, config) =
           error.errors as (AsyncError?, AsyncError?, AsyncError?, AsyncError?);
@@ -1785,7 +1787,6 @@ class ChatService {
         AppStorage.instance.remove(key),
     ]);
     pb?.authStore.clear();
-    pb?.close();
     _me = null;
     _personalTopic = '';
     _sessionAt = null;

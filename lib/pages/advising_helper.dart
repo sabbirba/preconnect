@@ -560,7 +560,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
 
   Widget _buildControls() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       child: Column(
         children: [
           AppChipRow(

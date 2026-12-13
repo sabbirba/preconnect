@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/advising_service.dart';
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/api_config.dart';
@@ -576,8 +577,10 @@ class WishlistAutoEngine extends ChangeNotifier with ActivityLogger {
     String publicKey,
     int generation,
   ) async {
-    final wishlist = await _service.fetchWishlist(portfolioId, publicKey);
-    final isConfirmed = await _service.fetchConfirmed(portfolioId, publicKey);
+    final (wishlist, isConfirmed) = await (
+      _service.fetchWishlist(portfolioId, publicKey),
+      _service.fetchConfirmed(portfolioId, publicKey),
+    ).all;
     if (generation != _generation) return;
     final count = wishlist.length;
     final credits = wishlistCredits(wishlist);

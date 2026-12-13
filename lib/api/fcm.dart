@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/app_paths.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/notification_text.dart';
@@ -477,7 +478,7 @@ class FCMService {
       _pinnedSeatTopics(),
       ChatService.savedPushTopics(),
       _subscribedTopics(token),
-    ).wait;
+    ).all;
     final wanted = {...PreConnectPushConfig.defaultTopics, ...pinned, ...chat};
     final current = {...known};
     await Future.wait<bool>([

@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:flutter/rendering.dart';
 import 'package:preconnect/api/extra_classes.dart';
@@ -82,13 +83,11 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
       return;
     }
 
-    final cachedBase64 = await AppStorage.instance.getString(
-      StorageKeys.qrBase64,
-    );
-    final cachedHash = await AppStorage.instance.getString(StorageKeys.qrHash);
-    final cachedVersion = await AppStorage.instance.getInt(
-      StorageKeys.qrPayloadVersion,
-    );
+    final (cachedBase64, cachedHash, cachedVersion) = await (
+      AppStorage.instance.getString(StorageKeys.qrBase64),
+      AppStorage.instance.getString(StorageKeys.qrHash),
+      AppStorage.instance.getInt(StorageKeys.qrPayloadVersion),
+    ).all;
 
     if (cachedBase64 != null &&
         cachedBase64.isNotEmpty &&

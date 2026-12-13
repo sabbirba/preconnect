@@ -226,7 +226,6 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
         AppSelectDropdownChip<_RoomFilter>(
           label: _selectedFilter.label,
           title: 'Choose Filter',
-          subtitle: 'Filter free labs by room type',
           selectedValue: _selectedFilter,
           options: const [
             AppSelectOption<_RoomFilter>(

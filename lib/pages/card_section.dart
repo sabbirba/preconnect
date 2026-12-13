@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter_flip_card/flutter_flip_card.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
@@ -498,15 +501,10 @@ class _NewCardShadow extends StatelessWidget {
 const double _newCardWidth = 270;
 const double _newCardHeight = 428;
 const _newCardPhotoRect = Rect.fromLTWH(156, 18, 104, 154);
-const Color _newCardInk = Color(0xFF141416);
-const Color _newCardBlue = Color(0xFF3A4C9B);
+const Color _newCardInk = Color(0xFF040707);
+const Color _newCardBlue = Color(0xFF273992);
+const Color _newCardGrey = Color(0xFF999999);
 const Color _newCardPaper = Color(0xFFFFFFFF);
-const ColorFilter _newCardPhotoLift = ColorFilter.matrix([
-  ...[1.07, 0, 0, 0, 0],
-  ...[0, 1.07, 0, 0, 0],
-  ...[0, 0, 1.07, 0, 0],
-  ...[0, 0, 0, 1, 0],
-]);
 
 TextStyle _newCardText(double size) => TextStyle(
   color: _newCardInk,
@@ -677,18 +675,7 @@ class _NewCardFront extends StatelessWidget {
             color: _newCardPaper,
             child: photoUrl == null || photoUrl.isEmpty
                 ? const SizedBox.shrink()
-                : ColorFiltered(
-                    colorFilter: _newCardPhotoLift,
-                    child: CachedImage(
-                      url: photoUrl,
-                      width: 104,
-                      height: 154,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      placeholder: const ColoredBox(color: _newCardPaper),
-                      error: const SizedBox.shrink(),
-                    ),
-                  ),
+                : _CardPhoto(photoUrl),
           ),
         ),
       ],
@@ -1156,8 +1143,8 @@ void _paintNewCard(
   );
   const stripes = [
     (_newCardBlue, 0.0),
-    (Color(0xFF161616), 0.053),
-    (Color(0xFF9D9D9D), 0.103),
+    (_newCardInk, 0.053),
+    (_newCardGrey, 0.103),
   ];
   final end = w * 0.195;
   canvas.clipRect(Rect.fromLTWH(0, 0, end, h));
@@ -1174,4 +1161,107 @@ void _paintNewCard(
     );
   }
   canvas.restore();
+}
+
+class _CardPhoto extends StatefulWidget {
+  const _CardPhoto(this.url);
+
+  final String url;
+
+  @override
+  State<_CardPhoto> createState() => _CardPhotoState();
+}
+
+class _CardPhotoState extends State<_CardPhoto> {
+  static final Map<String, ColorFilter?> _filters = {};
+  ColorFilter? _filter;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_CardPhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) _load();
+  }
+
+  void _load() {
+    final url = widget.url;
+    _filter = _filters[url];
+    if (_filters.containsKey(url)) return;
+    unawaited(
+      _whitePoint(url).then((filter) {
+        _filters[url] = filter;
+        if (mounted && url == widget.url) setState(() => _filter = filter);
+      }),
+    );
+  }
+
+  static Future<ColorFilter?> _whitePoint(String url) async {
+    if (kIsWeb) return null;
+    try {
+      final file = await ProfileImageCache.instance.getProfileImage(url);
+      if (file == null) return null;
+      final codec = await ui.instantiateImageCodec(
+        await file.readAsBytes(),
+        targetWidth: 48,
+      );
+      final image = (await codec.getNextFrame()).image;
+      final width = image.width;
+      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      image.dispose();
+      codec.dispose();
+      if (data == null) return null;
+      List<double> corner(int x0) {
+        final sum = [0.0, 0.0, 0.0];
+        for (var y = 0; y < 4; y++) {
+          for (var x = x0; x < x0 + 4; x++) {
+            for (var c = 0; c < 3; c++) {
+              sum[c] += data.getUint8((y * width + x) * 4 + c);
+            }
+          }
+        }
+        return [for (final v in sum) v / 16];
+      }
+
+      final left = corner(0);
+      final right = corner(width - 4);
+      final bg = [for (var c = 0; c < 3; c++) (left[c] + right[c]) / 2];
+      final darkest = bg.reduce(math.min);
+      final tint = bg.reduce(math.max) - darkest;
+      final mismatch = [
+        for (var c = 0; c < 3; c++) (left[c] - right[c]).abs(),
+      ].reduce(math.max);
+      if (darkest < 180 || tint > 24 || mismatch > 20) return null;
+      final scale = [for (final v in bg) (255 / v).clamp(1.0, 1.3)];
+      return ColorFilter.matrix([
+        ...[scale[0], 0, 0, 0, 0],
+        ...[0, scale[1], 0, 0, 0],
+        ...[0, 0, scale[2], 0, 0],
+        ...[0, 0, 0, 1, 0],
+      ]);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = CachedImage(
+      url: widget.url,
+      width: 104,
+      height: 154,
+      fit: BoxFit.cover,
+      alignment: Alignment.topCenter,
+      placeholder: const ColoredBox(color: _newCardPaper),
+      error: const SizedBox.shrink(),
+    );
+    final filter = _filter;
+    return filter == null
+        ? photo
+        : ColorFiltered(colorFilter: filter, child: photo);
+  }
 }

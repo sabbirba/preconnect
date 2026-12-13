@@ -15,7 +15,6 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:preconnect/tools/version_compare.dart';
-import 'package:http/http.dart' as http;
 import 'package:preconnect/api/dataset_sync.dart';
 import 'package:preconnect/api/fcm.dart';
 import 'package:preconnect/features/auth/data/oauth_exchange.dart';
@@ -485,7 +484,7 @@ class _MyAppState extends State<MyApp>
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         final packageInfo = await PackageInfo.fromPlatform();
         final hour = DateTime.now().millisecondsSinceEpoch ~/ 3600000;
-        final response = await http
+        final response = await HttpUtils.client
             .get(
               Uri.parse(
                 'https://itunes.apple.com/lookup?bundleId=${packageInfo.packageName}&t=$hour',

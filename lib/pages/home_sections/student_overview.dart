@@ -237,6 +237,10 @@ class _SupportButtonState extends State<_SupportButton>
 
   @override
   Widget build(BuildContext context) {
+    return RepaintBoundary(child: _buildButton(context));
+  }
+
+  Widget _buildButton(BuildContext context) {
     return InkWell(
       onTap: _isLoading ? null : _handleTap,
       borderRadius: BorderRadius.circular(15),
@@ -250,12 +254,29 @@ class _SupportButtonState extends State<_SupportButton>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              _labelText(),
-              style: TextStyle(
-                color: AppPalette.primary,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+            AnimatedSize(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.centerRight,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 280),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.centerRight,
+                  children: [...previous, ?current],
+                ),
+                child: Text(
+                  _labelText(),
+                  key: ValueKey(_labelText()),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    color: AppPalette.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
           ],

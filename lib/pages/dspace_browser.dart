@@ -1143,7 +1143,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
           ],
         ],
         body: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
           child: Column(
             children: [
               AppSearchField(controller: _searchController),

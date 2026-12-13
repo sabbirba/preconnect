@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/ui_kit.dart';
@@ -40,7 +41,7 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
             ({ProgressInfo info, Set<String> currentSemesterCodes})?
           >.value(),
       _loadPins(),
-    ).wait;
+    ).all;
     if (!mounted || next == null) return;
     setState(() {
       _info = next.info;

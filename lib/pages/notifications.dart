@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/tools/app_storage.dart';
 
@@ -205,9 +206,11 @@ class _NotificationsPageState extends State<NotificationsPage>
     final currentData = _lastData ?? await _future;
     if (!mounted) return;
 
-    final updated = await NotificationService().markAllSeen();
     final feedIds = currentData.feed.map((item) => item.id).toSet();
-    await NotificationService().markAllFeedSeen(feedIds);
+    final (updated, _) = await (
+      NotificationService().markAllSeen(),
+      NotificationService().markAllFeedSeen(feedIds),
+    ).all;
 
     final optimisticData = NotificationsViewData(
       connect: updated ?? currentData.connect,
@@ -357,7 +360,7 @@ class _NotificationsPageState extends State<NotificationsPage>
           return AppRefreshScroll(
             controller: _scrollController,
             onRefresh: _refresh,
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+            padding: kPageListPadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

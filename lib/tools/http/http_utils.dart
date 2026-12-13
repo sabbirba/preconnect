@@ -1,4 +1,5 @@
 import 'package:http/http.dart' as http;
+import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/tools/print_layout.dart';
 
 import 'http_client.dart';
@@ -6,8 +7,9 @@ import 'http_client.dart';
 class HttpUtils {
   static final http.Client client = createHttpClient();
 
-  static const List<String> connectionHosts = <String>[
+  static final List<String> connectionHosts = <String>[
     'api.preconnect.app',
+    Uri.parse(ApiConfig.pocketBaseUrl).host,
     'preconnect.app',
     'connect.bracu.ac.bd',
     'sso.bracu.ac.bd',

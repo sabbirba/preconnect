@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/pages/profile_sections/personal_card.dart';
 import 'package:preconnect/pages/shared_widgets/preconnect_webview.dart';
 import 'package:preconnect/pages/ui_kit.dart';
@@ -99,7 +100,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
         store.readValidPeriod(),
         store.readRemainTime(),
         HomeCardPreferences.loginStudentId(),
-      ).wait;
+      ).all;
       var studentId = savedId;
       if (studentId.isEmpty) {
         final profile = await ProfileService().getProfile(fromFetch: true);
@@ -291,8 +292,10 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
         );
       }
       if (loggedIn) {
-        final validPeriod = await CaptiveLoginStore.instance.readValidPeriod();
-        final remainTime = await CaptiveLoginStore.instance.readRemainTime();
+        final (validPeriod, remainTime) = await (
+          CaptiveLoginStore.instance.readValidPeriod(),
+          CaptiveLoginStore.instance.readRemainTime(),
+        ).all;
         if (mounted) {
           setState(() {
             _isOnCampusNetwork = true;

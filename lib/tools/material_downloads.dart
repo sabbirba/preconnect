@@ -134,11 +134,12 @@ class MaterialDownloads extends ChangeNotifier {
       if (!await manifest.exists()) return;
       final decoded = jsonDecode(await manifest.readAsString());
       if (decoded is! List) return;
-      for (final entry in decoded) {
-        final item = MaterialDownload.fromJson(entry);
-        if (item != null && await File(localPath(item)).exists()) {
-          _items[item.url] = item;
-        }
+      final items = decoded.map(MaterialDownload.fromJson).nonNulls.toList();
+      final present = await Future.wait(
+        items.map((item) => File(localPath(item)).exists()),
+      );
+      for (var i = 0; i < items.length; i++) {
+        if (present[i]) _items[items[i].url] = items[i];
       }
       notifyListeners();
     } catch (_) {}

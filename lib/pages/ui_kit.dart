@@ -498,7 +498,17 @@ class _TopBannerState extends State<_TopBanner>
   }
 }
 
+Future<bool> requireLocalAuth(String action) async {
+  final lock = AppLockService();
+  if (await lock.unlockSensitive('Authenticate to $action')) return true;
+  if (!await lock.hasDeviceLock()) {
+    showAppBanner('Set a screen lock to $action.');
+  }
+  return false;
+}
+
 Future<void> openGradeSheet(BuildContext context) async {
+  if (!await requireLocalAuth('open Grade Sheet') || !context.mounted) return;
   try {
     if (kIsWeb) {
       final bytes = await GradeSheetService().fetchGradeSheetBytes();

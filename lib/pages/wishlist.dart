@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/advising_service.dart';
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/api_config.dart';
@@ -87,11 +88,13 @@ class _WishlistPageState extends State<WishlistPage> {
     }
 
     try {
-      await _engine.load();
-      final portfolioId = await resolvePortfolioId(
-        prefs: AppStorage.instance,
-        refreshProfile: () => ProfileService().getProfile(fromFetch: true),
-      );
+      final (_, portfolioId) = await (
+        _engine.load(),
+        resolvePortfolioId(
+          prefs: AppStorage.instance,
+          refreshProfile: () => ProfileService().getProfile(fromFetch: true),
+        ),
+      ).all;
       if (portfolioId == null) {
         throw Exception('Failed to resolve student portfolio profile.');
       }
@@ -169,13 +172,12 @@ class _WishlistPageState extends State<WishlistPage> {
     if (portfolioId == null || publicKey == null) return;
 
     try {
-      final results = await Future.wait([
+      final (wishlist, offered, confirmed) = await (
         _service.fetchWishlist(portfolioId, publicKey),
         _service.fetchOffered(portfolioId, publicKey),
-      ]);
-      final confirmed = await _service.fetchConfirmed(portfolioId, publicKey);
-      final wishlist = results[0];
-      final options = mergeWishlistCourseOptions(wishlist, results[1]);
+        _service.fetchConfirmed(portfolioId, publicKey),
+      ).all;
+      final options = mergeWishlistCourseOptions(wishlist, offered);
       await AppStorage.instance.setString(
         StorageKeys.wishlistCourses,
         jsonEncode([
@@ -391,7 +393,7 @@ class _WishlistPageState extends State<WishlistPage> {
         ) &&
         !_isConfirming;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       child: AppChipRow(
         children: [
           AppActionButton(

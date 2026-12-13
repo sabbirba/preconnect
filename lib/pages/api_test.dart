@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:http/http.dart' as http;
+import 'package:preconnect/tools/parallel.dart';
+import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/model/advising_phase.dart';
@@ -59,15 +61,11 @@ class _ApiTestPageState extends State<ApiTestPage> {
   }
 
   Future<void> _loadTokens() async {
-    final accessToken = await TokenStorage.instance.read(
-      key: PreConnectStorageKeys.accessToken,
-    );
-    final refreshToken = await TokenStorage.instance.read(
-      key: PreConnectStorageKeys.refreshToken,
-    );
-    final idToken = await TokenStorage.instance.read(
-      key: PreConnectStorageKeys.idToken,
-    );
+    final (accessToken, refreshToken, idToken) = await (
+      TokenStorage.instance.read(key: PreConnectStorageKeys.accessToken),
+      TokenStorage.instance.read(key: PreConnectStorageKeys.refreshToken),
+      TokenStorage.instance.read(key: PreConnectStorageKeys.idToken),
+    ).all;
     if (!mounted) return;
     setState(() {
       _accessToken = accessToken?.trim().isEmpty == true ? null : accessToken;
@@ -191,7 +189,9 @@ class _ApiTestPageState extends State<ApiTestPage> {
       req.body = body;
     }
 
-    final streamed = await req.send().timeout(const Duration(seconds: 20));
+    final streamed = await HttpUtils.client
+        .send(req)
+        .timeout(const Duration(seconds: 20));
     return http.Response.fromStream(streamed);
   }
 
@@ -374,12 +374,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
   }
 
   Future<void> _toggleTokens() async {
-    if (!_showTokens &&
-        !await AppLockService().unlockSensitive(
-          'Authenticate to show tokens',
-        )) {
-      return;
-    }
+    if (!_showTokens && !await requireLocalAuth('show tokens')) return;
     if (mounted) setState(() => _showTokens = !_showTokens);
   }
 

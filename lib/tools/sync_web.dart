@@ -1,3 +1,4 @@
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/client_bridge.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/token_refresh.dart';
@@ -7,12 +8,10 @@ const Duration _refreshLeadTime = Duration(minutes: 5);
 
 Future<bool> ensureFreshWebExtensionSession({bool forceRefresh = false}) async {
   final storage = WebExtensionTokenStorage.instance;
-  final accessToken = await storage.read(
-    key: PreConnectStorageKeys.accessToken,
-  );
-  final refreshToken = await storage.read(
-    key: PreConnectStorageKeys.refreshToken,
-  );
+  final (accessToken, refreshToken) = await (
+    storage.read(key: PreConnectStorageKeys.accessToken),
+    storage.read(key: PreConnectStorageKeys.refreshToken),
+  ).all;
   if (refreshToken == null || refreshToken.trim().isEmpty) {
     return false;
   }

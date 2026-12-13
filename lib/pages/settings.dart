@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/auth.dart';
 import 'package:preconnect/app.dart';
@@ -65,10 +66,13 @@ class _SettingsPageState extends State<SettingsPage>
   }
 
   Future<void> _loadSettings() async {
-    final visibility = await HomeCardPreferences.load();
-    final appLock = await AppLockService().isEnabled();
-    await QuietModeController.instance.load();
-    final quietModeResult = await QuietModeController.instance.refresh();
+    final (visibility, appLock, quietModeResult) = await (
+      HomeCardPreferences.load(),
+      AppLockService().isEnabled(),
+      QuietModeController.instance.load().then(
+        (_) => QuietModeController.instance.refresh(),
+      ),
+    ).all;
 
     if (mounted) {
       setState(() {

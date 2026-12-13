@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:archive/archive.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/pages/ui_kit.dart';
@@ -100,13 +101,11 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
 
     try {
       final storage = TokenStorage.instance;
-      final accessToken = await storage.read(
-        key: PreConnectStorageKeys.accessToken,
-      );
-      final refreshToken = await storage.read(
-        key: PreConnectStorageKeys.refreshToken,
-      );
-      final idToken = await storage.read(key: PreConnectStorageKeys.idToken);
+      final (accessToken, refreshToken, idToken) = await (
+        storage.read(key: PreConnectStorageKeys.accessToken),
+        storage.read(key: PreConnectStorageKeys.refreshToken),
+        storage.read(key: PreConnectStorageKeys.idToken),
+      ).all;
 
       if (accessToken == null || refreshToken == null) {
         if (mounted) {

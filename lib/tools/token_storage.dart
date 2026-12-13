@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:preconnect/api/api_config.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:preconnect/tools/http/http_utils.dart';
 
 import 'package:flutter/foundation.dart'
     show
@@ -108,15 +109,10 @@ class TokenStorage {
   }
 
   Future<void> deleteAll() async {
-    if (!kIsWeb) {
-      for (final key in _sensitiveKeys) {
-        await _writeSecureValue(key, null);
-      }
-    } else {
-      for (final key in _sensitiveKeys) {
-        await AppStorage.instance.remove(key);
-      }
-    }
+    await Future.wait([
+      for (final key in _sensitiveKeys)
+        kIsWeb ? AppStorage.instance.remove(key) : _writeSecureValue(key, null),
+    ]);
 
     await AppStorage.instance.setBool(_cachedHasSessionKey, false);
     unawaited(
@@ -682,14 +678,17 @@ class AppLockService {
     }
   }
 
-  Future<bool> unlockSensitive(String reason) async {
-    if (kIsWeb) return true;
+  Future<bool> hasDeviceLock() async {
     try {
-      if (!await _auth.isDeviceSupported()) return true;
+      return await _auth.isDeviceSupported();
     } catch (_) {
       return false;
     }
-    return authenticate(reason: reason);
+  }
+
+  Future<bool> unlockSensitive(String reason) async {
+    if (kIsWeb) return true;
+    return await hasDeviceLock() && await authenticate(reason: reason);
   }
 
   Future<bool> isBiometricAvailable() async {
@@ -781,6 +780,9 @@ class ProfileImageCache {
           : JsonCacheInfoRepository(databaseName: _cacheKey),
       stalePeriod: const Duration(days: 90),
       maxNrOfCacheObjects: 50,
+      fileService: HttpFileService(
+        httpClient: kIsWeb ? null : HttpUtils.client,
+      ),
     ),
   );
 

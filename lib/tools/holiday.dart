@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/preload_cache.dart';
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/repository_cache.dart';
@@ -304,7 +305,7 @@ class HolidayTiming {
     final (holidayStatus, academicItems) = await (
       _fetchTodayStatus(forceRefresh: forceRefresh),
       _fetchAcademicOffDays(forceRefresh: forceRefresh),
-    ).wait;
+    ).all;
     final baseStatus = holidayStatus ?? _fallbackOfflineStatus(now);
     final combined = _combineHolidays(baseStatus, academicItems);
     if (holidayStatus != null) {

@@ -160,7 +160,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
         if (!mounted) return;
         await _showScheduleToolSheet(
           title: 'Scan Schedule',
-          subtitle: 'From Gallery',
           builder: (sheetContext) => FriendsAddedView(
             added: added,
             onDone: () => Navigator.of(sheetContext).pop(),
@@ -180,7 +179,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
 
   Future<void> _showScheduleToolSheet({
     required String title,
-    required String subtitle,
     required Widget Function(BuildContext sheetContext) builder,
   }) {
     return showAppCustomBottomSheet<void>(
@@ -207,7 +205,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
-                child: AppSheetHeader(title: title, subtitle: subtitle),
+                child: AppSheetHeader(title: title),
               ),
               builder(sheetContext),
             ],
@@ -455,7 +453,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                         if (!mounted) return;
                         await _showScheduleToolSheet(
                           title: 'Scan Schedule',
-                          subtitle: 'Scan QR from Friends',
                           builder: (sheetContext) => ScanSchedulePage(
                             onCompleted: () => Navigator.of(sheetContext).pop(),
                             onSaved: () => unawaited(_loadSchedules()),
@@ -489,7 +486,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                         if (!context.mounted) return;
                         await _showScheduleToolSheet(
                           title: 'Share Schedule',
-                          subtitle: 'Generate QR for Friends',
                           builder: (_) => const ShareSchedulePage(),
                         );
                       },

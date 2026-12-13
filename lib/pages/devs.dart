@@ -383,7 +383,7 @@ class _DevsPageState extends State<DevsPage> {
           body: SelectionArea(
             child: AppRefreshList(
               onRefresh: _refreshContributors,
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
+              padding: kPageListPadding,
               children: [
                 const _IntroCard(),
                 const Gap(_sectionGap),

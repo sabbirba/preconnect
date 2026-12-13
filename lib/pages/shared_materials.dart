@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/api/materials.dart';
 import 'package:preconnect/model/chat.dart';
@@ -97,7 +98,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
       final (materials, votes) = await (
         _chat.loadMaterials(),
         _chat.loadHelpfulVotes(),
-      ).wait;
+      ).all;
       if (!mounted) return;
       setState(() {
         _materials = materials;
