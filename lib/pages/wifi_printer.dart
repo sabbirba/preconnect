@@ -220,14 +220,18 @@ startxref
     final seen = <String>{};
     final result = <_PrintHistoryEntry>[];
     for (final entry in list) {
-      final timeBucket = entry.createdAt.millisecondsSinceEpoch ~/ 10000;
-      final key = '${entry.fileName}:${entry.status}:$timeBucket';
+      final key =
+          '${entry.fileName}:${entry.status}:${entry.createdAt.microsecondsSinceEpoch}';
       if (seen.add(key)) {
         result.add(entry);
       }
     }
     return result;
   }
+
+  @visibleForTesting
+  static Future<List<DateTime>> storedHistoryTimes() async =>
+      (await _loadHistorySnapshot()).map((e) => e.createdAt).toList();
 
   static Future<List<_PrintHistoryEntry>> _loadHistorySnapshot() async {
     final raw = (await AppStorage.instance.getString('printer_history') ?? '')
@@ -1620,7 +1624,7 @@ class _PrintHistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final copiesLabel = countLabel(entry.copies, 'Copy', 'Copies');
+    final copiesLabel = countLabel(entry.copies, 'copy', 'copies');
     return _PrinterFileCard(
       title: entry.fileName,
       subtitle:
