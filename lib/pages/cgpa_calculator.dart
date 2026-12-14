@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/tools/parallel.dart';
@@ -14,6 +15,7 @@ import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/string_utils.dart';
 
 part 'shared_widgets/cgpa_models.dart';
+part 'shared_widgets/cgpa_trend.dart';
 
 typedef CgpaInputs = ({
   ProgressInfo info,
@@ -48,6 +50,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   final List<int> _plannedTerms = <int>[];
   int? _advisedTerm;
   int _savedTerm = 0;
+  double? _targetCgpa;
   final List<_CompletedCourseDraft> _completedCourses =
       <_CompletedCourseDraft>[];
   final Map<String, String> _titleByCode = <String, String>{};
@@ -61,6 +64,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   final TextEditingController _codeController = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _targetController = TextEditingController();
 
   @override
   void initState() {
@@ -144,7 +148,8 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     if (currentGrades.isEmpty &&
         plannedList.isEmpty &&
         retakeGrades.isEmpty &&
-        _plannedTerms.isEmpty) {
+        _plannedTerms.isEmpty &&
+        _targetCgpa == null) {
       await AppStorage.instance.setString(key, '');
       return;
     }
@@ -155,6 +160,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       'plannedTerms': _plannedTerms,
       'plannedCourses': plannedList,
       'retakeGrades': retakeGrades,
+      'targetCgpa': ?_targetCgpa,
     });
     await AppStorage.instance.setString(key, payload);
   }
@@ -230,6 +236,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         }
       }
 
+      final savedTarget = decoded['targetCgpa'];
+      if (savedTarget is num) _targetCgpa = savedTarget.toDouble();
+
       final savedCurrent = decoded['currentTerm'];
       if (savedCurrent is num) _savedTerm = savedCurrent.toInt();
 
@@ -301,6 +310,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     _codeController.dispose();
     _titleController.dispose();
     _searchController.dispose();
+    _targetController.dispose();
     for (final draft in _currentCourses) {
       draft.dispose();
     }
@@ -391,6 +401,8 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   @override
   Widget build(BuildContext context) {
     final expectedResult = _buildExpectedResult();
+    final trend = _trendPoints();
+    final bestRetakes = _bestRetakes;
     return AppPageScaffold(
       title: 'CGPA',
       subtitle: 'Grade Calculator',
@@ -403,10 +415,39 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         children: [
           _buildSummaryCard(context, expectedResult),
           const Gap(16),
-          _buildSectionHeader(
-            context,
+          ..._buildTargetSection(context, expectedResult),
+          if (trend.length > 1) ...[
+            AppSectionHeader(
+              title: 'CGPA Trend',
+              help: const [
+                (
+                  'CGPA Line',
+                  'The blue line is your CGPA after each semester, with the value above each point.',
+                ),
+                (
+                  'Semester GPA',
+                  'Green dots are the GPA you earned in that semester alone.',
+                ),
+                (
+                  'Projection',
+                  'Faded points are your current and planned semesters, worked out from the grades you picked.',
+                ),
+                (
+                  'Target',
+                  'Once you set a target, a dashed orange line marks it.',
+                ),
+                ('Semesters', 'Numbers along the bottom are semester numbers.'),
+              ],
+            ),
+            const Gap(12),
+            AppCard(
+              child: _CgpaTrendChart(points: trend, target: _targetCgpa),
+            ),
+            const Gap(16),
+          ],
+          AppSectionHeader(
             title: 'Current Courses',
-            subtitle: _termLabel(_currentTerm, _currentCourses),
+            trailing: _gpaLabel(_currentCourses.map((d) => d.toSnapshot())),
           ),
           const Gap(12),
           ..._currentCourses.map((draft) {
@@ -416,16 +457,19 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             );
           }),
           const Gap(16),
-          _buildSectionHeader(
-            context,
-            title: 'Planned Courses',
-            subtitle: _plannedSummary(),
-            trailing: AppActionButton(
-              onPressed: _addTerm,
-              icon: Icons.add_rounded,
-              label: 'Add Semester',
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            ),
+          Row(
+            children: [
+              const Expanded(child: AppSectionTitle(title: 'Planned Courses')),
+              AppActionButton(
+                onPressed: _addTerm,
+                icon: Icons.add_rounded,
+                label: 'Add Semester',
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+              ),
+            ],
           ),
           const Gap(12),
           if (_plannedTerms.isEmpty && _extraRetakeCourses.isEmpty)
@@ -441,14 +485,80 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             );
           }),
           const Gap(16),
-          const AppSectionTitle(title: 'Completed Courses'),
+          if (bestRetakes.isNotEmpty) ...[
+            AppSectionHeader(
+              title: 'Best Retakes',
+              help: const [
+                (
+                  'Ranking',
+                  'Courses are ranked by how much your CGPA would rise if you retook them and got an A.',
+                ),
+                (
+                  'Gain',
+                  'The green number is that rise, worked out over your expected credits.',
+                ),
+                (
+                  'Try It',
+                  'Tap a course to pick a retake grade. The summary, target and trend update at once.',
+                ),
+                (
+                  'Left Out',
+                  'Courses with an A, or already in your current or planned courses, are not listed.',
+                ),
+                (
+                  'Retake Rules',
+                  'Check the university retake rules with your advisor before you register.',
+                ),
+              ],
+            ),
+            const Gap(12),
+            for (final (:draft, :loss) in bestRetakes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildCompletedCourseCard(
+                  context,
+                  draft,
+                  '+${(loss / expectedResult.totalCredits).toStringAsFixed(3)} CGPA',
+                ),
+              ),
+            const Gap(4),
+          ],
+          AppSectionHeader(
+            title: 'Completed Courses',
+            help: const [
+              (
+                'Semesters',
+                'Courses are grouped by the semester you took them, with that semester\u2019s GPA on the right.',
+              ),
+              (
+                'Retake',
+                'Tap a course to pick a retake grade and see how your CGPA would change.',
+              ),
+              (
+                'Reset',
+                'Reset Retake Courses at the bottom clears every retake grade you picked.',
+              ),
+              (
+                'Estimates Only',
+                'Grades come from Connect. What you change here is an estimate and stays on this device.',
+              ),
+            ],
+          ),
           const Gap(12),
-          ..._completedCourses.map((draft) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildCompletedCourseCard(context, draft),
-            );
-          }),
+          for (final MapEntry(key: semester, value: drafts)
+              in _completedGroups.entries) ...[
+            AppSectionHeader(
+              title: formatSemesterTitle(semester),
+              trailing: _gpaLabel(drafts.map((d) => d.toCompletedSnapshot())),
+            ),
+            const Gap(12),
+            for (final draft in drafts)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildCompletedCourseCard(context, draft),
+              ),
+            const Gap(4),
+          ],
           if (_hasCompletedRetakeModifications)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -468,38 +578,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             ),
         ],
       ),
-    );
-  }
-
-  Widget _buildSectionHeader(
-    BuildContext context, {
-    required String title,
-    String? subtitle,
-    Widget? trailing,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppSectionTitle(title: title),
-              if (subtitle != null && subtitle.isNotEmpty) ...[
-                const Gap(2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppPalette.textSecondary(context),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (trailing != null) ...[const Gap(12), trailing],
-      ],
     );
   }
 
@@ -553,29 +631,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$name Semester',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppPalette.textPrimary(context),
-                  ),
-                ),
-                const Gap(2),
-                Text(
-                  courses.isEmpty
-                      ? 'No courses yet'
-                      : _termStats(term, courses),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppPalette.textSecondary(context),
-                  ),
-                ),
-              ],
+            child: AppSectionHeader(
+              title: '$name Semester',
+              trailing: _gpaLabel(courses.map((d) => d.toSnapshot())),
             ),
           ),
           const Gap(8),
@@ -608,33 +666,259 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     ];
   }
 
-  ({double credits, double gpa}) _termGpa(Iterable<_CurrentCourseDraft> list) {
+  double? _gpa(Iterable<_CourseSnapshot> snapshots) {
     var credits = 0.0;
     var qualityPoints = 0.0;
-    for (final draft in list) {
-      final snapshot = draft.toSnapshot();
+    for (final snapshot in snapshots) {
       if (!snapshot.countsToGpa) continue;
       credits += snapshot.credit;
       qualityPoints += snapshot.qualityPoints;
     }
-    return (credits: credits, gpa: credits <= 0 ? 0 : qualityPoints / credits);
+    return credits <= 0 ? null : qualityPoints / credits;
   }
 
-  String _termStats(int term, Iterable<_CurrentCourseDraft> list) {
-    final stats = _termGpa(list);
-    final cgpa = _buildExpectedResult(throughTerm: term).expectedCgpa;
-    final parts = [
-      if (stats.credits > 0) 'GPA ${stats.gpa.toStringAsFixed(2)}',
-      'CGPA ${cgpa.toStringAsFixed(2)}',
-      creditLabel(stats.credits),
+  String? _gpaLabel(Iterable<_CourseSnapshot> snapshots) =>
+      switch (_gpa(snapshots)) {
+        final gpa? => 'GPA ${gpa.toStringAsFixed(2)}',
+        null => null,
+      };
+
+  Map<String, List<_CompletedCourseDraft>> get _completedGroups {
+    final groups = <String, List<_CompletedCourseDraft>>{};
+    for (final draft in _completedCourses) {
+      (groups[draft.semesterValue] ??= []).add(draft);
+    }
+    return groups;
+  }
+
+  List<_TrendPoint> _trendPoints() {
+    final effective = <String, _CourseSnapshot>{};
+    final points = <_TrendPoint>[];
+    var offset = 0.0;
+    double credits() => effective.values.fold(0.0, (sum, s) => sum + s.credit);
+    void add(
+      int term,
+      Iterable<_CourseSnapshot> snapshots, {
+      bool projected = true,
+    }) {
+      final counted = snapshots.where((s) => s.countsToGpa).toList();
+      final gpa = _gpa(counted);
+      if (gpa == null) return;
+      for (final snapshot in counted) {
+        effective[snapshot.code] = snapshot;
+      }
+      points.add((
+        term: term,
+        gpa: gpa,
+        cgpa: _gpa(effective.values)! + offset / credits(),
+        projected: projected,
+      ));
+    }
+
+    var term = 0;
+    for (final drafts in _completedGroups.values) {
+      add(++term, drafts.map((d) => d.toCompletedSnapshot()), projected: false);
+    }
+    final official = double.tryParse(_cgpa.trim());
+    if (official != null && points.isNotEmpty) {
+      final (:term, :gpa, :cgpa, :projected) = points.removeLast();
+      offset = (official - cgpa) * credits();
+      points.add((term: term, gpa: gpa, cgpa: official, projected: projected));
+    }
+    add(_currentTerm, [
+      ..._currentCourses.map((d) => d.toSnapshot()),
+      ..._extraRetakeCourses.map((d) => d.toRetakeSnapshot()),
+    ]);
+    for (final planned in _plannedTerms) {
+      add(
+        planned,
+        _plannedCourses
+            .where((d) => d.term == planned)
+            .map((d) => d.toSnapshot()),
+      );
+    }
+    return points;
+  }
+
+  List<({_CompletedCourseDraft draft, double loss})> get _bestRetakes {
+    final taken = {
+      for (final draft in [..._currentCourses, ..._plannedCourses])
+        draft.codeValue,
+    };
+    final latest = <String, _CompletedCourseDraft>{};
+    for (final draft in _completedCourses) {
+      if (draft.toCompletedSnapshot().countsToGpa) {
+        latest[draft.codeValue] = draft;
+      }
+    }
+    double loss(_CourseSnapshot s) => s.credit * (4 - s.gradePoint!);
+    final items =
+        [
+            for (final draft in latest.values)
+              if (!taken.contains(draft.codeValue) && !draft.hasRetakeSelection)
+                (draft: draft, loss: loss(draft.toCompletedSnapshot())),
+          ].where((item) => item.loss > 0).toList()
+          ..sort((a, b) => b.loss.compareTo(a.loss));
+    return items.take(3).toList();
+  }
+
+  Future<void> _pickTarget() async {
+    _targetController.text = _targetCgpa?.toStringAsFixed(2) ?? '';
+    void submit(BuildContext sheetContext) {
+      final value = double.tryParse(_targetController.text.trim());
+      if (value == null || value <= 0 || value > 4) {
+        showAppBanner('Enter a CGPA up to 4.00.');
+        return;
+      }
+      Navigator.of(sheetContext).pop(value.toStringAsFixed(2));
+    }
+
+    final selected = await showAppBottomSheet<String>(
+      context,
+      title: 'Target CGPA',
+      initialChildSize: 0.6,
+      actions: [
+        if (_targetCgpa != null)
+          AppSheetIconButton(
+            onPressed: () => Navigator.of(context).pop(''),
+            icon: Icons.refresh_rounded,
+            tooltip: 'Reset',
+          ),
+      ],
+      builder: (sheetContext, textPrimary, textSecondary) => SheetListView(
+        children: [
+          _choiceWrap(
+            [for (var i = 0; i <= 15; i++) (2 + i * 0.1).toStringAsFixed(2)],
+            selected: _targetCgpa?.toStringAsFixed(2),
+            onSelected: (value) => Navigator.of(sheetContext).pop(value),
+          ),
+          const Gap(16),
+          Row(
+            children: [
+              Expanded(
+                child: _sheetTextField(
+                  _targetController,
+                  capitalization: TextCapitalization.none,
+                  label: 'Custom',
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'^[0-4](\.\d{0,2})?'),
+                    ),
+                  ],
+                ),
+              ),
+              const Gap(8),
+              _primaryButton('Set', () => submit(sheetContext)),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (!mounted || selected == null) return;
+    setState(() => _targetCgpa = double.tryParse(selected));
+    _saveToStorage();
+  }
+
+  List<Widget> _buildTargetSection(
+    BuildContext context,
+    _ExpectedResult result,
+  ) {
+    final degree = _info.totalCredit;
+    if (degree <= 0) return const [];
+    final target = _targetCgpa;
+    return [
+      Row(
+        children: [
+          const Expanded(child: AppSectionTitle(title: 'Target CGPA')),
+          AppActionButton(
+            onPressed: _pickTarget,
+            icon: Icons.flag_outlined,
+            label: target?.toStringAsFixed(2) ?? 'Set Target',
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          ),
+        ],
+      ),
+      const Gap(12),
+      if (target != null) ...[
+        _buildTargetCard(context, result, degree, target),
+        const Gap(16),
+      ],
     ];
-    return parts.join('  •  ');
   }
 
-  String _termLabel(int term, Iterable<_CurrentCourseDraft> list) {
-    final name = '${ordinalWord(term)} Semester';
-    if (list.isEmpty) return name;
-    return '$name  •  ${_termStats(term, list)}';
+  Widget _buildTargetCard(
+    BuildContext context,
+    _ExpectedResult result,
+    double degree,
+    double target,
+  ) {
+    final remaining = (degree - result.totalCredits).clamp(
+      0.0,
+      double.infinity,
+    );
+    final needed = target * degree - result.qualityPoints;
+    final average = remaining <= 0 ? null : needed / remaining;
+    final courses = remaining ~/ 3;
+    final status = switch (average) {
+      null =>
+        result.expectedCgpa >= target ? 'Target reached' : 'Target missed',
+      <= 0 => 'Target secured',
+      > 4 =>
+        'Out of reach, max ${((result.qualityPoints + remaining * 4) / degree).toStringAsFixed(2)}',
+      final value => 'Need ${value.toStringAsFixed(2)} average',
+    };
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _cardTitle(
+            context,
+            status,
+            '${formatCredit(remaining)} Credits Left',
+          ),
+          if (average != null && average <= 4 && courses > 0) ...[
+            const Gap(12),
+            MetricStrip(
+              stats: [
+                for (final grade in const ['A-', 'B+', 'B', 'B-'])
+                  (
+                    title: 'Max $grade',
+                    value:
+                        '${((remaining * 4 - needed) / ((4 - _gradePointFor(grade)!) * 3)).floor().clamp(0, courses)}',
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _cardTitle(BuildContext context, String title, String trailing) {
+    final style = TextStyle(
+      color: AppPalette.textPrimary(context),
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+        const Gap(8),
+        Text(trailing, style: style),
+      ],
+    );
   }
 
   Future<void> _addTerm() async {
@@ -702,7 +986,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   Future<void> _pickCompletedRetake(_CompletedCourseDraft draft) async {
     final selected = await _pickGrade(
       courseCode: draft.codeValue,
-      subtitle: 'Choose retake grade',
       currentGrade: draft.selectedRetakeGrade ?? draft.completedGrade,
       resetGrade: draft.completedGrade,
       isRetake: true,
@@ -793,27 +1076,19 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             '${expectedResult.cgpaDelta >= 0 ? '+' : ''}${expectedResult.cgpaDelta.toStringAsFixed(3)}',
       ),
       (title: 'Round Up', value: expectedResult.roundUpCgpaLabel),
-      (title: 'Courses', value: '${expectedResult.evaluatedCourseCount}'),
-      (title: 'Retakes', value: '${expectedResult.retakeCount}'),
-      (title: 'Credits', value: formatCredit(expectedResult.selectedCredits)),
-      (
-        title: 'Term GPA',
-        value: expectedResult.selectedCredits > 0
-            ? expectedResult.selectedGpa.toStringAsFixed(2)
-            : '-',
-      ),
     ];
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Summary',
-            style: TextStyle(
-              color: AppPalette.textPrimary(context),
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
+          _cardTitle(
+            context,
+            'CGPA ${switch (delta) {
+              >= 0.0005 => 'rising to',
+              <= -0.0005 => 'dropping to',
+              _ => 'holding at',
+            }} ${expectedResult.roundUpCgpaLabel}',
+            '${ordinalWord(_plannedCourses.fold(_currentTerm, (term, draft) => draft.term > term ? draft.term : term))} Semester',
           ),
           const Gap(12),
           MetricStrip(stats: stats),
@@ -845,7 +1120,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   }) async {
     final selected = await _pickGrade(
       courseCode: draft.codeValue,
-      subtitle: 'Choose expected grade',
       currentGrade: draft.grade,
       isRetake: isRetake,
     );
@@ -880,10 +1154,14 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     required String label,
     required Color textPrimary,
     required Color textSecondary,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextField(
       controller: controller,
       textCapitalization: capitalization,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       style: TextStyle(color: textPrimary),
       decoration: InputDecoration(
         labelText: label,
@@ -905,6 +1183,19 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           borderSide: const BorderSide(color: AppPalette.primary),
         ),
       ),
+    );
+  }
+
+  Widget _primaryButton(String label, VoidCallback onPressed) {
+    return AppActionButton(
+      onPressed: onPressed,
+      outlined: false,
+      label: label,
+      backgroundColor: AppPalette.primary,
+      foregroundColor: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+      borderRadius: 14,
+      fontSize: 15,
     );
   }
 
@@ -1267,8 +1558,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
       await showAppBottomSheet<void>(
         context,
-        title: 'Add Planned Course',
-        subtitle: '${ordinalWord(term)} Semester',
+        title: '${ordinalWord(term)} Semester',
         initialChildSize: 0.9,
         builder: (sheetContext, textPrimary, textSecondary) {
           return StatefulBuilder(
@@ -1355,30 +1645,21 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                   ),
                   const Gap(16),
                   if (isCustom)
-                    AppActionButton(
-                      onPressed: () {
-                        final rawCode = codeController.text.trim();
-                        _addPlanned(
-                          _PlannedCourseDraft(
-                            term: term,
-                            code: rawCode.isEmpty
-                                ? 'PLANNED ${_plannedCourses.length + 1}'
-                                : rawCode.toUpperCase(),
-                            title: titleController.text.trim(),
-                            credit: selectedCredit,
-                            grade: selectedGrade,
-                          ),
-                        );
-                        Navigator.of(sheetContext).pop();
-                      },
-                      outlined: false,
-                      label: 'Add Course',
-                      backgroundColor: AppPalette.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      borderRadius: 14,
-                      fontSize: 15,
-                    )
+                    _primaryButton('Add Course', () {
+                      final rawCode = codeController.text.trim();
+                      _addPlanned(
+                        _PlannedCourseDraft(
+                          term: term,
+                          code: rawCode.isEmpty
+                              ? 'PLANNED ${_plannedCourses.length + 1}'
+                              : rawCode.toUpperCase(),
+                          title: titleController.text.trim(),
+                          credit: selectedCredit,
+                          grade: selectedGrade,
+                        ),
+                      );
+                      Navigator.of(sheetContext).pop();
+                    })
                   else ...[
                     AppSearchField(
                       controller: searchController,
@@ -1503,23 +1784,22 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
   Widget _buildCompletedCourseCard(
     BuildContext context,
-    _CompletedCourseDraft draft,
-  ) {
+    _CompletedCourseDraft draft, [
+    String? gain,
+  ]) {
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: () => _pickCompletedRetake(draft),
       child: AppCard(
         child: _buildCourseCard(
           badgeLabel: draft.completedGrade,
-          codeLine: draft.semesterValue.isEmpty
-              ? draft.codeValue
-              : '${draft.codeValue} • ${formatSemesterTitle(draft.semesterValue)}',
+          codeLine: draft.codeValue,
           titleLine: draft.titleValue,
           creditLine: draft.creditValue,
-          statusLabel: draft.isRequired ? 'Required' : 'Elective',
-          statusColor: draft.isRequired
-              ? AppPalette.warning
-              : AppPalette.accent,
+          statusLabel: gain ?? (draft.isRequired ? 'Required' : 'Elective'),
+          statusColor: gain != null || !draft.isRequired
+              ? AppPalette.accent
+              : AppPalette.warning,
           trailingNote: draft.hasRetakeSelection
               ? 'Retake: ${draft.selectedRetakeGrade}'
               : null,
@@ -1556,33 +1836,18 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     );
   }
 
-  String? _plannedSummary() {
-    var credits = 0.0;
-    var qualityPoints = 0.0;
-    for (final draft in _plannedCourses) {
-      final snapshot = draft.toSnapshot();
-      if (!snapshot.countsToGpa) continue;
-      credits += snapshot.credit;
-      qualityPoints += snapshot.qualityPoints;
-    }
-    if (credits <= 0) return null;
-    return 'GPA ${(qualityPoints / credits).toStringAsFixed(2)}  •  ${creditLabel(credits)}';
-  }
-
-  _ExpectedResult _buildExpectedResult({int? throughTerm}) {
-    final planned = throughTerm == null
-        ? _plannedCourses
-        : _plannedCourses.where((draft) => draft.term <= throughTerm).toList();
+  _ExpectedResult _buildExpectedResult() {
     final baseline = _buildBaseline();
-    var selectedCredits = 0.0;
-    var selectedQualityPoints = 0.0;
     var totalCredits = baseline.totalCredits;
     var totalQualityPoints = baseline.qualityPoints;
     final manualRetakeByCode = {
       for (final draft in _selectedRetakeCourses) draft.codeValue: draft,
     };
     final autoRetakeByCode = <String, _CourseSnapshot>{};
-    final drafts = <_CurrentCourseDraft>[..._currentCourses, ...planned];
+    final drafts = <_CurrentCourseDraft>[
+      ..._currentCourses,
+      ..._plannedCourses,
+    ];
     for (final draft in drafts) {
       final snapshot = draft.toSnapshot();
       if (!snapshot.countsToGpa || snapshot.code.isEmpty) continue;
@@ -1604,8 +1869,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           autoRetakeByCode[code] ?? manualDraft?.toRetakeSnapshot();
       if (retakeSnapshot == null || !retakeSnapshot.countsToGpa) continue;
 
-      selectedCredits += retakeSnapshot.credit;
-      selectedQualityPoints += retakeSnapshot.qualityPoints;
       totalQualityPoints +=
           retakeSnapshot.qualityPoints - completedSnapshot.qualityPoints;
     }
@@ -1614,32 +1877,20 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       final snapshot = draft.toSnapshot();
       if (!snapshot.countsToGpa) continue;
       if (retakeCodes.contains(snapshot.code)) continue;
-      selectedCredits += snapshot.credit;
-      selectedQualityPoints += snapshot.qualityPoints;
       totalCredits += snapshot.credit;
       totalQualityPoints += snapshot.qualityPoints;
     }
-
-    final evaluatedCourseCount =
-        _currentCourses.length + planned.length + _extraRetakeCourses.length;
-    final retakeCount = retakeCodes.length;
 
     final currentCgpa = baseline.cgpa;
     final expectedCgpa = totalCredits <= 0
         ? 0.0
         : totalQualityPoints / totalCredits;
-    final selectedGpa = selectedCredits <= 0
-        ? 0.0
-        : selectedQualityPoints / selectedCredits;
     return _ExpectedResult(
       currentCgpa: currentCgpa,
       expectedCgpa: expectedCgpa,
-      selectedGpa: selectedGpa,
       cgpaDelta: expectedCgpa - currentCgpa,
-      selectedCredits: selectedCredits,
-      usedOfficialCgpa: baseline.usedOfficialCgpa,
-      retakeCount: retakeCount,
-      evaluatedCourseCount: evaluatedCourseCount,
+      totalCredits: totalCredits,
+      qualityPoints: totalQualityPoints,
     );
   }
 
@@ -1670,13 +1921,11 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       totalCredits: derivedCredits,
       qualityPoints: qualityPoints,
       effectiveByCode: effectiveByCode,
-      usedOfficialCgpa: usedOfficialCgpa,
     );
   }
 
   Future<String?> _pickGrade({
     required String courseCode,
-    required String subtitle,
     required String currentGrade,
     String? resetGrade,
     bool isRetake = false,
@@ -1684,7 +1933,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     return showAppBottomSheet<String>(
       context,
       title: courseCode.isEmpty ? 'Select grade' : courseCode,
-      subtitle: subtitle,
       initialChildSize: 0.64,
       actions: [
         if (resetGrade != null)

@@ -129,36 +129,28 @@ class _Baseline {
     required this.totalCredits,
     required this.qualityPoints,
     required this.effectiveByCode,
-    required this.usedOfficialCgpa,
   });
 
   final double cgpa;
   final double totalCredits;
   final double qualityPoints;
   final Map<String, _CourseSnapshot> effectiveByCode;
-  final bool usedOfficialCgpa;
 }
 
 class _ExpectedResult {
   const _ExpectedResult({
     required this.currentCgpa,
     required this.expectedCgpa,
-    required this.selectedGpa,
     required this.cgpaDelta,
-    required this.selectedCredits,
-    required this.usedOfficialCgpa,
-    required this.retakeCount,
-    required this.evaluatedCourseCount,
+    required this.totalCredits,
+    required this.qualityPoints,
   });
 
   final double currentCgpa;
   final double expectedCgpa;
-  final double selectedGpa;
   final double cgpaDelta;
-  final double selectedCredits;
-  final bool usedOfficialCgpa;
-  final int retakeCount;
-  final int evaluatedCourseCount;
+  final double totalCredits;
+  final double qualityPoints;
 
   String get currentCgpaLabel => currentCgpa.toStringAsFixed(3);
   String get expectedCgpaLabel => expectedCgpa.toStringAsFixed(3);
