@@ -1,5 +1,20 @@
 part of 'package:preconnect/pages/ui_kit.dart';
 
+Future<void> showAppHelp(
+  BuildContext context,
+  String title,
+  List<(String, String)> steps, {
+  double initialChildSize = 0.6,
+  bool compact = false,
+}) => showAppBottomSheet<void>(
+  context,
+  title: title,
+  initialChildSize: initialChildSize,
+  builder: (sheetContext, _, _) => SheetListView(
+    children: instructionSteps(sheetContext, steps, compact: compact),
+  ),
+);
+
 Future<T?> showAppBottomSheet<T>(
   BuildContext context, {
   required String title,

@@ -857,7 +857,16 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        const AppSectionTitle(title: 'You Have'),
+        AppSectionHeader(
+          title: 'You Have',
+          help: const [
+            ('Your Section', 'Pick the section you want to give up.'),
+            (
+              'From Connect',
+              'The list shows your enrolled sections this semester.',
+            ),
+          ],
+        ),
         const Gap(4),
         Text(
           widget.mine.isEmpty
@@ -878,7 +887,24 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
         if (widget.mine.isEmpty) ..._otherPicker(note),
         if (offer != null) ...[
           const Gap(12),
-          const AppSectionTitle(title: 'You Want'),
+          AppSectionHeader(
+            title: 'You Want',
+            help: const [
+              ('Search', 'Search any section this semester.'),
+              (
+                'Pick Several',
+                'Tap each section you would accept. Tap again to remove it.',
+              ),
+              (
+                'Post',
+                'Tap Post Swap to put your swap on the board for classmates to find.',
+              ),
+              (
+                'Enrolment',
+                'Posting does not change your enrolment in Connect.',
+              ),
+            ],
+          ),
           const Gap(4),
           Text('Search any section this semester.', style: note),
           const Gap(10),

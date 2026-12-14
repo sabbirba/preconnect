@@ -447,7 +447,20 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppSectionTitle(title: 'Deposit Bank Accounts'),
+        AppSectionHeader(
+          title: 'Deposit Bank Accounts',
+          help: const [
+            (
+              'Any Account',
+              'Pay the payable amount at any branch listed here.',
+            ),
+            ('Due Date', 'Pay before the due date on this payslip.'),
+            (
+              'Keep the Receipt',
+              'Keep your bank receipt until the payment shows in Payments.',
+            ),
+          ],
+        ),
         const Gap(4),
         Text(
           'Deposit the payable amount to any of the following accounts',

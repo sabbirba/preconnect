@@ -528,7 +528,20 @@ class _LibSyncPageState extends State<LibSyncPage>
                   await _loadReservationData();
                 },
                 children: [
-                  const AppSectionTitle(title: 'Overview'),
+                  AppSectionHeader(
+                    title: 'Overview',
+                    help: const [
+                      (
+                        'Totals',
+                        'Your library reservation counts, including confirmed and cancelled bookings.',
+                      ),
+                      (
+                        'By Month',
+                        'The chart shows how many reservations you made each month.',
+                      ),
+                      ('Refresh', 'Pull down to load your latest bookings.'),
+                    ],
+                  ),
                   const Gap(12),
                   () {
                     final reservationByYear = _reservationByYear;
@@ -649,13 +662,45 @@ class _LibSyncPageState extends State<LibSyncPage>
                       children: [
                         const Gap(16),
                         if (hasQuota) ...[
-                          const AppSectionTitle(title: 'Daily Quota'),
+                          AppSectionHeader(
+                            title: 'Daily Quota',
+                            help: const [
+                              (
+                                'Per Category',
+                                'Each row is a space category, with how many bookings you have left today.',
+                              ),
+                              (
+                                'Available',
+                                'The bar shows what is left out of your daily allowance.',
+                              ),
+                              (
+                                'Resets Daily',
+                                'Your quota refills the next day.',
+                              ),
+                            ],
+                          ),
                           const Gap(12),
                           _QuotaCard(quota: checkQuota),
                           const Gap(16),
                         ],
                         if (recentReservations != null) ...[
-                          const AppSectionTitle(title: 'Recent Reservations'),
+                          AppSectionHeader(
+                            title: 'Recent Reservations',
+                            help: const [
+                              (
+                                'Details',
+                                'Each card shows the reservation code, room, category, date, time slot and status.',
+                              ),
+                              (
+                                'Check In',
+                                'Check in at the library when your slot starts, on the campus network.',
+                              ),
+                              (
+                                'Cancel',
+                                'Cancel a booking you no longer need so others can use the slot.',
+                              ),
+                            ],
+                          ),
                           const Gap(12),
                           _RecentReservationsList(
                             reservations: recentReservations,

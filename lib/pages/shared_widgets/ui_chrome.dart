@@ -1033,20 +1033,29 @@ class AppSectionHeader extends StatelessWidget {
     required this.title,
     this.trailing,
     this.trailingColor,
+    this.help,
   });
 
   final String title;
   final String? trailing;
   final Color? trailingColor;
+  final List<(String, String)>? help;
 
   @override
   Widget build(BuildContext context) {
     final trailing = this.trailing;
+    final help = this.help;
     return Row(
       children: [
         Expanded(child: AppSectionTitle(title: title)),
         if (trailing != null)
-          AppSectionTitle(title: trailing, color: trailingColor),
+          AppSectionTitle(title: trailing, color: trailingColor)
+        else if (help != null)
+          AppGlassIconButton(
+            icon: Icons.help_outline_rounded,
+            tooltip: 'Help',
+            onTap: () => showAppHelp(context, title, help),
+          ),
       ],
     );
   }

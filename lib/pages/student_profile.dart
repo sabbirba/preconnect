@@ -382,21 +382,71 @@ class _StudentProfileState extends State<StudentProfile>
             ),
           const Gap(16),
           if (!isLoading) ...[
-            const AppSectionTitle(title: 'Documents'),
+            AppSectionHeader(
+              title: 'Documents',
+              help: const [
+                (
+                  'Grade Sheet',
+                  'Tap Grade Sheet to download your latest transcript as a PDF from Connect.',
+                ),
+                (
+                  'Refresh',
+                  'Pull down to load your latest details from Connect.',
+                ),
+              ],
+            ),
             const Gap(12),
             const GradeSheetCard(),
             const Gap(16),
-            const AppSectionTitle(title: 'Personal Info'),
+            AppSectionHeader(
+              title: 'Personal Info',
+              help: const [
+                ('From Connect', 'Your details as recorded in Connect.'),
+                (
+                  'View Only',
+                  'PreConnect only shows these details and cannot change them.',
+                ),
+              ],
+            ),
             const Gap(12),
             PersonalInfoCard(profile: _profile ?? const {}),
             const Gap(16),
-            const AppSectionTitle(title: 'Attendance'),
+            AppSectionHeader(
+              title: 'Attendance',
+              help: const [
+                (
+                  'Per Course',
+                  'Each course shows classes you attended, missed and the total held.',
+                ),
+                ('Percentage', 'Attended classes out of total classes held.'),
+                (
+                  'Updates',
+                  'Attendance comes from Connect and updates when faculty record it.',
+                ),
+              ],
+            ),
             const Gap(12),
             _attendances.isEmpty
                 ? const AppEmptyState(message: 'No attendance records found.')
                 : AttendanceSummary(attendances: _attendances),
             const Gap(16),
-            const AppSectionTitle(title: 'Payments'),
+            AppSectionHeader(
+              title: 'Payments',
+              help: const [
+                (
+                  'Paid vs Due',
+                  'The chart compares what you have paid with what is still due.',
+                ),
+                (
+                  'Payslips',
+                  'Tap a payment to open its payslip with courses, amounts and bank accounts.',
+                ),
+                (
+                  'From Connect',
+                  'Payments update after the university records them.',
+                ),
+              ],
+            ),
             const Gap(12),
             _payments.isEmpty
                 ? const AppEmptyState(message: 'No payments found.')
