@@ -26,6 +26,7 @@
 		A1B2C3D4E5F60001AABB0101 /* GlassShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0102 /* GlassShell.swift */; };
 		A1B2C3D4E5F60001AABB0011 /* PushBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */; };
 		A1B2C3D4E5F60001AABB0021 /* AttestBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0022 /* AttestBridge.swift */; };
+		A1B2C3D4E5F60001AABB0031 /* AlarmBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0032 /* AlarmBridge.swift */; };
 		B318179976290BD952090B8E /* TodayWidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */; };
 		CF5C0C1EE7517B25F37B5499 /* TodayWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA586C5324E7B050B0595638 /* TodayWidgetView.swift */; };
 		F37780E6D4C7DC02D3D8126E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 23F303799855A89419C7CC53 /* Foundation.framework */; };
@@ -107,6 +108,7 @@
 		A1B2C3D4E5F60001AABB0102 /* GlassShell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GlassShell.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushBridge.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0022 /* AttestBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttestBridge.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60001AABB0032 /* AlarmBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmBridge.swift; sourceTree = "<group>"; };
 		A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidgetProvider.swift; sourceTree = "<group>"; };
 		AA586C5324E7B050B0595638 /* TodayWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidgetView.swift; sourceTree = "<group>"; };
 		B449BD9D60EC8EEB30DDA22F /* TodayWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TodayWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -230,6 +232,7 @@
 				A1B2C3D4E5F60001AABB0102 /* GlassShell.swift */,
 				A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */,
 				A1B2C3D4E5F60001AABB0022 /* AttestBridge.swift */,
+				A1B2C3D4E5F60001AABB0032 /* AlarmBridge.swift */,
 				6F9A1D9C3E8B4C7A9012D3E3 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -474,6 +477,7 @@
 				A1B2C3D4E5F60001AABB0101 /* GlassShell.swift in Sources */,
 				A1B2C3D4E5F60001AABB0011 /* PushBridge.swift in Sources */,
 				A1B2C3D4E5F60001AABB0021 /* AttestBridge.swift in Sources */,
+				A1B2C3D4E5F60001AABB0031 /* AlarmBridge.swift in Sources */,
 				6F9A1D9C3E8B4C7A9012D3E4 /* SceneDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 			);
@@ -584,7 +588,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -665,7 +669,7 @@
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "";
 				"DEVELOPMENT_TEAM[sdk=iphonesimulator*]" = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MARKETING_VERSION = 2.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sabbirba.preconnect.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -709,7 +713,7 @@
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "";
 				"DEVELOPMENT_TEAM[sdk=iphonesimulator*]" = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MARKETING_VERSION = 2.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sabbirba.preconnect.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -751,7 +755,7 @@
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "";
 				"DEVELOPMENT_TEAM[sdk=iphonesimulator*]" = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MARKETING_VERSION = 2.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sabbirba.preconnect.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -784,7 +788,7 @@
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ImageNotification/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -820,7 +824,7 @@
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TodayWidgetExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -855,7 +859,7 @@
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ImageNotification/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -891,7 +895,7 @@
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TodayWidgetExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -963,7 +967,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -1019,7 +1023,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1059,7 +1063,7 @@
 				INFOPLIST_FILE = Runner/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PreConnect;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1111,7 +1115,7 @@
 				INFOPLIST_FILE = Runner/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PreConnect;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1148,7 +1152,7 @@
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ImageNotification/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1181,7 +1185,7 @@
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TodayWidgetExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

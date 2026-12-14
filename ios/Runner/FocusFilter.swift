@@ -1,7 +1,6 @@
 import AppIntents
 import Foundation
 
-@available(iOS 16.0, *)
 struct QuietModeFocusFilter: SetFocusFilterIntent {
   static var title: LocalizedStringResource = "Quiet Mode"
   static var description: IntentDescription = IntentDescription(

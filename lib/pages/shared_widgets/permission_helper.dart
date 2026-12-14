@@ -79,13 +79,6 @@ class AppPermissionHelper {
       reason: 'Receive Schedule Alerts',
       icon: Icons.notifications_active_rounded,
     ),
-    PermissionRequirement(
-      permission: Permission.reminders,
-      title: 'Reminders Access',
-      reason: 'Add Reminders to Apple Reminders.',
-      icon: Icons.notifications_active_rounded,
-      iosOnly: true,
-    ),
   ];
 
   static const String _promptSeenKey = 'permissions_prompt_seen';
@@ -195,11 +188,6 @@ class AppPermissionHelper {
     final cameraStatus = await Permission.camera.status;
     if (!cameraStatus.isGranted && !cameraStatus.isPermanentlyDenied) {
       await Permission.camera.request();
-    }
-
-    final remindersStatus = await Permission.reminders.status;
-    if (!remindersStatus.isGranted && !remindersStatus.isPermanentlyDenied) {
-      await Permission.reminders.request();
     }
   }
 }

@@ -21,11 +21,6 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
   private var glyphs: [String: UIImage] = [:]
   private var lastMetrics: [String: Double] = [:]
 
-  static var isAvailable: Bool {
-    if #available(iOS 26, *) { return true }
-    return false
-  }
-
   static func register(registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
       name: "preconnect/shell", binaryMessenger: registrar.messenger())
@@ -33,19 +28,15 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     channel.setMethodCallHandler { call, result in
       switch call.method {
       case "available":
-        result(isAvailable)
+        result(true)
       case "update":
-        if isAvailable {
-          shared.update(call.arguments as? [String: Any], registrar: registrar)
-        }
+        shared.update(call.arguments as? [String: Any], registrar: registrar)
         result(nil)
       case "dim":
-        if isAvailable {
-          shared.dim(call.arguments as? [String: Any])
-        }
+        shared.dim(call.arguments as? [String: Any])
         result(nil)
       case "toast":
-        if isAvailable, let view = shared.install(registrar: registrar),
+        if let view = shared.install(registrar: registrar),
           let window = view.window,
           let message = (call.arguments as? [String: Any])?["message"] as? String
         {
@@ -53,7 +44,7 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
         }
         result(nil)
       case "alert", "select", "time":
-        guard isAvailable, let presenter = shared.presenter(registrar: registrar) else {
+        guard let presenter = shared.presenter(registrar: registrar) else {
           result(nil)
           return
         }
@@ -122,12 +113,10 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     }
     topItem.title = header["title"] as? String ?? ""
     titleTap = header["titleTap"] as? Bool ?? false
-    if #available(iOS 26, *) {
-      applySubtitle(
-        header["subtitle"] as? String ?? "",
-        color: (header["subtitleColor"] as? NSNumber)?.uint32Value
-      )
-    }
+    applySubtitle(
+      header["subtitle"] as? String ?? "",
+      color: (header["subtitleColor"] as? NSNumber)?.uint32Value
+    )
     topItem.backButtonDisplayMode = .minimal
     backItem.backButtonDisplayMode = .minimal
     let actions = header["actions"] as? [[String: Any]] ?? []
@@ -140,7 +129,6 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     navBar.isHidden = false
   }
 
-  @available(iOS 26, *)
   private func applySubtitle(_ subtitle: String, color argb: UInt32?) {
     guard let argb, !subtitle.isEmpty else {
       topItem.attributedSubtitle = nil
@@ -243,11 +231,7 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     item.accessibilityLabel = label
     item.isEnabled = action["enabled"] as? Bool ?? true
     if action["selected"] as? Bool ?? false {
-      if #available(iOS 26, *) {
-        item.style = .prominent
-      } else {
-        item.isSelected = true
-      }
+      item.style = .prominent
     }
     return item
   }
@@ -536,12 +520,7 @@ final class GlassBanner: NSObject {
     container.layer.shadowRadius = 18
     container.layer.shadowOffset = CGSize(width: 0, height: 6)
 
-    let background: UIVisualEffectView
-    if #available(iOS 26, *) {
-      background = UIVisualEffectView(effect: UIGlassEffect())
-    } else {
-      background = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
-    }
+    let background = UIVisualEffectView(effect: UIGlassEffect())
     background.translatesAutoresizingMaskIntoConstraints = false
     background.layer.cornerRadius = 26
     background.layer.cornerCurve = .continuous

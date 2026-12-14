@@ -58,12 +58,10 @@
 	<string>PreConnect uses the camera to scan class schedule QR codes and to take photos for Lost &amp; Found posts and chat.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>PreConnect uses Face ID to securely authenticate you and unlock your saved student profile.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>PreConnect rings alarms for your classes and exams.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PreConnect requires local network access to discover and connect to campus printing services and sync devices.</string>
-	<key>NSRemindersUsageDescription</key>
-	<string>PreConnect requires permission to set academic reminders, exam alerts, and class schedules in Apple Reminders.</string>
-	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>PreConnect requires permission to set academic reminders, exam alerts, and class schedules in Apple Reminders.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>PreConnect requires permission to save your generated student schedule QR code images to your photo gallery.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -182,9 +180,6 @@
 	<array>
 		<string>https</string>
 		<string>http</string>
-		<string>x-apple-reminderkit</string>
-		<string>x-apple-reminder</string>
-		<string>x-apple-reminders</string>
 		<string>calshow</string>
 	</array>
 </dict>

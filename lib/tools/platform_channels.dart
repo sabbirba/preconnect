@@ -4,7 +4,7 @@ abstract final class PlatformChannels {
   static const androidNetworkAssistEvents = 'preconnect/network_assist_events';
   static const quietMode = 'preconnect/quiet_mode';
   static const backgroundPermission = 'preconnect/background_permission';
-  static const calendar = 'preconnect/calendar';
+  static const iosAlarm = 'preconnect/ios_alarm';
   static const file = 'preconnect/file';
   static const store = 'preconnect/store';
   static const appUpdate = 'preconnect/app_update';

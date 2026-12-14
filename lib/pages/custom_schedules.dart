@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
-import 'package:preconnect/tools/calendar_event.dart';
+import 'package:preconnect/tools/ios_alarm.dart';
 import 'package:intl/intl.dart';
 import 'package:preconnect/api/schedule.dart';
 import 'package:preconnect/api/custom_schedules.dart';
@@ -271,6 +271,9 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
           }) {
             return _setMyAlarm(
               context: currentContext,
+              alarmKey: item == null
+                  ? 'custom_${reminderAt.millisecondsSinceEpoch}'
+                  : 'custom_${item.itemId}',
               courseCode: courseCode,
               title: title,
               reminderAt: reminderAt,
@@ -389,6 +392,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
       confirmColor: AppPalette.danger,
       onConfirm: () async {
         await CustomSchedulesService().deleteItem(item.itemId);
+        await IosAlarm.cancel('custom_${item.itemId}');
       },
     );
 
@@ -405,6 +409,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
 
   Future<void> _setMyAlarm({
     required BuildContext context,
+    required String alarmKey,
     required String courseCode,
     required String title,
     required DateTime reminderAt,
@@ -425,23 +430,8 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
         : '$labelCode $trimmedTitle';
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
-      try {
-        final event = Event(
-          title: labelCode,
-          description: message,
-          location: 'BRACU Campus',
-          startDate: reminderAt,
-          endDate: reminderAt.add(const Duration(hours: 1)),
-        );
-        final success = await Add2Reminder.addReminder(event);
-        if (success) {
-          showAppBanner('Reminder added to Apple Reminders.');
-        } else {
-          showAppBanner('Unable to add reminder to Apple Reminders.');
-        }
-      } catch (_) {
-        showAppBanner('Unable to add reminder to Apple Reminders.');
-      }
+      final set = await IosAlarm.set(alarmKey, title: message, at: reminderAt);
+      showAppBanner(set ? 'Alarm set.' : 'Unable to set alarm.');
       return;
     }
 

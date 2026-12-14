@@ -5,12 +5,12 @@ import 'package:flutter/foundation.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/tools/parallel.dart';
-import 'package:preconnect/tools/calendar_event.dart';
 import 'package:intl/intl.dart';
 import 'package:preconnect/api/exam_map.dart';
 import 'package:preconnect/api/extra_classes.dart';
 import 'package:preconnect/model/extra_class.dart';
 import 'package:preconnect/tools/exam_visibility.dart';
+import 'package:preconnect/tools/ios_alarm.dart';
 import 'package:preconnect/api/schedule.dart';
 import 'package:preconnect/api/custom_schedules.dart';
 import 'package:preconnect/model/section_info.dart';
@@ -362,28 +362,26 @@ class _AlarmPageState extends State<AlarmPage>
     RefreshBus.instance.notify(reason: 'alarms');
   }
 
-  Future<void> _addReminders(
-    BuildContext context,
-    List<Event> events, {
-    required String alarmKey,
-    required bool plural,
+  Future<void> _setIosAlarm(
+    String alarmKey, {
+    required String title,
+    DateTime? at,
+    int? hour,
+    int? minute,
+    Set<int>? weekdays,
   }) async {
-    var added = false;
-    try {
-      for (final event in events) {
-        if (await Add2Reminder.addReminder(event)) added = true;
-      }
-    } catch (_) {}
-    if (!context.mounted) return;
-    if (!added) {
-      showAppBanner(
-        'Unable to add ${plural ? 'reminders' : 'reminder'} to Apple Reminders.',
-      );
+    if (!await IosAlarm.set(
+      alarmKey,
+      title: title,
+      at: at,
+      hour: hour,
+      minute: minute,
+      weekdays: weekdays,
+    )) {
+      showAppBanner('Unable to set alarm.');
       return;
     }
-    showAppBanner(
-      '${plural ? 'Reminders' : 'Reminder'} added to Apple Reminders.',
-    );
+    showAppBanner('Alarm set.');
     await _markAlarmDone(alarmKey);
   }
 
@@ -434,32 +432,13 @@ class _AlarmPageState extends State<AlarmPage>
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       final weekdays = _mapWeekdays(days, shift: dayShift);
       if (weekdays.isEmpty) return;
-      final now = DateTime.now();
-      final events = [
-        for (final targetWeekday in weekdays)
-          () {
-            var nextDate = DateTime(
-              now.year,
-              now.month,
-              now.day,
-              adjusted.hour,
-              adjusted.minute,
-            );
-            while (nextDate.weekday != targetWeekday ||
-                nextDate.isBefore(now)) {
-              nextDate = nextDate.add(const Duration(days: 1));
-            }
-            return Event(
-              title: '$courseCode Class Reminder',
-              description: message,
-              location: 'BRACU Campus',
-              startDate: nextDate,
-              endDate: nextDate.add(const Duration(hours: 1)),
-              recurrence: Recurrence(frequency: Frequency.weekly),
-            );
-          }(),
-      ];
-      await _addReminders(context, events, alarmKey: alarmKey, plural: true);
+      await _setIosAlarm(
+        alarmKey,
+        title: '$courseCode Class Reminder',
+        hour: adjusted.hour,
+        minute: adjusted.minute,
+        weekdays: weekdays,
+      );
       return;
     }
 
@@ -494,20 +473,7 @@ class _AlarmPageState extends State<AlarmPage>
     }
     final description = '$label ($minutesBefore min before)';
     if (defaultTargetPlatform == TargetPlatform.iOS) {
-      await _addReminders(
-        context,
-        [
-          Event(
-            title: title,
-            description: description,
-            location: 'BRACU Campus',
-            startDate: fireAt,
-            endDate: fireAt.add(const Duration(hours: 1)),
-          ),
-        ],
-        alarmKey: alarmKey,
-        plural: false,
-      );
+      await _setIosAlarm(alarmKey, title: title, at: fireAt);
       return;
     }
     await _openAndroidAlarm(
@@ -691,9 +657,8 @@ class _AlarmPageState extends State<AlarmPage>
     required String name,
     required Future<void> Function() onSet,
     String? removedMessage,
-    bool passed = false,
   }) {
-    final isDone = _isAlarmDone(alarmKey) || passed;
+    final isDone = _isAlarmDone(alarmKey);
     return SizedBox(
       width: double.infinity,
       child: AppActionButton(
@@ -706,7 +671,10 @@ class _AlarmPageState extends State<AlarmPage>
             message: 'This will remove the set alarm for $name.',
             confirmLabel: 'Remove',
             confirmColor: AppPalette.danger,
-            onConfirm: () => AppStorage.instance.remove('alarm_done_$alarmKey'),
+            onConfirm: () async {
+              await AppStorage.instance.remove('alarm_done_$alarmKey');
+              await IosAlarm.cancel(alarmKey);
+            },
           );
           if (!confirmed || !context.mounted) return;
           showAppBanner(removedMessage ?? 'Alarm removed for $name.');
@@ -820,10 +788,7 @@ class _AlarmPageState extends State<AlarmPage>
             ...custom.where((item) => !customPassed(item)),
             ...custom.where(customPassed),
           ];
-          final filteredExams = [
-            ...exams.where((exam) => !exam.isPassed),
-            ...exams.where((exam) => exam.isPassed),
-          ];
+          final filteredExams = exams.where((exam) => !exam.isPassed).toList();
           int weeklyRank(Section section) {
             var best = 1 << 30;
             for (final meeting in section.sectionSchedule.classSchedules) {
@@ -1073,16 +1038,6 @@ class _AlarmPageState extends State<AlarmPage>
                                               ),
                                             ),
                                           ),
-                                          if (exam.isPassed)
-                                            TextSpan(
-                                              text: ' · Done',
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.w600,
-                                                color: AppPalette.textSecondary(
-                                                  context,
-                                                ),
-                                              ),
-                                            ),
                                         ],
                                       ),
                                     ),
@@ -1162,7 +1117,6 @@ class _AlarmPageState extends State<AlarmPage>
                             context,
                             alarmKey: alarmKey,
                             name: '${exam.courseCode} ${exam.type}',
-                            passed: exam.isPassed,
                             onSet: () => _setOneTimeAlarm(
                               context,
                               alarmKey: alarmKey,
