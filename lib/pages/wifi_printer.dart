@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -291,6 +290,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   List<_PrintHistoryEntry> _history = const <_PrintHistoryEntry>[];
   int _copies = 1;
   bool _busy = false;
+  int? _sendPercent;
   bool _discovering = false;
   bool _workerAvailable = false;
   int _printedCount = 0;
@@ -997,6 +997,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
             preferences: prepared.baked
                 ? preferences.withBakedLayout()
                 : preferences,
+            onProgress: _showSendProgress,
           );
           if (!mounted) return;
           await _addPrintHistory(
@@ -1043,9 +1044,17 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       if (mounted) {
         setState(() {
           _busy = false;
+          _sendPercent = null;
         });
       }
     }
+  }
+
+  void _showSendProgress(int sent, int total) {
+    if (!mounted || total <= 0) return;
+    final percent = (sent * 100 ~/ total).clamp(0, 100);
+    if (percent == _sendPercent) return;
+    setState(() => _sendPercent = percent);
   }
 
   @override
@@ -1243,7 +1252,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                     child: AppActionButton(
                       onPressed: canPrint ? _sendToPrinter : null,
                       icon: Icons.print_rounded,
-                      label: 'Print',
+                      label: _sendPercent == null ? 'Print' : '$_sendPercent%',
                       isLoading: _busy,
                     ),
                   ),
@@ -1769,6 +1778,7 @@ class _LprPrintClient {
     required String user,
     required String clientName,
     required _PrintTicket preferences,
+    void Function(int sent, int total)? onProgress,
   }) async {
     final printerHost = host.trim();
 
@@ -1783,15 +1793,6 @@ class _LprPrintClient {
     final duplexMode = preferences.duplexMode.trim().toUpperCase();
 
     try {
-      final Uint8List sendBytes;
-      if (isPostScript) {
-        sendBytes = Uint8List.fromList([
-          ..._ascii(preferences.postScriptPreamble),
-          ...bytes,
-        ]);
-      } else {
-        sendBytes = bytes;
-      }
       final jobSuffix = _jobSuffix();
       final controlFileName = HttpUtils.lprJobFileName(
         client,
@@ -1829,7 +1830,13 @@ class _LprPrintClient {
         booklet: preferences.booklet,
         layoutBaked: preferences.layoutBaked,
       );
-      final payload = _buildPjlPayload(bytes: sendBytes, prefix: pjlPrefix);
+      final payload = <Uint8List>[
+        Uint8List.fromList(_ascii(pjlPrefix)),
+        if (isPostScript)
+          Uint8List.fromList(_ascii(preferences.postScriptPreamble)),
+        bytes,
+        Uint8List.fromList(_ascii(_pjlSuffix)),
+      ];
 
       await _sendLprJob(
         printerHost: printerHost,
@@ -1838,6 +1845,7 @@ class _LprPrintClient {
         dataFileName: dataFileName,
         control: control,
         payload: payload,
+        onProgress: onProgress,
       );
     } on _LprPrintException {
       rethrow;
@@ -1848,22 +1856,53 @@ class _LprPrintClient {
     }
   }
 
-  Uint8List _buildPjlPayload({
-    required Uint8List bytes,
-    required String prefix,
-  }) {
-    final builder = BytesBuilder(copy: false);
-    builder.add(_ascii(prefix));
-    builder.add(bytes);
-    builder.add(
-      _ascii('\r\n\x1B%-12345X@PJL\r\n@PJL RESET\r\n@PJL EOJ\r\n\x1B%-12345X'),
-    );
-    return builder.takeBytes();
-  }
+  static const String _pjlSuffix =
+      '\r\n\x1B%-12345X@PJL\r\n@PJL RESET\r\n@PJL EOJ\r\n\x1B%-12345X';
+  static const int _directSlice = 256 * 1024;
+  static const Duration _sliceTimeout = Duration(seconds: 30);
 
   String _jobSuffix() {
     final number = DateTime.now().microsecondsSinceEpoch % 1000;
     return number.toString().padLeft(3, '0');
+  }
+
+  Future<Socket?> _connectDirect(String printerHost) async {
+    if (printerHost.isEmpty) return null;
+    try {
+      return await Socket.connect(
+        printerHost,
+        port,
+        timeout: const Duration(seconds: 1),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<http.Response?> _relay({
+    required List<Uint8List> payload,
+    required List<int> control,
+    required String printerQueue,
+    required Future<bool> commit,
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    final body = await gzipPrintParts(payload);
+    return uploadPrintJob(
+      client: HttpUtils.client,
+      uploadUri: Uri.parse(
+        '${ApiConfig.realtimeApiBase}/print/upload/${newPrintUploadId()}',
+      ),
+      body: body,
+      commit: commit,
+      onProgress: onProgress,
+      headers: <String, String>{
+        'Accept': 'application/json',
+        'X-Control-File': base64Encode(control),
+        'X-Printer-Queue': printerQueue.trim().isNotEmpty
+            ? printerQueue.trim()
+            : _CampusPrinterConfig.current.queue,
+      },
+    );
   }
 
   Future<void> _sendLprJob({
@@ -1872,37 +1911,33 @@ class _LprPrintClient {
     required String controlFileName,
     required String dataFileName,
     required List<int> control,
-    required Uint8List payload,
+    required List<Uint8List> payload,
+    void Function(int sent, int total)? onProgress,
   }) async {
+    final payloadLength = payload.fold<int>(
+      0,
+      (sum, part) => sum + part.length,
+    );
     Socket? socket;
+    final direct = _connectDirect(printerHost);
+    final relay = _relay(
+      payload: payload,
+      control: control,
+      printerQueue: printerQueue,
+      commit: direct.then((socket) => socket == null),
+      onProgress: onProgress,
+    )..ignore();
     _LprAckReader? ackReader;
     try {
       try {
-        Socket? connectedSocket;
-        if (printerHost.trim().isNotEmpty) {
-          try {
-            connectedSocket = await Socket.connect(
-              printerHost,
-              port,
-              timeout: const Duration(seconds: 1),
+        socket = await direct;
+        if (socket == null) {
+          final response = await relay;
+          if (response == null) {
+            throw const _LprPrintException(
+              _CampusPrinterPageState._msgPrinterConnectionFailed,
             );
-          } catch (_) {}
-        }
-        if (connectedSocket == null) {
-          final response = await uploadPrintJob(
-            client: HttpUtils.client,
-            uploadUri: Uri.parse(
-              '${ApiConfig.realtimeApiBase}/print/upload/${newPrintUploadId()}',
-            ),
-            body: Uint8List.fromList(GZipCodec().encode(payload)),
-            headers: <String, String>{
-              'Accept': 'application/json',
-              'X-Control-File': base64Encode(control),
-              'X-Printer-Queue': printerQueue.trim().isNotEmpty
-                  ? printerQueue.trim()
-                  : _CampusPrinterConfig.current.queue,
-            },
-          );
+          }
           Map<String, dynamic> data = const <String, dynamic>{};
           if (response.body.isNotEmpty) {
             final decoded = jsonDecode(response.body);
@@ -1926,21 +1961,20 @@ class _LprPrintClient {
           }
           unawaited(
             AppLog.write(
-              'Printer Job: Delivered via relay API ($printerHost, bytes: ${payload.length})',
+              'Printer Job: Delivered via relay API ($printerHost, bytes: $payloadLength)',
             ),
           );
           return;
         }
-        final activeSocket = connectedSocket;
-        socket = activeSocket;
-        ackReader = _LprAckReader(socket);
+        final activeSocket = socket;
+        ackReader = _LprAckReader(activeSocket);
         await _writeAndAck(
-          socket,
+          activeSocket,
           ackReader,
           Uint8List.fromList([0x02, ..._ascii(printerQueue), 0x0A]),
         );
         await _writeAndAck(
-          socket,
+          activeSocket,
           ackReader,
           Uint8List.fromList([
             0x02,
@@ -1949,29 +1983,39 @@ class _LprPrintClient {
           ]),
         );
         await _writeAndAck(
-          socket,
+          activeSocket,
           ackReader,
           Uint8List.fromList([...control, 0x00]),
         );
         await _writeAndAck(
-          socket,
+          activeSocket,
           ackReader,
           Uint8List.fromList([
             0x03,
-            ..._ascii('${payload.length} $dataFileName'),
+            ..._ascii('$payloadLength $dataFileName'),
             0x0A,
           ]),
         );
-        final dynamicTimeout = Duration(
-          seconds: (30 + (payload.length / (1024 * 1024)) * 10).toInt().clamp(
+        var sent = 0;
+        onProgress?.call(0, payloadLength);
+        for (final part in payload) {
+          for (var start = 0; start < part.length; start += _directSlice) {
+            final end = math.min(start + _directSlice, part.length);
+            activeSocket.add(Uint8List.sublistView(part, start, end));
+            await activeSocket.flush().timeout(_sliceTimeout);
+            sent += end - start;
+            onProgress?.call(sent, payloadLength);
+          }
+        }
+        activeSocket.add(const <int>[0x00]);
+        await activeSocket.flush().timeout(_sliceTimeout);
+        final ackTimeout = Duration(
+          seconds: (30 + (payloadLength / (1024 * 1024)) * 10).toInt().clamp(
             30,
             600,
           ),
         );
-        socket.add(payload);
-        socket.add(const <int>[0x00]);
-        await socket.flush().timeout(dynamicTimeout);
-        final ack = await ackReader.readByte().timeout(dynamicTimeout);
+        final ack = await ackReader.readByte().timeout(ackTimeout);
         if (ack != 0) {
           unawaited(
             AppLog.write(
@@ -1982,11 +2026,11 @@ class _LprPrintClient {
         }
         unawaited(
           AppLog.write(
-            'Printer Job: Delivered via direct TCP socket ($printerHost, bytes: ${payload.length})',
+            'Printer Job: Delivered via direct TCP socket ($printerHost, bytes: $payloadLength)',
           ),
         );
         await ackReader.cancel();
-        await socket.close();
+        await activeSocket.close();
         return;
       } catch (e) {
         if (e is _LprPrintException) rethrow;
