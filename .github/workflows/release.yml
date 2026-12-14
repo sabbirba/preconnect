@@ -618,9 +618,9 @@ jobs:
           path: |
             ~/Library/Developer/Xcode/DerivedData
             ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-xcode27-deriveddata-ios-${{ hashFiles('ios/**/Package.resolved', 'pubspec.lock') }}
+          key: ${{ runner.os }}-xcode27-deriveddata-ios-${{ hashFiles('ios/**/Info.plist') }}-${{ hashFiles('ios/**/Package.resolved', 'pubspec.lock') }}
           restore-keys: |
-            ${{ runner.os }}-xcode27-deriveddata-ios-
+            ${{ runner.os }}-xcode27-deriveddata-ios-${{ hashFiles('ios/**/Info.plist') }}-
 
       - name: Detect iOS Signing
         id: ios_signing
