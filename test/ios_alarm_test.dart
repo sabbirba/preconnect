@@ -35,7 +35,7 @@ void main() {
   });
 
   testWidgets(
-    'iPhone alarms use AlarmKit, hide finished exams and cancel on remove',
+    'iPhone alarms use AlarmKit, drop stale and unscheduled alarms, hide finished exams and cancel on remove',
     (tester) async {
       final directory = (await tester.runAsync(
         () => Directory.systemTemp.createTemp('preconnect_alarmkit_'),
@@ -50,7 +50,11 @@ void main() {
       const channel = MethodChannel('preconnect/ios_alarm');
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls.add(call);
-        return call.method == 'set' ? allow : true;
+        return switch (call.method) {
+          'set' => allow,
+          'scheduled' => <String>[],
+          _ => true,
+        };
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       Future<void> settle() async {
@@ -91,6 +95,8 @@ void main() {
       };
       SharedPreferences.setMockInitialValues({
         'currentSessionSemesterId': '1',
+        'alarm_done_DROP101': 'true',
+        'alarm_done_exam_final-old': 'true',
         'alarms_snapshot_v1': jsonEncode({
           'sections': [
             section(1, 'CSE101', 'SUNDAY', '08:00').toJson(),
@@ -116,6 +122,17 @@ void main() {
       await tester.pumpAndSettle();
 
       await settle();
+      expect(calls.map((call) => call.method), ['cancel', 'scheduled']);
+      expect(calls.first.arguments, {'key': 'DROP101'});
+      expect(calls.last.arguments, {
+        'keys': ['exam_final-old'],
+      });
+      expect(AppStorage.instance.getBoolSync('alarm_done_DROP101'), isNull);
+      expect(
+        AppStorage.instance.getBoolSync('alarm_done_exam_final-old'),
+        isNull,
+      );
+      calls.clear();
       expect(find.textContaining('OLD101', findRichText: true), findsNothing);
       expect(find.textContaining('· Done', findRichText: true), findsNothing);
       expect(
@@ -172,6 +189,8 @@ void main() {
       expect(calls.last.arguments, {'key': 'CSE101'});
       expect(AppStorage.instance.getBoolSync('alarm_done_CSE101'), isNot(true));
       expect(calls.where((call) => call.method == 'set'), hasLength(3));
+      await IosAlarm.cancelAll();
+      expect(calls.last.method, 'cancelAll');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

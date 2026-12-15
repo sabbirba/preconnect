@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:preconnect/features/schedule/application/today_widget.dart';
+import 'package:preconnect/tools/ios_alarm.dart';
 import 'package:preconnect/tools/image_cache.dart';
 import 'package:preconnect/tools/preload_cache.dart';
 import 'package:preconnect/tools/parallel.dart';
@@ -200,6 +201,7 @@ class AuthService {
       ChatService.instance.reset(),
       SeatPins.instance.reset(),
       TodayWidget.sync(const []),
+      IosAlarm.cancelAll(),
     ).all;
     Drafts.instance.reset();
     SessionCaches.clear();

@@ -325,6 +325,8 @@ class AppStorage {
     return raw;
   }
 
+  Set<String> keysSync() => _prefs?.getKeys() ?? const {};
+
   bool? getBoolSync(String key) {
     final raw = getStringSync(key);
     if (raw == null || raw.isEmpty) return null;

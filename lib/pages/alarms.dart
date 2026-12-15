@@ -103,8 +103,75 @@ class _AlarmPageState extends State<AlarmPage>
         : Future<_AlarmData>.value(latestData!);
     cache.addListener(onCacheUpdated);
     bindRefreshBus(_onRefreshSignal);
-    unawaited(_warmAndBind());
-    unawaited(_loadExtras());
+    unawaited(_loadAndSync());
+  }
+
+  Future<void> _loadAndSync() async {
+    final extras = _loadExtras();
+    await _warmAndBind();
+    await extras;
+    await _syncAlarms();
+  }
+
+  Set<String>? _liveClassKeys() {
+    final official = latestData?.sections ?? const <Section>[];
+    if (official.isEmpty || _extraError != null) return null;
+    final overrides = latestData?.examOverrides ?? const {};
+    bool finished(Section section, bool isOfficial) =>
+        CourseSectionExamFilter.isFinishedAfterFinalExam(
+          section: section,
+          overrides: isOfficial ? overrides : const {},
+        );
+    final officialIds = official.map((section) => section.sectionId).toSet();
+    final semesterId =
+        _extraSemesterId ?? official.firstOrNull?.semesterSessionId;
+    return {
+      for (final section in official)
+        if (!finished(section, true)) section.courseCode,
+      for (final extra in _extras)
+        if (extra.section.semesterSessionId == semesterId &&
+            !officialIds.contains(extra.section.sectionId) &&
+            !finished(extra.selectedSection, false))
+          'extra_${extra.selectedSection.semesterSessionId}_${extra.selectedSection.sectionId}_',
+    };
+  }
+
+  Future<void> _syncAlarms() async {
+    const prefix = 'alarm_done_';
+    final keys = [
+      for (final key in AppStorage.instance.keysSync())
+        if (key.startsWith(prefix)) key.substring(prefix.length),
+    ];
+    if (keys.isEmpty) return;
+    final live = _liveClassKeys();
+    bool isStale(String key) {
+      if (live == null) return false;
+      if (key.startsWith('extra_')) {
+        return !live.any((prefix) => key.startsWith(prefix));
+      }
+      return !const ['exam_', 'custom_', 'advising_'].any(key.startsWith) &&
+          !live.contains(key);
+    }
+
+    final stale = keys.where(isStale).toSet();
+    for (final key in stale) {
+      await IosAlarm.cancel(key);
+    }
+    final scheduled = await IosAlarm.scheduled(
+      keys.where((key) => !stale.contains(key)),
+    );
+    final remove = {
+      ...stale,
+      if (scheduled != null)
+        ...keys.where(
+          (key) => !stale.contains(key) && !scheduled.contains(key),
+        ),
+    };
+    if (remove.isEmpty) return;
+    for (final key in remove) {
+      await AppStorage.instance.remove('$prefix$key');
+    }
+    if (mounted) setState(() {});
   }
 
   @override

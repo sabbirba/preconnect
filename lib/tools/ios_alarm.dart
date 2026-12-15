@@ -34,10 +34,29 @@ abstract final class IosAlarm {
     }
   }
 
+  static Future<Set<String>?> scheduled(Iterable<String> keys) async {
+    if (!_supported) return null;
+    try {
+      final result = await _channel.invokeMethod<List<Object?>>('scheduled', {
+        'keys': keys.toList(),
+      });
+      return result?.whereType<String>().toSet();
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> cancel(String key) async {
     if (!_supported) return;
     try {
       await _channel.invokeMethod<bool>('cancel', {'key': key});
+    } catch (_) {}
+  }
+
+  static Future<void> cancelAll() async {
+    if (!_supported) return;
+    try {
+      await _channel.invokeMethod<bool>('cancelAll');
     } catch (_) {}
   }
 }

@@ -26,6 +26,8 @@
 		A1B2C3D4E5F60001AABB0101 /* GlassShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0102 /* GlassShell.swift */; };
 		A1B2C3D4E5F60001AABB0011 /* PushBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */; };
 		A1B2C3D4E5F60001AABB0021 /* AttestBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0022 /* AttestBridge.swift */; };
+		A1B2C3D4E5F60001AABB0041 /* AlarmCountdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0042 /* AlarmCountdown.swift */; };
+		A1B2C3D4E5F60001AABB0043 /* AlarmCountdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0042 /* AlarmCountdown.swift */; };
 		A1B2C3D4E5F60001AABB0031 /* AlarmBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0032 /* AlarmBridge.swift */; };
 		B318179976290BD952090B8E /* TodayWidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */; };
 		CF5C0C1EE7517B25F37B5499 /* TodayWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA586C5324E7B050B0595638 /* TodayWidgetView.swift */; };
@@ -108,6 +110,7 @@
 		A1B2C3D4E5F60001AABB0102 /* GlassShell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GlassShell.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushBridge.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0022 /* AttestBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttestBridge.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60001AABB0042 /* AlarmCountdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmCountdown.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0032 /* AlarmBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmBridge.swift; sourceTree = "<group>"; };
 		A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidgetProvider.swift; sourceTree = "<group>"; };
 		AA586C5324E7B050B0595638 /* TodayWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidgetView.swift; sourceTree = "<group>"; };
@@ -154,6 +157,7 @@
 		17B2838A8D5C01DE1A488A55 /* TodayWidgetExtension */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D4E5F60001AABB0042 /* AlarmCountdown.swift */,
 				D16E498E05A114FD535E5D65 /* TodayWidgetBundle.swift */,
 				A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */,
 				AA586C5324E7B050B0595638 /* TodayWidgetView.swift */,
@@ -478,6 +482,7 @@
 				A1B2C3D4E5F60001AABB0011 /* PushBridge.swift in Sources */,
 				A1B2C3D4E5F60001AABB0021 /* AttestBridge.swift in Sources */,
 				A1B2C3D4E5F60001AABB0031 /* AlarmBridge.swift in Sources */,
+				A1B2C3D4E5F60001AABB0041 /* AlarmCountdown.swift in Sources */,
 				6F9A1D9C3E8B4C7A9012D3E4 /* SceneDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 			);
@@ -496,6 +501,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8BB808EB7997BBFF4E69A2BB /* TodayWidgetBundle.swift in Sources */,
+				A1B2C3D4E5F60001AABB0043 /* AlarmCountdown.swift in Sources */,
 				B318179976290BD952090B8E /* TodayWidgetProvider.swift in Sources */,
 				CF5C0C1EE7517B25F37B5499 /* TodayWidgetView.swift in Sources */,
 			);
@@ -623,6 +629,7 @@
 				INFOPLIST_FILE = Runner/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PreConnect;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
