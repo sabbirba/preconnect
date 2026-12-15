@@ -80,6 +80,22 @@ void main() {
       );
     });
 
+    test('cancel stops a sign-in stuck on a silent gateway', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((_) {});
+      final watch = Stopwatch()..start();
+      final login = CaptiveWifiHttp.instance.loginViaCaptiveApi(
+        studentId: 'id',
+        password: 'pw',
+        captiveWifiUrl: Uri.parse('http://127.0.0.1:${server.port}/portal'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      CaptiveWifiHttp.instance.cancel();
+      expect(await login, isFalse);
+      expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+    });
+
     test('auto-connect requires the campus SSID', () {
       expect(CaptiveLoginStore.isCampusSsid('Student-WiFi'), isTrue);
       expect(CaptiveLoginStore.isCampusSsid(' student-wifi '), isFalse);

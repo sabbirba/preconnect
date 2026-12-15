@@ -31,6 +31,8 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   final TextEditingController _passwordController = TextEditingController();
 
   bool _isConnecting = false;
+  bool _autoPaused = false;
+  String? _lastProbeLog;
   bool _isDisconnecting = false;
   bool _obscurePassword = true;
   bool _scanning = false;
@@ -79,6 +81,13 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
 
   Future<Uri?> _probeCampus() async {
     final (onCampus, portalUri) = await CaptiveWifiHttp.detectCampusAndPortal();
+    final probeLog =
+        'campus=$onCampus, login page=${portalUri?.host ?? 'none'}';
+    if (probeLog != _lastProbeLog) {
+      _lastProbeLog = probeLog;
+      CaptiveWifiHttp.step(probeLog);
+    }
+    if (portalUri == null) _autoPaused = false;
     if (!mounted) return portalUri;
     setState(() {
       _isOnCampusNetwork = onCampus;
@@ -215,9 +224,10 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   }
 
   Future<void> _runOneTapConnect({bool isManual = false}) async {
-    if (!mounted || _isConnecting) {
+    if (!mounted || _isConnecting || (!isManual && _autoPaused)) {
       return;
     }
+    if (isManual) _autoPaused = false;
 
     if (!_validateRequiredInputs()) {
       showAppBanner('Please enter your Student ID and Password.');
@@ -273,10 +283,14 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
               },
             );
 
+        CaptiveWifiHttp.step(
+          'attempt ${attempt + 1} ${loggedIn ? 'signed in' : 'failed: ${CaptiveWifiHttp.instance.lastError}'}',
+        );
         if (loggedIn || CaptiveWifiHttp.instance.isLastFatal) break;
       }
 
-      if (!mounted) return;
+      if (!loggedIn && IosNetworkAssist.isSupported) _autoPaused = true;
+      if (!mounted || !_isConnecting) return;
       setState(() {
         _rawResponseLog = CaptiveWifiHttp.instance.lastResponseLog.isNotEmpty
             ? CaptiveWifiHttp.instance.lastResponseLog
@@ -332,6 +346,9 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
 
   Future<void> _runDisconnect() async {
     if (_isConnecting) {
+      _autoPaused = true;
+      CaptiveWifiHttp.instance.cancel();
+      CaptiveWifiHttp.step('cancelled');
       setState(() {
         _isConnecting = false;
       });
@@ -429,11 +446,13 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     });
     final transport = status.transport.trim().toLowerCase();
     if (transport != 'wifi' || !status.connected) {
+      _autoPaused = false;
       _updateHeartbeatTimer(isSessionActive: false);
       return;
     }
 
     final isSessionActive = !status.captive && status.validated;
+    if (isSessionActive) _autoPaused = false;
     _updateHeartbeatTimer(isSessionActive: isSessionActive);
 
     if (isSessionActive && !roamedAp) {

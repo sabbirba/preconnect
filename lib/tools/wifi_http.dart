@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/network_assist.dart';
 import 'package:preconnect/tools/token_storage.dart';
@@ -37,6 +38,15 @@ class CaptiveWifiHttp {
   String? lastError;
   String lastResponseLog = '';
   String? lastRequestUrl;
+  HttpClient? _activeClient;
+  static const Duration _requestTimeout = Duration(seconds: 10);
+
+  void cancel() => _activeClient?.close(force: true);
+
+  static void step(String message) =>
+      unawaited(AppLog.write('Wi-Fi: $message'));
+
+  static String _where(Uri uri) => '${uri.host}${uri.path}';
   static final Uri defaultProbeUri = Uri.parse(
     'http://connectivitycheck.gstatic.com/generate_204',
   );
@@ -375,12 +385,15 @@ class CaptiveWifiHttp {
       if (cookies.isNotEmpty && isTrustedPortal(current)) {
         request.headers.set('Cookie', _cookieHeader(cookies));
       }
-      final response = await request.close();
+      final response = await request.close().timeout(_requestTimeout);
       _captureCookies(response, cookies);
 
       final status = response.statusCode;
       final location = response.headers.value('location');
-      final body = await response.transform(utf8.decoder).join();
+      final body = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_requestTimeout);
 
       if (status >= 300 && status < 400 && location != null) {
         current = current.resolve(location);
@@ -492,10 +505,13 @@ class CaptiveWifiHttp {
     cookies.putIfAbsent('countdown', () => Cookie('countdown', '0'));
     request.headers.set('Cookie', _cookieHeader(cookies));
     request.write(body);
-    final response = await request.close();
+    final response = await request.close().timeout(_requestTimeout);
     _captureCookies(response, cookies);
     final location = response.headers.value('location');
-    final text = await response.transform(utf8.decoder).join();
+    final text = await response
+        .transform(utf8.decoder)
+        .join()
+        .timeout(_requestTimeout);
 
     return CaptiveWifiHttpResult(
       statusCode: response.statusCode,
@@ -547,6 +563,7 @@ class CaptiveWifiHttp {
     lastResponseLog = '';
     await acquireWifiBinding();
     final client = newClient();
+    _activeClient = client;
     final cookies = sessionCookies;
     cookies.clear();
     final store = CaptiveLoginStore.instance;
@@ -559,14 +576,19 @@ class CaptiveWifiHttp {
           ? await detectCaptivePortal()
           : captiveWifiUrl;
       if (detected == null && await checkInternetAccess()) {
+        step('already online');
         return wasAlreadyOnline = true;
       }
       final targetUrl = detected ?? await _savedPortalUrlOr(captiveWifiUrl);
+      step(
+        '${detected == null ? 'no login page detected, trying' : 'login page'} ${_where(targetUrl)}',
+      );
       final first = await getWithRedirects(
         client: client,
         uri: targetUrl,
         cookies: cookies,
       );
+      step('login page HTTP ${first.statusCode} at ${_where(first.uri)}');
 
       var loginUri = first.uri;
       var loginPageBody = first.body;
@@ -654,6 +676,7 @@ class CaptiveWifiHttp {
         referer: loginUri,
       );
 
+      step('sign-in HTTP ${response.statusCode}');
       lastResponseLog =
           '--- LOGIN RESPONSE ---\n'
           'Status: ${response.statusCode}\n'
@@ -723,6 +746,7 @@ class CaptiveWifiHttp {
           referer: loginUri,
         );
 
+        step('session sync HTTP ${syncResponse.statusCode}');
         lastResponseLog +=
             '\n--- SYNC RESPONSE ---\n'
             'Status: ${syncResponse.statusCode}\n'
@@ -783,12 +807,15 @@ class CaptiveWifiHttp {
     } on UntrustedPortalException catch (e) {
       lastError = e.toString();
       isLastFatal = true;
+      step('stopped: $e');
       return false;
     } catch (e) {
       lastError =
           'Connection error. Make sure you are on ${CaptiveLoginStore.defaultCampusSsid}.';
+      step('error ${e.runtimeType}: $e');
       return false;
     } finally {
+      if (identical(_activeClient, client)) _activeClient = null;
       client.close(force: true);
       await releaseWifiBinding();
     }
