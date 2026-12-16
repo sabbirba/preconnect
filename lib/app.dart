@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:preconnect/tools/app_log.dart';
@@ -171,6 +172,7 @@ class MyApp extends StatefulWidget {
     await Future.wait([
       HttpUtils.warmConnections(),
       FundingService.fetchStatus(),
+      AppContent.refresh(),
       if (kIsWeb) DatasetSync.instance.checkManifest(),
     ]);
   }
@@ -442,6 +444,7 @@ class _MyAppState extends State<MyApp>
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
     await _loadDeferredServices();
+    unawaited(AppContent.refresh());
     unawaited(_dropRetiredCaches());
     unawaited(_setupQuickAccessShortcuts());
     if (_initialLoggedIn) {

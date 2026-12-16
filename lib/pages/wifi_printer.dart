@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter/services.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/auth.dart';
@@ -1427,103 +1428,26 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       builder: (sheetContext, textPrimary, textSecondary) {
         return SheetListView(
           children: [
-            ...instructionSteps(context, const [
-              (
-                'Connect to the Internet',
-                'On campus Wi-Fi your phone talks to the printer directly. Anywhere else, PreConnect sends the job through its print relay, so an internet connection is enough.',
-              ),
-              (
-                'Check Your ID Card',
-                'Your ID card at the top shows who the job is printed for. If it is missing, open Profile and pull down to refresh, then come back.',
-              ),
-              (
-                'Choose Documents',
-                'Pick PDF, JPEG, or PNG files, or tap Blank Page to print one empty sheet. Blank Page replaces any files you already chose.',
-              ),
-              (
-                'Send Print Job',
-                'Tap Print. Files are sent one by one. Print stays off until a file is chosen, your name and student ID are loaded, and the printer or print relay is found.',
-              ),
-              (
-                'Release Document',
-                'Tap your physical ID card on any campus card-reader printer to release and print the files.',
-              ),
-            ]),
+            ...instructionSteps(context, AppContent.help('Printer')),
             const AppSheetHeading('Connection Status', divider: true),
-            ...instructionSteps(context, const [
-              (
-                'Scanning',
-                'PreConnect is looking for the campus printer and the print relay.',
-              ),
-              (
-                'Connected',
-                'The campus printer is reachable on your network, or the print relay is online. You can print.',
-              ),
-              (
-                'Not Found',
-                'Neither the campus printer nor the print relay could be reached. Tap the refresh icon or pull down to scan again, or use Print by Email at the bottom of the page.',
-              ),
-              ('Offline', 'Your device has no active internet connection.'),
-            ], marker: '•'),
+            ...instructionSteps(
+              context,
+              AppContent.help('Printer Status'),
+              marker: '•',
+            ),
             const AppSheetHeading('Layout & Print Options', divider: true),
-            ...instructionSteps(context, const [
-              (
-                'Copies',
-                'Set the number of copies with the minus and plus buttons, or type it directly.',
-              ),
-              (
-                'One Side / Both Sides',
-                'Tap to switch between single-sided and double-sided printing. With 2-in-1, double-sided sheets bind on the short edge.',
-              ),
-              (
-                'Collate',
-                'With several copies, print each full set in order instead of grouping identical pages.',
-              ),
-              (
-                'Pages Per Sheet',
-                'Tap the layout button to cycle "1-in-1" (default), "2-in-1", "4-in-1" and "Booklet". Pages are placed on one A4 portrait sheet to save page quota. The layout is built on your phone, so the result is the same on any printer.',
-              ),
-              (
-                'Pages',
-                'Print only part of a document, for example 1-5, 8, 11-13. Blank pages are skipped automatically. If every page you chose is blank, they are printed as they are.',
-              ),
-              (
-                'Preview',
-                'Tap the eye on a file to see exactly how it will print. Swipe or use Previous and Next to move between sheets, and double-tap to zoom. Preview never sends anything to the printer; only the Print button does.',
-              ),
-              (
-                'Photos and PDFs',
-                'JPEG and PNG photos are fitted to an A4 page. Password-protected or damaged PDFs cannot be read; remove the password first.',
-              ),
-              (
-                'Fit Paper / Fit Printable / Edge-to-Edge',
-                'Fit Paper (default) scales the page to the sheet, Fit Printable scales it to the printable area, and Edge-to-Edge turns scaling off. The printer applies this only when your file prints as it is (1-in-1, no page range). With 2-in-1, 4-in-1, Booklet, or a page range, PreConnect fits every page itself and this button does not change the result.',
-              ),
-              (
-                'Finishing',
-                'Tap Finishing to cycle Off, Staple Left, Staple Right, Punch 2 Holes and Punch 3 Holes. One finishing option is used at a time.',
-              ),
-              (
-                'Separate',
-                'Tap Separate to cycle Off, Offset (shifts each printed set sideways), Slip Sheet (adds a blank sheet between jobs) and both together.',
-              ),
-              (
-                'Booklet Printing',
-                'Choose "Booklet" on the layout button to arrange pages for folding down the center like a pamphlet. Two-sided printing is used automatically. Missing pages at the end are left blank so the fold lines up.',
-              ),
-            ], marker: '•'),
+            ...instructionSteps(
+              context,
+              AppContent.help('Printer Options'),
+              marker: '•',
+            ),
 
             const AppSheetHeading('History & Email', divider: true),
-            ...instructionSteps(context, const [
-              (
-                'Print History',
-                'Sent and failed jobs are listed below the Choose and Print buttons (the latest 100). Tap Clear History to remove them.',
-              ),
-              (
-                'Print by Email',
-                'Email PDF, DOCX, PPTX, or XLSX files (up to 25 MB total) from your @g.bracu.ac.bd account to campus.printer@g.bracu.ac.bd. Add #duplex to the subject for double-sided printing. Wait 3 to 5 minutes, then tap your ID card at a campus printer. Jobs expire after 4 hours.',
-              ),
-            ], marker: '•'),
+            ...instructionSteps(
+              context,
+              AppContent.help('Printer History'),
+              marker: '•',
+            ),
           ],
         );
       },

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/app.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/pages/home_tab.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
     };
 
     await AppStorage.initialize();
+    await AppContent.loadBundled();
     PaintingBinding.instance.imageCache.maximumSize = 200;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 100 << 20;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

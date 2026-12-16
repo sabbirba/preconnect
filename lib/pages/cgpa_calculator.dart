@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/course_parts.dart';
 import 'package:preconnect/api/repository_cache.dart';
@@ -85,7 +86,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     await _loadFromStorage();
     await CourseParts.load();
     _onPartsChanged();
-    await CourseParts.refresh();
   }
 
   void _onPartsChanged() {
@@ -108,7 +108,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     if (_isRefreshing) return;
     setState(() => _isRefreshing = true);
     try {
-      unawaited(CourseParts.refresh());
+      unawaited(CourseParts.source.refresh(force: true));
       final next = await widget.onRefresh();
       if (!mounted || next == null) return;
       setState(() {
@@ -490,28 +490,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           const Gap(16),
           ..._buildTargetSection(context, expectedResult),
           if (trend.length > 1) ...[
-            AppSectionHeader(
-              title: 'CGPA Trend',
-              help: const [
-                (
-                  'CGPA Line',
-                  'The blue line is your CGPA after each semester, with the value above each point.',
-                ),
-                (
-                  'Semester GPA',
-                  'Green dots are the GPA you earned in that semester alone.',
-                ),
-                (
-                  'Projection',
-                  'Faded points are your current and planned semesters, worked out from the grades you picked.',
-                ),
-                (
-                  'Target',
-                  'Once you set a target, a dashed orange line marks it.',
-                ),
-                ('Semesters', 'Numbers along the bottom are semester numbers.'),
-              ],
-            ),
+            AppSectionHeader(title: 'CGPA Trend', help: 'CGPA Trend'),
             const Gap(12),
             AppCard(
               child: _CgpaTrendChart(points: trend, target: _targetCgpa),
@@ -555,31 +534,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           }),
           const Gap(4),
           if (bestRetakes.isNotEmpty) ...[
-            AppSectionHeader(
-              title: 'Best Retakes',
-              help: const [
-                (
-                  'Ranking',
-                  'Courses are ranked by how much your CGPA would rise if you retook them and got an A.',
-                ),
-                (
-                  'Gain',
-                  'The green number is that rise, worked out over your expected credits.',
-                ),
-                (
-                  'Try It',
-                  'Tap a course to pick a retake grade. The summary, target and trend update at once.',
-                ),
-                (
-                  'Left Out',
-                  'Courses with an A, or already in your current or planned courses, are not listed.',
-                ),
-                (
-                  'Retake Rules',
-                  'Check the university retake rules with your advisor before you register.',
-                ),
-              ],
-            ),
+            AppSectionHeader(title: 'Best Retakes', help: 'Best Retakes'),
             const Gap(12),
             for (final (:draft, :loss) in bestRetakes)
               Padding(
@@ -592,27 +547,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
               ),
             const Gap(4),
           ],
-          AppSectionHeader(
-            title: 'Completed Courses',
-            help: const [
-              (
-                'Semesters',
-                'Courses are grouped by the semester you took them, with that semester\u2019s GPA on the right.',
-              ),
-              (
-                'Retake',
-                'Tap a course to pick a retake grade and see how your CGPA would change.',
-              ),
-              (
-                'Reset',
-                'Reset Retake Courses at the bottom clears every retake grade you picked.',
-              ),
-              (
-                'Estimates Only',
-                'Grades come from Connect. What you change here is an estimate and stays on this device.',
-              ),
-            ],
-          ),
+          AppSectionHeader(title: 'Completed Courses', help: 'Retake Courses'),
           const Gap(12),
           for (final MapEntry(key: semester, value: drafts)
               in _completedGroups.entries) ...[
@@ -1151,7 +1086,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       _pickOrType(
         title: current == null ? 'Add Part' : 'Rename $current',
         options: [
-          for (final name in _markPartNames)
+          for (final name in AppContent.markParts)
             if (!used.contains(name)) name,
         ],
         selected: current,
@@ -1249,7 +1184,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       initialChildSize: 0.92,
       actions: [
         AppSheetIconButton(
-          onPressed: () => showAppHelp(context, 'Marks Help', _marksHelp),
+          onPressed: () => showAppHelp(context, 'Marks Help', 'Marks'),
           icon: Icons.help_outline_rounded,
           tooltip: 'Help',
         ),

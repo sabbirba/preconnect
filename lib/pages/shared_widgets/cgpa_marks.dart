@@ -1,59 +1,5 @@
 part of 'package:preconnect/pages/cgpa_calculator.dart';
 
-const List<String> _markPartNames = [
-  'Attendance',
-  'Participation',
-  'Quiz',
-  'Classwork',
-  'Assignment',
-  'Mid',
-  'Final',
-  'Project',
-  'Presentation',
-  'Performance',
-  'Research Report',
-  'Term Paper',
-  'Viva',
-  'Lab',
-  'Lab Attendance',
-  'Lab Performance',
-  'Lab Task',
-  'Lab Assignment',
-  'Lab Quiz',
-  'Lab Report',
-  'Lab Test',
-  'Lab Final',
-  kBonusPart,
-];
-
-const List<(String, String)> _marksHelp = [
-  (
-    'Parts',
-    'Known courses already have their parts. For the rest, tap Add Part, then pick a name and what it is worth. You can change any part later. Save appears when the total is exactly 100.',
-  ),
-  (
-    'Marks',
-    'Type each mark the way you got it, like 21 out of 30. Leave it empty until you have it.',
-  ),
-  (
-    'More Scores',
-    'A quiz starts with four scores. Tap plus to add another, and the bin beside one to delete it.',
-  ),
-  (
-    'Best Count',
-    'Quizzes count the best 3 of 4. If your faculty counts more or fewer, choose how many. The highest ones are used.',
-  ),
-  ('Bonus', 'A Bonus part adds on top of the 100, and the total stops at 100.'),
-  (
-    'Grade',
-    'Until every mark is in, the grade follows your marks so far. Your expected CGPA updates as you type. A grade you pick yourself stays until you change a mark.',
-  ),
-  (
-    'Estimates Only',
-    'Parts for known courses come from past course outlines, so change them if yours differ. Faculty can round or curve marks. Your marks stay on this device.',
-  ),
-];
-
 Future<void> _deleteWithMarks(
   BuildContext context,
   String name,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
@@ -453,7 +454,7 @@ class _IntroCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Made by BRACU Students',
+                AppContent.about.title,
                 style: TextStyle(
                   color: AppPalette.textPrimary(context),
                   fontSize: 18,
@@ -462,11 +463,7 @@ class _IntroCard extends StatelessWidget {
               ),
               const Gap(2),
               Text(
-                'PreConnect is a 100% databaseless, student-run, open-source initiative dedicated to simplifying academic life at BRAC University. '
-                'All data stays securely on your device. '
-                'Everything from class schedules and seat status tracking to campus utilities is created and maintained by BRACU students, for students. '
-                'If you have an idea, spot a bug, or want to help, we would love to hear from you on GitHub. '
-                'You can open an issue, share suggestions, or submit a pull request.',
+                AppContent.about.body,
                 style: TextStyle(color: textSecondary),
               ),
             ],

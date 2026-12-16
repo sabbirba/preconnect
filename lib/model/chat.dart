@@ -701,23 +701,6 @@ class SwapPost {
   String get roomKeyPrefix => 'swap:$id:';
 }
 
-const List<String> lostFoundCategories = <String>[
-  'ID Card',
-  'Phone',
-  'Wallet',
-  'Keys',
-  'Earbuds',
-  'Charger',
-  'Bottle',
-  'Umbrella',
-  'Bag',
-  'Book',
-  'Calculator',
-  'Laptop',
-  'Glasses',
-  'Other',
-];
-
 class LostFoundPost {
   const LostFoundPost({
     required this.id,

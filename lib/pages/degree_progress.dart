@@ -536,28 +536,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                 if (info.headerProgress.isNotEmpty) ...[
                   AppSectionHeader(
                     title: 'Requirement Progress',
-                    help: const [
-                      (
-                        'Requirement Groups',
-                        'Each card is a part of your degree, such as General Education or Program Core.',
-                      ),
-                      (
-                        'Earned Credits',
-                        'The number on the right is the credits you have earned in that group.',
-                      ),
-                      (
-                        'Remaining',
-                        'Below the name you see the credits the group needs and how many are left.',
-                      ),
-                      (
-                        'Progress Bar',
-                        'The bar fills as you earn credits, with the percentage done beside it.',
-                      ),
-                      (
-                        'From Connect',
-                        'These figures come from Connect. Pull down to refresh after grades are published.',
-                      ),
-                    ],
+                    help: 'Requirement Progress',
                   ),
                   const Gap(12),
                   ...info.headerProgress.map((item) {
@@ -684,24 +663,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                   const Gap(16),
                 AppSectionHeader(
                   title: 'Wishlist for Next Semester',
-                  help: const [
-                    (
-                      'Suggestions',
-                      'Courses from your curriculum that you have not passed and are not taking now.',
-                    ),
-                    (
-                      'Prerequisites',
-                      'A course is listed only if it has no prerequisite, or you passed or are taking its prerequisites.',
-                    ),
-                    (
-                      'Order',
-                      'Courses with no prerequisite come first, then required courses before electives.',
-                    ),
-                    (
-                      'Advising',
-                      'Use this as a guide. Offered sections and advising rules decide what you can take.',
-                    ),
-                  ],
+                  help: 'Wishlist',
                 ),
                 const Gap(12),
                 if (wishlistCourses.isEmpty)
@@ -746,20 +708,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                 if (currentSectionsForDisplay.isNotEmpty) ...[
                   AppSectionHeader(
                     title: 'Current Semester Courses',
-                    help: const [
-                      (
-                        'Enrolled Sections',
-                        'The courses you are taking this semester, with your section number on the left.',
-                      ),
-                      (
-                        'Course Line',
-                        'The course code is followed by the semester it belongs to.',
-                      ),
-                      (
-                        'Required or Elective',
-                        'The label on the right shows whether the course is required in your curriculum.',
-                      ),
-                    ],
+                    help: 'Current Courses',
                   ),
                   const Gap(12),
                   ...currentSectionsVisible.map((current) {
@@ -801,20 +750,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                 ],
                 AppSectionHeader(
                   title: 'Completed Courses',
-                  help: const [
-                    (
-                      'Your Record',
-                      'Every course you have finished, sorted by course code.',
-                    ),
-                    (
-                      'Grades',
-                      'Each card shows the grade and credits you earned.',
-                    ),
-                    (
-                      'Retakes',
-                      'To see how a retake could change your CGPA, open CGPA Calculator above.',
-                    ),
-                  ],
+                  help: 'Completed Courses',
                 ),
                 const Gap(12),
                 if (topCourses.isEmpty)

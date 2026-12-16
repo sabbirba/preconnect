@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/features/schedule/application/today_widget.dart';
 import 'package:preconnect/pages/home.dart';
 import 'package:preconnect/pages/home_tab.dart';
@@ -80,6 +81,7 @@ Future<void> main() async {
         _initStorage(),
         _initWidgets(),
         NativeShell.init(),
+        AppContent.loadBundled(),
       ]);
 
       unawaited(CaptiveLoginStore.instance.publishTileReady());

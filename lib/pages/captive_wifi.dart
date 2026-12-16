@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/pages/profile_sections/personal_card.dart';
 import 'package:preconnect/pages/shared_widgets/preconnect_webview.dart';
@@ -805,39 +806,13 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
         return SheetListView(
           children: [
             const AppSheetHeading('How It Works'),
-            ...instructionSteps(context, const [
-              (
-                'Connect to Wi-Fi',
-                'Ensure your device Wi-Fi is turned on and connected to the Student-WiFi network.',
-              ),
-              (
-                'Enter Credentials',
-                'Provide your campus Student ID and Portal password correctly in the input fields.',
-              ),
-              (
-                'Save and Connect',
-                'Tap Save to keep your password on this device. Tap Connect and PreConnect sets up Student-WiFi and signs in to the campus gateway for you. It also signs in on its own and keeps your session active while the app is running. Tap Cancel to stop while it is connecting.',
-              ),
-              (
-                'Disconnect',
-                'While you are signed in, the Connect button becomes Disconnect. Tap it to log out of the portal session immediately.',
-              ),
-            ]),
+            ...instructionSteps(context, AppContent.help('Wi-Fi')),
             const AppSheetHeading('Android Shortcuts', divider: true),
-            ...instructionSteps(context, const [
-              (
-                'Automatic Sign-in',
-                'After you connect once, Android joins Student-WiFi by itself and PreConnect signs you in in the background, even when the app is closed.',
-              ),
-              (
-                'Student-WiFi Tile',
-                'Add the Student-WiFi tile from your quick settings panel. Tap it to log in, or tap again while connected to disconnect. Press and hold it to open this page.',
-              ),
-              (
-                'Tile Messages',
-                'The tile shows Connected, Tap to log in, Logging in, Disconnecting, or Disconnected. Failed, tap to retry means the last attempt did not work. Open PreConnect means your saved password is missing. No Wi-Fi and Not Student-WiFi mean you are not on the Student-WiFi network.',
-              ),
-            ], marker: '•'),
+            ...instructionSteps(
+              context,
+              AppContent.help('Wi-Fi Android'),
+              marker: '•',
+            ),
             const AppSheetHeading('Portal Parameters Explained', divider: true),
             ..._params(const [
               (

@@ -854,16 +854,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                 children: [
                   AppSectionHeader(
                     title: 'Completed',
-                    help: const [
-                      (
-                        'Finished Courses',
-                        'Courses move here once their final exam is over.',
-                      ),
-                      (
-                        'Class Days',
-                        'Each card lists the days the class met, so your weekly routine stays clear.',
-                      ),
-                    ],
+                    help: 'Completed Classes',
                   ),
                   const Gap(12),
                   for (final (row, days) in finishedRows.values)

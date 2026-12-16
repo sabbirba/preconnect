@@ -233,15 +233,7 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
           const Gap(16),
           AppSectionHeader(
             title: data.mine == null ? 'Your Review' : 'Edit Your Review',
-            help: const [
-              ('Rate', 'Tap the stars for each question about this faculty.'),
-              (
-                'Comment',
-                'Write at least the minimum number of characters shown in the box.',
-              ),
-              ('Anonymous', 'Your name is never shown with your review.'),
-              ('Edit Later', 'Come back any time to update your review.'),
-            ],
+            help: 'Faculty Review',
           ),
           const Gap(8),
           AppCard(
@@ -281,7 +273,7 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
         ],
         if (data.locked) ...[
           const Gap(16),
-          const AppSectionHeader(title: 'Comments', help: _commentsHelp),
+          const AppSectionHeader(title: 'Comments', help: 'Faculty Comments'),
           const Gap(8),
           AppCard(
             padding: const EdgeInsets.all(14),
@@ -300,7 +292,7 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
         ],
         if (data.reviews.isNotEmpty) ...[
           const Gap(16),
-          const AppSectionHeader(title: 'Comments', help: _commentsHelp),
+          const AppSectionHeader(title: 'Comments', help: 'Faculty Comments'),
           const Gap(8),
           for (final review in data.reviews)
             _ReviewCard(
@@ -520,9 +512,3 @@ class _ReviewCard extends StatelessWidget {
     );
   }
 }
-
-const _commentsHelp = [
-  ('Classmates', 'Anonymous comments from students who reviewed this faculty.'),
-  ('Unlock', 'Submit your own review from your section chat to read them.'),
-  ('Report', 'Report a comment that is abusive or breaks the rules.'),
-];

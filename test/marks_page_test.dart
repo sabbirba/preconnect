@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/api/course_parts.dart';
 import 'package:preconnect/model/course_marks.dart';
 import 'package:preconnect/model/progress_info.dart';
@@ -60,6 +61,9 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(AppContent.loadBundled);
+
   Future<void> show(WidgetTester tester, List<Section> sections) async {
     tester.view.physicalSize = const Size(430, 3200);
     tester.view.devicePixelRatio = 1;
@@ -342,7 +346,7 @@ void main() {
     unawaited(
       CdnJsonCache.load(
         url: 'https://example.com/course_marks.json',
-        cacheKey: CourseParts.cacheKey,
+        cacheKey: CourseParts.source.cacheKey,
         decode: CourseParts.decode,
         forceRefresh: true,
         client: MockClient((_) async => Response(jsonEncode(courses), 200)),

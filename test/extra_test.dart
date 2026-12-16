@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/api/extra_classes.dart';
 import 'package:preconnect/model/extra_class.dart';
 import 'package:preconnect/model/section_info.dart';
@@ -65,6 +66,9 @@ class _MemoryExtras extends ExtraClassesStore {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(AppContent.loadBundled);
+
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory directory;
   final store = ExtraClassesStore();

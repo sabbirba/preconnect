@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/pages/chat_room.dart';
@@ -591,7 +592,7 @@ class _PostSheetState extends State<_PostSheet> {
   @override
   void initState() {
     super.initState();
-    if (!lostFoundCategories.contains(_category)) _category = null;
+    if (!AppContent.lostFoundCategories.contains(_category)) _category = null;
   }
 
   @override
@@ -613,7 +614,7 @@ class _PostSheetState extends State<_PostSheet> {
       context,
       title: 'Category',
       options: [
-        for (final category in lostFoundCategories)
+        for (final category in AppContent.lostFoundCategories)
           AppSelectOption<String>(
             value: category,
             label: category,

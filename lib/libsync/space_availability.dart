@@ -369,38 +369,9 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
     showAppHelp(
       context,
       'LibSync Instructions',
+      'Library Booking',
       initialChildSize: 0.55,
       compact: true,
-      const [
-        (
-          'Set Booking Settings',
-          'Choose your reservation date and capacity counter at the top of the availability screen.',
-        ),
-        (
-          'Select Space Category',
-          'Filter by room types like Discussion Room, Silent Zone, or Reading Area based on your study needs.',
-        ),
-        (
-          'Pick a Time Slot',
-          'Tap on an available green slot in the room cards. You can reserve individual 30-minute intervals.',
-        ),
-        (
-          'Provide Member IDs',
-          'For group bookings, enter and verify your teammates\' student IDs to confirm the reservation.',
-        ),
-        (
-          'Review Booking',
-          'Once confirmed, your booking details and status will appear under the active bookings view.',
-        ),
-        (
-          'Check In on Campus',
-          'When you arrive at the library, tap the Check In button on your active reservation card. Ensure you are connected to the campus network.',
-        ),
-        (
-          'Cancel Booking',
-          'If your plans change, you can cancel your confirmed reservation from the dashboard to free up slots.',
-        ),
-      ],
     );
   }
 

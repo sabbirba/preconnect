@@ -3,7 +3,7 @@ part of 'package:preconnect/pages/ui_kit.dart';
 Future<void> showAppHelp(
   BuildContext context,
   String title,
-  List<(String, String)> steps, {
+  String topic, {
   double initialChildSize = 0.6,
   bool compact = false,
 }) => showAppBottomSheet<void>(
@@ -11,7 +11,11 @@ Future<void> showAppHelp(
   title: title,
   initialChildSize: initialChildSize,
   builder: (sheetContext, _, _) => SheetListView(
-    children: instructionSteps(sheetContext, steps, compact: compact),
+    children: instructionSteps(
+      sheetContext,
+      AppContent.help(topic),
+      compact: compact,
+    ),
   ),
 );
 

@@ -1212,7 +1212,7 @@ class AppSectionHeader extends StatelessWidget {
   final String title;
   final String? trailing;
   final Color? trailingColor;
-  final List<(String, String)>? help;
+  final String? help;
 
   @override
   Widget build(BuildContext context) {

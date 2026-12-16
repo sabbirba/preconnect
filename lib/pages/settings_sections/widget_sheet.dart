@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/time_utils.dart';
 import 'package:gap/gap.dart';
@@ -185,32 +186,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
         const Gap(10),
         ...instructionSteps(
           context,
-          isAndroid
-              ? const [
-                  (
-                    'Touch & Hold Home Screen',
-                    'Long press any empty area on your home screen.',
-                  ),
-                  ('Select Widgets', 'Tap Widgets from the popup menu.'),
-                  (
-                    'Choose PreConnect',
-                    'Scroll to PreConnect and drag Today\'s Schedule to your home screen.',
-                  ),
-                ]
-              : const [
-                  (
-                    'Touch & Hold Home Screen',
-                    'Long press an empty area on your home screen until apps jiggle.',
-                  ),
-                  (
-                    'Tap the Plus Button',
-                    'Tap the plus button in the top corner of your screen.',
-                  ),
-                  (
-                    'Add PreConnect Widget',
-                    'Search for PreConnect, select your preferred size, and tap Add Widget.',
-                  ),
-                ],
+          AppContent.help(isAndroid ? 'Widget Android' : 'Widget iPhone'),
           compact: true,
           gap: 10,
         ),

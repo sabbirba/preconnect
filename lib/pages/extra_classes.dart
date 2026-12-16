@@ -126,32 +126,12 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
   }
 
   void _showHelp() {
-    showAppHelp(context, 'Extra Classes Help', initialChildSize: 0.65, const [
-      (
-        'Find Classes',
-        'Search by course, section or faculty. Tap Refresh to reload available sections.',
-      ),
-      (
-        'Add Classes',
-        'Tap a section to add all its class days. Matching times share a row; different times stay separate.',
-      ),
-      (
-        'Remove Classes',
-        'Tap a ticked section to remove it. A divider separates your extras from available sections.',
-      ),
-      (
-        'Overlapping Classes',
-        'Time overlaps are allowed, and both classes stay in your routine. Choose which class to attend.',
-      ),
-      (
-        'Faculty Permission',
-        'Always email or contact the section’s faculty member and get their permission before attending.',
-      ),
-      (
-        'Local Routine',
-        'Extras appear in Alarms and stay on this device. They do not change Connect enrolment or exam schedules.',
-      ),
-    ]);
+    showAppHelp(
+      context,
+      'Extra Classes Help',
+      'Extra Classes',
+      initialChildSize: 0.65,
+    );
   }
 
   Future<void> _persist(Future<void> Function() save) async {

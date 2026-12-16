@@ -1,0 +1,235 @@
+{
+  "about": {
+    "title": "Made by BRACU Students",
+    "body": "PreConnect is a student-run, open-source initiative dedicated to simplifying academic life at BRAC University. The marks you enter and the passwords you save stay on your device. Chat, Lost & Found and printing from outside campus use PreConnect's own server, and chat uses your enrolled sections to open the right rooms. Everything from class schedules and seat status tracking to campus utilities is created and maintained by BRACU students, for students. If you have an idea, spot a bug, or want to help, we would love to hear from you on GitHub. You can open an issue, share suggestions, or submit a pull request."
+  },
+  "renamedCourses": {
+    "EMB101": "DEV101"
+  },
+  "lostFoundCategories": [
+    "ID Card",
+    "Phone",
+    "Wallet",
+    "Keys",
+    "Earbuds",
+    "Charger",
+    "Bottle",
+    "Umbrella",
+    "Bag",
+    "Book",
+    "Calculator",
+    "Laptop",
+    "Glasses",
+    "Other"
+  ],
+  "markParts": [
+    "Attendance",
+    "Participation",
+    "Quiz",
+    "Classwork",
+    "Assignment",
+    "Mid",
+    "Final",
+    "Project",
+    "Presentation",
+    "Performance",
+    "Research Report",
+    "Term Paper",
+    "Viva",
+    "Lab",
+    "Lab Attendance",
+    "Lab Performance",
+    "Lab Task",
+    "Lab Assignment",
+    "Lab Quiz",
+    "Lab Report",
+    "Lab Test",
+    "Lab Final",
+    "Bonus"
+  ],
+  "help": {
+    "Attendance": {
+      "Per Course": "Each course shows classes you attended, missed and the total held.",
+      "Percentage": "Attended classes out of total classes held.",
+      "Updates": "Attendance comes from Connect and updates when faculty record it."
+    },
+    "Bank Accounts": {
+      "Any Account": "Pay the payable amount at any branch listed here.",
+      "Due Date": "Pay before the due date on this payslip.",
+      "Keep the Receipt": "Keep your bank receipt until the payment shows in Payments."
+    },
+    "Best Retakes": {
+      "Ranking": "Courses are ranked by how much your CGPA would rise if you retook them and got an A.",
+      "Gain": "The green number is that rise, worked out over your expected credits.",
+      "Try It": "Tap a course to pick a retake grade. The summary, target and trend update at once.",
+      "Left Out": "Courses with an A, or already in your current or planned courses, are not listed.",
+      "Retake Rules": "Check the university retake rules with your advisor before you register."
+    },
+    "CGPA Trend": {
+      "CGPA Line": "The blue line is your CGPA after each semester, with the value above each point.",
+      "Semester GPA": "Green dots are the GPA you earned in that semester alone.",
+      "Projection": "Faded points are your current and planned semesters, worked out from the grades you picked.",
+      "Target": "Once you set a target, a dashed orange line marks it.",
+      "Semesters": "Numbers along the bottom are semester numbers."
+    },
+    "Completed Classes": {
+      "Finished Courses": "Courses move here once their final exam is over.",
+      "Class Days": "Each card lists the days the class met, so your weekly routine stays clear."
+    },
+    "Completed Courses": {
+      "Your Record": "Every course you have finished, sorted by course code.",
+      "Grades": "Each card shows the grade and credits you earned.",
+      "Retakes": "To see how a retake could change your CGPA, open CGPA Calculator above."
+    },
+    "Current Courses": {
+      "Enrolled Sections": "The courses you are taking this semester, with your section number on the left.",
+      "Course Line": "The course code is followed by the semester it belongs to.",
+      "Required or Elective": "The label on the right shows whether the course is required in your curriculum."
+    },
+    "Documents": {
+      "Grade Sheet": "Tap Grade Sheet to download your latest transcript as a PDF from Connect.",
+      "Refresh": "Pull down to load your latest details from Connect."
+    },
+    "Extra Classes": {
+      "Find Classes": "Search by course, section or faculty. Tap Refresh to reload available sections.",
+      "Add Classes": "Tap a section to add all its class days. Matching times share a row; different times stay separate.",
+      "Remove Classes": "Tap a ticked section to remove it. A divider separates your extras from available sections.",
+      "Overlapping Classes": "Time overlaps are allowed, and both classes stay in your routine. Choose which class to attend.",
+      "Faculty Permission": "Always email or contact the section’s faculty member and get their permission before attending.",
+      "Local Routine": "Extras appear in Alarms and stay on this device. They do not change Connect enrolment or exam schedules."
+    },
+    "Faculty Comments": {
+      "Classmates": "Anonymous comments from students who reviewed this faculty.",
+      "Unlock": "Submit your own review from your section chat to read them.",
+      "Report": "Report a comment that is abusive or breaks the rules."
+    },
+    "Faculty Review": {
+      "Rate": "Tap the stars for each question about this faculty.",
+      "Comment": "Write at least the minimum number of characters shown in the box.",
+      "Anonymous": "Your name is never shown with your review.",
+      "Edit Later": "Come back any time to update your review."
+    },
+    "Library Booking": {
+      "Set Booking Settings": "Choose your reservation date and capacity counter at the top of the availability screen.",
+      "Select Space Category": "Filter by room types like Discussion Room, Silent Zone, or Reading Area based on your study needs.",
+      "Pick a Time Slot": "Tap on an available green slot in the room cards. You can reserve individual 30-minute intervals.",
+      "Provide Member IDs": "For group bookings, enter and verify your teammates' student IDs to confirm the reservation.",
+      "Review Booking": "Once confirmed, your booking details and status will appear under the active bookings view.",
+      "Check In on Campus": "When you arrive at the library, tap the Check In button on your active reservation card. Ensure you are connected to the campus network.",
+      "Cancel Booking": "If your plans change, you can cancel your confirmed reservation from the dashboard to free up slots."
+    },
+    "Library Daily Quota": {
+      "Per Category": "Each row is a space category, with how many bookings you have left today.",
+      "Available": "The bar shows what is left out of your daily allowance.",
+      "Resets Daily": "Your quota refills the next day."
+    },
+    "Library Overview": {
+      "Totals": "Your library reservation counts, including confirmed and cancelled bookings.",
+      "By Month": "The chart shows how many reservations you made each month.",
+      "Refresh": "Pull down to load your latest bookings."
+    },
+    "Library Reservations": {
+      "Details": "Each card shows the reservation code, room, category, date, time slot and status.",
+      "Check In": "Check in at the library when your slot starts, on the campus network.",
+      "Cancel": "Cancel a booking you no longer need so others can use the slot."
+    },
+    "Marks": {
+      "Parts": "Known courses already have their parts. For the rest, tap Add Part, then pick a name and what it is worth. You can change any part later. Save appears when the total is exactly 100.",
+      "Marks": "Type each mark the way you got it, like 21 out of 30. Leave it empty until you have it.",
+      "More Scores": "A quiz starts with four scores. Tap plus to add another, and the bin beside one to delete it.",
+      "Best Count": "Quizzes count the best 3 of 4. If your faculty counts more or fewer, choose how many. The highest ones are used.",
+      "Bonus": "A Bonus part adds on top of the 100, and the total stops at 100.",
+      "Grade": "Until every mark is in, the grade follows your marks so far. Your expected CGPA updates as you type. A grade you pick yourself stays until you change a mark.",
+      "Estimates Only": "Parts for known courses come from past course outlines, so change them if yours differ. Faculty can round or curve marks. Your marks stay on this device."
+    },
+    "Payments": {
+      "Paid vs Due": "The chart compares what you have paid with what is still due.",
+      "Payslips": "Tap a payment to open its payslip with courses, amounts and bank accounts.",
+      "From Connect": "Payments update after the university records them."
+    },
+    "Personal Info": {
+      "From Connect": "Your details as recorded in Connect.",
+      "View Only": "PreConnect only shows these details and cannot change them."
+    },
+    "Printer": {
+      "Connect to the Internet": "On campus Wi-Fi your phone talks to the printer directly. Anywhere else, PreConnect sends the job through its print relay, so an internet connection is enough.",
+      "Check Your ID Card": "Your ID card at the top shows who the job is printed for. If it is missing, open Profile and pull down to refresh, then come back.",
+      "Choose Documents": "Pick PDF, JPEG, or PNG files, or tap Blank Page to print one empty sheet. Blank Page replaces any files you already chose.",
+      "Send Print Job": "Tap Print. Files are sent one by one. Print stays off until a file is chosen, your name and student ID are loaded, and the printer or print relay is found.",
+      "Release Document": "Tap your physical ID card on any campus card-reader printer to release and print the files."
+    },
+    "Printer History": {
+      "Print History": "Sent and failed jobs are listed below the Choose and Print buttons (the latest 100). Tap Clear History to remove them.",
+      "Print by Email": "Email PDF, DOCX, PPTX, or XLSX files (up to 25 MB total) from your @g.bracu.ac.bd account to campus.printer@g.bracu.ac.bd. Add #duplex to the subject for double-sided printing. Wait 3 to 5 minutes, then tap your ID card at a campus printer. Jobs expire after 4 hours."
+    },
+    "Printer Options": {
+      "Copies": "Set the number of copies with the minus and plus buttons, or type it directly.",
+      "One Side / Both Sides": "Tap to switch between single-sided and double-sided printing. With 2-in-1, double-sided sheets bind on the short edge.",
+      "Collate": "With several copies, print each full set in order instead of grouping identical pages.",
+      "Pages Per Sheet": "Tap the layout button to cycle \"1-in-1\" (default), \"2-in-1\", \"4-in-1\" and \"Booklet\". Pages are placed on one A4 portrait sheet to save page quota. The layout is built on your phone, so the result is the same on any printer.",
+      "Pages": "Print only part of a document, for example 1-5, 8, 11-13. Blank pages are skipped automatically. If every page you chose is blank, they are printed as they are.",
+      "Preview": "Tap the eye on a file to see exactly how it will print. Swipe or use Previous and Next to move between sheets, and double-tap to zoom. Preview never sends anything to the printer; only the Print button does.",
+      "Photos and PDFs": "JPEG and PNG photos are fitted to an A4 page. Password-protected or damaged PDFs cannot be read; remove the password first.",
+      "Fit Paper / Fit Printable / Edge-to-Edge": "Fit Paper (default) scales the page to the sheet, Fit Printable scales it to the printable area, and Edge-to-Edge turns scaling off. The printer applies this only when your file prints as it is (1-in-1, no page range). With 2-in-1, 4-in-1, Booklet, or a page range, PreConnect fits every page itself and this button does not change the result.",
+      "Finishing": "Tap Finishing to cycle Off, Staple Left, Staple Right, Punch 2 Holes and Punch 3 Holes. One finishing option is used at a time.",
+      "Separate": "Tap Separate to cycle Off, Offset (shifts each printed set sideways), Slip Sheet (adds a blank sheet between jobs) and both together.",
+      "Booklet Printing": "Choose \"Booklet\" on the layout button to arrange pages for folding down the center like a pamphlet. Two-sided printing is used automatically. Missing pages at the end are left blank so the fold lines up."
+    },
+    "Printer Status": {
+      "Scanning": "PreConnect is looking for the campus printer and the print relay.",
+      "Connected": "The campus printer is reachable on your network, or the print relay is online. You can print.",
+      "Not Found": "Neither the campus printer nor the print relay could be reached. Tap the refresh icon or pull down to scan again, or use Print by Email at the bottom of the page.",
+      "Offline": "Your device has no active internet connection."
+    },
+    "Requirement Progress": {
+      "Requirement Groups": "Each card is a part of your degree, such as General Education or Program Core.",
+      "Earned Credits": "The number on the right is the credits you have earned in that group.",
+      "Remaining": "Below the name you see the credits the group needs and how many are left.",
+      "Progress Bar": "The bar fills as you earn credits, with the percentage done beside it.",
+      "From Connect": "These figures come from Connect. Pull down to refresh after grades are published."
+    },
+    "Retake Courses": {
+      "Semesters": "Courses are grouped by the semester you took them, with that semester’s GPA on the right.",
+      "Retake": "Tap a course to pick a retake grade and see how your CGPA would change.",
+      "Reset": "Reset Retake Courses at the bottom clears every retake grade you picked.",
+      "Estimates Only": "Grades come from Connect. What you change here is an estimate and stays on this device."
+    },
+    "Swap Have": {
+      "Your Section": "Pick the section you want to give up.",
+      "From Connect": "The list shows your enrolled sections this semester."
+    },
+    "Swap Want": {
+      "Search": "Search any section this semester.",
+      "Pick Several": "Tap each section you would accept. Tap again to remove it.",
+      "Post": "Tap Post Swap to put your swap on the board for classmates to find.",
+      "Enrolment": "Posting does not change your enrolment in Connect."
+    },
+    "Wi-Fi": {
+      "Connect to Wi-Fi": "Ensure your device Wi-Fi is turned on and connected to the Student-WiFi network.",
+      "Enter Credentials": "Provide your campus Student ID and Portal password correctly in the input fields.",
+      "Save and Connect": "Tap Save to keep your password on this device. Tap Connect and PreConnect sets up Student-WiFi and signs in to the campus gateway for you. It also signs in on its own and keeps your session active while the app is running. Tap Cancel to stop while it is connecting.",
+      "Disconnect": "While you are signed in, the Connect button becomes Disconnect. Tap it to log out of the portal session immediately."
+    },
+    "Wi-Fi Android": {
+      "Automatic Sign-in": "After you connect once, Android joins Student-WiFi by itself and PreConnect signs you in in the background, even when the app is closed.",
+      "Student-WiFi Tile": "Add the Student-WiFi tile from your quick settings panel. Tap it to log in, or tap again while connected to disconnect. Press and hold it to open this page.",
+      "Tile Messages": "The tile shows Connected, Tap to log in, Logging in, Disconnecting, or Disconnected. Failed, tap to retry means the last attempt did not work. Open PreConnect means your saved password is missing. No Wi-Fi and Not Student-WiFi mean you are not on the Student-WiFi network."
+    },
+    "Widget Android": {
+      "Touch & Hold Home Screen": "Long press any empty area on your home screen.",
+      "Select Widgets": "Tap Widgets from the popup menu.",
+      "Choose PreConnect": "Scroll to PreConnect and drag Today's Schedule to your home screen."
+    },
+    "Widget iPhone": {
+      "Touch & Hold Home Screen": "Long press an empty area on your home screen until apps jiggle.",
+      "Tap the Plus Button": "Tap the plus button in the top corner of your screen.",
+      "Add PreConnect Widget": "Search for PreConnect, select your preferred size, and tap Add Widget."
+    },
+    "Wishlist": {
+      "Suggestions": "Courses from your curriculum that you have not passed and are not taking now.",
+      "Prerequisites": "A course is listed only if it has no prerequisite, or you passed or are taking its prerequisites.",
+      "Order": "Courses with no prerequisite come first, then required courses before electives.",
+      "Advising": "Use this as a guide. Offered sections and advising rules decide what you can take."
+    }
+  }
+}

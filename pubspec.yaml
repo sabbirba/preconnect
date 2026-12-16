@@ -60,3 +60,4 @@ flutter:
     - assets/icon.png
     - CHANGELOG.md
     - course_marks.json
+    - app_content.json

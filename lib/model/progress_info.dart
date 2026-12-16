@@ -1,12 +1,10 @@
 import 'package:preconnect/tools/string_utils.dart';
 
-const Map<String, String> _renamedCourseCodes = <String, String>{
-  'EMB101': 'DEV101',
-};
+Map<String, String> renamedCourseCodes = const <String, String>{};
 
 String courseCodeKey(String code) {
   final normalized = code.trim().toUpperCase();
-  return _renamedCourseCodes[normalized] ?? normalized;
+  return renamedCourseCodes[normalized] ?? normalized;
 }
 
 class ProgressInfo {

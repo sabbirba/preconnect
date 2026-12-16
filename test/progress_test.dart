@@ -50,6 +50,8 @@ Map<String, dynamic> _course(
 }
 
 void main() {
+  setUpAll(() => renamedCourseCodes = {'EMB101': 'DEV101'});
+
   group('courseCodeKey', () {
     test('treats renamed course codes as the same course', () {
       expect(courseCodeKey('EMB101'), courseCodeKey('DEV101'));
