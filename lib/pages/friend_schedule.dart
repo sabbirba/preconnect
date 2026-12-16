@@ -491,7 +491,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
               );
             },
           ),
-          const Gap(22),
+          const Gap(16),
           AppSectionHeader(
             title: 'Friends',
             trailing: '$totalFriends $scheduleWord',

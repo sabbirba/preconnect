@@ -1,2 +1,2 @@
-• CGPA Calculator: add your marks for each current course to see the grade you are on track for and what you need in the final. Parts start from the course outline, with best count, labs and bonus.
-• One consistent look and wording on every page, tap anywhere outside a field to close the keyboard, clearer error messages, and Events no longer lists classes on public holidays.
+• CGPA Calculator: add your marks for each current course to see the grade you are on track for and what you need in the final. Parts start from the course outline, with best count and labs.
+• Chat: take a photo with your camera right from the share menu, and no more empty space above the message box.

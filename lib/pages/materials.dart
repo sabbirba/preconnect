@@ -560,7 +560,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
           ..._stepButtons('sources', sources.length),
           if (courses.isNotEmpty)
             const Padding(
-              padding: EdgeInsets.fromLTRB(0, 8, 0, 0),
+              padding: EdgeInsets.only(top: 4),
               child: AppSectionTitle(title: 'Courses'),
             ),
           for (final item in _page('courses', courses))

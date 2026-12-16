@@ -324,7 +324,7 @@ class _BusSectionFrame extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 10),
+          padding: const EdgeInsets.only(bottom: 12),
           child: AppSectionTitle(title: title),
         ),
         child,

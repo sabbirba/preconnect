@@ -408,7 +408,7 @@ class _DevsPageState extends State<DevsPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const AppSectionTitle(title: 'People Behind It'),
-        const Gap(8),
+        const Gap(12),
         if (_contributors.isEmpty && _contributorsLoading)
           const AppLoading()
         else
@@ -422,7 +422,7 @@ class _DevsPageState extends State<DevsPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const AppSectionTitle(title: 'Sponsored'),
-        const Gap(8),
+        const Gap(12),
         _SponsoredStrip(sponsors: _sponsors),
       ],
     );
@@ -437,7 +437,7 @@ class _DevsPageState extends State<DevsPage> {
 }
 
 const _contributorsCacheKey = 'devs_contributors_v3';
-const double _sectionGap = 20;
+const double _sectionGap = 16;
 
 class _IntroCard extends StatelessWidget {
   const _IntroCard();

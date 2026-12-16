@@ -502,7 +502,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
               child: _buildCurrentCourseCard(context, draft),
             );
           }),
-          const Gap(16),
+          const Gap(4),
           Row(
             children: [
               const Expanded(child: AppSectionTitle(title: 'Planned Courses')),
@@ -526,7 +526,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
               child: _buildRetakeCourseCard(context, draft),
             );
           }),
-          const Gap(16),
+          const Gap(4),
           if (bestRetakes.isNotEmpty) ...[
             AppSectionHeader(
               title: 'Best Retakes',
@@ -1356,15 +1356,11 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     _CurrentCourseDraft draft,
   ) {
     final isRetake = _completedEffectiveCodes.contains(draft.codeValue);
-    final marks = draft.marks;
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: () => _openCurrentCourse(draft),
       child: AppCard(
         child: _buildCourseCard(
-          trailingNote: marks != null && marks.hasMarks
-              ? '${formatMarks(marks.total())} of ${formatMarks(marks.gradedWeight)}'
-              : null,
           badgeLabel: draft.grade,
           codeLine: draft.codeValue,
           titleLine: draft.titleValue,

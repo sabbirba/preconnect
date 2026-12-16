@@ -119,7 +119,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await close(tester);
     expect(badge(tester), 'B');
-    expect(find.text('46 of 60'), findsOneWidget);
+    expect(find.text('46 of 60'), findsNothing);
 
     await show(tester, [_section('HUM101')]);
     expect(badge(tester), 'B');
@@ -202,7 +202,7 @@ void main() {
     await tester.tap(find.text('Best 2').last);
     await _settle(tester);
     expect(find.text('Best 2 of 5'), findsOneWidget);
-    await tester.drag(find.text('Quiz 5'), const Offset(-380, 0));
+    await tester.tap(find.byTooltip('Delete Quiz 5'));
     await _settle(tester);
     expect(find.text('Quiz 5'), findsNothing);
     expect(find.text('Best 2 of 4'), findsOneWidget);
@@ -219,6 +219,15 @@ void main() {
     await _settle(tester);
     expect(find.text('Worth 10'), findsOneWidget);
     expect(find.text('No Marks Yet'), findsOneWidget);
+
+    await enter(tester, [(2, '9')]);
+    await tester.tap(find.byTooltip('Delete Quiz 1'));
+    await _settle(tester);
+    expect(find.text('Delete Quiz 1?'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await _settle(tester);
+    expect(find.text('Quiz 4'), findsNothing);
+    expect(find.text('Best 2 of 3'), findsOneWidget);
 
     await enter(tester, [(0, '5')]);
     await tester.tap(find.byTooltip('Delete Attendance'));

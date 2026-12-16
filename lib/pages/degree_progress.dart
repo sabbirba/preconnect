@@ -532,7 +532,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                 ),
                 const Gap(12),
                 const GradeSheetCard(),
-                const Gap(12),
+                const Gap(16),
                 if (info.headerProgress.isNotEmpty) ...[
                   AppSectionHeader(
                     title: 'Requirement Progress',
@@ -681,7 +681,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                   ),
                 if (info.majorOptions.isNotEmpty ||
                     info.minorOptions.isNotEmpty)
-                  const Gap(12),
+                  const Gap(16),
                 AppSectionHeader(
                   title: 'Wishlist for Next Semester',
                   help: const [

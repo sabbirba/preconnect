@@ -422,6 +422,7 @@ class _ExamScheduleState extends State<ExamSchedule>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (showHeader) ...[
+                        if (children.isNotEmpty) const Gap(4),
                         AppSectionHeader(
                           title: dateLabel,
                           trailing: label,
@@ -429,7 +430,7 @@ class _ExamScheduleState extends State<ExamSchedule>
                             isFinal: !isMidterm,
                           ),
                         ),
-                        const Gap(8),
+                        const Gap(12),
                       ],
                       Material(
                         color: Colors.transparent,

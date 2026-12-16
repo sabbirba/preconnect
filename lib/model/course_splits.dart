@@ -14,7 +14,7 @@ const Map<String, String> kCourseSplits = <String, String>{
   'CSE221':
       'Quiz 20 best 3 of 4, Assignment 5, Mid 20, Lab Assignment 5, Lab Quiz 20 best 3 of 4, Final 30',
   'CSE230':
-      'Attendance 5, Quiz 20 best 3 of 5, Assignment 10 of 3, Mid 30 from 50, Final 35 from 50, Bonus 6.5',
+      'Attendance 5, Quiz 20 best 3 of 5, Assignment 10 of 3, Mid 30 from 50, Final 35 from 50',
   'CSE250':
       'Attendance 5, Quiz 15 best 3 of 4, Assignment 5, Mid 25, Lab Attendance 2, Lab Performance 5, Lab Report 6 of 2, Lab Test 12 of 2, Final 25',
   'CSE251':

@@ -705,7 +705,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                       color: AppPalette.primary,
                     ),
                   ),
-                  const Gap(6),
+                  const Gap(4),
                 ],
               ),
             );
@@ -820,7 +820,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                   ),
                   const Gap(12),
                   ...scheduleWidgets,
-                  const Gap(6),
+                  const Gap(4),
                 ],
               ),
             );

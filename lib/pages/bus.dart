@@ -210,16 +210,16 @@ class _BusPageState extends State<BusPage> {
               ];
             }),
           if (outbound != null) ...[
-            const Gap(20),
+            const Gap(16),
             _OutboundTripsCard(outbound: outbound),
           ],
-          if (fares.isNotEmpty) ...[const Gap(20), _FareCard(fares: fares)],
+          if (fares.isNotEmpty) ...[const Gap(16), _FareCard(fares: fares)],
           if (contacts.isNotEmpty) ...[
-            const Gap(20),
+            const Gap(16),
             _ContactsCard(contacts: contacts),
           ],
           if (instructions.isNotEmpty) ...[
-            const Gap(20),
+            const Gap(16),
             _GeneralInstructionsCard(instructions: instructions),
           ],
         ],

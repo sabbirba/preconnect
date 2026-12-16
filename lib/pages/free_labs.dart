@@ -353,7 +353,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                       ),
                     );
                   }),
-                  const Gap(6),
+                  const Gap(4),
                 ],
               ),
             );
@@ -973,7 +973,7 @@ class _CompactRoomRow extends StatelessWidget {
           time: _adjustedTimeRange(slot.startTime, slot.endTime, isRamadan),
           room: slot.dominantProgramCode.isEmpty
               ? slot.roomName
-              : slot.dominantProgramCode,
+              : slot.dominantProgramCode.replaceAll(', ', ',\u00a0'),
           consumed: slot.statusLabel,
         ),
       ),

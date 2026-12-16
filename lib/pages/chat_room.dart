@@ -654,12 +654,10 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     }
   }
 
-  Future<void> _pickImages() async {
-    final maxPhotos = _chat.settings.value.maxPhotos;
-    final files = await ImagePicker().pickMultiImage(limit: maxPhotos);
-    final room = maxPhotos - _images.length;
-    final picked = await Future.wait(
-      files.take(room).map((file) => file.readAsBytes()),
+  Future<void> _addPhotos(ImageSource source) async {
+    final picked = await pickPhotos(
+      source,
+      limit: _chat.settings.value.maxPhotos - _images.length,
     );
     if (picked.isNotEmpty && mounted) {
       setState(() => _images = <Uint8List>[..._images, ...picked]);
@@ -1151,13 +1149,14 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         }
 
         final options = <Widget>[
-          _AttachOption(
-            icon: Icons.photo_library_outlined,
-            label: 'Photos',
-            onTap: photosFull || _pdfs.isNotEmpty
-                ? null
-                : () => pick(_pickImages),
-          ),
+          for (final (source, icon, label) in photoSources)
+            _AttachOption(
+              icon: icon,
+              label: label,
+              onTap: photosFull || _pdfs.isNotEmpty
+                  ? null
+                  : () => pick(() => _addPhotos(source)),
+            ),
           if (settings.pdfsEnabled)
             _AttachOption(
               icon: Icons.picture_as_pdf_outlined,
@@ -1352,7 +1351,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
           center: _olderKey,
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               sliver: SliverList.builder(
                 itemCount: newerCount + (_loadingNewer ? 1 : 0),
                 itemBuilder: (context, index) => index == newerCount
@@ -1362,7 +1361,12 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             ),
             SliverPadding(
               key: _olderKey,
-              padding: EdgeInsets.fromLTRB(12, 6, 12, AppTopInset.of(context)),
+              padding: EdgeInsets.fromLTRB(
+                12,
+                AppTopInset.of(context) + 8,
+                12,
+                0,
+              ),
               sliver: SliverList.builder(
                 itemCount: split + (_loadingOlder ? 1 : 0),
                 itemBuilder: (context, index) => index == split
@@ -1447,7 +1451,12 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     final textSecondary = AppPalette.textSecondary(context);
     return TextFieldTapRegion(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+        padding: EdgeInsets.fromLTRB(
+          12,
+          4,
+          12,
+          MediaQuery.paddingOf(context).bottom > 0 ? 0 : 8,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2000,6 +2009,35 @@ class _PhotoViewerState extends State<_PhotoViewer> {
           ),
       ],
     );
+  }
+}
+
+List<(ImageSource, IconData, String)> get photoSources => [
+  if (ImagePicker().supportsImageSource(ImageSource.camera))
+    (ImageSource.camera, Icons.photo_camera_outlined, 'Camera'),
+  (ImageSource.gallery, Icons.photo_library_outlined, 'Photos'),
+];
+
+Future<List<Uint8List>> pickPhotos(
+  ImageSource source, {
+  required int limit,
+}) async {
+  if (limit <= 0) return const [];
+  final picker = ImagePicker();
+  try {
+    final files = source == ImageSource.camera
+        ? [?await picker.pickImage(source: source)]
+        : await picker.pickMultiImage(limit: limit > 1 ? limit : 2);
+    return await Future.wait(
+      files.take(limit).map((file) => file.readAsBytes()),
+    );
+  } on PlatformException catch (error) {
+    showAppBanner(
+      error.code.contains('denied')
+          ? 'Allow ${source == ImageSource.camera ? 'camera' : 'photo'} access in Settings.'
+          : 'Could not add the photo.',
+    );
+    return const [];
   }
 }
 

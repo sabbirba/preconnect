@@ -604,17 +604,8 @@ class _PostSheetState extends State<_PostSheet> {
   }
 
   Future<void> _addPhotos(ImageSource source) async {
-    final picker = ImagePicker();
-    final left = _maxPhotos - _photos.length;
-    if (left <= 0) return;
-    final files = source == ImageSource.camera
-        ? [?await picker.pickImage(source: ImageSource.camera)]
-        : await picker.pickMultiImage(limit: left > 1 ? left : 2);
-    final bytes = await Future.wait(
-      files.take(left).map((file) => file.readAsBytes()),
-    );
-    if (!mounted || bytes.isEmpty) return;
-    setState(() => _photos.addAll(bytes));
+    final picked = await pickPhotos(source, limit: _maxPhotos - _photos.length);
+    if (mounted && picked.isNotEmpty) setState(() => _photos.addAll(picked));
   }
 
   Future<void> _pickCategory() async {
@@ -804,21 +795,17 @@ class _PostSheetState extends State<_PostSheet> {
           const Gap(12),
           Row(
             children: [
-              Expanded(
-                child: AppActionButton(
-                  label: 'Camera',
-                  icon: Icons.photo_camera_outlined,
-                  onPressed: () => _addPhotos(ImageSource.camera),
+              for (final (i, (source, icon, label))
+                  in photoSources.indexed) ...[
+                if (i > 0) const Gap(8),
+                Expanded(
+                  child: AppActionButton(
+                    label: label,
+                    icon: icon,
+                    onPressed: () => _addPhotos(source),
+                  ),
                 ),
-              ),
-              const Gap(8),
-              Expanded(
-                child: AppActionButton(
-                  label: 'Gallery',
-                  icon: Icons.photo_library_outlined,
-                  onPressed: () => _addPhotos(ImageSource.gallery),
-                ),
-              ),
+              ],
             ],
           ),
         ],

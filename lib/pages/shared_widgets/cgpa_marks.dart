@@ -37,7 +37,7 @@ const List<(String, String)> _marksHelp = [
   ),
   (
     'More Scores',
-    'Tap plus to add another quiz or assignment, and swipe one left to delete it.',
+    'Tap plus to add another quiz or assignment, and the bin beside one to delete it.',
   ),
   (
     'Best Count',
@@ -111,20 +111,37 @@ class _MarksEditorState extends State<_MarksEditor> {
     }
   }
 
-  Future<void> _deletePart(int index) async {
-    final part = _marks.parts[index];
-    if (part.graded == 0) {
-      _reshape(_marks.removePart(index));
+  Future<void> _delete(
+    String name,
+    CourseMarks next, {
+    required bool asks,
+  }) async {
+    if (!asks) {
+      _reshape(next);
       return;
     }
     await showAppConfirmationWithActionDialog(
       context,
       icon: Icons.delete_outline_rounded,
-      title: 'Delete ${part.name}?',
-      message: 'This removes ${part.name} and the marks you added to it.',
+      title: 'Delete $name?',
+      message: 'This removes $name and the marks you added to it.',
       confirmLabel: 'Delete',
       confirmColor: AppPalette.danger,
-      onConfirm: () async => _reshape(_marks.removePart(index)),
+      onConfirm: () async => _reshape(next),
+    );
+  }
+
+  void _deletePart(int index) {
+    final part = _marks.parts[index];
+    _delete(part.name, _marks.removePart(index), asks: part.graded > 0);
+  }
+
+  void _deleteScore(int index, int score) {
+    final part = _marks.parts[index];
+    _delete(
+      '${part.name} ${score + 1}',
+      _marks.replace(index, part.removeScore(score)),
+      asks: part.scores[score].got != null,
     );
   }
 
@@ -142,6 +159,7 @@ class _MarksEditorState extends State<_MarksEditor> {
             onRename: () => _rename(i),
             onReweigh: () => _reweigh(i),
             onDelete: () => _deletePart(i),
+            onDeleteScore: (score) => _deleteScore(i, score),
             onChanged: (part) => widget.onChanged(_marks.replace(i, part)),
             onReshaped: (part) => _reshape(_marks.replace(i, part)),
           ),
@@ -253,6 +271,13 @@ class _MarksSummary extends StatelessWidget {
   }
 }
 
+Widget _deleteButton(String name, VoidCallback onTap) => AppGlassIconButton(
+  icon: Icons.delete_outline_rounded,
+  tooltip: 'Delete $name',
+  color: AppPalette.danger,
+  onTap: onTap,
+);
+
 class _MarkPartCard extends StatelessWidget {
   const _MarkPartCard({
     super.key,
@@ -260,6 +285,7 @@ class _MarkPartCard extends StatelessWidget {
     required this.onRename,
     required this.onReweigh,
     required this.onDelete,
+    required this.onDeleteScore,
     required this.onChanged,
     required this.onReshaped,
   });
@@ -268,6 +294,7 @@ class _MarkPartCard extends StatelessWidget {
   final VoidCallback onRename;
   final VoidCallback onReweigh;
   final VoidCallback onDelete;
+  final ValueChanged<int> onDeleteScore;
   final ValueChanged<MarkPart> onChanged;
   final ValueChanged<MarkPart> onReshaped;
 
@@ -318,12 +345,7 @@ class _MarkPartCard extends StatelessWidget {
                 onTap: count >= 12 ? null : () => onReshaped(part.addScore()),
               ),
               const Gap(8),
-              AppGlassIconButton(
-                icon: Icons.delete_outline_rounded,
-                tooltip: 'Delete ${part.name}',
-                color: AppPalette.danger,
-                onTap: onDelete,
-              ),
+              _deleteButton(part.name, onDelete),
             ],
           ),
           const Gap(10),
@@ -363,15 +385,11 @@ class _MarkPartCard extends StatelessWidget {
             ),
             for (var i = 0; i < count; i++) ...[
               const Gap(10),
-              AppSwipeDelete(
-                key: ValueKey(i),
-                radius: 14,
-                onDelete: () async => onReshaped(part.removeScore(i)),
-                child: _ScoreRow(
-                  name: '${part.name} ${i + 1}',
-                  score: part.scores[i],
-                  onChanged: (score) => onChanged(part.withScore(i, score)),
-                ),
+              _ScoreRow(
+                name: '${part.name} ${i + 1}',
+                score: part.scores[i],
+                onChanged: (score) => onChanged(part.withScore(i, score)),
+                onDelete: () => onDeleteScore(i),
               ),
             ],
           ],
@@ -387,12 +405,14 @@ class _ScoreRow extends StatefulWidget {
     required this.score,
     required this.onChanged,
     this.leading,
+    this.onDelete,
   });
 
   final String name;
   final Widget? leading;
   final MarkScore score;
   final ValueChanged<MarkScore> onChanged;
+  final VoidCallback? onDelete;
 
   @override
   State<_ScoreRow> createState() => _ScoreRowState();
@@ -465,6 +485,10 @@ class _ScoreRowState extends State<_ScoreRow> {
                 ),
           ),
         ),
+        if (widget.onDelete case final onDelete?) ...[
+          _deleteButton(widget.name, onDelete),
+          const Gap(8),
+        ],
         _field(_got, '${widget.name} received', isError: widget.score.isOver),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),

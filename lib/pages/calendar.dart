@@ -178,7 +178,7 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
           Widget section(DateTime date) {
             final dateItems = grouped[date]!;
             return Padding(
-              padding: const EdgeInsets.only(bottom: 18),
+              padding: const EdgeInsets.only(bottom: 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
