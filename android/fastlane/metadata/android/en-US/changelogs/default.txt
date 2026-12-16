@@ -1,2 +1,3 @@
 • CGPA Calculator: add your marks for each current course to see the grade you are on track for and what you need in the final. Parts start from the course outline, with best count and labs.
 • Chat: take a photo with your camera right from the share menu, and no more empty space above the message box.
+• Home screen widget: when a class ends, the next one takes its place on iPhone, and Android scrolls to your current class.

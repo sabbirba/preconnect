@@ -9,6 +9,7 @@ Entries are written for students, not developers — plain language, no commit h
 
 - CGPA Calculator: add your marks for each current course to see the grade you are on track for and what you need in the final. Parts start from the course outline, with best count and labs.
 - Chat: take a photo with your camera right from the share menu, and no more empty space above the message box.
+- Home screen widget: when a class ends, the next one takes its place on iPhone, and Android scrolls to your current class.
 - One consistent look and wording on every page, tap anywhere outside a field to close the keyboard, clearer error messages, and Events no longer lists classes on public holidays.
 - CGPA Calculator: set a target CGPA and see the average you need, a chart of your CGPA and semester GPA, and the best courses to retake.
 - iPhone alarms: class and exam alarms now ring like real alarms, even on silent, with a 15-minute countdown on the Lock Screen. Set your old alarms once more after updating.

@@ -53,13 +53,6 @@ struct TodayWidgetEntryView: View {
   @Environment(\.widgetFamily) private var family
   var entry: TodayWidgetProvider.Entry
 
-  private var visibleItems: [TodayWidgetItem] {
-    let limit = family == .systemMedium ? 2 : 4
-    return Array(entry.items.prefix(limit))
-  }
-
-  private var hiddenCount: Int { entry.items.count - visibleItems.count }
-
   private var emptyItem: TodayWidgetItem {
     TodayWidgetItem(
       badge: "--", title: "No Classes Today",
@@ -108,13 +101,14 @@ struct TodayWidgetEntryView: View {
   }
 
   var body: some View {
+    let rows = entry.rows(limit: family == .systemMedium ? 2 : 4)
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .center, spacing: 8) {
         titleLink
         dayPager
       }
 
-      ForEach(Array(visibleItems.enumerated()), id: \.offset) { index, item in
+      ForEach(Array(rows.shown.enumerated()), id: \.offset) { index, item in
         if index > 0 {
           Divider()
         }
@@ -124,16 +118,16 @@ struct TodayWidgetEntryView: View {
         .buttonStyle(.plain)
       }
 
-      if visibleItems.isEmpty {
+      if rows.shown.isEmpty {
         Link(destination: openAppURL) {
           TodayWidgetCard(item: emptyItem)
         }
         .buttonStyle(.plain)
       }
 
-      if hiddenCount > 0 && family != .systemMedium {
+      if rows.more > 0 && family != .systemMedium {
         Link(destination: openAppURL) {
-          Text("+\(hiddenCount) more")
+          Text("+\(rows.more) more")
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(Color.secondary)
             .frame(maxWidth: .infinity)

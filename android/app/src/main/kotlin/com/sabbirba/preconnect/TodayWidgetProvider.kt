@@ -103,6 +103,8 @@ class TodayWidgetProvider : HomeWidgetProvider() {
                     }
                 views.setRemoteAdapter(R.id.today_list, listIntent)
             }
+            val current = state.items.indexOfFirst { it in state.highlighted }
+            if (current >= 0) views.setScrollPosition(R.id.today_list, current)
             views.setEmptyView(R.id.today_list, R.id.today_empty)
             views.setOnClickPendingIntent(R.id.today_empty, openAppIntent)
             views.setPendingIntentTemplate(R.id.today_list, openAppIntent)

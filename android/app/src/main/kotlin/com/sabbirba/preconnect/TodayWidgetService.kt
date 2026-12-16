@@ -53,6 +53,7 @@ private class TodayWidgetItemsFactory(
         val state = TodayWidgetState.load(widgetData, Calendar.getInstance())
         clear = widgetData.getBoolean(TodayWidgetState.CLEAR, false)
         items = state.items
+        highlighted = state.highlighted
     }
 
     override fun onDestroy() {}

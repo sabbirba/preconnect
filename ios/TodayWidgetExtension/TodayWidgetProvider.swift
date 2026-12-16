@@ -66,10 +66,27 @@ struct TodayWidgetEntry: TimelineEntry {
   var canGoBack: Bool { offset > todayWidgetMinDayOffset }
   var canGoForward: Bool { offset < todayWidgetMaxDayOffset }
 
+  private var nowMinutes: Int {
+    let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+    return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+  }
+
+  func rows(limit: Int) -> (shown: [TodayWidgetItem], more: Int) {
+    let nowMinutes = nowMinutes
+    var surplus = items.count - limit
+    let kept = items.filter { item in
+      guard surplus > 0, offset == 0, item.hasTime, item.endMinutes <= nowMinutes else {
+        return true
+      }
+      surplus -= 1
+      return false
+    }
+    return (Array(kept.prefix(limit)), max(surplus, 0))
+  }
+
   func isHighlighted(_ item: TodayWidgetItem) -> Bool {
     guard offset == 0, item.hasTime else { return false }
-    let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-    let nowMinutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    let nowMinutes = nowMinutes
     let isRunning = { (slot: TodayWidgetItem) in
       slot.hasTime && (slot.startMinutes..<slot.endMinutes).contains(nowMinutes)
     }
