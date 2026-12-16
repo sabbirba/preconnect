@@ -2086,7 +2086,6 @@ class _PrinterPreferencesPanel extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 420;
         final gap = compact ? 6.0 : 8.0;
-        final controlHeight = compact ? 36.0 : 40.0;
         final controlFont = compact ? 16.0 : 18.0;
         final toggleFont = compact ? 13.0 : 14.0;
         final togglePadding = EdgeInsets.symmetric(
@@ -2100,7 +2099,7 @@ class _PrinterPreferencesPanel extends StatelessWidget {
             Expanded(
               flex: 32,
               child: Container(
-                height: controlHeight,
+                height: 44,
                 decoration: AppGlass.decorate(
                   context,
                   BoxDecoration(

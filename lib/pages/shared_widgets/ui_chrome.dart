@@ -94,6 +94,7 @@ class AppPageScaffold extends StatelessWidget {
     this.onHeaderTap,
     this.subtitleColor,
     this.pullToRefresh = false,
+    this.underHeader = false,
   });
 
   final String title;
@@ -102,6 +103,7 @@ class AppPageScaffold extends StatelessWidget {
   final Widget? iconWidget;
   final Widget body;
   final bool pullToRefresh;
+  final bool underHeader;
   final List<Widget> actions;
   final bool showMenu;
   final bool showBack;
@@ -159,85 +161,235 @@ class AppPageScaffold extends StatelessWidget {
   bool get _pulls =>
       pullToRefresh || body is AppRefreshList || body is AppRefreshScroll;
 
+  bool get _slides =>
+      AppGlass.enabled &&
+      (underHeader || body is AppRefreshList || body is AppRefreshScroll);
+
+  Widget _content(Widget? header) {
+    if (header != null) return _frame(header, HeaderActionButton.size + 4);
+    return ValueListenableBuilder<double>(
+      valueListenable: NativeShell.barHeight,
+      builder: (context, height, _) => _frame(const SizedBox.shrink(), height),
+    );
+  }
+
+  Widget _frame(Widget header, double height) => _slides
+      ? AppUnderHeader(height: height, header: header, child: body)
+      : Column(
+          children: [
+            SizedBox(height: height, child: header),
+            Expanded(child: _StatusBarScroll(child: body)),
+          ],
+        );
+
   Widget _scaffold(BuildContext context, bool native) {
     final overlayStyle = AppPalette.overlayStyle(context);
+    final header = native
+        ? null
+        : Padding(
+            padding: showBack
+                ? const EdgeInsets.fromLTRB(10, 2, 14, 2)
+                : const EdgeInsets.fromLTRB(14, 2, 14, 2),
+            child: _PageHeader(
+              title: title,
+              subtitle: subtitle,
+              icon: icon,
+              iconWidget: iconWidget,
+              actions: actions,
+              pullToRefresh: _pulls,
+              showMenu: showMenu,
+              showBack: showBack,
+              onHeaderTap: onHeaderTap,
+              subtitleColor: subtitleColor,
+            ),
+          );
     return ValueListenableBuilder(
       valueListenable: HomeCardPreferences.decorationNotifier,
       builder: (BuildContext context, decorationsEnabled, Widget? child) {
         return Scaffold(
           backgroundColor: Colors.transparent,
-          body: Stack(
-            children: [
-              Positioned.fill(
-                child: Container(
-                  decoration: AppPalette.backdrop(
-                    context,
-                    decorated: decorationsEnabled,
-                  ),
-                ),
-              ),
-              AnnotatedRegion<SystemUiOverlayStyle>(
-                value: overlayStyle,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: SafeArea(
-                    bottom: !AppGlass.enabled,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        if (decorationsEnabled) ...pageDecorations(context),
-                        Column(
-                          children: [
-                            if (native)
-                              ValueListenableBuilder<double>(
-                                valueListenable: NativeShell.barHeight,
-                                builder: (context, height, _) =>
-                                    SizedBox(height: height),
-                              )
-                            else
-                              Padding(
-                                padding: showBack
-                                    ? const EdgeInsets.fromLTRB(10, 2, 14, 2)
-                                    : const EdgeInsets.fromLTRB(14, 2, 14, 2),
-                                child: _PageHeader(
-                                  title: title,
-                                  subtitle: subtitle,
-                                  icon: icon,
-                                  iconWidget: iconWidget,
-                                  actions: actions,
-                                  pullToRefresh: _pulls,
-                                  showMenu: showMenu,
-                                  showBack: showBack,
-                                  onHeaderTap: onHeaderTap,
-                                  subtitleColor: subtitleColor,
-                                ),
-                              ),
-                            Expanded(
-                              child:
-                                  !AppGlass.enabled ||
-                                      body is AppRefreshList ||
-                                      body is AppRefreshScroll
-                                  ? body
-                                  : SafeArea(
-                                      top: false,
-                                      left: false,
-                                      right: false,
-                                      child: body,
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ],
+          body: ClipRect(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Container(
+                    decoration: AppPalette.backdrop(
+                      context,
+                      decorated: decorationsEnabled,
                     ),
                   ),
                 ),
-              ),
-            ],
+                AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: overlayStyle,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: SafeArea(
+                      top: !_slides,
+                      bottom: !AppGlass.enabled,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          if (decorationsEnabled)
+                            Positioned.fill(
+                              child: SafeArea(
+                                bottom: false,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: pageDecorations(context),
+                                ),
+                              ),
+                            ),
+                          _content(header),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
+}
+
+class AppUnderHeader extends StatelessWidget {
+  const AppUnderHeader({
+    super.key,
+    this.height = 0,
+    this.header,
+    required this.child,
+  });
+
+  final double height;
+  final Widget? header;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final inset = top + height;
+    final color = AppPalette.bgTop(context);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: AppTopInset(
+              value: inset,
+              child: _StatusBarScroll(child: child),
+            ),
+          ),
+        ),
+        if (inset > 0)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: inset + 8,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.84, 1],
+                    colors: [
+                      color.withValues(alpha: 0.98),
+                      color.withValues(alpha: 0.93),
+                      color.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (header != null)
+          Positioned(
+            top: top,
+            left: 0,
+            right: 0,
+            height: height,
+            child: header!,
+          ),
+      ],
+    );
+  }
+}
+
+class _StatusBarScroll extends StatefulWidget {
+  const _StatusBarScroll({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_StatusBarScroll> createState() => _StatusBarScrollState();
+}
+
+class _StatusBarScrollState extends State<_StatusBarScroll>
+    with WidgetsBindingObserver {
+  ScrollableState? _scrollable;
+
+  @override
+  void initState() {
+    super.initState();
+    if (appCupertino) WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void handleStatusBarTap() {
+    final scrollable = _scrollable;
+    if (scrollable == null || !scrollable.mounted) return;
+    if (!TickerMode.valuesOf(context).enabled) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final position = scrollable.position;
+    position.animateTo(
+      position.pixels > 0 ? 0 : position.minScrollExtent,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    final source = notification.context;
+    if (notification.depth == 0 &&
+        notification.metrics.axisDirection == AxisDirection.down &&
+        source != null) {
+      _scrollable = Scrollable.maybeOf(source);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => appCupertino
+      ? NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: widget.child,
+        )
+      : widget.child;
+}
+
+class AppTopInset extends InheritedWidget {
+  const AppTopInset({super.key, required this.value, required super.child});
+
+  final double value;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppTopInset>()?.value ?? 0;
+
+  static double read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppTopInset>()?.value ?? 0;
+
+  @override
+  bool updateShouldNotify(AppTopInset oldWidget) => value != oldWidget.value;
 }
 
 List<NativeAction>? nativeHeaderActions(
@@ -1027,6 +1179,27 @@ class AppSectionTitle extends StatelessWidget {
   }
 }
 
+class AppSpreadRow extends StatelessWidget {
+  const AppSpreadRow({super.key, required this.start, required this.end});
+
+  final Widget start;
+  final Widget end;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: constraints.maxWidth),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [start, const Gap(12), end],
+        ),
+      ),
+    ),
+  );
+}
+
 class AppSectionHeader extends StatelessWidget {
   const AppSectionHeader({
     super.key,
@@ -1045,12 +1218,16 @@ class AppSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final trailing = this.trailing;
     final help = this.help;
+    if (trailing != null) {
+      return AppSpreadRow(
+        start: AppSectionTitle(title: title),
+        end: AppSectionTitle(title: trailing, color: trailingColor),
+      );
+    }
     return Row(
       children: [
         Expanded(child: AppSectionTitle(title: title)),
-        if (trailing != null)
-          AppSectionTitle(title: trailing, color: trailingColor)
-        else if (help != null)
+        if (help != null)
           AppGlassIconButton(
             icon: Icons.help_outline_rounded,
             tooltip: 'Help',
@@ -1438,12 +1615,15 @@ class SectionBadge extends StatelessWidget {
       height: size,
       decoration: const BoxDecoration(color: Colors.transparent),
       alignment: Alignment.center,
-      child: Text(
-        displayLabel,
-        style: TextStyle(
-          color: color,
-          fontSize: fontSize,
-          fontWeight: fontWeight,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          displayLabel,
+          style: TextStyle(
+            color: color,
+            fontSize: fontSize,
+            fontWeight: fontWeight,
+          ),
         ),
       ),
     );

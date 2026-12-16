@@ -338,6 +338,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
   Widget build(BuildContext context) {
     return AppPageScaffold(
       title: 'Degree Progress',
+      underHeader: true,
       subtitle: 'Curriculum Based',
       icon: Icons.trending_up_rounded,
       actions: [

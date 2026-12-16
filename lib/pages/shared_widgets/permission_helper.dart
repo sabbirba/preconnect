@@ -157,7 +157,6 @@ class AppPermissionHelper {
       context,
       title: 'Permissions',
       initialChildSize: 0.7,
-      dismissible: false,
       builder: (sheetContext, textPrimary, textSecondary) {
         return _AppPermissionBottomSheetContent(requirements: requirements);
       },

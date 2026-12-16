@@ -130,31 +130,12 @@ class NotificationDaySection extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppPalette.textPrimary(context),
-                    ),
-                  ),
-                ),
-                if (dateLabel.isNotEmpty || category.isNotEmpty)
-                  Text(
-                    [
-                      category,
-                      dateLabel,
-                    ].where((part) => part.isNotEmpty).join('  •  '),
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppPalette.textPrimary(context),
-                    ),
-                  ),
-              ],
+            child: AppSectionHeader(
+              title: label,
+              trailing: [
+                category,
+                dateLabel,
+              ].where((part) => part.isNotEmpty).join('  •  '),
             ),
           ),
           ...children,

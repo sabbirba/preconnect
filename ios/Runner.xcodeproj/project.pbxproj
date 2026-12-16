@@ -28,6 +28,9 @@
 		A1B2C3D4E5F60001AABB0021 /* AttestBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0022 /* AttestBridge.swift */; };
 		A1B2C3D4E5F60001AABB0041 /* AlarmCountdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0042 /* AlarmCountdown.swift */; };
 		A1B2C3D4E5F60001AABB0043 /* AlarmCountdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0042 /* AlarmCountdown.swift */; };
+		A1B2C3D4E5F60001AABB0051 /* AppActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0052 /* AppActions.swift */; };
+		A1B2C3D4E5F60001AABB0053 /* AppActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0052 /* AppActions.swift */; };
+		A1B2C3D4E5F60001AABB0054 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0055 /* AppShortcuts.swift */; };
 		A1B2C3D4E5F60001AABB0031 /* AlarmBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60001AABB0032 /* AlarmBridge.swift */; };
 		B318179976290BD952090B8E /* TodayWidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */; };
 		CF5C0C1EE7517B25F37B5499 /* TodayWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA586C5324E7B050B0595638 /* TodayWidgetView.swift */; };
@@ -111,6 +114,8 @@
 		A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushBridge.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0022 /* AttestBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttestBridge.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0042 /* AlarmCountdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmCountdown.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60001AABB0052 /* AppActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppActions.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60001AABB0055 /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60001AABB0032 /* AlarmBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmBridge.swift; sourceTree = "<group>"; };
 		A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidgetProvider.swift; sourceTree = "<group>"; };
 		AA586C5324E7B050B0595638 /* TodayWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TodayWidgetView.swift; sourceTree = "<group>"; };
@@ -158,6 +163,7 @@
 			isa = PBXGroup;
 			children = (
 				A1B2C3D4E5F60001AABB0042 /* AlarmCountdown.swift */,
+				A1B2C3D4E5F60001AABB0052 /* AppActions.swift */,
 				D16E498E05A114FD535E5D65 /* TodayWidgetBundle.swift */,
 				A47C442AB61CFDBC8BE538D9 /* TodayWidgetProvider.swift */,
 				AA586C5324E7B050B0595638 /* TodayWidgetView.swift */,
@@ -237,6 +243,7 @@
 				A1B2C3D4E5F60001AABB0012 /* PushBridge.swift */,
 				A1B2C3D4E5F60001AABB0022 /* AttestBridge.swift */,
 				A1B2C3D4E5F60001AABB0032 /* AlarmBridge.swift */,
+				A1B2C3D4E5F60001AABB0055 /* AppShortcuts.swift */,
 				6F9A1D9C3E8B4C7A9012D3E3 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -483,6 +490,8 @@
 				A1B2C3D4E5F60001AABB0021 /* AttestBridge.swift in Sources */,
 				A1B2C3D4E5F60001AABB0031 /* AlarmBridge.swift in Sources */,
 				A1B2C3D4E5F60001AABB0041 /* AlarmCountdown.swift in Sources */,
+				A1B2C3D4E5F60001AABB0051 /* AppActions.swift in Sources */,
+				A1B2C3D4E5F60001AABB0054 /* AppShortcuts.swift in Sources */,
 				6F9A1D9C3E8B4C7A9012D3E4 /* SceneDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 			);
@@ -502,6 +511,7 @@
 			files = (
 				8BB808EB7997BBFF4E69A2BB /* TodayWidgetBundle.swift in Sources */,
 				A1B2C3D4E5F60001AABB0043 /* AlarmCountdown.swift in Sources */,
+				A1B2C3D4E5F60001AABB0053 /* AppActions.swift in Sources */,
 				B318179976290BD952090B8E /* TodayWidgetProvider.swift in Sources */,
 				CF5C0C1EE7517B25F37B5499 /* TodayWidgetView.swift in Sources */,
 			);

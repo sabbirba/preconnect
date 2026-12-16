@@ -108,9 +108,13 @@ class NativeShell {
   static final NavigatorObserver observer = _ModalObserver();
   static bool _dark = false;
   static bool _scheduled = false;
+  static ModalRoute<dynamic>? _route;
+  static double _offset = 0;
+  static double _width = 0;
   static String? _sent;
   static VoidCallback? _back;
   static VoidCallback? _titleTap;
+  static VoidCallback? onShortcut;
   static List<NativeAction> _actions = const [];
 
   static Future<void> init() async {
@@ -128,9 +132,12 @@ class NativeShell {
   static void page(BuildContext context, NativeHeader? header) {
     if (!enabled) return;
     if (!TickerMode.valuesOf(context).enabled) return;
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final route = ModalRoute.of(context);
+    if (!(route?.isCurrent ?? true)) return;
+    _follow(route);
     _header = header;
     _dark = Theme.of(context).brightness == Brightness.dark;
+    _width = MediaQuery.sizeOf(context).width;
     _schedule();
   }
 
@@ -172,15 +179,44 @@ class NativeShell {
             'checked': option.checked,
           },
       ],
-      'rect': anchor == null
-          ? null
-          : {
-              'x': anchor.left,
-              'y': anchor.top,
-              'w': anchor.width,
-              'h': anchor.height,
-            },
+      'rect': _rect(anchor),
     });
+  }
+
+  static Map<String, double>? _rect(Rect? rect) => rect == null
+      ? null
+      : {'x': rect.left, 'y': rect.top, 'w': rect.width, 'h': rect.height};
+
+  static Future<int?> menu({
+    required List<({String label, IconData icon, bool destructive})> items,
+    required Rect anchor,
+  }) {
+    return _channel.invokeMethod<int>('menu', {
+      'rect': _rect(anchor),
+      'items': [
+        for (final item in items)
+          {
+            'label': item.label,
+            'symbol': _symbols[item.icon] ?? appSymbolName(item.icon),
+            'destructive': item.destructive,
+          },
+      ],
+    });
+  }
+
+  static Future<DateTime?> date({
+    required DateTime initial,
+    required DateTime first,
+    required DateTime last,
+  }) async {
+    final picked = await _channel.invokeMethod<int>('date', {
+      'initial': initial.millisecondsSinceEpoch,
+      'first': first.millisecondsSinceEpoch,
+      'last': last.millisecondsSinceEpoch,
+    });
+    if (picked == null) return null;
+    final date = DateTime.fromMillisecondsSinceEpoch(picked);
+    return DateTime(date.year, date.month, date.day);
   }
 
   static Future<({int hour, int minute})?> time({
@@ -207,8 +243,34 @@ class NativeShell {
 
   static void clear() {
     if (!enabled) return;
+    _follow(null);
     _header = null;
     _schedule();
+  }
+
+  static void _follow(ModalRoute<dynamic>? route) {
+    if (route != null && identical(route, _route)) return;
+    _route?.animation?.removeListener(_onRouteMoved);
+    _route = route;
+    _offset = 0;
+    route?.animation?.addListener(_onRouteMoved);
+  }
+
+  static void _onRouteMoved() {
+    final route = _route;
+    final navigator = route?.navigator;
+    if (route == null || navigator == null || !route.isCurrent) return;
+    if (!navigator.userGestureInProgress && _offset == 0) return;
+    slide(
+      (1 - route.animation!.value) * MediaQuery.sizeOf(navigator.context).width,
+    );
+  }
+
+  static void slide(double offset) {
+    if (!enabled || offset == _offset) return;
+    _offset = offset;
+    _sent = null;
+    _channel.invokeMethod<void>('slide', {'x': offset}).catchError((_) {});
   }
 
   static void _schedule() {
@@ -228,6 +290,8 @@ class NativeShell {
     _actions = header?.actions ?? const [];
     final spec = <String, Object?>{
       'dark': _dark,
+      'x': _offset,
+      'width': _width,
       'header': header == null
           ? null
           : {
@@ -288,7 +352,8 @@ class NativeShell {
         _back?.call();
       case 'title':
         _titleTap?.call();
-
+      case 'shortcut':
+        onShortcut?.call();
       case 'action':
         final index = int.tryParse('${args['id']}') ?? -1;
         if (index < 0 || index >= _actions.length) return;

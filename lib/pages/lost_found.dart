@@ -300,6 +300,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
   Widget build(BuildContext context) {
     return AppPageScaffold(
       title: 'Lost & Found',
+      underHeader: true,
       subtitle: 'PreConnect Board',
       icon: Icons.travel_explore_rounded,
       actions: [
@@ -346,22 +347,15 @@ class _LostFoundPageState extends State<LostFoundPage> {
             keySuffix: 'lost_found',
           ),
           const Gap(12),
-          AppChipRow(
-            children: [
-              for (final (value, label) in [
-                if (hasLost) (_Filter.matches, 'Matches'),
-                (_Filter.lost, 'Lost'),
-                (_Filter.found, 'Found'),
-                (_Filter.all, 'All'),
-              ])
-                AppSelectChip(
-                  label: label,
-                  selected: filter == value,
-                  compact: true,
-                  showArrow: false,
-                  onTap: () => setState(() => _filter = value),
-                ),
+          AppSegments(
+            options: [
+              if (hasLost) (_Filter.matches, 'Matches'),
+              (_Filter.lost, 'Lost'),
+              (_Filter.found, 'Found'),
+              (_Filter.all, 'All'),
             ],
+            selected: filter,
+            onSelected: (value) => setState(() => _filter = value),
           ),
           const Gap(16),
           if (visible.isEmpty)
@@ -757,20 +751,10 @@ class _PostSheetState extends State<_PostSheet> {
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        AppChipRow(
-          children: [
-            for (final (found, label) in const [
-              (false, 'I Lost'),
-              (true, 'I Found'),
-            ])
-              AppSelectChip(
-                label: label,
-                selected: _found == found,
-                compact: true,
-                showArrow: false,
-                onTap: () => setState(() => _found = found),
-              ),
-          ],
+        AppSegments(
+          options: const [(false, 'I Lost'), (true, 'I Found')],
+          selected: _found,
+          onSelected: (found) => setState(() => _found = found),
         ),
         const Gap(12),
         SizedBox(

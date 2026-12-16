@@ -25,12 +25,20 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     let channel = FlutterMethodChannel(
       name: "preconnect/shell", binaryMessenger: registrar.messenger())
     shared.channel = channel
+    NotificationCenter.default.addObserver(
+      forName: .preConnectShortcut, object: nil, queue: .main
+    ) { _ in
+      shared.channel?.invokeMethod("shortcut", arguments: nil)
+    }
     channel.setMethodCallHandler { call, result in
       switch call.method {
       case "available":
         result(true)
       case "update":
         shared.update(call.arguments as? [String: Any], registrar: registrar)
+        result(nil)
+      case "slide":
+        shared.slide(call.arguments as? [String: Any])
         result(nil)
       case "dim":
         shared.dim(call.arguments as? [String: Any])
@@ -43,7 +51,9 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
           GlassBanner.shared.show(message, in: window)
         }
         result(nil)
-      case "alert", "select", "time":
+      case "menu":
+        shared.menu(call.arguments as? [String: Any] ?? [:], registrar: registrar, result: result)
+      case "alert", "select", "time", "date":
         guard let presenter = shared.presenter(registrar: registrar) else {
           result(nil)
           return
@@ -52,6 +62,7 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
         switch call.method {
         case "alert": shared.alert(args, from: presenter, result: result)
         case "select": shared.select(args, from: presenter, result: result)
+        case "date": shared.date(args, from: presenter, result: result)
         default: shared.time(args, from: presenter, result: result)
         }
       default:
@@ -76,12 +87,20 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     navBar.isHidden = true
     navBar.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(navBar)
+    let top = navBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
+    top.priority = .defaultHigh
     NSLayoutConstraint.activate([
-      navBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      top,
+      navBar.topAnchor.constraint(greaterThanOrEqualTo: view.topAnchor, constant: 8),
       navBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       navBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
     ])
     return view
+  }
+
+  private func slide(_ args: [String: Any]?) {
+    let x = (args?["x"] as? NSNumber)?.doubleValue ?? 0
+    navBar.transform = x == 0 ? .identity : CGAffineTransform(translationX: x, y: 0)
   }
 
   private func dim(_ args: [String: Any]?) {
@@ -102,6 +121,7 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
       view.window?.overrideUserInterfaceStyle = dark ? .dark : .light
     }
     applyHeader(spec["header"] as? [String: Any])
+    slide(spec)
     view.layoutIfNeeded()
     reportMetrics(in: view)
   }
@@ -237,7 +257,8 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
   }
 
   private func reportMetrics(in view: UIView) {
-    let metrics = ["top": navBar.isHidden ? 0 : Double(navBar.frame.height)]
+    let height = navBar.center.y + navBar.bounds.height / 2 - view.safeAreaInsets.top
+    let metrics = ["top": navBar.isHidden ? 0 : Double(height)]
     guard metrics != lastMetrics else { return }
     lastMetrics = metrics
     channel?.invokeMethod("metrics", arguments: metrics)
@@ -294,6 +315,38 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     return false
   }
 
+  private func menu(
+    _ args: [String: Any], registrar: FlutterPluginRegistrar, result: @escaping FlutterResult
+  ) {
+    guard let view = install(registrar: registrar), let frame = Self.frame(args["rect"]) else {
+      result(nil)
+      return
+    }
+    let opensUp = frame.minY > view.bounds.midY
+    let edge = CGRect(
+      x: frame.minX, y: opensUp ? frame.minY - 4 : frame.maxY + 4, width: frame.width, height: 1)
+    let button = GlassMenuButton(frame: edge) { result($0) }
+    let items = args["items"] as? [[String: Any]] ?? []
+    button.menu = UIMenu(
+      children: items.enumerated().map { index, item in
+        UIAction(
+          title: item["label"] as? String ?? "",
+          image: (item["symbol"] as? String).flatMap { UIImage(systemName: $0) },
+          attributes: item["destructive"] as? Bool ?? false ? .destructive : []
+        ) { [weak button] _ in
+          button?.finish(index)
+        }
+      })
+    view.addSubview(button)
+    button.performPrimaryAction()
+  }
+
+  private static func frame(_ value: Any?) -> CGRect? {
+    guard let rect = value as? [String: Double] else { return nil }
+    return CGRect(
+      x: rect["x"] ?? 0, y: rect["y"] ?? 0, width: rect["w"] ?? 0, height: rect["h"] ?? 0)
+  }
+
   private func presenter(registrar: FlutterPluginRegistrar) -> UIViewController? {
     _ = install(registrar: registrar)
     var top = host
@@ -335,12 +388,11 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     }
     let list = GlassSelectController(options: options) { result($0) }
     list.title = args["title"] as? String
-    if let rect = args["rect"] as? [String: Double], let view = host?.view {
+    if let frame = Self.frame(args["rect"]), let view = host?.view {
       list.modalPresentationStyle = .popover
       if let popover = list.popoverPresentationController {
         popover.sourceView = view
-        popover.sourceRect = CGRect(
-          x: rect["x"] ?? 0, y: rect["y"] ?? 0, width: rect["w"] ?? 0, height: rect["h"] ?? 0)
+        popover.sourceRect = frame
         popover.permittedArrowDirections = [.up, .down]
         popover.delegate = list
       }
@@ -359,17 +411,79 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
   private func time(
     _ args: [String: Any], from presenter: UIViewController, result: @escaping FlutterResult
   ) {
-    let picker = GlassTimeController(
-      hour: args["hour"] as? Int ?? 0, minute: args["minute"] as? Int ?? 0
-    ) { result($0) }
-    picker.title = args["title"] as? String ?? "Select Time"
+    let hour = args["hour"] as? Int ?? 0
+    let minute = args["minute"] as? Int ?? 0
+    let initial =
+      Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
+    let picker = GlassDateController(initial: initial) { date in
+      guard let date else { return result(nil) }
+      let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+      result(["hour": parts.hour ?? 0, "minute": parts.minute ?? 0])
+    }
+    picker.title = "Select Time"
+    picker.picker.datePickerMode = .time
+    picker.picker.preferredDatePickerStyle = .wheels
+    present(picker, height: 300, from: presenter)
+  }
+
+  private func date(
+    _ args: [String: Any], from presenter: UIViewController, result: @escaping FlutterResult
+  ) {
+    let day = { (key: String) in
+      (args[key] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+    }
+    let picker = GlassDateController(initial: day("initial") ?? Date()) { date in
+      result(date.map { Int($0.timeIntervalSince1970 * 1000) })
+    }
+    picker.title = "Select Date"
+    picker.picker.minimumDate = day("first")
+    picker.picker.maximumDate = day("last")
+    picker.picker.datePickerMode = .date
+    picker.picker.preferredDatePickerStyle = .inline
+    present(picker, height: 460, from: presenter)
+  }
+
+  private func present(
+    _ picker: GlassDateController, height: CGFloat, from presenter: UIViewController
+  ) {
     let navigation = UINavigationController(rootViewController: picker)
     navigation.presentationController?.delegate = picker
     if let sheet = navigation.sheetPresentationController {
-      sheet.detents = [.custom { _ in 300 }]
+      sheet.detents = [.custom { _ in height }]
       sheet.prefersGrabberVisible = true
     }
     presenter.present(navigation, animated: true)
+  }
+}
+
+final class GlassMenuButton: UIButton {
+  private var onFinish: ((Int?) -> Void)?
+
+  init(frame: CGRect, onFinish: @escaping (Int?) -> Void) {
+    self.onFinish = onFinish
+    super.init(frame: frame)
+    showsMenuAsPrimaryAction = true
+    preferredMenuElementOrder = .fixed
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  func finish(_ index: Int?) {
+    onFinish?(index)
+    onFinish = nil
+  }
+
+  override func contextMenuInteraction(
+    _ interaction: UIContextMenuInteraction,
+    willEndFor configuration: UIContextMenuConfiguration,
+    animator: (any UIContextMenuInteractionAnimating)?
+  ) {
+    super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
+    let close = { [self] in
+      finish(nil)
+      removeFromSuperview()
+    }
+    if let animator { animator.addCompletion(close) } else { close() }
   }
 }
 
@@ -454,17 +568,14 @@ final class GlassSelectController: UITableViewController,
   }
 }
 
-final class GlassTimeController: UIViewController, UIAdaptivePresentationControllerDelegate {
-  private let picker = UIDatePicker()
-  private var finish: (([String: Int]?) -> Void)?
+final class GlassDateController: UIViewController, UIAdaptivePresentationControllerDelegate {
+  let picker = UIDatePicker()
+  private var finish: ((Date?) -> Void)?
 
-  init(hour: Int, minute: Int, finish: @escaping ([String: Int]?) -> Void) {
+  init(initial: Date, finish: @escaping (Date?) -> Void) {
     self.finish = finish
     super.init(nibName: nil, bundle: nil)
-    picker.datePickerMode = .time
-    picker.preferredDatePickerStyle = .wheels
-    picker.date =
-      Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
+    picker.date = initial
   }
 
   required init?(coder: NSCoder) { nil }
@@ -480,20 +591,19 @@ final class GlassTimeController: UIViewController, UIAdaptivePresentationControl
     navigationItem.rightBarButtonItem = UIBarButtonItem(
       systemItem: .done,
       primaryAction: UIAction { [weak self] _ in
-        guard let self else { return }
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: picker.date)
-        complete(["hour": parts.hour ?? 0, "minute": parts.minute ?? 0])
-        dismiss(animated: true)
+        self?.complete(self?.picker.date)
+        self?.dismiss(animated: true)
       })
     picker.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(picker)
     NSLayoutConstraint.activate([
       picker.centerXAnchor.constraint(equalTo: view.centerXAnchor),
       picker.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      picker.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32),
     ])
   }
 
-  private func complete(_ value: [String: Int]?) {
+  private func complete(_ value: Date?) {
     finish?(value)
     finish = nil
   }

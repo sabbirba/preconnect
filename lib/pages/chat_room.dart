@@ -973,6 +973,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   Widget build(BuildContext context) {
     return AppPageScaffold(
       title: _headerTitle,
+      underHeader: true,
       subtitle: _headerSubtitle(),
       icon: Icons.chat_bubble_outline_rounded,
       actions: [
@@ -1026,25 +1027,35 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       ],
       body: Column(
         children: [
-          ValueListenableBuilder<List<ChatRoom>>(
-            valueListenable: _chat.rooms,
-            builder: (context, rooms, _) {
-              final pinned =
-                  rooms
-                      .where((room) => room.id == _room.id)
-                      .firstOrNull
-                      ?.pinned ??
-                  _room.pinned;
-              return pinned.isEmpty
-                  ? const SizedBox.shrink()
-                  : _PinnedNote(
+          Expanded(
+            child: ValueListenableBuilder<List<ChatRoom>>(
+              valueListenable: _chat.rooms,
+              builder: (context, rooms, messages) {
+                final pinned =
+                    rooms
+                        .where((room) => room.id == _room.id)
+                        .firstOrNull
+                        ?.pinned ??
+                    _room.pinned;
+                if (pinned.isEmpty) return messages!;
+                return Column(
+                  children: [
+                    Gap(AppTopInset.of(context)),
+                    _PinnedNote(
                       text: pinned,
                       onUnpin: _canPin ? _confirmUnpin : null,
-                    );
-            },
+                    ),
+                    Expanded(child: AppTopInset(value: 0, child: messages!)),
+                  ],
+                );
+              },
+              child: _buildMessages(),
+            ),
           ),
-          Expanded(child: _buildMessages()),
-          if (_room.active) _buildComposer() else const _ReadOnlyNotice(),
+          SafeArea(
+            top: false,
+            child: _room.active ? _buildComposer() : const _ReadOnlyNotice(),
+          ),
         ],
       ),
     );
@@ -1349,7 +1360,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             ),
             SliverPadding(
               key: _olderKey,
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              padding: EdgeInsets.fromLTRB(12, 6, 12, AppTopInset.of(context)),
               sliver: SliverList.builder(
                 itemCount: split + (_loadingOlder ? 1 : 0),
                 itemBuilder: (context, index) => index == split

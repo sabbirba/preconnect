@@ -731,30 +731,36 @@ class AppStatCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              color: AppPalette.textPrimary(context),
-              fontWeight: FontWeight.w700,
-              fontSize: large ? 20 : 14,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: SizedBox(
+        width: width,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  color: AppPalette.textPrimary(context),
+                  fontWeight: FontWeight.w700,
+                  fontSize: large ? 20 : 14,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Gap(large ? 4 : 2),
+              Text(
+                label,
+                style: TextStyle(
+                  color: AppPalette.textSecondary(context),
+                  fontWeight: FontWeight.w600,
+                  fontSize: large ? 12 : 10,
+                ),
+              ),
+            ],
           ),
-          Gap(large ? 4 : 2),
-          Text(
-            label,
-            style: TextStyle(
-              color: AppPalette.textSecondary(context),
-              fontWeight: FontWeight.w600,
-              fontSize: large ? 12 : 10,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -103,13 +103,9 @@ List<Widget> plannerClassSchedule(
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: AppSectionTitle(title: formatWeekdayTitle(day))),
-              AppSectionTitle(
-                title: formatLongDate(nextDateForWeekday(day, today)),
-              ),
-            ],
+          AppSectionHeader(
+            title: formatWeekdayTitle(day),
+            trailing: formatLongDate(nextDateForWeekday(day, today)),
           ),
           const Gap(12),
           for (final (_, card)

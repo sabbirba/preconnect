@@ -206,13 +206,16 @@ class EntryRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                room,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  room.replaceAll(', ', ',\n'),
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: AppPalette.textPrimary(context),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               if (facultyLabel.isNotEmpty || consumed.isNotEmpty) ...[

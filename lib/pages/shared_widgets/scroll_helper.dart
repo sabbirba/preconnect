@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/pages/ui_kit.dart';
 
 DateTime? nextWeeklyOccurrence({
   required int weekday,
@@ -91,9 +92,15 @@ class HighlightScrollCoordinator {
 
         final targetContext = highlightKey?.currentContext;
         if (targetContext != null && targetContext.mounted) {
+          final height = scrollController.hasClients
+              ? scrollController.position.viewportDimension
+              : 0.0;
+          final inset = AppTopInset.read(targetContext);
           Scrollable.ensureVisible(
             targetContext,
-            alignment: alignment,
+            alignment: height > inset
+                ? (inset + alignment * (height - inset)) / height
+                : alignment,
             duration: const Duration(milliseconds: 450),
             curve: Curves.easeOutCubic,
           );

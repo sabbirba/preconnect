@@ -14,6 +14,7 @@ import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
 import 'package:preconnect/pages/shared_widgets/session_selector.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/pages/shared_widgets/alarm_actions.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
@@ -555,6 +556,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
 
     return AppPageScaffold(
       title: 'Classes',
+      underHeader: true,
       subtitle: subtitleText,
       icon: Icons.schedule_outlined,
       actions: [
@@ -783,21 +785,25 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: RepaintBoundary(
-                      child: ScheduleEntryCard(
-                        key: isHighlighted
-                            ? _highlightScroll.highlightKey
-                            : null,
-                        sectionName: entry.sectionName,
-                        courseCode: entry.courseCode,
-                        schedule: s,
-                        isRamadan: isRamadan,
-                        roomNumber: entry.roomNumber,
-                        faculties: entry.faculties,
-                        consumedSeat: entry.consumedSeat,
-                        courseType: entry.isExtra
-                            ? 'Extra'
-                            : entry.courseType.trim(),
-                        highlighted: isHighlighted,
+                      child: AppHoldMenu(
+                        items: (context) =>
+                            _classMenu(context, entry, isRamadan: isRamadan),
+                        child: ScheduleEntryCard(
+                          key: isHighlighted
+                              ? _highlightScroll.highlightKey
+                              : null,
+                          sectionName: entry.sectionName,
+                          courseCode: entry.courseCode,
+                          schedule: s,
+                          isRamadan: isRamadan,
+                          roomNumber: entry.roomNumber,
+                          faculties: entry.faculties,
+                          consumedSeat: entry.consumedSeat,
+                          courseType: entry.isExtra
+                              ? 'Extra'
+                              : entry.courseType.trim(),
+                          highlighted: isHighlighted,
+                        ),
                       ),
                     ),
                   ),
@@ -909,6 +915,47 @@ class _ClassScheduleState extends State<ClassSchedulePage>
   }
 }
 
+List<AppMenuItem> _classMenu(
+  BuildContext context,
+  _ScheduleRow entry, {
+  required bool isRamadan,
+}) {
+  final source = entry.source;
+  final time = RamadanTiming.adjustRange(
+    entry.schedule.startTime,
+    entry.schedule.endTime,
+    isRamadan: isRamadan,
+  );
+  final days = {
+    for (final schedule in source.sectionSchedule.classSchedules)
+      formatWeekdayTitle(schedule.day),
+  };
+  return [
+    alarmMenuItem(
+      context,
+      classAlarmKey(source, isExtra: entry.isExtra),
+      name: entry.courseCode,
+      onSet: () =>
+          setClassAlarm(source, isExtra: entry.isExtra, isRamadan: isRamadan),
+    ),
+    AppMenuItem(
+      label: 'Share',
+      icon: Icons.ios_share_rounded,
+      onSelected: () => shareAppText(
+        context,
+        [
+          '${entry.courseCode} Section ${entry.sectionName}',
+          '${days.join(', ')} ${formatTimeRange(time.startTime, time.endTime)}',
+          if ((entry.roomNumber ?? '').trim().isNotEmpty)
+            'Room ${entry.roomNumber!.trim()}',
+          if ((entry.faculties ?? '').trim().isNotEmpty)
+            'Faculty ${entry.faculties!.trim()}',
+        ].join('\n'),
+      ),
+    ),
+  ];
+}
+
 class _ScheduleData {
   const _ScheduleData({
     required this.grouped,
@@ -941,6 +988,7 @@ class _RenderedScheduleSection {
 
 class _ScheduleRow {
   const _ScheduleRow({
+    required this.source,
     required this.isExtra,
     required this.schedule,
     required this.courseCode,
@@ -959,6 +1007,7 @@ class _ScheduleRow {
     bool isExtra = false,
   }) {
     return _ScheduleRow(
+      source: value,
       isExtra: isExtra,
       schedule: schedule,
       courseCode: value.courseCode,
@@ -972,6 +1021,7 @@ class _ScheduleRow {
     );
   }
 
+  final section.Section source;
   final section.ClassSchedule schedule;
   final bool isExtra;
   final String courseCode;

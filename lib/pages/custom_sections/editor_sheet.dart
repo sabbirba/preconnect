@@ -379,7 +379,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
           return ListView(
             controller: bottomSheetScrollController(context),
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.only(top: 10, bottom: 4),
+            padding: const EdgeInsets.only(top: 10, bottom: 24),
             children: [
               TextFormField(
                 key: ValueKey(

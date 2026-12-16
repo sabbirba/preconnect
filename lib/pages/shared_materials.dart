@@ -235,6 +235,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
       },
       child: AppPageScaffold(
         title: course ?? 'From Classmates',
+        underHeader: true,
         subtitle: course == null ? 'Course Materials' : 'From Classmates',
         icon: Icons.people_outline_rounded,
         actions: [

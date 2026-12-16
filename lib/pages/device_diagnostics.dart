@@ -342,6 +342,7 @@ class _DeviceDiagnosticsPageState extends State<DeviceDiagnosticsPage> {
 
     return AppPageScaffold(
       title: 'Diagnostics',
+      underHeader: true,
       subtitle: 'System & Logs',
       icon: Icons.developer_board_rounded,
       actions: [
@@ -354,10 +355,7 @@ class _DeviceDiagnosticsPageState extends State<DeviceDiagnosticsPage> {
       ],
       body: _loading
           ? const Center(child: AppLoading())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
-              children: items,
-            ),
+          : AppPageList(children: items),
     );
   }
 }

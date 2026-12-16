@@ -104,9 +104,59 @@ class _ChatPageState extends State<ChatPage> {
 
   Future<void> _reload() => _load(force: true);
 
-  Future<bool> _deleteChat(ChatRoom room) async {
-    await confirmDeleteChat(context, room);
-    return false;
+  bool _canDelete(ChatRoom room) =>
+      room.kind == ChatRoomKind.direct || room.kind == ChatRoomKind.swap;
+
+  List<AppMenuItem> _roomMenu(
+    ChatRoom room, {
+    required bool muted,
+    required int unread,
+  }) => [
+    AppMenuItem(
+      label: 'Open',
+      icon: Icons.chat_bubble_outline_rounded,
+      onSelected: () => openChatRoom(context, room),
+    ),
+    if (unread > 0)
+      AppMenuItem(
+        label: 'Mark as Read',
+        icon: Icons.done_all_rounded,
+        onSelected: () => _markRead(room),
+      ),
+    if (room.kind == ChatRoomKind.section && room.active)
+      AppMenuItem(
+        label: muted ? 'Unmute' : 'Mute',
+        icon: muted
+            ? Icons.notifications_none_rounded
+            : Icons.notifications_off_outlined,
+        onSelected: () => _setMuted(room, !muted),
+      ),
+    if (_canDelete(room))
+      AppMenuItem(
+        label: 'Delete',
+        icon: Icons.delete_outline_rounded,
+        destructive: true,
+        onSelected: () => confirmDeleteChat(context, room),
+      ),
+  ];
+
+  Future<void> _markRead(ChatRoom room) async {
+    try {
+      await _chat.markRead(
+        room.id,
+        DateTime.fromMillisecondsSinceEpoch(room.lastMessageAt),
+      );
+    } catch (_) {
+      showAppBanner('Chats could not be marked read.');
+    }
+  }
+
+  Future<void> _setMuted(ChatRoom room, bool value) async {
+    try {
+      await _chat.setMuted(room.id, value);
+    } catch (_) {
+      showAppBanner('Could not update notifications.');
+    }
   }
 
   @override
@@ -116,6 +166,7 @@ class _ChatPageState extends State<ChatPage> {
     );
     return AppPageScaffold(
       title: 'Chat',
+      underHeader: true,
       subtitle: semester.isEmpty ? 'Lounge' : semester,
       icon: Icons.chat_bubble_outline_rounded,
       actions: [
@@ -244,23 +295,15 @@ class _ChatPageState extends State<ChatPage> {
                         child: AppSectionTitle(title: label),
                       ),
                     for (final room in list) ...[
-                      if (room.kind == ChatRoomKind.direct ||
-                          room.kind == ChatRoomKind.swap)
-                        Dismissible(
-                          key: ValueKey('chat-${room.id}'),
-                          direction: DismissDirection.endToStart,
-                          confirmDismiss: (_) => _deleteChat(room),
-                          background: Container(
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 20),
-                            decoration: BoxDecoration(
-                              color: AppPalette.danger,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: const AppIcon(
-                              Icons.delete_outline_rounded,
-                              color: Colors.white,
-                            ),
+                      AppSwipeDelete(
+                        key: ValueKey('chat-${room.id}'),
+                        enabled: _canDelete(room),
+                        onDelete: () => confirmDeleteChat(context, room),
+                        child: AppHoldMenu(
+                          items: (_) => _roomMenu(
+                            room,
+                            muted: muted.contains(room.id),
+                            unread: unread[room.id] ?? 0,
                           ),
                           child: _RoomTile(
                             room: room,
@@ -268,17 +311,9 @@ class _ChatPageState extends State<ChatPage> {
                             muted: muted.contains(room.id),
                             unread: unread[room.id] ?? 0,
                             onTap: () => openChatRoom(context, room),
-                            onLongPress: () => _deleteChat(room),
                           ),
-                        )
-                      else
-                        _RoomTile(
-                          room: room,
-                          subtitle: _roomSubtitle(room),
-                          muted: muted.contains(room.id),
-                          unread: unread[room.id] ?? 0,
-                          onTap: () => openChatRoom(context, room),
                         ),
+                      ),
                       const Gap(8),
                     ],
                     if (label.isEmpty) ...[
@@ -355,7 +390,6 @@ class _RoomTile extends StatelessWidget {
     required this.muted,
     required this.unread,
     required this.onTap,
-    this.onLongPress,
   });
 
   final ChatRoom room;
@@ -363,7 +397,6 @@ class _RoomTile extends StatelessWidget {
   final bool muted;
   final int unread;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -397,7 +430,6 @@ class _RoomTile extends StatelessWidget {
       muted: muted && isSection,
       unread: unread,
       onTap: onTap,
-      onLongPress: onLongPress,
     );
   }
 }
@@ -441,7 +473,6 @@ class _ChatRow extends StatelessWidget {
     required this.muted,
     required this.unread,
     required this.onTap,
-    this.onLongPress,
   });
 
   static const double leadingSize = 32;
@@ -453,7 +484,6 @@ class _ChatRow extends StatelessWidget {
   final bool muted;
   final int unread;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -463,7 +493,6 @@ class _ChatRow extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
-        onLongPress: onLongPress,
         child: AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
@@ -588,6 +617,7 @@ class _BlockedStudentsPageState extends State<_BlockedStudentsPage> {
   Widget build(BuildContext context) {
     return AppPageScaffold(
       title: 'Blocked',
+      underHeader: true,
       subtitle: 'People you have blocked',
       icon: Icons.block_rounded,
       actions: [

@@ -14,6 +14,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
     final liveLabel = _service.liveSemesterLabel ?? '';
     return AppPageScaffold(
       title: 'Seat Status',
+      underHeader: true,
       subtitle: _selectedArchive.isEmpty
           ? liveLabel
           : SeatStatusService.archiveSemesterLabel(_selectedArchive),

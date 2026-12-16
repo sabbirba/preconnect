@@ -313,6 +313,7 @@ class _NotificationsPageState extends State<NotificationsPage>
   Widget build(BuildContext context) {
     return AppPageScaffold(
       title: 'Notifications',
+      underHeader: true,
       subtitle: 'Recent Alerts',
       icon: Icons.notifications_outlined,
       actions: [

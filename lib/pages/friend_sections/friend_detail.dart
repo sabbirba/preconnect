@@ -239,6 +239,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
 
     return AppPageScaffold(
       title: headerTitle,
+      underHeader: true,
       subtitle: 'Schedule',
       icon: Icons.person_rounded,
       actions: [
@@ -273,9 +274,8 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
           icon: const AppIcon(Icons.delete_outline_rounded),
         ),
       ],
-      body: ListView(
+      body: AppPageList(
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
         children: [
           AppCard(
             child: Row(

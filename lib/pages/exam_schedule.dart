@@ -10,6 +10,7 @@ import 'package:preconnect/features/schedule/application/session_resolver.dart';
 import 'package:preconnect/pages/shared_widgets/session_selector.dart';
 import 'package:preconnect/pages/shared_widgets/exam_card.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/pages/shared_widgets/alarm_actions.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
@@ -236,6 +237,7 @@ class _ExamScheduleState extends State<ExamSchedule>
 
     return AppPageScaffold(
       title: 'Exams',
+      underHeader: true,
       subtitle: subtitleText,
       icon: Icons.event_note_outlined,
       actions: [
@@ -420,15 +422,12 @@ class _ExamScheduleState extends State<ExamSchedule>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (showHeader) ...[
-                        Row(
-                          children: [
-                            Expanded(child: AppSectionTitle(title: dateLabel)),
-                            const Gap(8),
-                            AppSectionTitle(
-                              title: label,
-                              color: ExamCard.typeColor(isFinal: !isMidterm),
-                            ),
-                          ],
+                        AppSectionHeader(
+                          title: dateLabel,
+                          trailing: label,
+                          trailingColor: ExamCard.typeColor(
+                            isFinal: !isMidterm,
+                          ),
                         ),
                         const Gap(8),
                       ],
@@ -441,21 +440,61 @@ class _ExamScheduleState extends State<ExamSchedule>
                               : () {
                                   unawaited(openPdfUrl(pdfUrl));
                                 },
-                          child: RepaintBoundary(
-                            child: ExamCard(
-                              highlightKey: isHighlighted
-                                  ? _highlightScroll.highlightKey
-                                  : null,
-                              isHighlighted: isHighlighted,
-                              courseCode: section.courseCode,
-                              sectionName: section.sectionName,
-                              startTime: exam.startTime,
-                              endTime: exam.endTime,
-                              roomNumber: exam.room,
-                              faculties: section.faculties,
-                              consumedSeat: section.consumedSeat,
-                              isFinal: !isMidterm,
-                              isDone: isDone,
+                          child: AppHoldMenu(
+                            items: (context) {
+                              final name = '${section.courseCode} $label';
+                              final startsAt = AppTime.parseDateTime(
+                                exam.date,
+                                exam.startTime,
+                              );
+                              final id =
+                                  '${section.sectionId}-${isMidterm ? 'mid' : 'final'}';
+                              return [
+                                if (startsAt != null && !isDone)
+                                  alarmMenuItem(
+                                    context,
+                                    'exam_$id',
+                                    name: name,
+                                    onSet: () => setExamAlarm(
+                                      id: id,
+                                      name: name,
+                                      startsAt: startsAt,
+                                    ),
+                                  ),
+                                AppMenuItem(
+                                  label: 'Share',
+                                  icon: Icons.ios_share_rounded,
+                                  onSelected: () => shareAppText(
+                                    context,
+                                    [
+                                      '$name Exam, Section ${section.sectionName}',
+                                      dateLabel,
+                                      ExamCard.formatExamTime(
+                                        exam.startTime,
+                                        exam.endTime,
+                                      ),
+                                      'Room ${ExamCard.formatExamRoom(exam.room)}',
+                                    ].join('\n'),
+                                  ),
+                                ),
+                              ];
+                            },
+                            child: RepaintBoundary(
+                              child: ExamCard(
+                                highlightKey: isHighlighted
+                                    ? _highlightScroll.highlightKey
+                                    : null,
+                                isHighlighted: isHighlighted,
+                                courseCode: section.courseCode,
+                                sectionName: section.sectionName,
+                                startTime: exam.startTime,
+                                endTime: exam.endTime,
+                                roomNumber: exam.room,
+                                faculties: section.faculties,
+                                consumedSeat: section.consumedSeat,
+                                isFinal: !isMidterm,
+                                isDone: isDone,
+                              ),
                             ),
                           ),
                         ),

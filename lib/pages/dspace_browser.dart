@@ -242,7 +242,11 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
   @override
   void initState() {
     super.initState();
-    HomeTabRegistry.registerBackHandler(HomeTab.dspace, _handleInternalBack);
+    HomeTabRegistry.registerBackHandler(
+      HomeTab.dspace,
+      _handleInternalBack,
+      nested: () => _selectedCategory != null,
+    );
     _seedCategoriesSync();
     _searchController.addListener(() {
       final val = _searchController.text;

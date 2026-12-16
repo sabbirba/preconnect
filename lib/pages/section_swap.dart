@@ -380,6 +380,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
         );
     return AppPageScaffold(
       title: 'Section Swap',
+      underHeader: true,
       subtitle: semester,
       icon: Icons.swap_horiz_rounded,
       actions: [
@@ -420,21 +421,14 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
         children: [
           AppSearchField(controller: _search, query: _query, keySuffix: 'swap'),
           const Gap(12),
-          AppChipRow(
-            children: [
-              for (final (value, label) in const [
-                (_SwapFilter.matches, 'Matches'),
-                (_SwapFilter.courses, 'My Courses'),
-                (_SwapFilter.all, 'All Swaps'),
-              ])
-                AppSelectChip(
-                  label: label,
-                  selected: filter == value,
-                  compact: true,
-                  showArrow: false,
-                  onTap: () => setState(() => _filter = value),
-                ),
+          AppSegments(
+            options: const [
+              (_SwapFilter.matches, 'Matches'),
+              (_SwapFilter.courses, 'My Courses'),
+              (_SwapFilter.all, 'All Swaps'),
             ],
+            selected: filter,
+            onSelected: (value) => setState(() => _filter = value),
           ),
           const Gap(16),
           if (visible.isEmpty)

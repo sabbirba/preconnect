@@ -1,18 +1,12 @@
 import AppIntents
 import WidgetKit
 
-let todayWidgetAppGroupId = "group.com.sabbirba.preconnect.TodayWidgetExtension"
 let todayWidgetKind = "TodayWidget"
 let todayWidgetSelectedDayKey = "today_selected_day"
 let todayWidgetSelectedAtKey = "today_selected_at"
 let todayWidgetSelectionLifetime: TimeInterval = 600
 let todayWidgetMinDayOffset = -1
 let todayWidgetMaxDayOffset = 7
-
-func todayWidgetDayKey(_ date: Date) -> Int {
-  let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
-  return (parts.year ?? 0) * 10000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
-}
 
 func todayWidgetSelectionExpiry() -> Date? {
   let selectedAt = UserDefaults(suiteName: todayWidgetAppGroupId)?.double(
@@ -62,31 +56,6 @@ struct ShiftTodayWidgetDayIntent: AppIntent {
   }
 }
 
-struct TodayWidgetItem: Decodable {
-  let badge: String
-  let title: String
-  let subtitle: String
-  let trailing: String
-  let trailingSub: String
-  var startMinutes = -1
-  var endMinutes = -1
-
-  var hasTime: Bool { startMinutes >= 0 && startMinutes < endMinutes }
-
-  enum CodingKeys: String, CodingKey {
-    case badge, title, subtitle, trailing, trailingSub
-    case startMinutes = "start"
-    case endMinutes = "end"
-  }
-}
-
-struct TodayWidgetDay: Decodable {
-  let day: Int
-  let title: String
-  let date: String
-  let items: [TodayWidgetItem]
-}
-
 struct TodayWidgetEntry: TimelineEntry {
   let date: Date
   let title: String
@@ -129,16 +98,16 @@ struct TodayWidgetProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (TodayWidgetEntry) -> Void) {
-    completion(entry(at: Date(), in: readDays(), today: context.isPreview))
+    completion(entry(at: Date(), in: TodayWidgetDay.stored(), today: context.isPreview))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<TodayWidgetEntry>) -> Void)
   {
     let now = Date()
     let calendar = Calendar.current
-    let days = readDays()
+    let days = TodayWidgetDay.stored()
     let redrawTimes = days.flatMap { day -> [Date] in
-      guard let start = startOfDay(day.day) else { return [] }
+      guard let start = startOfTodayWidgetDay(day.day) else { return [] }
       return ([0] + day.items.flatMap { [$0.startMinutes, $0.endMinutes] })
         .filter { $0 >= 0 }
         .compactMap { calendar.date(byAdding: .minute, value: $0, to: start) }
@@ -184,17 +153,4 @@ struct TodayWidgetProvider: TimelineProvider {
     formatter.dateFormat = "EEEE"
     return formatter
   }()
-
-  private func startOfDay(_ key: Int) -> Date? {
-    Calendar.current.date(
-      from: DateComponents(year: key / 10000, month: key / 100 % 100, day: key % 100))
-  }
-
-  private func readDays() -> [TodayWidgetDay] {
-    guard
-      let raw = UserDefaults(suiteName: todayWidgetAppGroupId)?.string(forKey: "today_days"),
-      let data = raw.data(using: .utf8)
-    else { return [] }
-    return (try? JSONDecoder().decode([TodayWidgetDay].self, from: data)) ?? []
-  }
 }

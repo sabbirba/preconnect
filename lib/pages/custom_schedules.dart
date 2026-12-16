@@ -454,6 +454,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
   Widget build(BuildContext context) {
     return AppPageScaffold(
       title: 'Custom',
+      underHeader: true,
       subtitle: 'Schedules',
       icon: Icons.event_note_outlined,
       actions: [
@@ -517,14 +518,41 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
                     ...dayGroups[groupIndex].items.map(
                       (item) => Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: _UpcomingScheduleItemCard(
-                          item: item,
-                          sectionBadgeLabel:
-                              _personalSchedulesSectionBadgeLabel(
-                                item,
-                                _latestCourseOptions,
+                        child: AppSwipeDelete(
+                          key: ValueKey('custom-${item.itemId}'),
+                          onDelete: () => _deleteItem(item),
+                          child: AppHoldMenu(
+                            items: (_) => [
+                              AppMenuItem(
+                                label: 'Edit',
+                                icon: Icons.edit_outlined,
+                                onSelected: () => _openEditor(item: item),
                               ),
-                          onTap: () => _openEditor(item: item),
+                              AppMenuItem(
+                                label: item.isDone
+                                    ? 'Mark as Pending'
+                                    : 'Mark as Done',
+                                icon: Icons.done_all_rounded,
+                                onSelected: () =>
+                                    _setDoneStatus(item, !item.isDone),
+                              ),
+                              AppMenuItem(
+                                label: 'Delete',
+                                icon: Icons.delete_outline_rounded,
+                                destructive: true,
+                                onSelected: () => _deleteItem(item),
+                              ),
+                            ],
+                            child: _UpcomingScheduleItemCard(
+                              item: item,
+                              sectionBadgeLabel:
+                                  _personalSchedulesSectionBadgeLabel(
+                                    item,
+                                    _latestCourseOptions,
+                                  ),
+                              onTap: () => _openEditor(item: item),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -605,11 +633,9 @@ class _DayDateHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final weekdayLabel = formatWeekdayTitle(DateFormat('EEEE').format(date));
-    return Row(
-      children: [
-        Expanded(child: AppSectionTitle(title: weekdayLabel)),
-        AppSectionTitle(title: formatLongDate(date)),
-      ],
+    return AppSectionHeader(
+      title: weekdayLabel,
+      trailing: formatLongDate(date),
     );
   }
 }

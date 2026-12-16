@@ -129,16 +129,14 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
             ],
           ),
           const Gap(8),
-          Row(
-            children: [
-              Expanded(child: Text('Credits completed', style: labelStyle)),
-              Text(
-                totalNum == 0
-                    ? ''
-                    : '${earnedNum.toStringAsFixed(0)} out of ${totalNum.toStringAsFixed(0)} • ${(completionRatio * 100).toStringAsFixed(0)}%',
-                style: labelStyle,
-              ),
-            ],
+          AppSpreadRow(
+            start: Text('Credits completed', style: labelStyle),
+            end: Text(
+              totalNum == 0
+                  ? ''
+                  : '${earnedNum.toStringAsFixed(0)} out of ${totalNum.toStringAsFixed(0)} • ${(completionRatio * 100).toStringAsFixed(0)}%',
+              style: labelStyle,
+            ),
           ),
           const Gap(8),
           SimpleProgressBar(

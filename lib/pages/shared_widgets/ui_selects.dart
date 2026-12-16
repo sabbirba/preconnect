@@ -115,6 +115,120 @@ class AppSelectChip extends StatelessWidget {
   }
 }
 
+class AppSegments<T> extends StatelessWidget {
+  const AppSegments({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<(T, String)> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  static const double _height = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = options.length;
+    final index = options.indexWhere((option) => option.$1 == selected);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.circular(_height / 2);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        void pick(Offset position) {
+          final slot = (position.dx / constraints.maxWidth * count)
+              .floor()
+              .clamp(0, count - 1);
+          if (slot != index) onSelected(options[slot].$1);
+        }
+
+        return MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.25,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) => pick(details.localPosition),
+            onHorizontalDragEnd: (details) => pick(details.localPosition),
+            child: Container(
+              height: _height,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: AppGlass.overlay(context),
+                borderRadius: radius,
+              ),
+              child: Stack(
+                children: [
+                  if (index >= 0)
+                    AnimatedAlign(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment(
+                        count == 1 ? 0 : index / (count - 1) * 2 - 1,
+                        0,
+                      ),
+                      child: FractionallySizedBox(
+                        widthFactor: 1 / count,
+                        heightFactor: 1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? const Color(0xFF636366)
+                                : Colors.white,
+                            borderRadius: radius,
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x1F000000),
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  Row(
+                    children: [
+                      for (final (value, label) in options)
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: value == selected,
+                            onTap: () => onSelected(value),
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: value == selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                      color: AppPalette.textPrimary(context),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class AppChipRow extends StatelessWidget {
   const AppChipRow({super.key, required this.children});
 

@@ -237,7 +237,10 @@ class _SupportButtonState extends State<_SupportButton>
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(child: _buildButton(context));
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.25,
+      child: RepaintBoundary(child: _buildButton(context)),
+    );
   }
 
   Widget _buildButton(BuildContext context) {

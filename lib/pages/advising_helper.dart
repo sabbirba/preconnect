@@ -563,26 +563,33 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       child: Column(
         children: [
-          AppChipRow(
+          Row(
             children: [
-              for (final phase in AdvisingPhase.values)
-                AppSelectChip(
-                  label: phase.label,
-                  selected: _phase == phase,
-                  compact: true,
-                  showArrow: false,
-                  onTap: () => _selectPhase(phase),
+              Expanded(
+                child: AppSegments(
+                  options: [
+                    for (final phase in AdvisingPhase.values)
+                      (phase, phase.label),
+                  ],
+                  selected: _phase,
+                  onSelected: _selectPhase,
                 ),
-              AppActionButton(
-                key: const ValueKey('advising-auto-add-button'),
-                onPressed: _toggleEngine,
-                label: _engine.isRunning ? 'Stop' : 'Start',
-                foregroundColor: _engine.isRunning
-                    ? AppPalette.danger
-                    : AppPalette.accent,
-                padding: EdgeInsets.zero,
-                borderRadius: 14,
-                fontSize: 12,
+              ),
+              const Gap(8),
+              SizedBox(
+                width: 84,
+                height: 40,
+                child: AppActionButton(
+                  key: const ValueKey('advising-auto-add-button'),
+                  onPressed: _toggleEngine,
+                  label: _engine.isRunning ? 'Stop' : 'Start',
+                  foregroundColor: _engine.isRunning
+                      ? AppPalette.danger
+                      : AppPalette.accent,
+                  padding: EdgeInsets.zero,
+                  borderRadius: 20,
+                  fontSize: 13,
+                ),
               ),
             ],
           ),

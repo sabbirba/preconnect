@@ -254,6 +254,7 @@ class _MyAppState extends State<MyApp>
     _canOpenOffline = widget.bootstrapState.canOpenOffline;
     _themeMode = ValueNotifier<ThemeMode>(widget.bootstrapState.themeMode);
     WidgetsBinding.instance.addObserver(this);
+    NativeShell.onShortcut = _consumePendingShortcutAction;
     if (!_initialLoggedIn) {
       unawaited(_bootstrapInBackground());
     } else {
@@ -460,7 +461,12 @@ class _MyAppState extends State<MyApp>
     if (await storage.containsKey(key)) await storage.remove(key);
   }
 
-  Future<void> _consumePendingShortcutAction() async {
+  Future<void> _shortcutQueue = Future<void>.value();
+
+  Future<void> _consumePendingShortcutAction() =>
+      _shortcutQueue = _shortcutQueue.then((_) => _takeShortcutAction());
+
+  Future<void> _takeShortcutAction() async {
     final pendingAction = kIsWeb
         ? await TokenStorage.instance.read(
             key: PreConnectStorageKeys.pendingShortcutAction,

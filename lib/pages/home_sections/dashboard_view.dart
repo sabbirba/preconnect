@@ -22,12 +22,22 @@ extension _HomeDashboardView on _HomeDashboardState {
                 )
               : BoxDecoration(color: baseColor),
           child: SafeArea(
+            top: !AppGlass.enabled,
             bottom: !AppGlass.enabled,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                if (decorationsEnabled) ...pageDecorations(context),
-                Column(children: [Expanded(child: _content())]),
+                if (decorationsEnabled)
+                  Positioned.fill(
+                    child: SafeArea(
+                      bottom: false,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: pageDecorations(context),
+                      ),
+                    ),
+                  ),
+                Positioned.fill(child: AppUnderHeader(child: _content())),
               ],
             ),
           ),
@@ -155,47 +165,48 @@ extension _HomeDashboardView on _HomeDashboardState {
               if (isTodayScheduleLoading) ...[
                 const Shimmer(child: _TodayScheduleLoadingSkeleton()),
               ] else if (cardVisibility.showTodaySchedule) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => widget.onNavigate(
-                          (todayExams.isNotEmpty || isExamWeekActive)
-                              ? HomeTab.examSchedule
-                              : HomeTab.studentSchedule,
-                        ),
-                        child: Text(
-                          dayHeading(_dayOffset, today),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.textPrimary(context),
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.3,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => widget.onNavigate(
+                            (todayExams.isNotEmpty || isExamWeekActive)
+                                ? HomeTab.examSchedule
+                                : HomeTab.studentSchedule,
                           ),
-                          overflow: TextOverflow.ellipsis,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: AppSectionTitle(
+                              title: dayHeading(_dayOffset, today),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    _dayArrow(
-                      context,
-                      Icons.chevron_left_rounded,
-                      enabled: _canDayBack,
-                      onTap: () => _changeDayOffset(-1),
-                    ),
-                    Text(
-                      AppTime.formatDayMonth(schedule.day),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppPalette.textPrimary(context),
+                      _dayArrow(
+                        context,
+                        Icons.chevron_left_rounded,
+                        enabled: _canDayBack,
+                        onTap: () => _changeDayOffset(-1),
                       ),
-                    ),
-                    _dayArrow(
-                      context,
-                      Icons.chevron_right_rounded,
-                      enabled: _canDayForward,
-                      onTap: () => _changeDayOffset(1),
-                    ),
-                  ],
+                      Text(
+                        AppTime.formatDayMonth(schedule.day),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppPalette.textPrimary(context),
+                        ),
+                      ),
+                      _dayArrow(
+                        context,
+                        Icons.chevron_right_rounded,
+                        enabled: _canDayForward,
+                        onTap: () => _changeDayOffset(1),
+                      ),
+                    ],
+                  ),
                 ),
                 const Gap(12),
                 if (todayExams.isNotEmpty)

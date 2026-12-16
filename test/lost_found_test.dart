@@ -188,6 +188,8 @@ void main() {
 
     await tester.longPress(find.text('Lost: Black wallet'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
     expect(find.text('Delete Chat'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();

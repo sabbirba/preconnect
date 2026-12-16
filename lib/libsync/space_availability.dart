@@ -485,7 +485,6 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                     _fetchAvailability();
                   },
                   outlined: true,
-                  borderRadius: 4,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 8,
@@ -708,7 +707,6 @@ class _CounterControl extends StatelessWidget {
           child: AppActionButton(
             onPressed: onDecrement,
             outlined: false,
-            borderRadius: 4,
             padding: EdgeInsets.zero,
             label: '−',
             fontSize: 18,
@@ -751,7 +749,6 @@ class _CounterControl extends StatelessWidget {
           child: AppActionButton(
             onPressed: onIncrement,
             outlined: false,
-            borderRadius: 4,
             padding: EdgeInsets.zero,
             label: '+',
             fontSize: 18,
@@ -773,7 +770,6 @@ class _SelectionButton extends StatelessWidget {
     return AppActionButton(
       onPressed: onTap,
       outlined: true,
-      borderRadius: 4,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       label: label,
       fontSize: 13,
@@ -869,206 +865,220 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
     final allVerified = _verified.every((v) => v);
     final dragController = bottomSheetScrollController(context);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Flexible(
-          child: ListView.builder(
-            controller: dragController,
-            physics: const ClampingScrollPhysics(),
-            shrinkWrap: true,
-            itemCount: widget.totalCapacity,
-            itemBuilder: (context, index) {
-              final controller = _controllers[index];
-              final isSelf = index == 0;
-              final isLoading = _loading[index];
-              final isVerified = _verified[index];
-              final error = _errors[index];
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(
+            child: ListView.builder(
+              controller: dragController,
+              physics: const ClampingScrollPhysics(),
+              shrinkWrap: true,
+              itemCount: widget.totalCapacity,
+              itemBuilder: (context, index) {
+                final controller = _controllers[index];
+                final isSelf = index == 0;
+                final isLoading = _loading[index];
+                final isVerified = _verified[index];
+                final error = _errors[index];
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isSelf ? 'Member 1 (You)' : 'Member ${index + 1}',
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Gap(6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: controller,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.done,
-                            enabled: !isSelf && !isLoading,
-                            style: TextStyle(
-                              color: textPrimary,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            decoration: appInputDecoration(
-                              context,
-                              hintText: 'Student ID',
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              borderRadius: 8,
-                            ),
-                            onChanged: (_) {
-                              if (isVerified) {
-                                setState(() {
-                                  _verified[index] = false;
-                                  _names[index] = '';
-                                });
-                              }
-                            },
-                          ),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isSelf ? 'Member 1 (You)' : 'Member ${index + 1}',
+                        style: TextStyle(
+                          color: textPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                         ),
-                        const Gap(8),
-                        SizedBox(
-                          height: 42,
-                          child: AppActionButton(
-                            onPressed: (isLoading || isVerified)
-                                ? null
-                                : () => _verifyId(index, controller.text),
-                            isLoading: isLoading,
-                            label: isVerified ? 'Verified' : 'Verify',
-                            icon: isVerified
-                                ? Icons.check_circle_rounded
-                                : Icons.shield_outlined,
-                            outlined: !isVerified,
-                            backgroundColor: isVerified
-                                ? AppPalette.accent.withValues(alpha: 0.12)
-                                : null,
-                            foregroundColor: isVerified
-                                ? AppPalette.accent
-                                : null,
-                            borderRadius: 8,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      const Gap(6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: controller,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.done,
+                              enabled: !isSelf && !isLoading,
+                              style: TextStyle(
+                                color: textPrimary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              decoration: appInputDecoration(
+                                context,
+                                hintText: 'Student ID',
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                borderRadius: 8,
+                              ),
+                              onChanged: (_) {
+                                if (isVerified) {
+                                  setState(() {
+                                    _verified[index] = false;
+                                    _names[index] = '';
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                          const Gap(8),
+                          SizedBox(
+                            height: 42,
+                            child: AppActionButton(
+                              onPressed: (isLoading || isVerified)
+                                  ? null
+                                  : () => _verifyId(index, controller.text),
+                              isLoading: isLoading,
+                              label: isVerified ? 'Verified' : 'Verify',
+                              icon: isVerified
+                                  ? Icons.check_circle_rounded
+                                  : Icons.shield_outlined,
+                              outlined: !isVerified,
+                              backgroundColor: isVerified
+                                  ? AppPalette.accent.withValues(alpha: 0.12)
+                                  : null,
+                              foregroundColor: isVerified
+                                  ? AppPalette.accent
+                                  : null,
+                              borderRadius: 8,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      if (error != null) ...[
+                        const Gap(4),
+                        Text(
+                          error,
+                          style: TextStyle(
+                            color:
+                                error.toLowerCase().contains('invitation') ||
+                                    error.toLowerCase().contains('approve')
+                                ? AppPalette.favorite
+                                : AppPalette.danger,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
-                    ),
-
-                    if (error != null) ...[
-                      const Gap(4),
-                      Text(
-                        error,
-                        style: TextStyle(
-                          color:
-                              error.toLowerCase().contains('invitation') ||
-                                  error.toLowerCase().contains('approve')
-                              ? AppPalette.favorite
-                              : AppPalette.danger,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
                     ],
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-        if (_generalError != null) ...[
-          const Gap(12),
-          Text(
-            _generalError!,
-            style: const TextStyle(
-              color: AppPalette.danger,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          if (isLibSyncSessionError(_generalError!)) ...[
-            const Gap(8),
-            AppActionButton(
-              onPressed: () async {
-                final navigator = Navigator.of(context);
-                final signedIn = await LibSyncPage.startSignIn(context);
-                if (signedIn && mounted) {
-                  navigator.pop();
-                }
+                  ),
+                );
               },
-              borderRadius: 10,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              label: 'Sign In',
             ),
-          ],
-        ],
-        const Gap(16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            AppActionButton(
-              onPressed: _isSubmitting
-                  ? null
-                  : () => Navigator.of(context).pop(),
-              outlined: true,
-              borderRadius: 12,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              label: 'Cancel',
-            ),
+          ),
+          if (_generalError != null) ...[
             const Gap(12),
-            AppActionButton(
-              onPressed: (allVerified && !_isSubmitting)
-                  ? () async {
-                      final navigator = Navigator.of(context);
-                      setState(() {
-                        _isSubmitting = true;
-                        _generalError = null;
-                      });
-                      try {
-                        final ids = _controllers
-                            .map((c) => c.text.trim())
-                            .toList();
-                        await LibSyncAuthService.instance.confirmReservation(
-                          studentIds: ids,
-                        );
-                        if (mounted) {
-                          navigator.pop(ids);
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          final msg = e.toString().replaceAll(
-                            'Exception: ',
-                            '',
+            Text(
+              _generalError!,
+              style: const TextStyle(
+                color: AppPalette.danger,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (isLibSyncSessionError(_generalError!)) ...[
+              const Gap(8),
+              AppActionButton(
+                onPressed: () async {
+                  final navigator = Navigator.of(context);
+                  final signedIn = await LibSyncPage.startSignIn(context);
+                  if (signedIn && mounted) {
+                    navigator.pop();
+                  }
+                },
+                borderRadius: 10,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                label: 'Sign In',
+              ),
+            ],
+          ],
+          const Gap(16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              AppActionButton(
+                onPressed: _isSubmitting
+                    ? null
+                    : () => Navigator.of(context).pop(),
+                outlined: true,
+                borderRadius: 12,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                label: 'Cancel',
+              ),
+              const Gap(12),
+              AppActionButton(
+                onPressed: (allVerified && !_isSubmitting)
+                    ? () async {
+                        final navigator = Navigator.of(context);
+                        setState(() {
+                          _isSubmitting = true;
+                          _generalError = null;
+                        });
+                        try {
+                          final ids = _controllers
+                              .map((c) => c.text.trim())
+                              .toList();
+                          await LibSyncAuthService.instance.confirmReservation(
+                            studentIds: ids,
                           );
-                          setState(() {
-                            _generalError = msg;
-                            _isSubmitting = false;
-                          });
-                          if (isLibSyncSessionError(msg)) {
-                            if (!context.mounted) return;
-                            final signedIn = await LibSyncPage.startSignIn(
-                              context,
+                          if (mounted) {
+                            navigator.pop(ids);
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            final msg = e.toString().replaceAll(
+                              'Exception: ',
+                              '',
                             );
-                            if (signedIn && mounted) {
-                              navigator.pop();
+                            setState(() {
+                              _generalError = msg;
+                              _isSubmitting = false;
+                            });
+                            if (isLibSyncSessionError(msg)) {
+                              if (!context.mounted) return;
+                              final signedIn = await LibSyncPage.startSignIn(
+                                context,
+                              );
+                              if (signedIn && mounted) {
+                                navigator.pop();
+                              }
                             }
                           }
                         }
                       }
-                    }
-                  : null,
-              outlined: false,
-              isLoading: _isSubmitting,
-              borderRadius: 12,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              label: 'Confirm Booking',
-            ),
-          ],
-        ),
-      ],
+                    : null,
+                outlined: false,
+                isLoading: _isSubmitting,
+                borderRadius: 12,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                label: 'Confirm Booking',
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

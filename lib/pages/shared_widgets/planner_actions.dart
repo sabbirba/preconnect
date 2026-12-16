@@ -217,7 +217,7 @@ class PlannerScheduleButton extends StatelessWidget {
     return Positioned(
       left: 0,
       right: 0,
-      bottom: 20,
+      bottom: 20 + MediaQuery.paddingOf(context).bottom,
       child: Center(
         child: Material(
           color: AppGlass.enabled

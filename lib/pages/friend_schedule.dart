@@ -531,26 +531,56 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
             )
           else
             ..._filteredSchedules.map(
-              (item) => FriendScheduleSection(
-                item: item,
-                isRamadan: _isRamadan,
-                showActions: false,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => FriendDetailPage(
-                        friend: item.friend,
-                        displayName: item.displayName,
-                        isFavorite: item.isFavorite,
-                        isRamadan: _isRamadan,
-                        onToggleFavorite: () async => _toggleFavorite(item),
-                        onEditNickname: () async => _editNickname(item),
-                        onDelete: () async => _deleteFriendSchedule(item),
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AppSwipeDelete(
+                  key: ValueKey('friend-${item.encoded.hashCode}'),
+                  onDelete: () => _deleteFriendSchedule(item),
+                  child: AppHoldMenu(
+                    items: (_) => [
+                      AppMenuItem(
+                        label: item.isFavorite ? 'Remove Favorite' : 'Favorite',
+                        icon: item.isFavorite
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        onSelected: () => _toggleFavorite(item),
                       ),
+                      AppMenuItem(
+                        label: 'Edit Nickname',
+                        icon: Icons.edit_outlined,
+                        onSelected: () => _editNickname(item),
+                      ),
+                      AppMenuItem(
+                        label: 'Remove',
+                        icon: Icons.delete_outline_rounded,
+                        destructive: true,
+                        onSelected: () => _deleteFriendSchedule(item),
+                      ),
+                    ],
+                    child: FriendScheduleSection(
+                      item: item,
+                      isRamadan: _isRamadan,
+                      showActions: false,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => FriendDetailPage(
+                              friend: item.friend,
+                              displayName: item.displayName,
+                              isFavorite: item.isFavorite,
+                              isRamadan: _isRamadan,
+                              onToggleFavorite: () async =>
+                                  _toggleFavorite(item),
+                              onEditNickname: () async => _editNickname(item),
+                              onDelete: () async => _deleteFriendSchedule(item),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
+                  ),
+                ),
               ),
             ),
           if (_filteredSchedules.isNotEmpty) ...[const Gap(12)],

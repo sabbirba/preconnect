@@ -5,7 +5,6 @@ import UIKit
 import UserNotifications
 import home_widget
 
-let preConnectPendingShortcutActionKey = "flutter.pending_shortcut_action"
 let todayWidgetRefreshTaskId = "com.sabbirba.preconnect.todayWidgetRefresh"
 
 @main

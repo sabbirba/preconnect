@@ -50,21 +50,19 @@ Future<T?> showAppBottomSheet<T>(
     builder: (sheetContext) {
       final textPrimary = AppPalette.textPrimary(sheetContext);
       final textSecondary = AppPalette.textSecondary(sheetContext);
+      final fillsSheet = isScrollControlled && !fitContent;
+      final bottom = AppGlass.enabled
+          ? AppGlass.sheetBottom(sheetContext)
+          : 10.0;
+      final media = MediaQuery.of(sheetContext);
       return SafeArea(
         top: false,
         bottom: !AppGlass.enabled,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            6,
-            18,
-            AppGlass.enabled ? AppGlass.sheetBottom(sheetContext) : 10,
-          ),
+          padding: EdgeInsets.fromLTRB(18, 6, 18, fillsSheet ? 0 : bottom),
           child: ClipRect(
             child: Column(
-              mainAxisSize: isScrollControlled && !fitContent
-                  ? MainAxisSize.max
-                  : MainAxisSize.min,
+              mainAxisSize: fillsSheet ? MainAxisSize.max : MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppSheetHeader(
@@ -74,9 +72,14 @@ Future<T?> showAppBottomSheet<T>(
                   actions: actions,
                   showHandle: dismissible || (draggable && isScrollControlled),
                 ),
-                if (isScrollControlled && !fitContent)
+                if (fillsSheet)
                   Expanded(
-                    child: builder(sheetContext, textPrimary, textSecondary),
+                    child: MediaQuery(
+                      data: media.copyWith(
+                        padding: media.padding.copyWith(bottom: bottom),
+                      ),
+                      child: builder(sheetContext, textPrimary, textSecondary),
+                    ),
                   )
                 else
                   Flexible(
@@ -239,6 +242,16 @@ class _DraggableSheetHost extends StatefulWidget {
 
 class _DraggableSheetHostState extends State<_DraggableSheetHost> {
   final DraggableScrollableController _sheet = DraggableScrollableController();
+  ScrollController? _scroll;
+  bool _fitQueued = false;
+  bool _touched = false;
+  double? _fitSize;
+
+  double get _rest => _fitSize ?? widget.initialSize;
+
+  double get _min => widget.dismissible ? widget.minSize : _rest;
+
+  double get _max => _rest < widget.initialSize ? _rest : widget.maxSize;
 
   @override
   void dispose() {
@@ -246,34 +259,76 @@ class _DraggableSheetHostState extends State<_DraggableSheetHost> {
     super.dispose();
   }
 
+  double? _contentHeight(ScrollPosition position) {
+    RenderViewport? viewport;
+    void visit(RenderObject object) {
+      if (viewport != null) return;
+      if (object is RenderViewport) {
+        viewport = object;
+      } else {
+        object.visitChildren(visit);
+      }
+    }
+
+    final root = position.context.storageContext.findRenderObject();
+    if (root == null) return null;
+    visit(root);
+    if (viewport == null) return null;
+    var height = 0.0;
+    viewport!.visitChildren((child) {
+      if (child is RenderSliver) height += child.geometry?.scrollExtent ?? 0;
+    });
+    return height;
+  }
+
+  void _queueFit() {
+    if (_fitQueued || _touched) return;
+    _fitQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fitQueued = false;
+      if (mounted) _fit();
+    });
+  }
+
+  void _fit() {
+    final scroll = _scroll;
+    if (_touched || !_sheet.isAttached || _sheet.size <= 0) return;
+    if (scroll == null || scroll.positions.length != 1) return;
+    final position = scroll.position;
+    final content = _contentHeight(position);
+    if (content == null || content <= 0) return;
+    final available = _sheet.pixels / _sheet.size;
+    final size =
+        (_sheet.size + (content - position.viewportDimension) / available)
+            .clamp(
+              widget.dismissible ? widget.minSize : 0.2,
+              widget.initialSize,
+            );
+    if ((size - _rest).abs() * available < 2) return;
+    setState(() => _fitSize = size);
+  }
+
   void _onDragUpdate(DragUpdateDetails details) {
     if (!_sheet.isAttached) return;
+    _touched = true;
     final height = MediaQuery.sizeOf(context).height;
     if (height <= 0) return;
-    _sheet.jumpTo(
-      (_sheet.size - details.delta.dy / height).clamp(
-        widget.minSize,
-        widget.maxSize,
-      ),
-    );
+    _sheet.jumpTo((_sheet.size - details.delta.dy / height).clamp(_min, _max));
   }
 
   void _onDragEnd(DragEndDetails details) {
     if (!_sheet.isAttached) return;
     final velocity = details.velocity.pixelsPerSecond.dy;
     final size = _sheet.size;
-    if (widget.dismissible &&
-        (velocity > 700 || size <= widget.minSize + 0.04)) {
+    if (widget.dismissible && (velocity > 700 || size <= _min + 0.04)) {
       Navigator.of(context).maybePop();
       return;
     }
     final expand =
-        velocity < -700 ||
-        (velocity.abs() <= 700 &&
-            size > (widget.initialSize + widget.maxSize) / 2);
+        velocity < -700 || (velocity.abs() <= 700 && size > (_rest + _max) / 2);
     unawaited(
       _sheet.animateTo(
-        expand ? widget.maxSize : widget.initialSize,
+        expand ? _max : _rest,
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
       ),
@@ -284,20 +339,35 @@ class _DraggableSheetHostState extends State<_DraggableSheetHost> {
   Widget build(BuildContext context) {
     return DraggableScrollableSheet(
       controller: _sheet,
-      initialChildSize: widget.initialSize,
-      minChildSize: widget.minSize,
-      maxChildSize: widget.maxSize,
+      initialChildSize: _rest,
+      minChildSize: _min,
+      maxChildSize: _max,
+      snapSizes: _rest > _min && _rest < _max ? [_rest] : null,
       expand: false,
       snap: true,
       shouldCloseOnMinExtent: widget.closeOnMinExtent,
       builder: (context, scrollController) {
-        return _BottomSheetControllerScope(
-          controller: scrollController,
-          onDragUpdate: _onDragUpdate,
-          onDragEnd: _onDragEnd,
-          child: PrimaryScrollController(
-            controller: scrollController,
-            child: Builder(builder: widget.builder),
+        _scroll = scrollController;
+        _queueFit();
+        return NotificationListener<ScrollMetricsNotification>(
+          onNotification: (_) {
+            _queueFit();
+            return false;
+          },
+          child: NotificationListener<UserScrollNotification>(
+            onNotification: (_) {
+              _touched = true;
+              return false;
+            },
+            child: _BottomSheetControllerScope(
+              controller: scrollController,
+              onDragUpdate: _onDragUpdate,
+              onDragEnd: _onDragEnd,
+              child: PrimaryScrollController(
+                controller: scrollController,
+                child: Builder(builder: widget.builder),
+              ),
+            ),
           ),
         );
       },
@@ -519,7 +589,6 @@ Future<T?> _nativeSelect<T>(
   T? selectedValue,
   bool anchored,
 ) async {
-  final box = anchored ? context.findRenderObject() as RenderBox? : null;
   final index = await NativeShell.select(
     title: title,
     options: [
@@ -530,9 +599,7 @@ Future<T?> _nativeSelect<T>(
           checked: option.value == selectedValue,
         ),
     ],
-    anchor: box == null || !box.hasSize
-        ? null
-        : box.localToGlobal(Offset.zero) & box.size,
+    anchor: anchored ? _globalRect(context) : null,
   );
   if (index == null || index < 0 || index >= options.length) return null;
   return options[index].value;
@@ -807,6 +874,153 @@ Future<T?> showAppSelectDropdown<T>(
   );
 }
 
+class AppMenuItem {
+  const AppMenuItem({
+    required this.label,
+    required this.icon,
+    required this.onSelected,
+    this.destructive = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onSelected;
+  final bool destructive;
+}
+
+Rect? _globalRect(BuildContext context) {
+  final box = context.findRenderObject() as RenderBox?;
+  return box == null || !box.hasSize
+      ? null
+      : box.localToGlobal(Offset.zero) & box.size;
+}
+
+Future<void> showAppMenu(BuildContext context, List<AppMenuItem> items) async {
+  final rect = _globalRect(context);
+  if (items.isEmpty || rect == null) return;
+  if (NativeShell.enabled) {
+    final index = await NativeShell.menu(
+      items: [
+        for (final item in items)
+          (label: item.label, icon: item.icon, destructive: item.destructive),
+      ],
+      anchor: rect,
+    );
+    if (index != null && context.mounted) items[index].onSelected();
+    return;
+  }
+  final size = MediaQuery.sizeOf(context);
+  final item = await showMenu<AppMenuItem>(
+    context: context,
+    position: RelativeRect.fromLTRB(
+      rect.center.dx,
+      rect.bottom + 4,
+      size.width - rect.right,
+      size.height - rect.bottom,
+    ),
+    color: Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF2C2C2E)
+        : Colors.white,
+    elevation: 8,
+    shadowColor: Colors.black54,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: BorderSide(color: AppGlass.rim(context)),
+    ),
+    items: [
+      for (final item in items)
+        PopupMenuItem(
+          value: item,
+          child: Row(
+            children: [
+              AppIcon(
+                item.icon,
+                size: 20,
+                color: item.destructive
+                    ? AppPalette.danger
+                    : AppPalette.textPrimary(context),
+              ),
+              const Gap(12),
+              Text(
+                item.label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: item.destructive
+                      ? AppPalette.danger
+                      : AppPalette.textPrimary(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+  if (item != null && context.mounted) item.onSelected();
+}
+
+class AppHoldMenu extends StatelessWidget {
+  const AppHoldMenu({super.key, required this.items, required this.child});
+
+  final List<AppMenuItem> Function(BuildContext context) items;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    void open() => showAppMenu(context, items(context));
+    return GestureDetector(
+      onLongPress: open,
+      onSecondaryTap: open,
+      child: child,
+    );
+  }
+}
+
+class AppSwipeDelete extends StatelessWidget {
+  const AppSwipeDelete({
+    required Key super.key,
+    required this.onDelete,
+    required this.child,
+    this.radius = 18,
+    this.enabled = true,
+  });
+
+  final Future<void> Function() onDelete;
+  final Widget child;
+  final double radius;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => Dismissible(
+    key: const ValueKey('swipe'),
+    direction: enabled ? DismissDirection.endToStart : DismissDirection.none,
+    confirmDismiss: (_) async {
+      await onDelete();
+      return false;
+    },
+    background: Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: 20),
+      decoration: BoxDecoration(
+        color: AppPalette.danger,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: const AppIcon(Icons.delete_outline_rounded, color: Colors.white),
+    ),
+    child: child,
+  );
+}
+
+Future<void> shareAppText(BuildContext context, String text) async {
+  if (kIsWeb) {
+    await copyToClipboard(text);
+    return;
+  }
+  await SharePlus.instance.share(
+    ShareParams(text: text, sharePositionOrigin: _globalRect(context)),
+  );
+}
+
 Future<DateTime?> showAppDatePicker(
   BuildContext context, {
   required DateTime initialDate,
@@ -834,19 +1048,10 @@ Future<DateTime?> showAppDatePicker(
   }
 
   if (NativeShell.enabled) {
-    return _nativeSelect(
-      context,
-      'Select Date',
-      [
-        for (final date in dates)
-          AppSelectOption(value: date, label: label(date)),
-      ],
-      dates.firstWhere(
-        (date) => DateUtils.isSameDay(date, initialDate),
-        orElse: () => initialDate,
-      ),
-      false,
-    );
+    final (first, last) = past
+        ? (dates.last, dates.first)
+        : (dates.first, dates.last);
+    return NativeShell.date(initial: initialDate, first: first, last: last);
   }
 
   return await showAppBottomSheet<DateTime>(

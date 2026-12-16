@@ -92,7 +92,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
   HomeTab selectedTab = HomeTab.dashboard;
   StreamSubscription<HomeTab>? _shortcutTabSubscription;
   late final Map<HomeTab, Widget> _cachedPages = {
@@ -118,7 +119,16 @@ class _HomePageState extends State<HomePage> {
     HomeTab.wishlist: const WishlistPage(),
     HomeTab.chat: const ChatPageLoader(),
   };
-  late final List<HomeTab> _tabOrder = HomeTab.values;
+  late final List<HomeTab> _tabOrder = [
+    HomeTab.dashboard,
+    ...HomeTab.values.where((tab) => tab != HomeTab.dashboard),
+  ];
+  late final AnimationController _swipe = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  )..addListener(_onSwipeMoved);
+  bool _swipingNested = false;
+  double _nestedDrag = 0;
   final Set<HomeTab> _builtTabs = {HomeTab.dashboard};
 
   @override
@@ -190,6 +200,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _swipe.dispose();
     _prebuildTimer?.cancel();
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onGlobalPointer);
     _shortcutTabSubscription?.cancel();
@@ -213,6 +224,7 @@ class _HomePageState extends State<HomePage> {
     final shouldJumpClass = tab == HomeTab.studentSchedule;
     final shouldJumpExam = tab == HomeTab.examSchedule;
     NativeShell.clear();
+    _swipe.value = 0;
     setState(() {
       selectedTab = tab;
     });
@@ -239,6 +251,83 @@ class _HomePageState extends State<HomePage> {
     } catch (_) {}
   }
 
+  double get _width => MediaQuery.sizeOf(context).width;
+
+  void _onSwipeMoved() {
+    NativeShell.slide(_swipe.value * _width);
+  }
+
+  void _onSwipeStart(DragStartDetails details) {
+    _swipingNested = HomeTabRegistry.isNested(selectedTab);
+    _nestedDrag = 0;
+  }
+
+  void _onSwipeUpdate(DragUpdateDetails details) {
+    if (_swipingNested) {
+      _nestedDrag += details.delta.dx;
+    } else {
+      _swipe.value += details.delta.dx / _width;
+    }
+  }
+
+  Future<void> _onSwipeEnd(DragEndDetails details) async {
+    final speed = details.velocity.pixelsPerSecond.dx / _width;
+    final moved = _swipingNested ? _nestedDrag / _width : _swipe.value;
+    final goesBack = speed.abs() > 1 ? speed > 0 : moved > 0.5;
+    if (_swipingNested) {
+      if (goesBack) _handleBack();
+      return;
+    }
+    if (!goesBack) {
+      await _swipe.animateTo(0, curve: Curves.easeOutCubic);
+      return;
+    }
+    await _swipe.animateTo(1, curve: Curves.easeOutCubic);
+    if (mounted) _setTab(HomeTab.dashboard);
+  }
+
+  Widget _tabView(HomeTab tab) {
+    final shown = tab == selectedTab;
+    final isHome = tab == HomeTab.dashboard;
+    if (shown) _builtTabs.add(tab);
+    final child = _builtTabs.contains(tab)
+        ? RepaintBoundary(child: _cachedPages[tab])
+        : const SizedBox.shrink();
+    return AnimatedBuilder(
+      animation: _swipe,
+      child: child,
+      builder: (context, child) {
+        final moved = _swipe.value;
+        return Offstage(
+          offstage: !shown && !(isHome && moved > 0),
+          child: TickerMode(
+            enabled: shown,
+            child: FractionalTranslation(
+              translation: Offset(
+                moved == 0
+                    ? 0
+                    : shown
+                    ? moved
+                    : (moved - 1) * 0.3,
+                0,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  boxShadow: shown && moved > 0
+                      ? const [
+                          BoxShadow(color: Color(0x33000000), blurRadius: 18),
+                        ]
+                      : null,
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _handleBack() {
     if (selectedTab == HomeTab.dashboard) return;
     if (HomeTabRegistry.handleBack(selectedTab)) return;
@@ -258,18 +347,26 @@ class _HomePageState extends State<HomePage> {
         body: AppBackScope(
           canGoBack: selectedTab != HomeTab.dashboard,
           onBack: _handleBack,
-          child: IndexedStack(
-            index: selectedTab.index,
-            children: _tabOrder.map((tab) {
-              if (tab == selectedTab || _builtTabs.contains(tab)) {
-                _builtTabs.add(tab);
-                return TickerMode(
-                  enabled: tab == selectedTab,
-                  child: _cachedPages[tab]!,
-                );
-              }
-              return const SizedBox.shrink();
-            }).toList(),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final tab in _tabOrder) _tabView(tab),
+              if (appCupertino && selectedTab != HomeTab.dashboard)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: 20,
+                    height: double.infinity,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onHorizontalDragStart: _onSwipeStart,
+                      onHorizontalDragUpdate: _onSwipeUpdate,
+                      onHorizontalDragEnd: _onSwipeEnd,
+                      onHorizontalDragCancel: () => _swipe.animateTo(0),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

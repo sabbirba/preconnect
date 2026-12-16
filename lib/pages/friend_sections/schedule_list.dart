@@ -49,21 +49,18 @@ class FriendScheduleSection extends StatelessWidget {
     final courseCount = uniqueCourseCount(friend.courses);
     final nextClass = _pickNextClassSummary(friend, isRamadan: isRamadan);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: FriendHeaderCard(
-        friend: friend,
-        onDelete: onDelete,
-        showActions: showActions,
-        displayName: item.displayName,
-        isFavorite: item.isFavorite,
-        onToggleFavorite: onToggleFavorite,
-        onEditNickname: onEditNickname,
-        onTap: onTap,
-        subtitle: courseCount == 0
-            ? 'No schedule shared'
-            : '$courseCount course${courseCount == 1 ? '' : 's'}${nextClass != null ? ' · $nextClass' : ''}',
-      ),
+    return FriendHeaderCard(
+      friend: friend,
+      onDelete: onDelete,
+      showActions: showActions,
+      displayName: item.displayName,
+      isFavorite: item.isFavorite,
+      onToggleFavorite: onToggleFavorite,
+      onEditNickname: onEditNickname,
+      onTap: onTap,
+      subtitle: courseCount == 0
+          ? 'No schedule shared'
+          : '$courseCount course${courseCount == 1 ? '' : 's'}${nextClass != null ? ' · $nextClass' : ''}',
     );
   }
 }

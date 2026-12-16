@@ -405,13 +405,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     final bestRetakes = _bestRetakes;
     return AppPageScaffold(
       title: 'CGPA',
+      underHeader: true,
       subtitle: 'Grade Calculator',
       icon: Icons.calculate_outlined,
       actions: [
         AppRefreshButton(onPressed: _refresh, isLoading: _isRefreshing),
       ],
-      body: ListView(
-        padding: kPageListPadding,
+      body: AppPageList(
         children: [
           _buildSummaryCard(context, expectedResult),
           const Gap(16),
@@ -1249,22 +1249,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     _PlannedCourseDraft draft,
   ) {
     final isRetake = _completedEffectiveCodes.contains(draft.codeValue);
-    return Dismissible(
+    return AppSwipeDelete(
       key: ValueKey(draft),
-      direction: DismissDirection.endToStart,
-      confirmDismiss: (_) => _removePlanned(draft),
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-          color: AppPalette.danger.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: const AppIcon(
-          Icons.delete_outline_rounded,
-          color: AppPalette.danger,
-        ),
-      ),
+      onDelete: () => _removePlanned(draft),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () => _pickDraftGrade(draft, isRetake: isRetake),
@@ -1593,19 +1580,16 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                 physics: const ClampingScrollPhysics(),
                 padding: const EdgeInsets.only(top: 10, bottom: 24),
                 children: [
-                  AppChipRow(
-                    children: [
+                  AppSegments(
+                    options: [
                       for (final key in [...sources.keys, customSource])
-                        AppSelectChip(
-                          label: key,
-                          selected: source == key,
-                          showArrow: false,
-                          onTap: () => setDialogState(() {
-                            source = key;
-                            visible = chunk;
-                          }),
-                        ),
+                        (key, key),
                     ],
+                    selected: source,
+                    onSelected: (key) => setDialogState(() {
+                      source = key;
+                      visible = chunk;
+                    }),
                   ),
                   const Gap(16),
                   if (isCustom) ...[

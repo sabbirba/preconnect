@@ -116,6 +116,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
 
     return AppPageScaffold(
       title: 'All Courses',
+      underHeader: true,
       subtitle: 'Search & Filter',
       icon: Icons.menu_book_outlined,
       actions: [

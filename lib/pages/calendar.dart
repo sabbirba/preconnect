@@ -119,6 +119,7 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
   Widget build(BuildContext context) {
     return AppPageScaffold(
       title: 'Events',
+      underHeader: true,
       subtitle: 'Academic Calendar',
       icon: Icons.calendar_today_outlined,
       actions: [
@@ -204,38 +205,48 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
             context,
             const EdgeInsets.only(bottom: 28),
           ).bottom;
-          final list = CustomScrollView(
-            controller: _scrollController,
-            center: _centerKey,
-            physics: appCupertino
-                ? const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  )
-                : const AlwaysScrollableScrollPhysics(),
-            scrollCacheExtent: const ScrollCacheExtent.pixels(kListCacheExtent),
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                sliver: SliverList.builder(
-                  itemCount: centerIndex,
-                  itemBuilder: (context, index) =>
-                      section(sortedDates[centerIndex - 1 - index]),
-                ),
+          final topInset = AppTopInset.of(context);
+          final list = LayoutBuilder(
+            builder: (context, constraints) => CustomScrollView(
+              controller: _scrollController,
+              center: _centerKey,
+              anchor: topInset / constraints.maxHeight,
+              physics: appCupertino
+                  ? const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    )
+                  : const AlwaysScrollableScrollPhysics(),
+              scrollCacheExtent: const ScrollCacheExtent.pixels(
+                kListCacheExtent,
               ),
-              SliverPadding(
-                key: _centerKey,
-                padding: EdgeInsets.fromLTRB(14, 8, 14, bottomPadding),
-                sliver: SliverList.builder(
-                  itemCount: sortedDates.length - centerIndex,
-                  itemBuilder: (context, index) =>
-                      section(sortedDates[centerIndex + index]),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  sliver: SliverList.builder(
+                    itemCount: centerIndex,
+                    itemBuilder: (context, index) =>
+                        section(sortedDates[centerIndex - 1 - index]),
+                  ),
                 ),
-              ),
-            ],
+                SliverPadding(
+                  key: _centerKey,
+                  padding: EdgeInsets.fromLTRB(14, 8, 14, bottomPadding),
+                  sliver: SliverList.builder(
+                    itemCount: sortedDates.length - centerIndex,
+                    itemBuilder: (context, index) =>
+                        section(sortedDates[centerIndex + index]),
+                  ),
+                ),
+              ],
+            ),
           );
           return appCupertino
               ? list
-              : RefreshIndicator(onRefresh: _refresh, child: list);
+              : RefreshIndicator(
+                  onRefresh: _refresh,
+                  edgeOffset: topInset,
+                  child: list,
+                );
         },
       ),
     );

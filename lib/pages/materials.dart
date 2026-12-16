@@ -45,7 +45,14 @@ class _MaterialsPageState extends State<MaterialsPage> {
   @override
   void initState() {
     super.initState();
-    HomeTabRegistry.registerBackHandler(HomeTab.materials, _handleBack);
+    HomeTabRegistry.registerBackHandler(
+      HomeTab.materials,
+      _handleBack,
+      nested: () =>
+          _showDownloads ||
+          _selectedCollection != null ||
+          _selectedSource != null,
+    );
     _searchController.addListener(_onQueryChanged);
     _downloads.addListener(_onSearchChanged);
     unawaited(_downloads.load());
@@ -493,7 +500,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
           ),
         ],
         body: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
           child: Column(
             children: [
               AppSearchField(controller: _searchController),
@@ -739,18 +746,57 @@ class _MaterialsPageState extends State<MaterialsPage> {
   }
 
   Widget _buildFileCard(MaterialFile file, {String? subtitle}) {
-    final saved = _downloads.isDownloaded(file);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: AppActionCard(
-        title: file.name,
-        subtitle: subtitle,
-        leadingIcon: _fileIcon(file.path),
-        trailing: _fileTrailing(file),
-        onTap: () => _openFile(file),
-        onLongPress: saved ? () => _confirmDelete(file) : null,
+      child: AppSwipeDelete(
+        key: ValueKey('file-${file.url}'),
+        enabled: _downloads.isDownloaded(file),
+        radius: 14,
+        onDelete: () => _confirmDelete(file),
+        child: AppHoldMenu(
+          items: (context) => _fileMenu(context, file),
+          child: AppActionCard(
+            title: file.name,
+            subtitle: subtitle,
+            leadingIcon: _fileIcon(file.path),
+            trailing: _fileTrailing(file),
+            onTap: () => _openFile(file),
+          ),
+        ),
       ),
     );
+  }
+
+  List<AppMenuItem> _fileMenu(BuildContext context, MaterialFile file) {
+    final saved = _downloads.find(file);
+    final code = _selectedCollection?.code;
+    return [
+      AppMenuItem(
+        label: 'Open',
+        icon: Icons.open_in_new_rounded,
+        onSelected: () => _openFile(file),
+      ),
+      AppMenuItem(
+        label: 'Share Link',
+        icon: Icons.ios_share_rounded,
+        onSelected: () => shareAppText(context, file.url),
+      ),
+      if (saved != null)
+        AppMenuItem(
+          label: 'Delete',
+          icon: Icons.delete_outline_rounded,
+          destructive: true,
+          onSelected: () => _confirmDelete(file),
+        )
+      else if (code != null &&
+          MaterialDownloads.canDownload(file) &&
+          !_downloads.isActive(file))
+        AppMenuItem(
+          label: 'Download',
+          icon: Icons.download_for_offline_outlined,
+          onSelected: () => _download(file, code),
+        ),
+    ];
   }
 
   Widget _fileTrailing(MaterialFile file) {
@@ -1012,7 +1058,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       );
     }
     return Expanded(
-      child: ListView(
+      child: AppPageList(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           for (final entry in folders.entries)

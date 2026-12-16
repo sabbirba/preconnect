@@ -319,19 +319,13 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppSectionTitle(
-                          title: _adjustedTimeRange(
-                            firstSlot.startTime,
-                            firstSlot.endTime,
-                            _isRamadan,
-                          ),
-                        ),
-                      ),
-                      AppSectionTitle(title: _headerDayLabel()),
-                    ],
+                  AppSectionHeader(
+                    title: _adjustedTimeRange(
+                      firstSlot.startTime,
+                      firstSlot.endTime,
+                      _isRamadan,
+                    ),
+                    trailing: _headerDayLabel(),
                   ),
                   const Gap(12),
                   ...timeSlots.map((slot) {
