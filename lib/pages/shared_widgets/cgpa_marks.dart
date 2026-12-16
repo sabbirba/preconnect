@@ -29,7 +29,7 @@ const List<String> _markPartNames = [
 const List<(String, String)> _marksHelp = [
   (
     'Parts',
-    'Each part is worth some of the 100 marks. Tap its name to rename it, Worth to change it, or the bin to delete it.',
+    'Each part is worth some of the 100 marks. Known courses fill in by themselves. For the rest, tap a part to add it, tap its name to rename it, or tap Worth to change it. Save appears when the total is exactly 100.',
   ),
   (
     'Marks',
@@ -37,11 +37,11 @@ const List<(String, String)> _marksHelp = [
   ),
   (
     'More Scores',
-    'Tap plus to add another quiz or assignment, and the bin beside one to delete it.',
+    'A quiz starts with four scores. Tap plus to add another, and the bin beside one to delete it.',
   ),
   (
     'Best Count',
-    'If your faculty drops the lowest, choose how many count. The highest ones are used.',
+    'Quizzes count the best 3 of 4. If your faculty counts more or fewer, choose how many. The highest ones are used.',
   ),
   ('Bonus', 'A Bonus part adds on top of the 100, and the total stops at 100.'),
   (
@@ -50,9 +50,178 @@ const List<(String, String)> _marksHelp = [
   ),
   (
     'Estimates Only',
-    'The starting split comes from past course outlines where there is one, so match it to yours. Faculty can round or curve marks. Your marks stay on this device.',
+    'Parts for known courses come from past course outlines, so match them to yours with Edit Parts. Faculty can round or curve marks. Your marks stay on this device.',
   ),
 ];
+
+Future<void> _deleteWithMarks(
+  BuildContext context,
+  String name,
+  VoidCallback onDelete, {
+  required bool asks,
+}) async {
+  if (!asks) {
+    onDelete();
+    return;
+  }
+  await showAppConfirmationWithActionDialog(
+    context,
+    icon: Icons.delete_outline_rounded,
+    title: 'Delete $name?',
+    message: 'This removes $name and the marks you added to it.',
+    confirmLabel: 'Delete',
+    confirmColor: AppPalette.danger,
+    onConfirm: () async => onDelete(),
+  );
+}
+
+class _PartsEditor extends StatelessWidget {
+  const _PartsEditor({
+    required this.marks,
+    required this.onPickName,
+    required this.onPickWeight,
+    required this.onChanged,
+    required this.onSave,
+    this.onCancel,
+  });
+
+  final CourseMarks marks;
+  final Future<String?> Function(String? current, Set<String> used) onPickName;
+  final Future<String?> Function(MarkPart part) onPickWeight;
+  final ValueChanged<CourseMarks> onChanged;
+  final VoidCallback onSave;
+  final VoidCallback? onCancel;
+
+  Set<String> _usedNames([MarkPart? except]) => {
+    for (final part in marks.parts)
+      if (part != except) part.name,
+  };
+
+  Future<void> _rename(int index) async {
+    final part = marks.parts[index];
+    final name = await onPickName(part.name, _usedNames(part));
+    if (name != null) onChanged(marks.replace(index, part.withName(name)));
+  }
+
+  Future<void> _reweigh(int index) async {
+    final part = marks.parts[index];
+    final value = await onPickWeight(part);
+    final weight = double.tryParse(value ?? '');
+    if (weight != null) {
+      onChanged(marks.replace(index, part.withWeight(weight)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final used = _usedNames();
+    final left = marks.left;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _cardTitle(
+                context,
+                marks.addsUp
+                    ? 'Ready to Save'
+                    : left > 0
+                    ? '${formatMarks(left)} Left'
+                    : '${formatMarks(-left)} Too Many',
+                '${formatMarks(marks.weight)} / 100',
+              ),
+              const Gap(12),
+              SimpleProgressBar(
+                value: (marks.weight / 100).clamp(0.0, 1.0),
+                color: marks.addsUp ? AppPalette.primary : AppPalette.warning,
+              ),
+            ],
+          ),
+        ),
+        const Gap(12),
+        if (marks.addsUp) ...[
+          AppControl(
+            child: AppActionButton.filled(onPressed: onSave, label: 'Save'),
+          ),
+          const Gap(12),
+        ],
+        for (final (index, part) in marks.parts.indexed) ...[
+          AppCard(
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _rename(index),
+                    child: AppTitleText(
+                      title: part.name,
+                      size: 15,
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+                const Gap(8),
+                AppControl(
+                  child: AppSelectChip(
+                    label: 'Worth ${formatMarks(part.weight)}',
+                    onTap: () => _reweigh(index),
+                  ),
+                ),
+                const Gap(8),
+                _deleteButton(
+                  part.name,
+                  () => _deleteWithMarks(
+                    context,
+                    part.name,
+                    () => onChanged(marks.removePart(index)),
+                    asks: part.graded > 0,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Gap(12),
+        ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final name in kUsualWorth.keys)
+              if (!used.contains(name) &&
+                  (name == kBonusPart ? marks.addsUp : left > 0))
+                AppControl(
+                  child: AppSelectChip(
+                    label: name,
+                    icon: Icons.add_rounded,
+                    showArrow: false,
+                    onTap: () => onChanged(marks.add(name)),
+                  ),
+                ),
+            if (left > 0)
+              AppControl(
+                child: AppSelectChip(
+                  label: 'Other',
+                  icon: Icons.add_rounded,
+                  showArrow: false,
+                  onTap: () async {
+                    final name = await onPickName(null, used);
+                    if (name != null) onChanged(marks.add(name));
+                  },
+                ),
+              ),
+          ],
+        ),
+        if (onCancel != null) ...[
+          const Gap(12),
+          AppControl(
+            child: AppActionButton(onPressed: onCancel, label: 'Cancel'),
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 class _MarksEditor extends StatefulWidget {
   const _MarksEditor({
@@ -60,15 +229,13 @@ class _MarksEditor extends StatefulWidget {
     required this.marks,
     required this.points,
     required this.onChanged,
-    required this.onPickName,
-    required this.onPickWeight,
+    required this.onEditParts,
   });
 
   final CourseMarks marks;
   final double? Function(String grade) points;
   final ValueChanged<CourseMarks> onChanged;
-  final Future<String?> Function(String? current, Set<String> used) onPickName;
-  final Future<String?> Function(MarkPart part) onPickWeight;
+  final ValueChanged<CourseMarks> onEditParts;
 
   @override
   State<_MarksEditor> createState() => _MarksEditorState();
@@ -84,63 +251,23 @@ class _MarksEditorState extends State<_MarksEditor> {
     widget.onChanged(marks);
   }
 
-  Set<String> _usedNames(int? except) => {
-    for (var i = 0; i < _marks.parts.length; i++)
-      if (i != except) _marks.parts[i].name,
-  };
-
-  Future<void> _addPart() async {
-    final name = await widget.onPickName(null, _usedNames(null));
-    if (mounted && name != null) _reshape(_marks.add(name));
-  }
-
-  Future<void> _rename(int index) async {
-    final part = _marks.parts[index];
-    final name = await widget.onPickName(part.name, _usedNames(index));
-    if (mounted && name != null) {
-      _reshape(_marks.replace(index, part.withName(name)));
-    }
-  }
-
-  Future<void> _reweigh(int index) async {
-    final part = _marks.parts[index];
-    final value = await widget.onPickWeight(part);
-    final weight = double.tryParse(value ?? '');
-    if (mounted && weight != null) {
-      _reshape(_marks.replace(index, part.withWeight(weight)));
-    }
-  }
-
-  Future<void> _delete(
-    String name,
-    CourseMarks next, {
-    required bool asks,
-  }) async {
-    if (!asks) {
-      _reshape(next);
-      return;
-    }
-    await showAppConfirmationWithActionDialog(
-      context,
-      icon: Icons.delete_outline_rounded,
-      title: 'Delete $name?',
-      message: 'This removes $name and the marks you added to it.',
-      confirmLabel: 'Delete',
-      confirmColor: AppPalette.danger,
-      onConfirm: () async => _reshape(next),
-    );
-  }
-
   void _deletePart(int index) {
     final part = _marks.parts[index];
-    _delete(part.name, _marks.removePart(index), asks: part.graded > 0);
+    final next = _marks.removePart(index);
+    _deleteWithMarks(
+      context,
+      part.name,
+      () => next.addsUp ? _reshape(next) : widget.onEditParts(next),
+      asks: part.graded > 0,
+    );
   }
 
   void _deleteScore(int index, int score) {
     final part = _marks.parts[index];
-    _delete(
+    _deleteWithMarks(
+      context,
       '${part.name} ${score + 1}',
-      _marks.replace(index, part.removeScore(score)),
+      () => _reshape(_marks.replace(index, part.removeScore(score))),
       asks: part.scores[score].got != null,
     );
   }
@@ -151,27 +278,18 @@ class _MarksEditorState extends State<_MarksEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _MarksSummary(marks: _marks, points: widget.points),
-        const Gap(16),
         for (var i = 0; i < _marks.parts.length; i++) ...[
+          Gap(i == 0 ? 16 : 12),
           _MarkPartCard(
             key: ValueKey('$_edits-$i'),
             part: _marks.parts[i],
-            onRename: () => _rename(i),
-            onReweigh: () => _reweigh(i),
+            onReweigh: () => widget.onEditParts(_marks),
             onDelete: () => _deletePart(i),
             onDeleteScore: (score) => _deleteScore(i, score),
             onChanged: (part) => widget.onChanged(_marks.replace(i, part)),
             onReshaped: (part) => _reshape(_marks.replace(i, part)),
           ),
-          const Gap(12),
         ],
-        AppControl(
-          child: AppActionButton(
-            onPressed: _addPart,
-            icon: Icons.add_rounded,
-            label: 'Add Part',
-          ),
-        ),
         ..._needSection(context),
       ],
     );
@@ -179,7 +297,7 @@ class _MarksEditorState extends State<_MarksEditor> {
 
   List<Widget> _needSection(BuildContext context) {
     final pending = _marks.pending;
-    if (!_marks.addsUp || !_marks.hasMarks || pending.isEmpty) return const [];
+    if (!_marks.hasMarks || pending.isEmpty) return const [];
     final single = pending.length == 1 ? pending.first : null;
     final rows = [
       for (final (grade, cutoff) in kGradeCutoffs)
@@ -227,9 +345,7 @@ class _MarksSummary extends StatelessWidget {
         children: [
           _cardTitle(
             context,
-            !marks.addsUp
-                ? 'Total ${formatMarks(marks.weight)}, Not 100'
-                : grade == null
+            grade == null
                 ? 'No Marks Yet'
                 : done
                 ? 'Grade $grade'
@@ -241,7 +357,7 @@ class _MarksSummary extends StatelessWidget {
             stats: [
               (title: 'Grade', value: grade ?? '--'),
               (title: 'Point', value: point?.toStringAsFixed(1) ?? '--'),
-              (title: 'Best', value: marks.addsUp ? gradeForMarks(best) : '--'),
+              (title: 'Best', value: gradeForMarks(best)),
               (title: 'Total', value: formatMarks(best)),
             ],
           ),
@@ -251,7 +367,7 @@ class _MarksSummary extends StatelessWidget {
               Expanded(
                 child: SimpleProgressBar(
                   value: (total / 100).clamp(0.0, 1.0),
-                  color: marks.addsUp ? AppPalette.primary : AppPalette.warning,
+                  color: AppPalette.primary,
                 ),
               ),
               const Gap(12),
@@ -282,7 +398,6 @@ class _MarkPartCard extends StatelessWidget {
   const _MarkPartCard({
     super.key,
     required this.part,
-    required this.onRename,
     required this.onReweigh,
     required this.onDelete,
     required this.onDeleteScore,
@@ -291,7 +406,6 @@ class _MarkPartCard extends StatelessWidget {
   });
 
   final MarkPart part;
-  final VoidCallback onRename;
   final VoidCallback onReweigh;
   final VoidCallback onDelete;
   final ValueChanged<int> onDeleteScore;
@@ -314,27 +428,24 @@ class _MarkPartCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: InkWell(
-                  onTap: onRename,
-                  child: Text.rich(
-                    TextSpan(
-                      text: part.name,
-                      children: [
-                        if (part.graded > 0)
-                          TextSpan(
-                            text:
-                                '  ${formatMarks(part.earned())} / ${formatMarks(part.gradedWeight)}',
-                            style: const TextStyle(color: AppPalette.primary),
-                          ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppPalette.textPrimary(context),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
+                child: Text.rich(
+                  TextSpan(
+                    text: part.name,
+                    children: [
+                      if (part.graded > 0)
+                        TextSpan(
+                          text:
+                              '  ${formatMarks(part.earned())} / ${formatMarks(part.gradedWeight)}',
+                          style: const TextStyle(color: AppPalette.primary),
+                        ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppPalette.textPrimary(context),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

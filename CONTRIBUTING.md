@@ -130,6 +130,15 @@ Keep one PR about one topic. Smaller PRs are easier to review and merge.
 
 Ideas should define the problem, smallest useful experience, acceptance criteria, affected platforms, privacy impact, offline behavior, and contribution interest. Bug reports should include sanitized reproduction steps, expected and actual behavior, version, platform, and network state.
 
+## Course Marks
+
+[course_marks.json](course_marks.json) holds the mark split of each known course. The CGPA Calculator fills these parts in for every student, and a change reaches the app within a few minutes of being merged, without a release.
+
+- Keep one course per line: `"CSE320": { "Attendance": 5, "Quiz": 15, "Assignment": 10, "Mid": 30, "Final": 40 }`.
+- Each number is what the part is worth. Every course must add up to exactly 100, and the tests check this.
+- Use the names the app already uses, such as `Attendance`, `Participation`, `Quiz`, `Assignment`, `Mid`, `Lab`, `Project`, and `Final`. A quiz always starts as best 3 of 4.
+- Take the numbers from a current course outline, and say which one in the pull request.
+
 ## Repository Rules
 
 - Keep API, repository, cache, and storage code independent of pages.

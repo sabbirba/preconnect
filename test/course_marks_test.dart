@@ -1,8 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:preconnect/api/course_parts.dart';
 import 'package:preconnect/model/course_marks.dart';
-import 'package:preconnect/model/course_splits.dart';
 
 MarkPart _single(String name, double weight, [double? got]) => MarkPart(
   name: name,
@@ -11,7 +12,13 @@ MarkPart _single(String name, double weight, [double? got]) => MarkPart(
 );
 
 void main() {
-  final theory = startingMarks('HUM101', hasLab: false);
+  final theory = CourseMarks.fromParts({
+    'Attendance': 5,
+    'Quiz': 20,
+    'Assignment': 10,
+    'Mid': 25,
+    'Final': 40,
+  });
   final sample = CourseMarks([
     _single('Participation', 5, 5),
     _single('Assignment', 10, 8),
@@ -138,7 +145,7 @@ void main() {
   });
 
   test('adding, deleting and reweighing keep the marks already given', () {
-    expect(MarkPart.even('Mid', 30).withWeight(25).scores.single.outOf, 25);
+    expect(MarkPart.usual('Mid', 30).withWeight(25).scores.single.outOf, 25);
     final graded = _single('Mid', 30, 21).withWeight(25);
     expect(graded.scores.single.outOf, 30);
     expect(graded.earned(), closeTo(17.5, 1e-9));
@@ -157,34 +164,80 @@ void main() {
     expect(quiz.withName('Viva').best, 3);
   });
 
-  test('every starting split reads fully and adds up to 100', () {
-    for (final MapEntry(key: code, value: split) in kCourseSplits.entries) {
-      final marks = startingMarks(code, hasLab: false);
-      expect(marks.weight, closeTo(100, 1e-9), reason: code);
-      expect(marks.parts.length, split.split(', ').length, reason: code);
-      expect(
-        marks.parts.map((part) => part.name).toSet().length,
-        marks.parts.length,
-        reason: code,
-      );
+  test('every course on GitHub is valid and adds up to 100', () {
+    final json =
+        jsonDecode(File('course_marks.json').readAsStringSync())
+            as Map<String, dynamic>;
+    for (final MapEntry(key: code, value: parts) in json.entries) {
+      expect(code, matches(RegExp(r'^[A-Z]{3}\d{3}$')));
+      var total = 0.0;
+      for (final MapEntry(key: name, value: worth) in (parts as Map).entries) {
+        expect(name, allOf(isNotEmpty, hasLength(lessThanOrEqualTo(24))));
+        expect(name, isNot(kBonusPart), reason: code);
+        expect(worth, greaterThan(0), reason: code);
+        total += worth as num;
+      }
+      expect(total, closeTo(100, 1e-9), reason: '$code must add up to 100');
     }
-    for (final hasLab in [false, true]) {
-      final marks = startingMarks('XYZ999', hasLab: hasLab);
-      expect(marks.weight, 100);
-      expect(marks.parts.any((part) => part.name == 'Lab'), hasLab);
-    }
-    final quiz = startingMarks('CSE230', hasLab: false).parts[1];
-    expect((quiz.scores.length, quiz.best), (5, 3));
-    final mid = startingMarks('CSE230', hasLab: false).parts[3];
-    expect((mid.weight, mid.scores.single.outOf), (30, 50));
+    expect(CourseParts.decode(json), hasLength(json.length));
   });
 
-  test('a new part takes what is left of 100', () {
-    final added = CourseMarks([_single('Mid', 30)]).add('Final');
-    expect(added.parts.last.weight, 70);
-    expect(added.removePart(0).parts.single.name, 'Final');
-    expect(theory.add('Project').parts.last.weight, 0);
-    expect(theory.add(kBonusPart).addsUp, isTrue);
+  test('a broken course is skipped and the rest still work', () {
+    final courses = CourseParts.decode({
+      ' cse320 ': {'Mid': 40, 'Final': 60},
+      'CSE110': {'Mid': 40, 'Final': 50},
+      'CSE111': {'Mid': '40', 'Final': 60},
+      'CSE220': {'Mid': -10, 'Final': 110},
+      'CSE221': 100,
+    });
+    expect(courses, {
+      'CSE320': {'Mid': 40.0, 'Final': 60.0},
+    });
+    expect(CourseParts.decode([]), isNull);
+    expect(CourseParts.decode({'CSE110': {}}), isNull);
+  });
+
+  test('quizzes start as best 3 of 4 and everything else as one score', () {
+    for (final name in ['Quiz', 'Quizzes', 'Lab Quiz']) {
+      final quiz = MarkPart.usual(name, 15);
+      expect((quiz.scores.length, quiz.best), (4, 3));
+      expect(quiz.withWeight(20).scores.last.outOf, 20);
+    }
+    expect(MarkPart.usual('Assignment', 10).scores, hasLength(1));
+  });
+
+  test('usual parts fill 100 in order and never go past it', () {
+    var marks = const CourseMarks([]);
+    for (final name in ['Attendance', 'Quiz', 'Assignment', 'Mid', 'Final']) {
+      marks = marks.add(name);
+    }
+    expect(marks.split, {
+      'Attendance': 5,
+      'Quiz': 15,
+      'Assignment': 10,
+      'Mid': 30,
+      'Final': 40,
+    });
+    expect((marks.left, marks.addsUp), (0, true));
+    expect(marks.add(kBonusPart).addsUp, isTrue);
+    expect(const CourseMarks([]).add('Final').left, 60);
+    expect(CourseMarks([_single('Mid', 55)]).add('Final').addsUp, isTrue);
+    expect(CourseMarks([_single('Mid', 93)]).add('Lab').addsUp, isTrue);
+  });
+
+  test('new parts keep marks under the same name', () {
+    final next = {
+      'Participation': 5.0,
+      'Quiz': 25.0,
+      'Mid': 30.0,
+      'Viva': 40.0,
+    };
+    final moved = sample.add(kBonusPart).withSplit(next);
+    expect(moved.split, next);
+    expect(moved.parts.map((part) => part.graded), [1, 1, 1, 0, 0]);
+    expect(moved.parts[1].earned(), closeTo(20, 1e-9));
+    expect(sample.losesMarksIn(next), isTrue);
+    expect(sample.losesMarksIn({...next, 'Assignment': 10}), isFalse);
   });
 
   test('bonus adds on top, never counts as pending and stops at 100', () {

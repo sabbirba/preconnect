@@ -45,9 +45,38 @@ class _CurrentCourseDraft extends _CourseDraft {
   String grade;
   final int sessionId;
   CourseMarks? marks;
+  CourseMarks? unsavedParts;
+  Map<String, double>? knownSplit;
   bool gradePicked = false;
 
+  Map<String, double>? get _latestSplit => CourseParts.of(codeValue);
+
+  bool get hasNewSplit {
+    final latest = _latestSplit;
+    return latest != null &&
+        marks != null &&
+        !mapEquals(latest, knownSplit) &&
+        !mapEquals(latest, marks!.split);
+  }
+
+  bool followSplit() {
+    final current = marks;
+    final latest = _latestSplit;
+    if (current == null ||
+        latest == null ||
+        !hasNewSplit ||
+        !mapEquals(current.split, knownSplit) ||
+        current.losesMarksIn(latest)) {
+      return false;
+    }
+    applyMarks(current.withSplit(latest));
+    return true;
+  }
+
   void applyMarks(CourseMarks? next) {
+    if (!hasNewSplit || !mapEquals(next?.split, marks?.split)) {
+      knownSplit = _latestSplit;
+    }
     marks = next;
     if (next?.grade case final earned?) {
       grade = earned;

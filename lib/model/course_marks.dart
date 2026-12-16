@@ -17,6 +17,18 @@ const List<(String, double)> kGradeCutoffs = <(String, double)>[
 ];
 
 const String kBonusPart = 'Bonus';
+
+const Map<String, double> kUsualWorth = <String, double>{
+  'Attendance': 5,
+  'Quiz': 15,
+  'Assignment': 10,
+  'Mid': 30,
+  'Final': 40,
+  'Lab': 20,
+  'Project': 10,
+  'Participation': 5,
+  kBonusPart: 5,
+};
 const double _tolerance = 1e-6;
 
 String gradeForMarks(double marks) {
@@ -61,18 +73,15 @@ class MarkPart {
     this.best,
   });
 
-  factory MarkPart.even(
-    String name,
-    double weight, {
-    int count = 1,
-    int? best,
-    double? outOf,
-  }) => MarkPart(
-    name: name,
-    weight: weight,
-    best: best,
-    scores: List.filled(count, MarkScore(outOf: outOf ?? weight)),
-  );
+  factory MarkPart.usual(String name, double weight) {
+    final isQuiz = name.toLowerCase().contains('quiz');
+    return MarkPart(
+      name: name,
+      weight: weight,
+      best: isQuiz ? 3 : null,
+      scores: List.filled(isQuiz ? 4 : 1, MarkScore(outOf: weight)),
+    );
+  }
 
   factory MarkPart.fromJson(Map<dynamic, dynamic> json) => MarkPart(
     name: '${json['name'] ?? ''}',
@@ -141,16 +150,16 @@ class MarkPart {
 
   MarkPart withName(String name) => _with(name: name, best: best);
 
-  MarkPart withWeight(double weight) {
-    final single = scores.length == 1 ? scores.first : null;
-    final follows =
-        single != null && single.isPending && single.outOf == this.weight;
-    return _with(
-      weight: weight,
-      scores: follows ? [MarkScore(outOf: weight)] : null,
-      best: best,
-    );
-  }
+  MarkPart withWeight(double weight) => _with(
+    weight: weight,
+    scores: [
+      for (final score in scores)
+        score.isPending && score.outOf == this.weight
+            ? MarkScore(outOf: weight)
+            : score,
+    ],
+    best: best,
+  );
 
   Map<String, dynamic> toJson() => {
     'name': name,
@@ -168,6 +177,11 @@ class CourseMarks {
       if (part is Map) MarkPart.fromJson(part),
   ]);
 
+  factory CourseMarks.fromParts(Map<String, double> parts) => CourseMarks([
+    for (final MapEntry(:key, :value) in parts.entries)
+      if (key.isNotEmpty && value > 0) MarkPart.usual(key, value),
+  ]);
+
   final List<MarkPart> parts;
 
   Iterable<MarkPart> get _core => parts.where((part) => !part.isBonus);
@@ -181,7 +195,13 @@ class CourseMarks {
 
   double get weight => _core.fold(0, (sum, part) => sum + part.weight);
 
-  bool get addsUp => (weight - 100).abs() < _tolerance;
+  double get left => 100 - weight;
+
+  bool get addsUp => left.abs() < _tolerance;
+
+  Map<String, double> get split => {
+    for (final part in _core) part.name: part.weight,
+  };
 
   double total([double pending = 0]) =>
       math.min(math.max(100, weight), _earned(pending) + _bonus);
@@ -230,10 +250,28 @@ class CourseMarks {
   CourseMarks replace(int index, MarkPart part) =>
       CourseMarks([...parts]..[index] = part);
 
-  CourseMarks add(String name) => CourseMarks([
-    ...parts,
-    MarkPart.even(name, name == kBonusPart ? 5 : math.max(0, 100 - weight)),
-  ]);
+  CourseMarks add(String name) {
+    final usual = name == 'Final' && left <= 50
+        ? left
+        : kUsualWorth[name] ?? 10;
+    return CourseMarks([
+      ...parts,
+      MarkPart.usual(name, name == kBonusPart ? usual : math.min(usual, left)),
+    ]);
+  }
+
+  CourseMarks withSplit(Map<String, double> split) {
+    final current = {for (final part in parts) part.name: part};
+    return CourseMarks([
+      for (final MapEntry(:key, :value) in split.entries)
+        current[key]?.withWeight(value) ?? MarkPart.usual(key, value),
+      for (final part in parts)
+        if (part.isBonus) part,
+    ]);
+  }
+
+  bool losesMarksIn(Map<String, double> split) =>
+      _core.any((part) => part.graded > 0 && !split.containsKey(part.name));
 
   CourseMarks removePart(int index) => CourseMarks([...parts]..removeAt(index));
 

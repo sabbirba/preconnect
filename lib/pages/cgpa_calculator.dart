@@ -1,18 +1,21 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/tools/parallel.dart';
+import 'package:preconnect/api/course_parts.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/course_marks.dart';
-import 'package:preconnect/model/course_splits.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/pages/shared_widgets/metric_tile.dart';
 import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
+import 'package:preconnect/tools/cdn_cache.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/string_utils.dart';
 
@@ -74,7 +77,25 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   void initState() {
     super.initState();
     _seed();
-    _loadFromStorage();
+    CdnJsonCache.revision.addListener(_onPartsChanged);
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    await _loadFromStorage();
+    await CourseParts.load();
+    _onPartsChanged();
+    await CourseParts.refresh();
+  }
+
+  void _onPartsChanged() {
+    if (!mounted) return;
+    var changed = false;
+    for (final draft in _currentCourses) {
+      if (draft.followSplit()) changed = true;
+    }
+    setState(() {});
+    if (changed) unawaited(_saveToStorage());
   }
 
   void _seed() {
@@ -87,6 +108,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     if (_isRefreshing) return;
     setState(() => _isRefreshing = true);
     try {
+      unawaited(CourseParts.refresh());
       final next = await widget.onRefresh();
       if (!mounted || next == null) return;
       setState(() {
@@ -137,6 +159,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           draft.codeValue: {
             'session': draft.sessionId,
             'picked': draft.gradePicked,
+            'split': ?draft.knownSplit,
             'parts': marks.toJson(),
           },
     };
@@ -333,6 +356,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       final marks = CourseMarks.fromJson(value['parts'] as List);
       draft.gradePicked = value['picked'] == true;
       draft.gradePicked ? draft.marks = marks : draft.applyMarks(marks);
+      draft.knownSplit = switch (value['split']) {
+        final Map<dynamic, dynamic> split => {
+          for (final MapEntry(:key, :value) in split.entries)
+            '$key': (value as num).toDouble(),
+        },
+        _ => null,
+      };
     }
     _otherMarks = others;
   }
@@ -352,6 +382,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
   @override
   void dispose() {
+    CdnJsonCache.revision.removeListener(_onPartsChanged);
     _codeController.dispose();
     _titleController.dispose();
     _searchController.dispose();
@@ -1120,10 +1151,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     showAppBanner('${draft.codeValue} grade set to $grade.');
   }
 
-  bool _hasLab(String code) => _sections.any(
-    (item) => item.courseCode.trim().toUpperCase() == '${code}L',
-  );
-
   Future<String?> _pickMarkPart(String? current, Set<String> used) =>
       _pickOrType(
         title: current == null ? 'Add Part' : 'Rename $current',
@@ -1232,70 +1259,128 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         ),
       ],
       builder: (sheetContext, textPrimary, textSecondary) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
-          void apply(CourseMarks? marks) {
-            setState(() => draft.applyMarks(marks));
-            setSheetState(() {});
-            _saveToStorage();
-          }
+        builder: (sheetContext, setSheetState) => ListenableBuilder(
+          listenable: CdnJsonCache.revision,
+          builder: (sheetContext, _) {
+            void apply(CourseMarks? marks) {
+              setState(() => draft.applyMarks(marks));
+              setSheetState(() {});
+              _saveToStorage();
+            }
 
-          return SheetListView(
-            children: [
-              AppSegments(
-                options: const [(true, 'Marks'), (false, 'Grade')],
-                selected: showsMarks,
-                onSelected: (value) => setSheetState(() => showsMarks = value),
-              ),
-              const Gap(14),
-              if (showsMarks) ...[
-                _MarksEditor(
-                  key: ValueKey(resets),
-                  marks:
-                      draft.marks ??
-                      startingMarks(
-                        draft.codeValue,
-                        hasLab: _hasLab(draft.codeValue),
-                      ),
-                  points: _gradePointFor,
-                  onPickName: _pickMarkPart,
-                  onPickWeight: _pickMarkWeight,
-                  onChanged: apply,
+            void editParts(CourseMarks? parts) =>
+                setSheetState(() => draft.unsavedParts = parts);
+
+            final split = CourseParts.of(draft.codeValue);
+            final marks =
+                draft.marks ??
+                (split == null ? null : CourseMarks.fromParts(split));
+            final parts =
+                draft.unsavedParts ??
+                (marks != null && marks.addsUp
+                    ? null
+                    : marks ?? const CourseMarks([]));
+
+            return SheetListView(
+              children: [
+                AppSegments(
+                  options: const [(true, 'Marks'), (false, 'Grade')],
+                  selected: showsMarks,
+                  onSelected: (value) =>
+                      setSheetState(() => showsMarks = value),
                 ),
-                if (draft.marks != null) ...[
+                const Gap(14),
+                if (showsMarks && parts != null)
+                  _PartsEditor(
+                    marks: parts,
+                    onPickName: _pickMarkPart,
+                    onPickWeight: _pickMarkWeight,
+                    onChanged: editParts,
+                    onCancel: marks != null && marks.addsUp
+                        ? () => editParts(null)
+                        : null,
+                    onSave: () {
+                      resets++;
+                      draft.unsavedParts = null;
+                      apply(parts);
+                      showAppBanner('${draft.codeValue} parts saved.');
+                    },
+                  )
+                else if (showsMarks) ...[
+                  if (draft.hasNewSplit) ...[
+                    ActionBannerCard(
+                      icon: Icons.sync_rounded,
+                      title: 'Update Available',
+                      subtitle: 'New parts for ${draft.codeValue}',
+                      showTrailingIcon: true,
+                      onTap: () => showAppConfirmationWithActionDialog(
+                        context,
+                        icon: Icons.sync_rounded,
+                        title: 'Use the New Parts?',
+                        message:
+                            '${[for (final MapEntry(:key, :value) in split!.entries) '$key ${formatMarks(value)}'].join(', ')}. Marks stay in every part that keeps its name.',
+                        confirmLabel: 'Update',
+                        confirmColor: AppPalette.primary,
+                        onConfirm: () async {
+                          resets++;
+                          apply(marks!.withSplit(split));
+                        },
+                      ),
+                    ),
+                    const Gap(12),
+                  ],
+                  _MarksEditor(
+                    key: ValueKey('$resets ${marks!.split}'),
+                    marks: marks,
+                    points: _gradePointFor,
+                    onChanged: apply,
+                    onEditParts: editParts,
+                  ),
                   const Gap(16),
                   AppControl(
                     child: AppActionButton(
-                      onPressed: () => showAppConfirmationWithActionDialog(
-                        context,
-                        icon: Icons.delete_outline_rounded,
-                        title: 'Clear Marks?',
-                        message:
-                            'This removes every mark and part you set for ${draft.codeValue}.',
-                        confirmLabel: 'Clear',
-                        confirmColor: AppPalette.danger,
-                        onConfirm: () async {
-                          resets++;
-                          apply(null);
-                        },
-                      ),
-                      icon: Icons.delete_outline_rounded,
-                      label: 'Clear Marks',
-                      foregroundColor: AppPalette.danger,
+                      onPressed: () => editParts(marks),
+                      icon: Icons.edit_rounded,
+                      label: 'Edit Parts',
                     ),
                   ),
+                  if (draft.marks != null) ...[
+                    const Gap(12),
+                    AppControl(
+                      child: AppActionButton(
+                        onPressed: () => showAppConfirmationWithActionDialog(
+                          context,
+                          icon: Icons.delete_outline_rounded,
+                          title: 'Clear Marks?',
+                          message:
+                              'This removes every mark and part you set for ${draft.codeValue}.',
+                          confirmLabel: 'Clear',
+                          confirmColor: AppPalette.danger,
+                          onConfirm: () async {
+                            resets++;
+                            apply(null);
+                          },
+                        ),
+                        icon: Icons.delete_outline_rounded,
+                        label: 'Clear Marks',
+                        foregroundColor: AppPalette.danger,
+                      ),
+                    ),
+                  ],
+                ] else ...[
+                  _choiceWrap(
+                    _gradeOptions,
+                    selected: draft.grade,
+                    onSelected: (value) =>
+                        Navigator.of(sheetContext).pop(value),
+                  ),
+                  const Gap(12),
+                  _buildGradeGuideLegend(sheetContext),
                 ],
-              ] else ...[
-                _choiceWrap(
-                  _gradeOptions,
-                  selected: draft.grade,
-                  onSelected: (value) => Navigator.of(sheetContext).pop(value),
-                ),
-                const Gap(12),
-                _buildGradeGuideLegend(sheetContext),
               ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
     if (!mounted || selected == null) return;
