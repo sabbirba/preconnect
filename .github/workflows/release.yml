@@ -565,6 +565,7 @@ jobs:
         with:
           channel: "stable"
           cache: true
+          cache-key: "flutter-slim-ios-:channel:-:version:-:arch:-:hash:"
 
       - name: Retry Flutter Setup
         if: steps.flutter.outcome == 'failure'
@@ -572,6 +573,7 @@ jobs:
         with:
           channel: "stable"
           cache: true
+          cache-key: "flutter-slim-ios-:channel:-:version:-:arch:-:hash:"
 
       - name: Configure Xcode Parallel Builds
         run: |
@@ -599,10 +601,9 @@ jobs:
           path: |
             ~/xcode-compile-cache
             ~/Library/Caches/org.swift.swiftpm
-            ~/Library/Developer/Xcode/DerivedData/*/SourcePackages
-          key: ${{ runner.os }}-xcode27-compile-ios-${{ hashFiles('pubspec.lock', 'ios/**/*.swift') }}
+          key: ${{ runner.os }}-xcode27-build-ios-${{ hashFiles('pubspec.lock', 'ios/**/*.swift') }}
           restore-keys: |
-            ${{ runner.os }}-xcode27-compile-ios-
+            ${{ runner.os }}-xcode27-build-ios-
 
       - name: Detect iOS Signing
         id: ios_signing
@@ -683,6 +684,7 @@ jobs:
         if: steps.ios_signing.outputs.enabled == 'true'
         shell: bash
         run: |
+          export -n ${!GITHUB_@} ${!RUNNER_@} ${!ACTIONS_@} LaunchInstanceID
           export FLUTTER_XCODE_COMPILATION_CACHE_ENABLE_CACHING=YES
           export FLUTTER_XCODE_COMPILATION_CACHE_CAS_PATH="$HOME/xcode-compile-cache"
           flutter build ipa --release --tree-shake-icons --obfuscate --no-pub \
@@ -763,6 +765,10 @@ jobs:
           IPA="$(find "$GITHUB_WORKSPACE/artifacts" -maxdepth 1 -name 'PreConnect-ios-release-*.ipa' ! -name '*-unsigned.ipa' | head -n1)"
           cd ios && bundle exec fastlane upload_build_to_testflight ipa:"$IPA"
 
+      - name: Trim Flutter Cache
+        continue-on-error: true
+        run: ./tool/trim_flutter.sh ios
+
   build-macos:
     name: Build macOS
     if: needs.prepare-version.outputs.should_run == 'true'
@@ -802,6 +808,7 @@ jobs:
         with:
           channel: "stable"
           cache: true
+          cache-key: "flutter-slim-macos-:channel:-:version:-:arch:-:hash:"
 
       - name: Retry Flutter Setup
         if: steps.flutter.outcome == 'failure'
@@ -809,6 +816,7 @@ jobs:
         with:
           channel: "stable"
           cache: true
+          cache-key: "flutter-slim-macos-:channel:-:version:-:arch:-:hash:"
 
       - name: Configure Xcode Parallel Builds
         run: |
@@ -836,10 +844,9 @@ jobs:
           path: |
             ~/xcode-compile-cache
             ~/Library/Caches/org.swift.swiftpm
-            ~/Library/Developer/Xcode/DerivedData/*/SourcePackages
-          key: ${{ runner.os }}-xcode27-compile-macos-${{ hashFiles('pubspec.lock', 'macos/**/*.swift') }}
+          key: ${{ runner.os }}-xcode27-build-macos-${{ hashFiles('pubspec.lock', 'macos/**/*.swift') }}
           restore-keys: |
-            ${{ runner.os }}-xcode27-compile-macos-
+            ${{ runner.os }}-xcode27-build-macos-
 
       - name: Detect macOS Signing
         id: macos_signing
@@ -921,6 +928,7 @@ jobs:
           DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
         run: |
           set -euo pipefail
+          export -n ${!GITHUB_@} ${!RUNNER_@} ${!ACTIONS_@} LaunchInstanceID
           flutter build macos --config-only --dart-define-from-file=.env
 
           if [ "${{ steps.macos_signing.outputs.enabled }}" = "true" ]; then
@@ -1141,6 +1149,10 @@ jobs:
           set -euo pipefail
           PKG="$(find "$GITHUB_WORKSPACE/artifacts" -maxdepth 1 -name 'PreConnect-macos-release-*.pkg' | head -n1)"
           cd macos && bundle exec fastlane upload_mac_to_testflight pkg:"$PKG"
+
+      - name: Trim Flutter Cache
+        continue-on-error: true
+        run: ./tool/trim_flutter.sh macos
 
   publish-release:
     name: Publish Release
