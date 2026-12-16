@@ -14,15 +14,4 @@ platform :mac do
   lane :promote_mac_to_app_store do
     promote_latest_build("osx")
   end
-
-  desc "Notarize macOS app"
-  lane :notarize_app do |options|
-    notarize(
-      package: options[:package],
-      bundle_id: preconnect_app_id,
-      api_key: asc_api_key,
-      print_log: true,
-      skip_stapling: true
-    )
-  end
 end

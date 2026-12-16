@@ -89,22 +89,8 @@ end
 
 def upload_build(platform, file)
   UI.user_error!("No build file to upload.") if file.to_s.empty? || !File.exist?(file)
-  api_key = asc_api_key
-  upload = begin
-    send_build(platform, file)
-  rescue StandardError => e
-    UI.important("The direct upload failed, so altool sends the build instead: #{e.class} #{e.message}")
-    nil
-  end
-  return confirm_build(upload) if upload
-
-  upload_to_testflight(
-    **(platform == "osx" ? { pkg: file } : { ipa: file }),
-    app_identifier: preconnect_app_id,
-    app_platform: platform,
-    skip_waiting_for_build_processing: true,
-    api_key: api_key
-  )
+  asc_api_key
+  confirm_build(send_build(platform, file))
 end
 
 def promote_latest_build(platform)

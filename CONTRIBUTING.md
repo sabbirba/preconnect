@@ -268,9 +268,6 @@ Android app bundle:
 ./tool/build_android.sh aab
 ```
 
-The release AAB includes Android native debug metadata at `SYMBOL_TABLE` level for
-Play Console crash/ANR symbolication without bundling full debug symbols.
-
 iOS no-codesign build:
 
 ```bash
