@@ -13,6 +13,7 @@ import 'package:preconnect/pages/settings_sections/widget_sheet.dart';
 import 'package:preconnect/pages/shared_widgets/export_sheet.dart';
 import 'package:preconnect/pages/shared_widgets/permission_helper.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/pages/whats_new.dart';
 import 'package:preconnect/tools/quiet_controller.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/runtime_stub.dart'
@@ -449,6 +450,14 @@ class _SettingsPageState extends State<SettingsPage>
               onTap: () => ExportSessionBottomSheet.show(context),
             ),
           ],
+          const Gap(_sectionGap),
+          ActionBannerCard(
+            icon: Icons.list_alt_rounded,
+            title: 'What\'s New',
+            subtitle: 'See what changed in each update',
+            showTrailingIcon: true,
+            onTap: () => WhatsNew.show(context),
+          ),
           const Gap(_sectionGap),
           ActionBannerCard(
             icon: Icons.language_rounded,

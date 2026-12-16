@@ -32,6 +32,7 @@ import 'package:preconnect/pages/wifi_printer.dart';
 import 'package:preconnect/libsync/libsync_page.dart';
 import 'package:preconnect/pages/dspace_browser.dart';
 import 'package:preconnect/pages/materials.dart';
+import 'package:preconnect/pages/whats_new.dart';
 import 'package:preconnect/pages/wishlist.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:preconnect/pages/home_tab.dart';
@@ -153,14 +154,13 @@ class _HomePageState extends State<HomePage>
     unawaited(_persistSelectedTab(selectedTab));
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onGlobalPointer);
     _prebuildTimer = Timer(const Duration(seconds: 2), _prebuildNext);
-    if (!kIsWeb) {
-      unawaited(QuietModeController.instance.refresh());
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await AppPermissionHelper.checkAndRequestOnStartup(context);
-        if (!mounted) return;
-        await InAppReviewPrompt.requestAfterThreeDays();
-      });
-    }
+    if (!kIsWeb) unawaited(QuietModeController.instance.refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await AppPermissionHelper.checkAndRequestOnStartup(context);
+      if (!mounted) return;
+      final shown = await WhatsNew.showAfterUpdate(context);
+      if (!shown) await InAppReviewPrompt.requestAfterThreeDays();
+    });
   }
 
   static const _prebuildTabs = [

@@ -7,16 +7,17 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [2.2.0] — 2026-12-16
 
-- CGPA Calculator: add your marks for each current course to see the grade you are on track for and what you need in the final. Parts start from the course outline, with best count and labs.
+- CGPA Calculator: add your marks to see the grade you are on track for and what you need in the final. Known courses fill in their parts by themselves and stay up to date. For others, add each part with a tap and save when they reach 100.
 - Chat: take a photo with your camera right from the share menu, and no more empty space above the message box.
-- Home screen widget: when a class ends, the next one takes its place on iPhone, and Android scrolls to your current class.
+- Widget: when a class ends, the next one takes its place on iPhone, and Android scrolls to your current class.
+- What's New: see exactly what was added after each update, or anytime from Home and Settings.
 - One consistent look and wording on every page, tap anywhere outside a field to close the keyboard, clearer error messages, and Events no longer lists classes on public holidays.
 - CGPA Calculator: set a target CGPA and see the average you need, a chart of your CGPA and semester GPA, and the best courses to retake.
-- iPhone alarms: class and exam alarms now ring like real alarms, even on silent, with a 15-minute countdown on the Lock Screen. Set your old alarms once more after updating.
+- iPhone Alarms: class and exam alarms now ring like real alarms, even on silent, with a 15-minute countdown on the Lock Screen. Set your old alarms once more after updating.
 - Printer: see the upload percentage live. Prints continue after a dropped connection, even on slow internet.
 - Help: tap the ? next to a section to see how it works.
-- Sign in: Home opens the moment you finish signing in. Picked the wrong Google account? You'll be told, and can sign in again with your Connect one.
-- Sign out: instant, ends your BRACU session and clears everything saved on your phone, including iPhone alarms.
+- Sign In: Home opens the moment you finish signing in. Picked the wrong Google account? You'll be told, and can sign in again with your Connect one.
+- Sign Out: instant, ends your BRACU session and clears everything saved on your phone, including iPhone alarms.
 - Alarms: finished exams are hidden, and iPhone alarms for dropped or finished courses are removed for you.
 - Wi-Fi: Cancel stops connecting right away, and a failed sign-in shows an error sooner.
 - Notifications: grouped by day and by category, like News and Announcement, with the exact time.
@@ -30,7 +31,7 @@ Entries are written for students, not developers — plain language, no commit h
 - iPhone: pick dates on a real calendar.
 - iPhone: swipe from the left edge to go back from every page, and tap the top of the screen to jump to the start.
 - Popups fit their content, and pages read well with large text and sideways.
-- Web pages: a Home button next to Refresh.
+- Web Pages: a Home button next to Refresh.
 - Faster loading across the app, smoother Home on older phones and a smaller app.
 - iPhone needs iOS 26.1 or later. Mac needs Apple silicon and macOS 13 or later.
 - Many fixes.

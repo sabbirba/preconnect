@@ -39,6 +39,7 @@ import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/api/funding.dart';
 import 'package:preconnect/pages/shared_widgets/map_shared.dart';
 import 'package:preconnect/pages/devs.dart';
+import 'package:preconnect/pages/whats_new.dart';
 import 'package:preconnect/tools/app_navigator.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/quiet_controller.dart';
@@ -251,6 +252,7 @@ class _MyAppState extends State<MyApp>
     _configurePresentationBridges();
     _resolvedBootstrapState = widget.bootstrapState;
     _initialLoggedIn = widget.bootstrapState.isLoggedIn;
+    WhatsNew.signedInAtLaunch = _initialLoggedIn;
     _canOpenOffline = widget.bootstrapState.canOpenOffline;
     _themeMode = ValueNotifier<ThemeMode>(widget.bootstrapState.themeMode);
     WidgetsBinding.instance.addObserver(this);

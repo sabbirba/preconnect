@@ -58,3 +58,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon.png
+    - CHANGELOG.md
+    - course_marks.json

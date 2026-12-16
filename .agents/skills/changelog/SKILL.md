@@ -5,7 +5,7 @@ description: Keep CHANGELOG.md and the store notes current. Use in the same chan
 
 # Changelog
 
-`CHANGELOG.md` is the only source for the Google Play, App Store, TestFlight, and Firefox release notes. Update it in the same commit as the change, never later.
+`CHANGELOG.md` is the only source for the Google Play, App Store, TestFlight, and Firefox release notes, and for What's New in the app. Update it in the same commit as the change, never later.
 
 ## When to Update
 
@@ -23,7 +23,8 @@ description: Keep CHANGELOG.md and the store notes current. Use in the same chan
 ## How to Write
 
 - Write for students in plain language. Leave out commit hashes, file names, class names, and package names.
-- Use one line per entry: `- Area: what changed and how it helps.` Start with the platform when only one is affected, such as `iPhone:`.
+- Use one line per entry: `- Area: what changed and how it helps.` Write the area in Title Case, because What's New uses it as a heading. Start with `iPhone`, `Android`, or `Mac` when only that device is affected, and What's New hides the line everywhere else.
+- Reword published lines only when needed, because What's New shows a changed line as new.
 - Use sentence case, short sentences, and a full stop.
 - Update the existing entry when the same feature changes again before release. Do not add a second one.
 - Remove or correct an entry when its feature is removed or changed.

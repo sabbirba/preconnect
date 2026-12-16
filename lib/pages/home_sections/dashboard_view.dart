@@ -367,6 +367,12 @@ extension _HomeDashboardView on _HomeDashboardState {
                     ),
                     const Gap(8),
                     AppGlassIconButton(
+                      icon: Icons.list_alt_rounded,
+                      tooltip: 'What\'s New',
+                      onTap: () => WhatsNew.show(context),
+                    ),
+                    const Gap(8),
+                    AppGlassIconButton(
                       icon: Icons.share_outlined,
                       tooltip: 'Share',
                       onTap: () => SharePlus.instance.share(
