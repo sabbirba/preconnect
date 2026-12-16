@@ -888,7 +888,7 @@ Future<http.Response> _githubGet(Uri uri) {
     uri.toString(),
     headers: {
       'Accept': 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
+      'X-GitHub-Api-Version': '2026-03-10',
       if (_githubToken.isNotEmpty) 'Authorization': 'Bearer $_githubToken',
     },
     acceptedStatusCodes: const <int>{200},

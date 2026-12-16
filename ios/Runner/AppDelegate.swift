@@ -18,10 +18,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
   private var advisingObservers: [NSObjectProtocol] = []
   private var todayWidgetRefreshEngine: FlutterEngine?
 
-  private func cacheShortcutAction(_ type: String) {
-    UserDefaults.standard.set(type, forKey: preConnectPendingShortcutActionKey)
-  }
-
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -33,9 +29,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
     HomeWidgetBackgroundWorker.setPluginRegistrantCallback { registry in
       GeneratedPluginRegistrant.register(with: registry)
     }
-    if let shortcutItem = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem {
-      cacheShortcutAction(shortcutItem.type)
-    }
     if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
       let controller = scene.windows.first?.rootViewController as? FlutterViewController
     {
@@ -45,20 +38,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       registerAdvisingBackgroundChannel(binaryMessenger: controller.binaryMessenger)
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
-  }
-
-  override func applicationWillEnterForeground(_ application: UIApplication) {
-    super.applicationWillEnterForeground(application)
-    _ = QuietModeScheduleriOS.shared.syncFromStoredPlan()
-  }
-
-  override func application(
-    _ application: UIApplication,
-    performActionFor shortcutItem: UIApplicationShortcutItem,
-    completionHandler: @escaping (Bool) -> Void
-  ) {
-    cacheShortcutAction(shortcutItem.type)
-    completionHandler(true)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
