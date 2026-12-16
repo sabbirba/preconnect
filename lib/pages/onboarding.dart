@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:flutter/services.dart';
+import 'package:preconnect/api/app_content.dart';
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/app.dart';
 import 'package:preconnect/features/auth/application/browser_login.dart';
@@ -259,9 +260,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         const Gap(12),
                         _InfoCard(
                           icon: Icons.privacy_tip_outlined,
-                          title: 'Privacy First',
-                          body:
-                              'PreConnect is not an official BRAC University app. It is an initiative run by BRAC University students. Your data stays on your device with sign-in tokens kept locally.',
+                          title: AppContent.privacy.title,
+                          body: AppContent.privacy.body,
                           color: AppPalette.accent,
                         ),
                         const Gap(12),

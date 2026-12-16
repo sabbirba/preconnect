@@ -25,6 +25,7 @@ void main() {
   test('the file on GitHub is complete and every help topic is used', () {
     final data = AppContentData.decode(json)!;
     expect(data.about, isNotNull);
+    expect(data.privacy, isNotNull);
     expect(data.renamedCourses, {'EMB101': 'DEV101'});
     expect(data.lostFoundCategories, json['lostFoundCategories']);
     expect(data.markParts, json['markParts']);

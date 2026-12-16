@@ -141,7 +141,7 @@ Ideas should define the problem, smallest useful experience, acceptance criteria
 
 ## App Text and Lists
 
-[app_content.json](app_content.json) holds text and lists that can change without a release: the About text, every help sheet, renamed course codes, Lost & Found categories, and mark part names. A copy ships inside the app for offline use. The app checks GitHub when it opens or returns to the foreground, at most once every 5 minutes, and downloads the file only when it changed.
+[app_content.json](app_content.json) holds text and lists that can change without a release: the About text, the privacy card on the welcome screen, every help sheet, renamed course codes, Lost & Found categories, and mark part names. A copy ships inside the app for offline use. The app checks GitHub when it opens or returns to the foreground, at most once every 5 minutes, and downloads the file only when it changed.
 
 - Edit the text, but keep the topic names under `help`, because the app looks them up by name. The tests fail if a topic is missing or unused.
 - Write a renamed course as `"OLD101": "NEW101"`.

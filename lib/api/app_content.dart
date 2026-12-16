@@ -3,19 +3,21 @@ import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/cdn_cache.dart';
 
-typedef AboutText = ({String title, String body});
+typedef TextCard = ({String title, String body});
 typedef HelpSteps = List<(String, String)>;
 
 class AppContentData {
   const AppContentData({
     this.about,
+    this.privacy,
     this.renamedCourses,
     this.lostFoundCategories,
     this.markParts,
     this.help = const {},
   });
 
-  final AboutText? about;
+  final TextCard? about;
+  final TextCard? privacy;
   final Map<String, String>? renamedCourses;
   final List<String>? lostFoundCategories;
   final List<String>? markParts;
@@ -25,12 +27,8 @@ class AppContentData {
     if (json is! Map) return null;
     final renamed = _texts(json['renamedCourses']);
     return AppContentData(
-      about: switch (json['about']) {
-        {'title': final String title, 'body': final String body}
-            when title.trim().isNotEmpty && body.trim().isNotEmpty =>
-          (title: title.trim(), body: body.trim()),
-        _ => null,
-      },
+      about: _card(json['about']),
+      privacy: _card(json['privacy']),
       renamedCourses: renamed == null
           ? null
           : {
@@ -50,6 +48,13 @@ class AppContentData {
       },
     );
   }
+
+  static TextCard? _card(Object? value) => switch (value) {
+    {'title': final String title, 'body': final String body}
+        when title.trim().isNotEmpty && body.trim().isNotEmpty =>
+      (title: title.trim(), body: body.trim()),
+    _ => null,
+  };
 
   static Map<String, String>? _texts(Object? value) =>
       value is! Map ||
@@ -103,8 +108,11 @@ abstract final class AppContent {
         (bundled == null ? null : select(bundled));
   }
 
-  static AboutText get about =>
+  static TextCard get about =>
       _pick((data) => data.about) ?? (title: '', body: '');
+
+  static TextCard get privacy =>
+      _pick((data) => data.privacy) ?? (title: '', body: '');
 
   static List<String> get lostFoundCategories =>
       _pick((data) => data.lostFoundCategories) ?? const [];

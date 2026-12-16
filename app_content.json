@@ -3,6 +3,10 @@
     "title": "Made by BRACU Students",
     "body": "PreConnect is a student-run, open-source initiative dedicated to simplifying academic life at BRAC University. The marks you enter and the passwords you save stay on your device. Chat, Lost & Found and printing from outside campus use PreConnect's own server, and chat uses your enrolled sections to open the right rooms. Everything from class schedules and seat status tracking to campus utilities is created and maintained by BRACU students, for students. If you have an idea, spot a bug, or want to help, we would love to hear from you on GitHub. You can open an issue, share suggestions, or submit a pull request."
   },
+  "privacy": {
+    "title": "Privacy First",
+    "body": "PreConnect is not an official BRAC University app. It is an initiative run by BRAC University students. Your sign-in, the marks you enter and the passwords you save are kept on your device. Chat, Lost & Found and printing from outside campus use PreConnect's own server, and chat uses your sign-in and enrolled sections to open the right rooms."
+  },
   "renamedCourses": {
     "EMB101": "DEV101"
   },
