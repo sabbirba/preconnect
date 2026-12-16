@@ -14,7 +14,7 @@ env:
 
 concurrency:
   group: store-promotion-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   promote-google-play:
@@ -65,145 +65,19 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Set Up Flutter
-        id: flutter
-        continue-on-error: true
-        uses: subosito/flutter-action@v2.24.0
-        with:
-          channel: "stable"
-          cache: true
-
-      - name: Retry Flutter Setup
-        if: steps.flutter.outcome == 'failure'
-        uses: subosito/flutter-action@v2.24.0
-        with:
-          channel: "stable"
-          cache: true
-
-      - name: Get Flutter Packages
-        shell: bash
-        run: flutter pub get
-
-      - name: Extension Environment
-        shell: bash
-        run: |
-          echo "GITHUB_TOKEN=${{ secrets.GH_TOKEN }}" > .env
-
-      - name: Build Extensions
-        shell: bash
-        run: ./tool/build_extension.sh --no-pub
-
-      - name: Upload Chrome Artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: store-promotion-chrome-extension
-          path: build/chrome-extension.zip
-          if-no-files-found: error
-
-      - name: Authenticate with Google Cloud
-        id: auth
-        shell: bash
+      - name: Download Chrome Extension from GitHub Release
         env:
-          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-        run: |
-          if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
-            echo "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret is missing"
-            exit 1
-          fi
-          ACCESS_TOKEN="$(node -e '
-            const crypto = require("crypto");
-            const https = require("https");
-            const sa = JSON.parse(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
-            const now = Math.floor(Date.now() / 1000);
-            const b64u = (buf) => buf.toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-            const header = b64u(Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" })));
-            const payload = b64u(Buffer.from(JSON.stringify({
-              iss: sa.client_email,
-              scope: "https://www.googleapis.com/auth/chromewebstore",
-              aud: sa.token_uri || "https://oauth2.googleapis.com/token",
-              exp: now + 3600,
-              iat: now
-            })));
-            const unsigned = `${header}.${payload}`;
-            const signer = crypto.createSign("RSA-SHA256");
-            signer.update(unsigned);
-            const sig = b64u(signer.sign(sa.private_key));
-            const jwt = `${unsigned}.${sig}`;
-            const data = new URLSearchParams({
-              grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-              assertion: jwt
-            }).toString();
-            const req = https.request(sa.token_uri || "https://oauth2.googleapis.com/token", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-                "Content-Length": Buffer.byteLength(data)
-              }
-            }, (res) => {
-              let body = "";
-              res.on("data", chunk => body += chunk);
-              res.on("end", () => {
-                if (res.statusCode >= 200 && res.statusCode < 300) {
-                  process.stdout.write(JSON.parse(body).access_token);
-                } else {
-                  console.error(body);
-                  process.exit(1);
-                }
-              });
-            });
-            req.on("error", (err) => { console.error(err); process.exit(1); });
-            req.write(data);
-            req.end();
-          ')"
-          if [ -z "$ACCESS_TOKEN" ]; then
-            echo "Failed to generate access token"
-            exit 1
-          fi
-          echo "access_token=$ACCESS_TOKEN" >> "$GITHUB_OUTPUT"
-          echo "::add-mask::$ACCESS_TOKEN"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: gh release download --pattern "PreConnect-chrome-extension-release-*.zip" --output chrome-extension.zip
 
       - name: Publish Chrome Extension
         env:
-          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           CHROME_WEBSTORE_PUBLISHER_ID: ${{ secrets.CHROME_WEBSTORE_PUBLISHER_ID }}
           CHROME_WEBSTORE_EXTENSION_ID: ${{ secrets.CHROME_WEBSTORE_EXTENSION_ID }}
         shell: bash
-        run: |
-          ITEM_NAME="publishers/${CHROME_WEBSTORE_PUBLISHER_ID}/items/${CHROME_WEBSTORE_EXTENSION_ID}"
-          STATUS_JSON="$(
-            curl -fsSL \
-              -H "Authorization: Bearer $ACCESS_TOKEN" \
-              -H "Accept: application/json" \
-              "https://chromewebstore.googleapis.com/v2/${ITEM_NAME}:fetchStatus" \
-            || true
-          )"
-
-          SUBMITTED_STATE="$(
-            printf '%s' "$STATUS_JSON" | jq -r '
-              .submittedItemRevisionStatus.state? // empty
-            '
-          )"
-
-          if [ "$SUBMITTED_STATE" = "PENDING_REVIEW" ]; then
-            echo "Pending review found; canceling before upload."
-            curl -fsSL \
-              -H "Authorization: Bearer $ACCESS_TOKEN" \
-              -X POST \
-              "https://chromewebstore.googleapis.com/v2/${ITEM_NAME}:cancelSubmission" || true
-          else
-            echo "No pending review found; continuing with upload."
-          fi
-
-          curl --fail-with-body \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -X POST \
-            -T build/chrome-extension.zip \
-            "https://chromewebstore.googleapis.com/upload/v2/${ITEM_NAME}:upload"
-
-          curl --fail-with-body \
-            -H "Authorization: Bearer $ACCESS_TOKEN" \
-            -X POST \
-            "https://chromewebstore.googleapis.com/v2/${ITEM_NAME}:publish"
+        run: node tool/publish_chrome.js chrome-extension.zip "$(unzip -p chrome-extension.zip manifest.json | jq -r .version)"
 
   promote-firefox-addon:
     name: Promote Firefox Add-on
@@ -220,21 +94,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
-        run: |
-          mkdir -p deliverables
-          gh release download --dir deliverables --pattern "PreConnect-firefox-extension-release-*.zip" --clobber
-          ls -la deliverables/
-
-      - name: Resolve Firefox Extension
-        id: resolve_firefox
-        shell: bash
-        run: |
-          XPI=$(find deliverables -type f -name "PreConnect-firefox-extension-release-*.zip" | sort -V | tail -n1)
-          if [ -z "$XPI" ]; then
-            echo "No Firefox extension found in the latest release." >&2
-            exit 1
-          fi
-          echo "firefox_path=$XPI" >> "$GITHUB_OUTPUT"
+        run: gh release download --pattern "PreConnect-firefox-extension-release-*.zip" --output firefox-extension.zip
 
       - name: Check AMO Credentials
         shell: bash
@@ -254,7 +114,7 @@ jobs:
         shell: bash
         run: |
           node tool/publish_firefox.js "preconnect@sabbirba.com" \
-            "$GITHUB_WORKSPACE/${{ steps.resolve_firefox.outputs.firefox_path }}" \
+            firefox-extension.zip \
             "$AMO_JWT_ISSUER" "$AMO_JWT_SECRET"
 
   promote-apple:

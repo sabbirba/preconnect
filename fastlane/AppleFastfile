@@ -19,7 +19,7 @@ end
 
 def latest_release_notes
   changelog_path = File.expand_path("../../CHANGELOG.md", Dir.pwd)
-  match = File.exist?(changelog_path) && File.read(changelog_path).match(/##\s*\[[0-9]+(?:\.[0-9]+)*\][^\n]*\n+([\s\S]*?)(?=\n+##\s*\[|\z)/)
+  match = File.exist?(changelog_path) && File.read(changelog_path, encoding: "UTF-8").match(/##\s*\[[0-9]+(?:\.[0-9]+)*\][^\n]*\n+([\s\S]*?)(?=\n+##\s*\[|\z)/)
   notes = match ? match[1].strip : ""
   UI.user_error!("CHANGELOG.md has no notes for the latest version.") if notes.empty?
   notes
@@ -105,6 +105,15 @@ def promote_latest_build(platform)
   if build_number.to_i <= 0 || version_name.to_s.empty?
     UI.user_error!("No #{platform} build was found on TestFlight to promote.")
   end
+  FastlaneCore::BuildWatcher.wait_for_build_processing_to_be_complete(
+    app_id: Spaceship::ConnectAPI::App.find(preconnect_app_id).id,
+    platform: platform,
+    app_version: version_name,
+    build_version: build_number.to_s,
+    poll_interval: 15,
+    timeout_duration: 600,
+    return_spaceship_testflight_build: false
+  )
   UI.message("Promoting #{platform} #{version_name} (#{build_number}) from TestFlight to the App Store.")
   upload_to_app_store(
     app_identifier: preconnect_app_id,
