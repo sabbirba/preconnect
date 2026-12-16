@@ -11,18 +11,24 @@ permissions:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   FASTLANE_VERBOSE: "false"
   FASTLANE_OPT_OUT_USAGE: "1"
 
 jobs:
-  detect-pending:
-    name: Detect Changes
+  prepare-version:
+    name: Prepare Version & Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
+      version_name: ${{ steps.version.outputs.version_name }}
+      version_code: ${{ steps.version.outputs.version_code }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      release_sha: ${{ github.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -50,29 +56,13 @@ jobs:
 
           echo "should_run=true" >> "$GITHUB_OUTPUT"
 
-  prepare-version:
-    name: Prepare Version & Release
-    if: ${{ github.event_name == 'workflow_dispatch' || needs.detect-pending.outputs.should_run == 'true' }}
-    needs: detect-pending
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    outputs:
-      version_name: ${{ steps.version.outputs.version_name }}
-      version_code: ${{ steps.version.outputs.version_code }}
-      release_tag: ${{ steps.meta.outputs.release_tag }}
-      release_sha: ${{ github.sha }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
       - name: Bump Version
+        if: steps.check.outputs.should_run == 'true'
         shell: bash
         run: ./tool/sync_versions.sh bump-release
 
       - name: Read Version
+        if: steps.check.outputs.should_run == 'true'
         id: version
         shell: bash
         run: |
@@ -83,13 +73,16 @@ jobs:
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
       - name: Release Metadata
+        if: steps.check.outputs.should_run == 'true'
         id: meta
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           RELEASE_TAG="v${{ steps.version.outputs.version_name }}+${{ steps.version.outputs.version_code }}"
           echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
-          LAST_TAG=$(git tag --list 'v*' --sort=-version:refname | head -n1 || true)
+          LAST_TAG="$(gh release view --json tagName --jq .tagName 2>/dev/null || true)"
           if [ -n "$LAST_TAG" ]; then
             RANGE="$LAST_TAG..HEAD"
           else
@@ -114,23 +107,33 @@ jobs:
           } > "$NOTES_FILE"
 
       - name: GitHub Release
+        if: steps.check.outputs.should_run == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          gh release create "${{ steps.meta.outputs.release_tag }}" \
-            --title "PreConnect ${{ steps.meta.outputs.release_tag }}" \
-            --notes-file release-notes.md \
-            --target "${{ github.sha }}" || \
-          gh release edit "${{ steps.meta.outputs.release_tag }}" \
-            --title "PreConnect ${{ steps.meta.outputs.release_tag }}" \
-            --notes-file release-notes.md \
-            --target "${{ github.sha }}"
+          TAG="${{ steps.meta.outputs.release_tag }}"
+          git tag "$TAG" "${{ github.sha }}"
+          git push origin "refs/tags/$TAG"
+          gh release list --json tagName,isDraft \
+            --jq '.[] | select(.isDraft and (.tagName | test("^v[0-9.]+\\+[0-9]+$"))) | .tagName' \
+            | while read -r stale; do gh release delete "$stale" --yes; done
+          gh release create "$TAG" --draft --verify-tag \
+            --title "PreConnect $TAG" \
+            --notes-file release-notes.md
+
+  checks:
+    name: Checks
+    needs: prepare-version
+    if: needs.prepare-version.outputs.should_run == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
 
   build-web-extension:
     name: Build Web & Extension
-    if: ${{ github.event_name == 'workflow_dispatch' || needs.detect-pending.outputs.should_run == 'true' }}
-    needs: [detect-pending, prepare-version]
+    if: needs.prepare-version.outputs.should_run == 'true'
+    needs: prepare-version
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -219,8 +222,8 @@ jobs:
 
   build-android-apk:
     name: Build Android APK
-    if: ${{ github.event_name == 'workflow_dispatch' || needs.detect-pending.outputs.should_run == 'true' }}
-    needs: [detect-pending, prepare-version]
+    if: needs.prepare-version.outputs.should_run == 'true'
+    needs: prepare-version
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
@@ -359,11 +362,12 @@ jobs:
 
   build-android-aab:
     name: Build Android AAB
-    if: ${{ github.event_name == 'workflow_dispatch' || needs.detect-pending.outputs.should_run == 'true' }}
-    needs: [detect-pending, prepare-version]
+    if: needs.prepare-version.outputs.should_run == 'true'
+    needs: prepare-version
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
+      actions: read
       contents: write
     env:
       storeFile: preconnect-release-key.jks
@@ -535,6 +539,12 @@ jobs:
           ruby-version: "4.0"
           bundler-cache: true
 
+      - name: Wait for Checks
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: ./tool/wait_for_checks.sh
+
       - name: Upload to Google Play
         shell: bash
         env:
@@ -548,11 +558,12 @@ jobs:
 
   build-ios:
     name: Build iOS
-    if: ${{ github.event_name == 'workflow_dispatch' || needs.detect-pending.outputs.should_run == 'true' }}
-    needs: [detect-pending, prepare-version]
+    if: needs.prepare-version.outputs.should_run == 'true'
+    needs: prepare-version
     runs-on: xcode-27
     timeout-minutes: 90
     permissions:
+      actions: read
       contents: write
     env:
       DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
@@ -612,15 +623,16 @@ jobs:
         run: |
           echo "GITHUB_TOKEN=${{ secrets.GH_TOKEN }}" > .env
 
-      - name: Cache Xcode DerivedData & SwiftPM
+      - name: Cache Xcode Compilation & Packages
         uses: actions/cache@v6.1.0
         with:
           path: |
-            ~/Library/Developer/Xcode/DerivedData
+            ~/xcode-compile-cache
             ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-xcode27-deriveddata-ios-${{ hashFiles('ios/**/Info.plist') }}-${{ hashFiles('ios/**/Package.resolved', 'pubspec.lock') }}
+            ~/Library/Developer/Xcode/DerivedData/*/SourcePackages
+          key: ${{ runner.os }}-xcode27-compile-ios-${{ hashFiles('pubspec.lock', 'ios/**/*.swift') }}
           restore-keys: |
-            ${{ runner.os }}-xcode27-deriveddata-ios-${{ hashFiles('ios/**/Info.plist') }}-
+            ${{ runner.os }}-xcode27-compile-ios-
 
       - name: Detect iOS Signing
         id: ios_signing
@@ -701,6 +713,8 @@ jobs:
         if: steps.ios_signing.outputs.enabled == 'true'
         shell: bash
         run: |
+          export FLUTTER_XCODE_COMPILATION_CACHE_ENABLE_CACHING=YES
+          export FLUTTER_XCODE_COMPILATION_CACHE_CAS_PATH="$HOME/xcode-compile-cache"
           flutter build ipa --release --tree-shake-icons --obfuscate --no-pub \
             --split-debug-info=build/symbols/ios --extra-gen-snapshot-options=--strip \
             --dart-define-from-file=.env \
@@ -756,6 +770,12 @@ jobs:
             gh release upload "${{ needs.prepare-version.outputs.release_tag }}" artifacts/* --clobber
           fi
 
+      - name: Wait for Checks
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: ./tool/wait_for_checks.sh
+
       - name: Upload to TestFlight
         shell: bash
         env:
@@ -775,11 +795,12 @@ jobs:
 
   build-macos:
     name: Build macOS
-    if: ${{ github.event_name == 'workflow_dispatch' || needs.detect-pending.outputs.should_run == 'true' }}
-    needs: [detect-pending, prepare-version]
+    if: needs.prepare-version.outputs.should_run == 'true'
+    needs: prepare-version
     runs-on: xcode-27
     timeout-minutes: 90
     permissions:
+      actions: read
       contents: write
     env:
       DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
@@ -839,15 +860,16 @@ jobs:
         run: |
           echo "GITHUB_TOKEN=${{ secrets.GH_TOKEN }}" > .env
 
-      - name: Cache Xcode DerivedData & SwiftPM
+      - name: Cache Xcode Compilation & Packages
         uses: actions/cache@v6.1.0
         with:
           path: |
-            ~/Library/Developer/Xcode/DerivedData
+            ~/xcode-compile-cache
             ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-xcode27-deriveddata-macos-${{ hashFiles('macos/**/Package.resolved', 'pubspec.lock') }}
+            ~/Library/Developer/Xcode/DerivedData/*/SourcePackages
+          key: ${{ runner.os }}-xcode27-compile-macos-${{ hashFiles('pubspec.lock', 'macos/**/*.swift') }}
           restore-keys: |
-            ${{ runner.os }}-xcode27-deriveddata-macos-
+            ${{ runner.os }}-xcode27-compile-macos-
 
       - name: Detect macOS Signing
         id: macos_signing
@@ -945,6 +967,8 @@ jobs:
                 -configuration Release \
                 -destination "generic/platform=macOS" \
                 -archivePath "$RUNNER_TEMP/PreConnect_DevID.xcarchive" \
+                COMPILATION_CACHE_ENABLE_CACHING=YES \
+                COMPILATION_CACHE_CAS_PATH="$HOME/xcode-compile-cache" \
                 CODE_SIGN_STYLE=Manual \
                 CODE_SIGN_IDENTITY="Developer ID Application" \
                 DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
@@ -995,6 +1019,8 @@ jobs:
                 -configuration Release \
                 -destination "generic/platform=macOS" \
                 -archivePath "$RUNNER_TEMP/PreConnect_Store.xcarchive" \
+                COMPILATION_CACHE_ENABLE_CACHING=YES \
+                COMPILATION_CACHE_CAS_PATH="$HOME/xcode-compile-cache" \
                 CODE_SIGN_STYLE=Manual \
                 CODE_SIGN_IDENTITY="Apple Distribution" \
                 DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
@@ -1128,6 +1154,12 @@ jobs:
             gh release upload "${{ needs.prepare-version.outputs.release_tag }}" artifacts/* --clobber
           fi
 
+      - name: Wait for Checks
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: ./tool/wait_for_checks.sh
+
       - name: Upload to TestFlight
         shell: bash
         env:
@@ -1139,3 +1171,24 @@ jobs:
           set -euo pipefail
           PKG="$(find "$GITHUB_WORKSPACE/artifacts" -maxdepth 1 -name 'PreConnect-macos-release-*.pkg' | head -n1)"
           cd macos && bundle exec fastlane upload_mac_to_testflight pkg:"$PKG"
+
+  publish-release:
+    name: Publish Release
+    needs:
+      - prepare-version
+      - checks
+      - build-web-extension
+      - build-android-apk
+      - build-android-aab
+      - build-ios
+      - build-macos
+    if: ${{ !cancelled() && needs.checks.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "${{ needs.prepare-version.outputs.release_tag }}" --draft=false --latest
