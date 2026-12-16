@@ -18,17 +18,6 @@ const List<(String, double)> kGradeCutoffs = <(String, double)>[
 
 const String kBonusPart = 'Bonus';
 
-const Map<String, double> kUsualWorth = <String, double>{
-  'Attendance': 5,
-  'Quiz': 15,
-  'Assignment': 10,
-  'Mid': 30,
-  'Final': 40,
-  'Lab': 20,
-  'Project': 10,
-  'Participation': 5,
-  kBonusPart: 5,
-};
 const double _tolerance = 1e-6;
 
 String gradeForMarks(double marks) {
@@ -250,28 +239,20 @@ class CourseMarks {
   CourseMarks replace(int index, MarkPart part) =>
       CourseMarks([...parts]..[index] = part);
 
-  CourseMarks add(String name) {
-    final usual = name == 'Final' && left <= 50
-        ? left
-        : kUsualWorth[name] ?? 10;
-    return CourseMarks([
-      ...parts,
-      MarkPart.usual(name, name == kBonusPart ? usual : math.min(usual, left)),
-    ]);
-  }
+  CourseMarks add(String name, double weight) =>
+      CourseMarks([...parts, MarkPart.usual(name, weight)]);
 
   CourseMarks withSplit(Map<String, double> split) {
-    final current = {for (final part in parts) part.name: part};
+    final current = {for (final part in _core) part.name: part};
     return CourseMarks([
       for (final MapEntry(:key, :value) in split.entries)
         current[key]?.withWeight(value) ?? MarkPart.usual(key, value),
       for (final part in parts)
-        if (part.isBonus) part,
+        if (part.isBonus && part.graded > 0) part,
     ]);
   }
 
-  bool losesMarksIn(Map<String, double> split) =>
-      _core.any((part) => part.graded > 0 && !split.containsKey(part.name));
+  int get graded => parts.fold(0, (sum, part) => sum + part.graded);
 
   CourseMarks removePart(int index) => CourseMarks([...parts]..removeAt(index));
 

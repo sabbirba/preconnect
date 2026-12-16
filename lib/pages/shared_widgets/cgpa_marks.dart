@@ -29,7 +29,7 @@ const List<String> _markPartNames = [
 const List<(String, String)> _marksHelp = [
   (
     'Parts',
-    'Each part is worth some of the 100 marks. Known courses fill in by themselves. For the rest, tap a part to add it, tap its name to rename it, or tap Worth to change it. Save appears when the total is exactly 100.',
+    'Known courses already have their parts. For the rest, tap Add Part, then pick a name and what it is worth. You can change any part later. Save appears when the total is exactly 100.',
   ),
   (
     'Marks',
@@ -50,7 +50,7 @@ const List<(String, String)> _marksHelp = [
   ),
   (
     'Estimates Only',
-    'Parts for known courses come from past course outlines, so match them to yours with Edit Parts. Faculty can round or curve marks. Your marks stay on this device.',
+    'Parts for known courses come from past course outlines, so change them if yours differ. Faculty can round or curve marks. Your marks stay on this device.',
   ),
 ];
 
@@ -75,6 +75,41 @@ Future<void> _deleteWithMarks(
   );
 }
 
+typedef _PickName = Future<String?> Function(String? current, Set<String> used);
+typedef _PickWeight = Future<String?> Function(String name, double? current);
+
+class _AddPartButton extends StatelessWidget {
+  const _AddPartButton({
+    required this.marks,
+    required this.onPickName,
+    required this.onPickWeight,
+    required this.onAdded,
+  });
+
+  final CourseMarks marks;
+  final _PickName onPickName;
+  final _PickWeight onPickWeight;
+  final ValueChanged<CourseMarks> onAdded;
+
+  Future<void> _add() async {
+    final name = await onPickName(null, {
+      for (final part in marks.parts) part.name,
+    });
+    if (name == null) return;
+    final weight = double.tryParse(await onPickWeight(name, null) ?? '');
+    if (weight != null) onAdded(marks.add(name, weight));
+  }
+
+  @override
+  Widget build(BuildContext context) => AppControl(
+    child: AppActionButton(
+      onPressed: _add,
+      icon: Icons.add_rounded,
+      label: 'Add Part',
+    ),
+  );
+}
+
 class _PartsEditor extends StatelessWidget {
   const _PartsEditor({
     required this.marks,
@@ -86,26 +121,24 @@ class _PartsEditor extends StatelessWidget {
   });
 
   final CourseMarks marks;
-  final Future<String?> Function(String? current, Set<String> used) onPickName;
-  final Future<String?> Function(MarkPart part) onPickWeight;
+  final _PickName onPickName;
+  final _PickWeight onPickWeight;
   final ValueChanged<CourseMarks> onChanged;
   final VoidCallback onSave;
   final VoidCallback? onCancel;
 
-  Set<String> _usedNames([MarkPart? except]) => {
-    for (final part in marks.parts)
-      if (part != except) part.name,
-  };
-
   Future<void> _rename(int index) async {
     final part = marks.parts[index];
-    final name = await onPickName(part.name, _usedNames(part));
+    final name = await onPickName(part.name, {
+      for (final other in marks.parts)
+        if (other != part) other.name,
+    });
     if (name != null) onChanged(marks.replace(index, part.withName(name)));
   }
 
   Future<void> _reweigh(int index) async {
     final part = marks.parts[index];
-    final value = await onPickWeight(part);
+    final value = await onPickWeight(part.name, part.weight);
     final weight = double.tryParse(value ?? '');
     if (weight != null) {
       onChanged(marks.replace(index, part.withWeight(weight)));
@@ -114,7 +147,6 @@ class _PartsEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final used = _usedNames();
     final left = marks.left;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,34 +215,11 @@ class _PartsEditor extends StatelessWidget {
           ),
           const Gap(12),
         ],
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final name in kUsualWorth.keys)
-              if (!used.contains(name) &&
-                  (name == kBonusPart ? marks.addsUp : left > 0))
-                AppControl(
-                  child: AppSelectChip(
-                    label: name,
-                    icon: Icons.add_rounded,
-                    showArrow: false,
-                    onTap: () => onChanged(marks.add(name)),
-                  ),
-                ),
-            if (left > 0)
-              AppControl(
-                child: AppSelectChip(
-                  label: 'Other',
-                  icon: Icons.add_rounded,
-                  showArrow: false,
-                  onTap: () async {
-                    final name = await onPickName(null, used);
-                    if (name != null) onChanged(marks.add(name));
-                  },
-                ),
-              ),
-          ],
+        _AddPartButton(
+          marks: marks,
+          onPickName: onPickName,
+          onPickWeight: onPickWeight,
+          onAdded: onChanged,
         ),
         if (onCancel != null) ...[
           const Gap(12),
@@ -229,12 +238,16 @@ class _MarksEditor extends StatefulWidget {
     required this.marks,
     required this.points,
     required this.onChanged,
+    required this.onPickName,
+    required this.onPickWeight,
     required this.onEditParts,
   });
 
   final CourseMarks marks;
   final double? Function(String grade) points;
   final ValueChanged<CourseMarks> onChanged;
+  final _PickName onPickName;
+  final _PickWeight onPickWeight;
   final ValueChanged<CourseMarks> onEditParts;
 
   @override
@@ -251,13 +264,24 @@ class _MarksEditorState extends State<_MarksEditor> {
     widget.onChanged(marks);
   }
 
+  void _changeParts(CourseMarks next) =>
+      next.addsUp ? _reshape(next) : widget.onEditParts(next);
+
+  Future<void> _reweigh(int index) async {
+    final part = _marks.parts[index];
+    final value = await widget.onPickWeight(part.name, part.weight);
+    final weight = double.tryParse(value ?? '');
+    if (!mounted || weight == null) return;
+    _changeParts(_marks.replace(index, part.withWeight(weight)));
+  }
+
   void _deletePart(int index) {
     final part = _marks.parts[index];
     final next = _marks.removePart(index);
     _deleteWithMarks(
       context,
       part.name,
-      () => next.addsUp ? _reshape(next) : widget.onEditParts(next),
+      () => _changeParts(next),
       asks: part.graded > 0,
     );
   }
@@ -283,13 +307,20 @@ class _MarksEditorState extends State<_MarksEditor> {
           _MarkPartCard(
             key: ValueKey('$_edits-$i'),
             part: _marks.parts[i],
-            onReweigh: () => widget.onEditParts(_marks),
+            onReweigh: () => _reweigh(i),
             onDelete: () => _deletePart(i),
             onDeleteScore: (score) => _deleteScore(i, score),
             onChanged: (part) => widget.onChanged(_marks.replace(i, part)),
             onReshaped: (part) => _reshape(_marks.replace(i, part)),
           ),
         ],
+        const Gap(12),
+        _AddPartButton(
+          marks: _marks,
+          onPickName: widget.onPickName,
+          onPickWeight: widget.onPickWeight,
+          onAdded: _changeParts,
+        ),
         ..._needSection(context),
       ],
     );

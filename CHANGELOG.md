@@ -7,7 +7,7 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [2.2.0] — 2026-12-16
 
-- CGPA Calculator: add your marks to see the grade you are on track for and what you need in the final. Known courses fill in their parts by themselves and stay up to date. For others, add each part with a tap and save when they reach 100.
+- CGPA Calculator: add your marks to see the grade you are on track for and what you need in the final. Known courses fill in their parts by themselves. Change them anytime, or add your own for other courses and save when they reach 100.
 - Chat: take a photo with your camera right from the share menu, and no more empty space above the message box.
 - Widget: when a class ends, the next one takes its place on iPhone, and Android scrolls to your current class.
 - What's New: see exactly what was added after each update, or anytime from Home and Settings.

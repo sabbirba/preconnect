@@ -159,7 +159,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           draft.codeValue: {
             'session': draft.sessionId,
             'picked': draft.gradePicked,
-            'split': ?draft.knownSplit,
+            'own': draft.ownParts,
             'parts': marks.toJson(),
           },
     };
@@ -356,13 +356,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       final marks = CourseMarks.fromJson(value['parts'] as List);
       draft.gradePicked = value['picked'] == true;
       draft.gradePicked ? draft.marks = marks : draft.applyMarks(marks);
-      draft.knownSplit = switch (value['split']) {
-        final Map<dynamic, dynamic> split => {
-          for (final MapEntry(:key, :value) in split.entries)
-            '$key': (value as num).toDouble(),
-        },
-        _ => null,
-      };
+      draft
+        ..ownParts = value['own'] != false
+        ..followSplit();
     }
     _otherMarks = others;
   }
@@ -1171,13 +1167,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             : null,
       );
 
-  Future<String?> _pickMarkWeight(MarkPart part) => _pickOrType(
-    title: '${part.name} Worth',
+  Future<String?> _pickMarkWeight(String name, double? current) => _pickOrType(
+    title: '$name Worth',
     options: [for (var i = 1; i <= 12; i++) '${i * 5}'],
-    selected: formatMarks(part.weight),
-    initial: part.weight <= 0 ? '' : formatMarks(part.weight),
+    selected: current == null ? null : formatMarks(current),
+    initial: current == null ? '' : formatMarks(current),
     label: 'Custom',
-    action: 'Set',
+    action: current == null ? 'Add' : 'Set',
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     formatters: _markFormatters,
     validate: (value) {
@@ -1271,7 +1267,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             void editParts(CourseMarks? parts) =>
                 setSheetState(() => draft.unsavedParts = parts);
 
-            final split = CourseParts.of(draft.codeValue);
+            final split = draft.split;
             final marks =
                 draft.marks ??
                 (split == null ? null : CourseMarks.fromParts(split));
@@ -1301,48 +1297,22 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                         : null,
                     onSave: () {
                       resets++;
-                      draft.unsavedParts = null;
+                      draft
+                        ..unsavedParts = null
+                        ..ownParts = true;
                       apply(parts);
                       showAppBanner('${draft.codeValue} parts saved.');
                     },
                   )
                 else if (showsMarks) ...[
-                  if (draft.hasNewSplit) ...[
-                    ActionBannerCard(
-                      icon: Icons.sync_rounded,
-                      title: 'Update Available',
-                      subtitle: 'New parts for ${draft.codeValue}',
-                      showTrailingIcon: true,
-                      onTap: () => showAppConfirmationWithActionDialog(
-                        context,
-                        icon: Icons.sync_rounded,
-                        title: 'Use the New Parts?',
-                        message:
-                            '${[for (final MapEntry(:key, :value) in split!.entries) '$key ${formatMarks(value)}'].join(', ')}. Marks stay in every part that keeps its name.',
-                        confirmLabel: 'Update',
-                        confirmColor: AppPalette.primary,
-                        onConfirm: () async {
-                          resets++;
-                          apply(marks!.withSplit(split));
-                        },
-                      ),
-                    ),
-                    const Gap(12),
-                  ],
                   _MarksEditor(
                     key: ValueKey('$resets ${marks!.split}'),
                     marks: marks,
                     points: _gradePointFor,
                     onChanged: apply,
+                    onPickName: _pickMarkPart,
+                    onPickWeight: _pickMarkWeight,
                     onEditParts: editParts,
-                  ),
-                  const Gap(16),
-                  AppControl(
-                    child: AppActionButton(
-                      onPressed: () => editParts(marks),
-                      icon: Icons.edit_rounded,
-                      label: 'Edit Parts',
-                    ),
                   ),
                   if (draft.marks != null) ...[
                     const Gap(12),

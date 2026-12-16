@@ -206,42 +206,23 @@ void main() {
     expect(MarkPart.usual('Assignment', 10).scores, hasLength(1));
   });
 
-  test('usual parts fill 100 in order and never go past it', () {
-    var marks = const CourseMarks([]);
-    for (final name in ['Attendance', 'Quiz', 'Assignment', 'Mid', 'Final']) {
-      marks = marks.add(name);
-    }
-    expect(marks.split, {
-      'Attendance': 5,
-      'Quiz': 15,
-      'Assignment': 10,
-      'Mid': 30,
-      'Final': 40,
-    });
-    expect((marks.left, marks.addsUp), (0, true));
-    expect(marks.add(kBonusPart).addsUp, isTrue);
-    expect(const CourseMarks([]).add('Final').left, 60);
-    expect(CourseMarks([_single('Mid', 55)]).add('Final').addsUp, isTrue);
-    expect(CourseMarks([_single('Mid', 93)]).add('Lab').addsUp, isTrue);
-  });
-
-  test('new parts keep marks under the same name', () {
+  test('a saved split follows GitHub and keeps every mark it can', () {
     final next = {
       'Participation': 5.0,
       'Quiz': 25.0,
       'Mid': 30.0,
       'Viva': 40.0,
     };
-    final moved = sample.add(kBonusPart).withSplit(next);
+    final moved = sample.add(kBonusPart, 5).withSplit(next);
     expect(moved.split, next);
-    expect(moved.parts.map((part) => part.graded), [1, 1, 1, 0, 0]);
+    expect(moved.parts.map((part) => part.graded), [1, 1, 1, 0]);
     expect(moved.parts[1].earned(), closeTo(20, 1e-9));
-    expect(sample.losesMarksIn(next), isTrue);
-    expect(sample.losesMarksIn({...next, 'Assignment': 10}), isFalse);
+    expect((sample.graded, moved.graded), (4, 3));
+    expect(sample.withSplit({...next, 'Assignment': 10}).graded, 4);
   });
 
   test('bonus adds on top, never counts as pending and stops at 100', () {
-    final marks = sample.add(kBonusPart);
+    final marks = sample.add(kBonusPart, 5);
     expect(marks.pending.single.$1.name, 'Final');
     expect(marks.gradedWeight, 60);
     expect(marks.need(90), isNull);

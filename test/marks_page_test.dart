@@ -177,9 +177,19 @@ void main() {
 
   Finder chip(String label) => find.widgetWithText(AppSelectChip, label);
 
+  Future<void> add(WidgetTester tester, String name, String worth) async {
+    await tap(tester, find.text('Add Part'));
+    await tap(tester, chip(name));
+    await tap(tester, chip(worth));
+  }
+
   Future<void> scenario3(WidgetTester tester) async {
     await show(tester, [_section('CSE320')]);
     await open(tester, 'CSE320');
+    expect(find.text('Save'), findsNothing);
+    expect(find.text('Add Part'), findsOneWidget);
+    expect(chip('Worth 40'), findsOneWidget);
+    expect(find.text('Best 3 of 4'), findsOneWidget);
     await enter(tester, [(12, '21')]);
     await tap(tester, find.byTooltip('Delete Final'));
     expect(find.text('40 Left'), findsOneWidget);
@@ -193,16 +203,29 @@ void main() {
     expect(find.text('40 Left'), findsOneWidget);
     await tap(tester, find.text('Cancel'));
     expect(find.text('On Track for B-'), findsOneWidget);
-    await tap(tester, find.text('Edit Parts'));
-    await tap(tester, find.byTooltip('Delete Final'));
-    await tap(tester, chip('Project'));
-    expect(find.text('30 Left'), findsOneWidget);
+
+    await add(tester, 'Project', '10');
+    expect(find.text('10 Too Many'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
-    await tap(tester, chip('Final'));
+    await tap(tester, chip('Worth 40'));
+    await tap(tester, chip('30').last);
     await tap(tester, find.text('Save'));
     expect(find.text('On Track for B-'), findsOneWidget);
+    expect(storedMarks('CSE320'), containsPair('own', true));
     expect(storedMarks('CSE320')!['parts'], hasLength(6));
+
+    await add(tester, kBonusPart, '5');
+    expect(find.text('Save'), findsNothing);
+    expect(find.byTooltip('Delete Bonus'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+
+    await tap(tester, find.text('Clear Marks'));
+    await tap(tester, find.text('Clear'));
+    expect(find.text('No Marks Yet'), findsOneWidget);
+    expect(find.text('Project'), findsNothing);
+    expect(chip('Worth 40'), findsOneWidget);
     await close(tester);
+    expect(badge(tester), 'A');
   }
 
   Future<void> scenario4(WidgetTester tester) async {
@@ -230,41 +253,48 @@ void main() {
     expect(find.text('Cancel'), findsNothing);
     expect(find.byType(TextField), findsNothing);
 
-    for (final name in ['Attendance', 'Quiz', 'Assignment', 'Mid']) {
-      await tap(tester, chip(name));
-      expect(find.text('Save'), findsNothing);
-      expect(chip(name), findsNothing);
-    }
-    expect(find.text('40 Left'), findsOneWidget);
+    expect(find.byType(AppSelectChip), findsNothing);
+    await tap(tester, find.text('Add Part'));
+    await tap(tester, chip('Attendance'));
+    expect(find.text('Attendance Worth'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+    Navigator.of(tester.element(find.text('Attendance Worth'))).pop();
+    await _settle(tester);
+    expect(find.text('100 Left'), findsOneWidget);
 
-    await tap(tester, chip('Worth 30'));
-    await tester.enterText(find.byType(TextField), '101');
-    await tap(tester, find.text('Set'));
-    expect(find.text('Mid Worth'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '75');
-    await tap(tester, find.text('Set'));
-    expect(find.text('5 Too Many'), findsOneWidget);
+    await add(tester, 'Attendance', '5');
+    await add(tester, 'Quiz', '15');
+    await add(tester, 'Assignment', '10');
+    expect(find.text('70 Left'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
-    expect(chip('Final'), findsNothing);
-    await tap(tester, chip('Worth 75'));
-    await tap(tester, chip('25'));
-    expect(find.text('45 Left'), findsOneWidget);
-    await close(tester);
 
-    await open(tester, 'XYZ999');
-    expect(find.text('45 Left'), findsOneWidget);
-    await tap(tester, chip('Other'));
+    await tap(tester, find.text('Add Part'));
     expect(chip('Attendance'), findsNothing);
     await tester.enterText(find.byType(TextField), 'Field Visit');
     await tap(tester, find.text('Add'));
-    expect(find.text('35 Left'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '101');
+    await tap(tester, find.text('Add'));
+    expect(find.text('Field Visit Worth'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '75');
+    await tap(tester, find.text('Add'));
+    expect(find.text('5 Too Many'), findsOneWidget);
+    expect(find.text('Save'), findsNothing);
+    await close(tester);
+
+    await open(tester, 'XYZ999');
+    expect(find.text('5 Too Many'), findsOneWidget);
+    await tap(tester, chip('Worth 75'));
+    await tap(tester, chip('10'));
     await tap(tester, find.text('Field Visit'));
     await tap(tester, chip('Viva'));
-    await tap(tester, chip('Final'));
+    await add(tester, 'Mid', '25');
+    expect(find.text('35 Left'), findsOneWidget);
+    expect(find.text('Save'), findsNothing);
+    await add(tester, 'Final', '35');
     expect(find.text('Ready to Save'), findsOneWidget);
-    expect(chip('Other'), findsNothing);
-    expect(chip('Lab'), findsNothing);
-    expect(chip(kBonusPart), findsOneWidget);
     expect(AppStorage.instance.getStringSync('cgpa_calc_data_default'), isNull);
     await tap(tester, find.text('Save'));
     await tester.pump(const Duration(seconds: 5));
@@ -340,33 +370,44 @@ void main() {
       'CSE320': {'Attendance': 5, 'Quiz': 15, 'Mid': 35, 'Final': 45},
     });
     await open(tester, 'CSE320');
-    expect(find.text('Update Available'), findsNothing);
     expect(find.text('Worth 35'), findsOneWidget);
     expect(find.text('On Track for A'), findsOneWidget);
-    await tap(tester, find.text('Edit Parts'));
-    await tap(tester, find.byTooltip('Delete Attendance'));
-    await tap(tester, chip('Participation'));
-    await tap(tester, find.text('Save'));
-    await tester.pump(const Duration(seconds: 5));
     await close(tester);
 
     await publish(tester, {
-      'CSE320': {'Attendance': 10, 'Quiz': 15, 'Mid': 30, 'Final': 45},
+      'CSE320': {'Quiz': 40, 'Final': 60},
     });
     await open(tester, 'CSE320');
-    expect(find.text('Participation'), findsOneWidget);
-    await enter(tester, [(8, '28')]);
-    await tap(tester, find.text('Update Available'));
-    await tap(tester, find.text('Update'));
-    expect(find.text('Update Available'), findsNothing);
-    expect(find.text('Participation'), findsNothing);
-    expect(find.text('Worth 10'), findsOneWidget);
     expect(find.text('On Track for A'), findsOneWidget);
+    expect(find.text('Mid  31.5 / 35', findRichText: true), findsOneWidget);
     await close(tester);
 
+    await tap(tester, find.text('CSE320'));
+    await tap(tester, find.text('Grade').first);
+    await tap(tester, chip('C'));
+    await tester.pump(const Duration(seconds: 5));
+    await publish(tester, {
+      'CSE320': {'Quiz': 20, 'Mid': 30, 'Final': 50},
+    });
+    expect(badge(tester), 'C');
+    await show(tester, [_section('CSE320')]);
+    expect(badge(tester), 'C');
+    await open(tester, 'CSE320');
+    expect(find.text('Worth 50'), findsOneWidget);
+    await tap(tester, chip('Worth 50'));
+    await tap(tester, chip('45'));
+    expect(find.text('5 Left'), findsOneWidget);
+    await add(tester, 'Attendance', '5');
+    await tap(tester, find.text('Save'));
+    await tester.pump(const Duration(seconds: 5));
+    await close(tester);
+    await publish(tester, {
+      'CSE320': {'Quiz': 20, 'Mid': 20, 'Final': 60},
+    });
     await show(tester, [_section('CSE320')]);
     await open(tester, 'CSE320');
-    expect(find.text('Worth 10'), findsOneWidget);
+    expect(find.text('Worth 45'), findsOneWidget);
+    expect(find.text('Worth 60'), findsNothing);
     expect(tester.takeException(), isNull);
     await close(tester);
   }
