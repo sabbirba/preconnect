@@ -22,7 +22,9 @@ class GoogleAuthHelper {
           )
           .timeout(LibSyncConfig.requestTimeout);
 
-      if (response.statusCode != 200) throw Exception('Google sign-in failed');
+      if (response.statusCode != 200) {
+        throw Exception('Could not sign in with Google');
+      }
 
       final decoded = jsonDecode(response.body);
       if (decoded is Map) {

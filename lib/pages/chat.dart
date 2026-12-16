@@ -147,7 +147,7 @@ class _ChatPageState extends State<ChatPage> {
         DateTime.fromMillisecondsSinceEpoch(room.lastMessageAt),
       );
     } catch (_) {
-      showAppBanner('Chats could not be marked read.');
+      showAppBanner('Could not mark chats as read.');
     }
   }
 
@@ -173,7 +173,7 @@ class _ChatPageState extends State<ChatPage> {
         ValueListenableBuilder<Map<String, int>>(
           valueListenable: _chat.unread,
           builder: (context, unread, _) => HeaderActionButton(
-            tooltip: 'Mark All Read',
+            tooltip: 'Mark All as Read',
             icon: Icons.done_all_rounded,
             onTap: unread.values.any((count) => count > 0)
                 ? _markAllRead
@@ -216,7 +216,7 @@ class _ChatPageState extends State<ChatPage> {
     try {
       await _chat.markAllRead();
     } catch (_) {
-      showAppBanner('Chats could not be marked read.');
+      showAppBanner('Could not mark chats as read.');
     }
   }
 
@@ -314,11 +314,11 @@ class _ChatPageState extends State<ChatPage> {
                           ),
                         ),
                       ),
-                      const Gap(8),
+                      const Gap(12),
                     ],
                     if (label.isEmpty) ...[
                       _LostFoundTile(onTap: _openLostFound),
-                      const Gap(8),
+                      const Gap(12),
                     ],
                   ],
               ],
@@ -350,7 +350,7 @@ String _roomSubtitle(ChatRoom room) {
       .messages
       .where((message) => !blocked.contains(message.author.id));
   if (visible.isEmpty) {
-    if (!room.active) return 'Read only';
+    if (!room.active) return 'Read Only';
     return room.lastMessageAt > 0 ? ' ' : 'No messages yet';
   }
   final last = visible.last;
@@ -417,7 +417,7 @@ class _RoomTile extends StatelessWidget {
                 ChatRoomKind.direct => Icons.person_outline_rounded,
                 _ => Icons.tag_rounded,
               },
-              size: 20,
+              size: 24,
               color: AppPalette.primary,
             ),
       title: isSection && dash > 0
@@ -449,7 +449,7 @@ class _LostFoundTile extends StatelessWidget {
     return _ChatRow(
       leading: const AppIcon(
         Icons.travel_explore_rounded,
-        size: 20,
+        size: 24,
         color: AppPalette.primary,
       ),
       title: 'Lost & Found',
@@ -475,7 +475,7 @@ class _ChatRow extends StatelessWidget {
     required this.onTap,
   });
 
-  static const double leadingSize = 32;
+  static const double leadingSize = 28;
 
   final Widget leading;
   final String title;
@@ -494,14 +494,14 @@ class _ChatRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
               SizedBox.square(
                 dimension: leadingSize,
                 child: Center(child: leading),
               ),
-              const Gap(10),
+              const Gap(12),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -515,6 +515,7 @@ class _ChatRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
+                              fontSize: 15,
                               fontWeight: FontWeight.w600,
                               color: AppPalette.textPrimary(context),
                             ),
@@ -556,20 +557,17 @@ class _ChatRow extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const Gap(6),
                         if (unread > 0)
-                          UnreadCountPill(count: unread)
-                        else
-                          AppIcon(
-                            Icons.chevron_right,
-                            size: 18,
-                            color: textSecondary,
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: UnreadCountPill(count: unread),
                           ),
                       ],
                     ),
                   ],
                 ),
               ),
+              AppIcon(Icons.chevron_right, color: textSecondary),
             ],
           ),
         ),
@@ -618,7 +616,7 @@ class _BlockedStudentsPageState extends State<_BlockedStudentsPage> {
     return AppPageScaffold(
       title: 'Blocked',
       underHeader: true,
-      subtitle: 'People you have blocked',
+      subtitle: 'People You Blocked',
       icon: Icons.block_rounded,
       actions: [
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),

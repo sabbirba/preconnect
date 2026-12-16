@@ -1,5 +1,19 @@
 part of 'package:preconnect/pages/ui_kit.dart';
 
+const double kControlRadius = 14;
+
+class AppControl extends StatelessWidget {
+  const AppControl({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 20 + MediaQuery.textScalerOf(context).scale(16) * 1.5,
+    child: child,
+  );
+}
+
 class AppSelectOption<T> {
   const AppSelectOption({
     required this.value,
@@ -16,6 +30,26 @@ class AppSelectOption<T> {
   final bool showLeadingIcon;
 }
 
+class AppKeyboardDismiss extends StatelessWidget {
+  const AppKeyboardDismiss({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Actions(
+    actions: {
+      EditableTextTapOutsideIntent:
+          CallbackAction<EditableTextTapOutsideIntent>(
+            onInvoke: (intent) {
+              intent.focusNode.unfocus();
+              return null;
+            },
+          ),
+    },
+    child: child,
+  );
+}
+
 ButtonStyle appOutlinedButtonStyle(
   BuildContext context, {
   Color? foregroundColor,
@@ -25,7 +59,7 @@ ButtonStyle appOutlinedButtonStyle(
     horizontal: 14,
     vertical: 12,
   ),
-  double borderRadius = 12,
+  double borderRadius = kControlRadius,
 }) {
   final glass = AppGlass.enabled;
   final neutral = backgroundColor == null || AppGlass.faint(backgroundColor);
@@ -50,6 +84,8 @@ ButtonStyle appOutlinedButtonStyle(
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(borderRadius),
     ),
+    minimumSize: const Size(0, 44),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     padding: padding,
   );
 }
@@ -72,6 +108,130 @@ ButtonStyle appCompactIconButtonStyle({
   );
 }
 
+class AppTitleText extends StatelessWidget {
+  const AppTitleText({
+    super.key,
+    required this.title,
+    this.subtitle = '',
+    this.size = 14,
+    this.maxLines,
+  });
+
+  final String title;
+  final String subtitle;
+  final double size;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        title,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        style: TextStyle(
+          color: AppPalette.textPrimary(context),
+          fontSize: size,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      if (subtitle.isNotEmpty) ...[
+        const Gap(2),
+        Text(
+          subtitle,
+          maxLines: maxLines,
+          overflow: maxLines == null ? null : TextOverflow.ellipsis,
+          style: TextStyle(
+            color: AppPalette.textSecondary(context),
+            fontSize: 12,
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+class AppSheetHeading extends StatelessWidget {
+  const AppSheetHeading(this.text, {super.key, this.divider = false});
+
+  final String text;
+  final bool divider;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (divider)
+        Divider(
+          height: 32,
+          color: AppPalette.textSecondary(context).withValues(alpha: 0.18),
+        ),
+      AppTitleText(title: text, size: 16),
+      const Gap(12),
+    ],
+  );
+}
+
+class AppLinkRow extends StatelessWidget {
+  const AppLinkRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(kControlRadius),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          AppIcon(icon, size: 18, color: AppPalette.primary),
+          const Gap(10),
+          Expanded(child: AppTitleText(title: label)),
+        ],
+      ),
+    ),
+  );
+}
+
+class CopyCodeButton extends StatefulWidget {
+  const CopyCodeButton({super.key, required this.code});
+
+  final String code;
+
+  @override
+  State<CopyCodeButton> createState() => _CopyCodeButtonState();
+}
+
+class _CopyCodeButtonState extends State<CopyCodeButton> {
+  String? _copied;
+
+  Future<void> _copy() async {
+    await copyToClipboard(widget.code);
+    if (mounted) setState(() => _copied = widget.code);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final done = _copied == widget.code;
+    return AppActionButton.filled(
+      onPressed: _copy,
+      label: done ? 'Copied' : 'Copy Code',
+      icon: done ? Icons.check_circle_rounded : Icons.copy_rounded,
+      backgroundColor: done ? AppPalette.accent : AppPalette.primary,
+    );
+  }
+}
+
 class AppActionButton extends StatelessWidget {
   const AppActionButton({
     super.key,
@@ -84,11 +244,23 @@ class AppActionButton extends StatelessWidget {
     this.backgroundColor,
     this.foregroundColor,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    this.borderRadius = 12,
-    this.iconSize = 18,
-    this.iconGap = 8,
+    this.borderRadius = kControlRadius,
     this.fontSize,
   });
+
+  const AppActionButton.filled({
+    super.key,
+    this.icon,
+    this.iconWidget,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.backgroundColor = AppPalette.primary,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    this.borderRadius = kControlRadius,
+    this.fontSize,
+  }) : outlined = false,
+       foregroundColor = Colors.white;
 
   final IconData? icon;
   final Widget? iconWidget;
@@ -100,8 +272,7 @@ class AppActionButton extends StatelessWidget {
   final Color? foregroundColor;
   final EdgeInsetsGeometry padding;
   final double borderRadius;
-  final double iconSize;
-  final double iconGap;
+
   final double? fontSize;
 
   @override
@@ -114,7 +285,7 @@ class AppActionButton extends StatelessWidget {
             children: [
               if (isLoading)
                 AppSpinner(
-                  size: iconSize,
+                  size: 18,
                   color:
                       foregroundColor ??
                       (outlined
@@ -124,8 +295,8 @@ class AppActionButton extends StatelessWidget {
                   icon: icon != null ? Icons.sync_rounded : null,
                 )
               else
-                iconWidget ?? AppIcon(icon!, size: iconSize),
-              Gap(iconGap),
+                iconWidget ?? AppIcon(icon!, size: 18),
+              const Gap(8),
               _label(),
             ],
           )
@@ -158,6 +329,7 @@ class AppActionButton extends StatelessWidget {
         overlayColor: Colors.transparent,
         enableFeedback: false,
         minimumSize: const Size(0, 44),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         padding: padding,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
@@ -171,84 +343,6 @@ class AppActionButton extends StatelessWidget {
     return Text(
       label,
       style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700),
-    );
-  }
-}
-
-class AppActionCard extends StatelessWidget {
-  const AppActionCard({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.leadingIcon,
-    this.trailing,
-    this.onTap,
-    this.borderRadius = 14,
-  });
-
-  final String title;
-  final String? subtitle;
-  final IconData? leadingIcon;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-  final double borderRadius;
-
-  @override
-  Widget build(BuildContext context) {
-    final borderColor = AppPalette.textSecondary(
-      context,
-    ).withValues(alpha: 0.18);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(borderRadius),
-        onTap: onTap,
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: AppGlass.decorate(
-            context,
-            BoxDecoration(
-              borderRadius: BorderRadius.circular(borderRadius),
-              border: Border.all(color: borderColor),
-            ),
-          ),
-          child: Row(
-            children: [
-              if (leadingIcon != null) ...[
-                AppIcon(leadingIcon, size: 22, color: AppPalette.primary),
-                const Gap(12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: AppPalette.textPrimary(context),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const Gap(2),
-                      Text(
-                        subtitle!,
-                        style: TextStyle(
-                          color: AppPalette.textSecondary(context),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              trailing ?? const SizedBox.shrink(),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -358,6 +452,11 @@ SpellCheckConfiguration get appSpellCheck =>
     ? const SpellCheckConfiguration()
     : const SpellCheckConfiguration.disabled();
 
+const BoxConstraints _fieldIcon = BoxConstraints.tightFor(
+  width: 44,
+  height: 44,
+);
+
 InputDecoration appInputDecoration(
   BuildContext context, {
   String? labelText,
@@ -367,13 +466,15 @@ InputDecoration appInputDecoration(
   Widget? prefixIcon,
   Widget? suffixIcon,
   BoxConstraints? suffixIconConstraints,
-  bool isDense = true,
   EdgeInsetsGeometry? contentPadding,
-  double borderRadius = 12,
+  double borderRadius = kControlRadius,
 }) {
   return InputDecoration(
     labelText: labelText,
-    labelStyle: TextStyle(color: AppPalette.textSecondary(context)),
+    labelStyle: TextStyle(
+      color: AppPalette.textSecondary(context),
+      fontSize: 14,
+    ),
     hintText: hintText,
     hintStyle: TextStyle(
       color: AppPalette.textSecondary(context).withValues(alpha: 0.5),
@@ -383,7 +484,8 @@ InputDecoration appInputDecoration(
     prefixStyle: prefixStyle,
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
-    suffixIconConstraints: suffixIconConstraints,
+    prefixIconConstraints: _fieldIcon,
+    suffixIconConstraints: suffixIconConstraints ?? _fieldIcon,
     filled: AppGlass.enabled ? true : null,
     fillColor: AppGlass.enabled ? AppGlass.fill(context) : null,
     enabledBorder: OutlineInputBorder(
@@ -409,10 +511,10 @@ InputDecoration appInputDecoration(
       borderRadius: BorderRadius.circular(borderRadius),
       borderSide: const BorderSide(color: AppPalette.danger, width: 1.5),
     ),
-    isDense: isDense,
+    isDense: true,
     contentPadding:
         contentPadding ??
-        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     counterText: '',
   );
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/time_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
@@ -7,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'auth_service.dart';
 import 'libsync_page.dart';
-import 'package:intl/intl.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'error_reporter.dart';
 import 'availability_response.dart';
@@ -111,7 +111,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
   }) async {
     final message = error.toString().replaceAll('Exception: ', '');
     if (!isLibSyncSessionError(message)) {
-      showAppBanner(message);
+      showAppBanner(errorText(error));
       return;
     }
     showAppBanner(libSyncSessionExpired);
@@ -409,7 +409,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
     final textSecondary = AppPalette.textSecondary(context);
     final textPrimary = AppPalette.textPrimary(context);
 
-    final dateDisplay = DateFormat('dd MMMM yyyy').format(_selectedDate);
+    final dateDisplay = AppTime.formatLongDate(_selectedDate);
     final errorMessage = _errorMessage;
     final availabilityData = _availabilityData;
 
@@ -485,14 +485,9 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                     _fetchAvailability();
                   },
                   outlined: true,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
                   label: _selectedLibrary == 'Ayesha Abed Library (Main Campus)'
                       ? 'Main'
                       : 'Savar',
-                  fontSize: 13,
                 ),
               ),
             ],
@@ -517,11 +512,6 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                         _fetchAvailability();
                       }
                     },
-                    borderRadius: 12,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
                     label: 'Sign In',
                   ),
                 ],
@@ -529,12 +519,10 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
             )
           else if (availabilityData == null)
             const AppEmptyState(
-              message: 'Failed to load availability data. Please try again.',
+              message: 'Could not load availability data. Try again.',
             )
           else if (availabilityData.isEmpty)
-            const AppEmptyState(
-              message: 'No available space or slot found for this date.',
-            )
+            const AppEmptyState(message: 'No spaces available for this date.')
           else
             ListView.builder(
               shrinkWrap: true,
@@ -621,7 +609,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
                         const Gap(8),
                         if (slots.isEmpty)
                           Text(
-                            'No active slot available',
+                            'No Active Slots',
                             style: TextStyle(
                               fontSize: 12,
                               color: textSecondary,
@@ -703,7 +691,7 @@ class _CounterControl extends StatelessWidget {
       children: [
         SizedBox(
           width: 28,
-          height: 38,
+          height: 44,
           child: AppActionButton(
             onPressed: onDecrement,
             outlined: false,
@@ -714,7 +702,7 @@ class _CounterControl extends StatelessWidget {
         ),
         SizedBox(
           width: 24,
-          height: 38,
+          height: 44,
           child: Center(
             child: TextField(
               controller: controller,
@@ -745,7 +733,7 @@ class _CounterControl extends StatelessWidget {
         ),
         SizedBox(
           width: 28,
-          height: 38,
+          height: 44,
           child: AppActionButton(
             onPressed: onIncrement,
             outlined: false,
@@ -767,13 +755,7 @@ class _SelectionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppActionButton(
-      onPressed: onTap,
-      outlined: true,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      label: label,
-      fontSize: 13,
-    );
+    return AppActionButton(onPressed: onTap, outlined: true, label: label);
   }
 }
 
@@ -842,13 +824,13 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
           _errors[index] = null;
         } else {
           _verified[index] = false;
-          _errors[index] = res['status']?.toString() ?? 'Pending approval';
+          _errors[index] = res['status']?.toString() ?? 'Pending Approval';
         }
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errors[index] = e.toString().replaceAll('Exception: ', '');
+        _errors[index] = errorText(e);
       });
     } finally {
       if (mounted) {
@@ -914,11 +896,6 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                               decoration: appInputDecoration(
                                 context,
                                 hintText: 'Student ID',
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
-                                ),
-                                borderRadius: 8,
                               ),
                               onChanged: (_) {
                                 if (isVerified) {
@@ -931,8 +908,7 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                             ),
                           ),
                           const Gap(8),
-                          SizedBox(
-                            height: 42,
+                          AppControl(
                             child: AppActionButton(
                               onPressed: (isLoading || isVerified)
                                   ? null
@@ -949,10 +925,6 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                               foregroundColor: isVerified
                                   ? AppPalette.accent
                                   : null,
-                              borderRadius: 8,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
                             ),
                           ),
                         ],
@@ -999,11 +971,6 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                     navigator.pop();
                   }
                 },
-                borderRadius: 10,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
                 label: 'Sign In',
               ),
             ],
@@ -1017,15 +984,10 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                     ? null
                     : () => Navigator.of(context).pop(),
                 outlined: true,
-                borderRadius: 12,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
                 label: 'Cancel',
               ),
               const Gap(12),
-              AppActionButton(
+              AppActionButton.filled(
                 onPressed: (allVerified && !_isSubmitting)
                     ? () async {
                         final navigator = Navigator.of(context);
@@ -1066,13 +1028,7 @@ class _MemberIdsDialogState extends State<_MemberIdsDialog> {
                         }
                       }
                     : null,
-                outlined: false,
                 isLoading: _isSubmitting,
-                borderRadius: 12,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
                 label: 'Confirm Booking',
               ),
             ],

@@ -191,9 +191,9 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
   String _dynamicEmptyMessage() {
     final weekday = formatWeekdayTitle(_activeDayName);
     return switch (_selectedFilter) {
-      _RoomFilter.labs => 'No free lab found for $weekday.',
-      _RoomFilter.classes => 'No free class found for $weekday.',
-      _RoomFilter.theater => 'No free theater found for $weekday.',
+      _RoomFilter.labs => 'No free labs found for $weekday.',
+      _RoomFilter.classes => 'No free classes found for $weekday.',
+      _RoomFilter.theater => 'No free theaters found for $weekday.',
     };
   }
 
@@ -334,7 +334,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                     final isHighlighted = slotToken == highlightToken;
                     _highlightScroll.markHighlighted(isHighlighted);
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: _CompactRoomRow(
                         key: isHighlighted
                             ? _highlightScroll.highlightKey
@@ -710,7 +710,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
         const Gap(120),
         AppEmptyState(
           icon: Icons.computer_outlined,
-          title: 'Today\'s lab hours are over.',
+          title: 'Lab Hours Are Over',
           message: 'Show next day labs for $nextDateLabel?',
           action: AppActionButton(
             onPressed: _showNextDayLabs,
@@ -799,7 +799,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  'No free slot left for today.',
+                  'No free slots left for today.',
                   style: TextStyle(
                     color: textSecondary,
                     fontSize: 13,
@@ -810,7 +810,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
             else
               ...visibleRoomSlots.map(
                 (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: AppCard(
                     isHighlighted: false,
                     highlightColor: AppPalette.primary,
@@ -863,7 +863,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
               const Gap(12),
               ...slot.occupiedClasses.map(
                 (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: ScheduleEntryCard(
                     sectionName: item.sectionName,
                     courseCode: item.courseCode,
@@ -960,91 +960,21 @@ class _CompactRoomRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      isHighlighted: isHighlighted,
-      highlightColor: AppPalette.primary,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 7,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: slot.roomNumber,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        if (slot.statusLabel == 'Available')
-                          TextSpan(
-                            text: ' Free',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppPalette.textSecondary(context),
-                            ),
-                          ),
-                      ],
-                    ),
-                    style: TextStyle(
-                      color: AppPalette.textPrimary(context),
-                      fontSize: 14,
-                    ),
-                  ),
-                  const Gap(4),
-                  Text(
-                    _adjustedTimeRange(slot.startTime, slot.endTime, isRamadan),
-                    style: TextStyle(
-                      color: AppPalette.textPrimary(context),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Gap(12),
-            Expanded(
-              flex: 4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: slot.dominantProgramCode.isEmpty
-                              ? slot.roomName
-                              : slot.dominantProgramCode,
-                          style: TextStyle(
-                            color: AppPalette.textPrimary(context),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    textAlign: TextAlign.right,
-                  ),
-                  if (slot.statusLabel.isNotEmpty) ...[
-                    const Gap(2),
-                    Text(
-                      slot.statusLabel,
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppPalette.textSecondary(context),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
+    final free = slot.statusLabel == 'Available';
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: AppCard(
+        isHighlighted: isHighlighted,
+        child: EntryRow(
+          showBadge: false,
+          title: slot.roomNumber,
+          detail: free ? 'Free' : '',
+          time: _adjustedTimeRange(slot.startTime, slot.endTime, isRamadan),
+          room: slot.dominantProgramCode.isEmpty
+              ? slot.roomName
+              : slot.dominantProgramCode,
+          consumed: slot.statusLabel,
         ),
       ),
     );

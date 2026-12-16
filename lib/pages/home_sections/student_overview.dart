@@ -207,13 +207,13 @@ class _SupportButtonState extends State<_SupportButton>
         case 'Join Discord':
           await openExternalUrl(
             kPreConnectDiscordUrl,
-            failureMessage: 'Unable to open Discord.',
+            failureMessage: 'Could not open Discord.',
           );
           break;
         case 'Report Issue':
           await openExternalUrl(
             '$kPreConnectRepositoryUrl/issues/new/choose',
-            failureMessage: 'Unable to open issue reporter.',
+            failureMessage: 'Could not open the issue page.',
           );
           break;
         default:
@@ -327,33 +327,13 @@ class _OverviewHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _headerTitle(
-                    shortCode: shortCode,
-                    studentId: studentId,
-                    semester: displaySemester,
-                  ),
-                  style: TextStyle(
-                    color: AppPalette.textPrimary(context),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Gap(2),
-                Text(
-                  department.isEmpty ? '' : department,
-                  overflow: TextOverflow.fade,
-                  softWrap: true,
-                  style: TextStyle(
-                    color: AppPalette.textSecondary(context),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            child: AppTitleText(
+              title: _headerTitle(
+                shortCode: shortCode,
+                studentId: studentId,
+                semester: displaySemester,
+              ),
+              subtitle: department,
             ),
           ),
         ],

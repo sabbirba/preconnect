@@ -28,7 +28,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage>
     with WidgetsBindingObserver {
-  static const double _sectionGap = 14;
+  static const double _sectionGap = 12;
 
   bool _showQuickAccessSection = true;
   bool _showRamadanCard = true;
@@ -123,7 +123,7 @@ class _SettingsPageState extends State<SettingsPage>
     if (!confirmed) {
       if (mounted) {
         showAppBanner(
-          'Verification failed. App lock not ${value ? 'enabled' : 'disabled'}',
+          'Could not verify. App Lock not ${value ? 'enabled' : 'disabled'}',
         );
       }
       return;
@@ -135,7 +135,7 @@ class _SettingsPageState extends State<SettingsPage>
     });
     RefreshBus.instance.notify(reason: 'app_lock_settings_changed');
     if (mounted) {
-      showAppBanner(value ? 'App lock enabled' : 'App lock disabled');
+      showAppBanner(value ? 'App Lock on.' : 'App Lock off.');
     }
   }
 
@@ -237,7 +237,7 @@ class _SettingsPageState extends State<SettingsPage>
           builder: (context, mode, _) {
             final isDark = Theme.of(context).brightness == Brightness.dark;
             return IconButton(
-              tooltip: isDark ? 'Light mode' : 'Dark mode',
+              tooltip: isDark ? 'Light Mode' : 'Dark Mode',
               onPressed: () => ThemeController.setTheme(
                 context,
                 isDark ? ThemeMode.light : ThemeMode.dark,
@@ -395,11 +395,6 @@ class _SettingsPageState extends State<SettingsPage>
                           onPressed: _fixQuietModeSetup,
                           label: 'Fix',
                           outlined: false,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          borderRadius: 8,
                         ),
                       ],
                     ),
@@ -462,7 +457,7 @@ class _SettingsPageState extends State<SettingsPage>
             showTrailingIcon: true,
             onTap: () => openExternalUrl(
               ApiConfig.websiteBase,
-              failureMessage: 'Unable to open preconnect.app.',
+              failureMessage: 'Could not open preconnect.app.',
             ),
           ),
           if (!kIsWeb) ...[
@@ -501,27 +496,7 @@ class _ToggleRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppPalette.textPrimary(context),
-                ),
-              ),
-              const Gap(2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppPalette.textSecondary(context),
-                ),
-              ),
-            ],
-          ),
+          child: AppTitleText(title: title, subtitle: subtitle),
         ),
         const Gap(12),
         Switch.adaptive(

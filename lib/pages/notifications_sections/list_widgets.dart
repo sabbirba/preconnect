@@ -54,7 +54,7 @@ class NotificationCardItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
@@ -83,7 +83,7 @@ class NotificationCardItem extends StatelessWidget {
                         Expanded(
                           child: Text(
                             item.title.isEmpty
-                                ? 'Untitled notification'
+                                ? 'Untitled Notification'
                                 : item.title,
                             style: TextStyle(
                               color: AppPalette.textPrimary(context),
@@ -124,18 +124,18 @@ class NotificationDaySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 12),
             child: AppSectionHeader(
               title: label,
               trailing: [
                 category,
                 dateLabel,
-              ].where((part) => part.isNotEmpty).join('  •  '),
+              ].where((part) => part.isNotEmpty).join(' • '),
             ),
           ),
           ...children,

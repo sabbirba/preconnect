@@ -551,7 +551,6 @@ class _AppConfirmationActionDialogState
                             : () => Navigator.of(context).pop(false),
                         outlined: true,
                         label: widget.cancelLabel,
-                        borderRadius: 12,
                       ),
                     ),
                     const Gap(12),
@@ -563,12 +562,6 @@ class _AppConfirmationActionDialogState
                         label: widget.confirmLabel,
                         foregroundColor: widget.confirmColor,
                         backgroundColor: Colors.transparent,
-                        borderRadius: 12,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        iconSize: 20,
                       ),
                     ),
                   ],
@@ -1043,8 +1036,8 @@ Future<DateTime?> showAppDatePicker(
       _ => null,
     };
     return day == null
-        ? DateFormat('EEEE, d MMMM yyyy').format(date)
-        : '$day - ${AppTime.formatDayMonthYear(date)}';
+        ? DateFormat('EEEE, d MMMM, yyyy').format(date)
+        : '$day - ${AppTime.formatLongDate(date)}';
   }
 
   if (NativeShell.enabled) {
@@ -1075,9 +1068,6 @@ Future<DateTime?> showAppDatePicker(
               onPressed: () => Navigator.pop(sheetContext, date),
               outlined: !isSelected,
               label: label(date),
-              borderRadius: 12,
-              fontSize: 14,
-              padding: const EdgeInsets.symmetric(vertical: 14),
             ),
           );
         },
@@ -1247,7 +1237,7 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
         const Gap(16),
         SizedBox(
           width: double.infinity,
-          child: AppActionButton(
+          child: AppActionButton.filled(
             label: 'Confirm',
             onPressed: () {
               int finalHour = _selectedHour;
@@ -1261,10 +1251,6 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
                 TimeOfDay(hour: finalHour, minute: _selectedMinute),
               );
             },
-            outlined: false,
-            backgroundColor: AppPalette.primary,
-            foregroundColor: Colors.white,
-            borderRadius: 12,
           ),
         ),
         const Gap(16),

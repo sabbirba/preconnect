@@ -2,7 +2,7 @@ part of 'package:preconnect/pages/ui_kit.dart';
 
 Future<bool> openPdfUrl(
   String rawUrl, {
-  String failureMessage = 'Unable to open PDF link.',
+  String failureMessage = 'Could not open the PDF.',
 }) async {
   final url = rawUrl.trim();
   if (url.isEmpty) {
@@ -37,7 +37,7 @@ Future<bool> openPdfUrl(
 
 Future<bool> openExternalUrl(
   String rawUrl, {
-  String failureMessage = 'Unable to open link.',
+  String failureMessage = 'Could not open the link.',
   LaunchMode mobilePreferredMode = LaunchMode.inAppBrowserView,
   LaunchMode mobileFallbackMode = LaunchMode.externalApplication,
 }) async {
@@ -86,7 +86,7 @@ Future<bool> openExternalUrl(
 
 Future<bool> openMailComposer(
   String email, {
-  String failureMessage = 'Unable to open email client.',
+  String failureMessage = 'Could not open the email app.',
   String? subject,
 }) async {
   final cleaned = email.trim();
@@ -113,7 +113,7 @@ Future<bool> openMailComposer(
 
 Future<bool> openPhoneDialer(
   String phone, {
-  String failureMessage = 'Unable to open phone dialer.',
+  String failureMessage = 'Could not open the phone app.',
 }) async {
   final cleaned = phone.trim();
   if (cleaned.isEmpty) {
@@ -191,7 +191,7 @@ Widget buildScrollToTopButton({required ScrollController controller}) {
     child: Center(
       child: AppGlassIconButton(
         icon: Icons.arrow_upward_rounded,
-        tooltip: 'Back to top',
+        tooltip: 'Back to Top',
         size: 40,
         onTap: () {
           controller.animateTo(

@@ -453,7 +453,7 @@ class _IntroCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Made by the BRACU Students.',
+                'Made by BRACU Students',
                 style: TextStyle(
                   color: AppPalette.textPrimary(context),
                   fontSize: 18,
@@ -494,7 +494,7 @@ class _IntroCard extends StatelessWidget {
               color: AppPalette.primary,
               onTap: () => openExternalUrl(
                 kPreConnectDiscordUrl,
-                failureMessage: 'Unable to open Discord.',
+                failureMessage: 'Could not open Discord.',
               ),
             ),
             QuickAccessItem(
@@ -504,7 +504,7 @@ class _IntroCard extends StatelessWidget {
               color: AppPalette.primary,
               onTap: () => openMailComposer(
                 kPreConnectEmail,
-                failureMessage: 'Unable to open email client.',
+                failureMessage: 'Could not open the email app.',
               ),
             ),
             QuickAccessItem(
@@ -514,7 +514,7 @@ class _IntroCard extends StatelessWidget {
               color: AppPalette.primary,
               onTap: () => openExternalUrl(
                 ApiConfig.realtimeApiBase,
-                failureMessage: 'Unable to open api.preconnect.app.',
+                failureMessage: 'Could not open api.preconnect.app.',
               ),
             ),
           ],

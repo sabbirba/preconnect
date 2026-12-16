@@ -5,6 +5,8 @@ import 'package:gap/gap.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/api/seat_status.dart';
+import 'package:preconnect/model/course_marks.dart';
+import 'package:preconnect/model/course_splits.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/pages/shared_widgets/metric_tile.dart';
@@ -14,6 +16,7 @@ import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/string_utils.dart';
 
+part 'shared_widgets/cgpa_marks.dart';
 part 'shared_widgets/cgpa_models.dart';
 part 'shared_widgets/cgpa_trend.dart';
 
@@ -51,6 +54,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   int? _advisedTerm;
   int _savedTerm = 0;
   double? _targetCgpa;
+  Map<String, dynamic> _otherMarks = <String, dynamic>{};
   final List<_CompletedCourseDraft> _completedCourses =
       <_CompletedCourseDraft>[];
   final Map<String, String> _titleByCode = <String, String>{};
@@ -64,7 +68,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   final TextEditingController _codeController = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _targetController = TextEditingController();
+  final TextEditingController _typeController = TextEditingController();
 
   @override
   void initState() {
@@ -126,6 +130,17 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       }
     }
 
+    final courseMarks = <String, dynamic>{
+      ..._otherMarks,
+      for (final draft in _currentCourses)
+        if (draft.marks case final marks?)
+          draft.codeValue: {
+            'session': draft.sessionId,
+            'picked': draft.gradePicked,
+            'parts': marks.toJson(),
+          },
+    };
+
     final plannedList = _plannedCourses.map((draft) {
       return {
         'term': draft.term,
@@ -146,6 +161,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     final key = await _storageKey();
     _savedTerm = _currentTerm;
     if (currentGrades.isEmpty &&
+        courseMarks.isEmpty &&
         plannedList.isEmpty &&
         retakeGrades.isEmpty &&
         _plannedTerms.isEmpty &&
@@ -156,6 +172,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
     final payload = jsonEncode({
       'currentGrades': currentGrades,
+      'courseMarks': courseMarks,
       'currentTerm': _currentTerm,
       'plannedTerms': _plannedTerms,
       'plannedCourses': plannedList,
@@ -231,10 +248,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         for (final draft in _currentCourses) {
           final saved = currentGrades[draft.codeValue];
           if (saved is String && _gradeOptions.contains(saved)) {
-            draft.grade = saved;
+            draft
+              ..grade = saved
+              ..gradePicked = true;
           }
         }
       }
+      _restoreMarks(decoded['courseMarks']);
 
       final savedTarget = decoded['targetCgpa'];
       if (savedTarget is num) _targetCgpa = savedTarget.toDouble();
@@ -292,6 +312,31 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     } catch (_) {}
   }
 
+  void _restoreMarks(Object? saved) {
+    if (saved is! Map) return;
+    final session = _currentCourses
+        .map((draft) => draft.sessionId)
+        .firstWhere((id) => id > 0, orElse: () => 0);
+    final drafts = {
+      for (final draft in _currentCourses) draft.codeValue: draft,
+    };
+    final others = <String, dynamic>{};
+    for (final MapEntry(:key, :value) in saved.entries) {
+      if (value is! Map || value['parts'] is! List) continue;
+      final savedSession = (value['session'] as num?)?.toInt() ?? 0;
+      if (session > 0 && savedSession > 0 && session != savedSession) continue;
+      final draft = drafts['$key'];
+      if (draft == null) {
+        others['$key'] = value;
+        continue;
+      }
+      final marks = CourseMarks.fromJson(value['parts'] as List);
+      draft.gradePicked = value['picked'] == true;
+      draft.gradePicked ? draft.marks = marks : draft.applyMarks(marks);
+    }
+    _otherMarks = others;
+  }
+
   bool get _hasCompletedRetakeModifications =>
       _completedCourses.any((draft) => draft.hasRetakeSelection);
 
@@ -302,7 +347,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       }
     });
     _saveToStorage();
-    showAppBanner('All retake courses reset');
+    showAppBanner('Retake courses reset.');
   }
 
   @override
@@ -310,7 +355,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     _codeController.dispose();
     _titleController.dispose();
     _searchController.dispose();
-    _targetController.dispose();
+    _typeController.dispose();
     for (final draft in _currentCourses) {
       draft.dispose();
     }
@@ -378,6 +423,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           code: code,
           title: title,
           credit: item.courseCredit <= 0 ? '' : '${item.courseCredit}',
+          sessionId: item.semesterSessionId,
           isRequired: _mandatoryByCode[courseCodeKey(code)] ?? true,
         ),
       );
@@ -464,10 +510,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                 onPressed: _addTerm,
                 icon: Icons.add_rounded,
                 label: 'Add Semester',
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
               ),
             ],
           ),
@@ -566,13 +608,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                 child: AppActionButton(
                   onPressed: _resetCompletedRetakes,
                   icon: Icons.refresh_rounded,
-                  iconSize: 16,
                   label: 'Reset Retake Courses',
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 9,
-                  ),
-                  borderRadius: 14,
                 ),
               ),
             ),
@@ -654,7 +690,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       const Gap(10),
       if (courses.isEmpty)
         _buildAddCoursesCard(
-          label: 'Add from wishlist or next semester',
+          label: 'Add from Wishlist or Next Semester',
           onTap: () => _showAddPlannedCourseSheet(term),
         ),
       for (final draft in courses)
@@ -763,20 +799,23 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   }
 
   Future<void> _pickTarget() async {
-    _targetController.text = _targetCgpa?.toStringAsFixed(2) ?? '';
-    void submit(BuildContext sheetContext) {
-      final value = double.tryParse(_targetController.text.trim());
-      if (value == null || value <= 0 || value > 4) {
-        showAppBanner('Enter a CGPA up to 4.00.');
-        return;
-      }
-      Navigator.of(sheetContext).pop(value.toStringAsFixed(2));
-    }
-
-    final selected = await showAppBottomSheet<String>(
-      context,
+    final selected = await _pickOrType(
       title: 'Target CGPA',
-      initialChildSize: 0.6,
+      options: [for (var i = 0; i <= 15; i++) (2 + i * 0.1).toStringAsFixed(2)],
+      selected: _targetCgpa?.toStringAsFixed(2),
+      initial: _targetCgpa?.toStringAsFixed(2) ?? '',
+      label: 'Custom',
+      action: 'Set',
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      formatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'^[0-4](\.\d{0,2})?')),
+      ],
+      validate: (value) {
+        final number = double.tryParse(value);
+        return number == null || number <= 0 || number > 4
+            ? 'Enter a CGPA up to 4.00.'
+            : null;
+      },
       actions: [
         if (_targetCgpa != null)
           AppSheetIconButton(
@@ -785,39 +824,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             tooltip: 'Reset',
           ),
       ],
-      builder: (sheetContext, textPrimary, textSecondary) => SheetListView(
-        children: [
-          _choiceWrap(
-            [for (var i = 0; i <= 15; i++) (2 + i * 0.1).toStringAsFixed(2)],
-            selected: _targetCgpa?.toStringAsFixed(2),
-            onSelected: (value) => Navigator.of(sheetContext).pop(value),
-          ),
-          const Gap(16),
-          Row(
-            children: [
-              Expanded(
-                child: _sheetTextField(
-                  _targetController,
-                  capitalization: TextCapitalization.none,
-                  label: 'Custom',
-                  textPrimary: textPrimary,
-                  textSecondary: textSecondary,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^[0-4](\.\d{0,2})?'),
-                    ),
-                  ],
-                ),
-              ),
-              const Gap(8),
-              _primaryButton('Set', () => submit(sheetContext)),
-            ],
-          ),
-        ],
-      ),
     );
     if (!mounted || selected == null) return;
     setState(() => _targetCgpa = double.tryParse(selected));
@@ -839,7 +845,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             onPressed: _pickTarget,
             icon: Icons.flag_outlined,
             label: target?.toStringAsFixed(2) ?? 'Set Target',
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           ),
         ],
       ),
@@ -866,11 +871,11 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     final courses = remaining ~/ 3;
     final status = switch (average) {
       null =>
-        result.expectedCgpa >= target ? 'Target reached' : 'Target missed',
-      <= 0 => 'Target secured',
+        result.expectedCgpa >= target ? 'Target Reached' : 'Target Missed',
+      <= 0 => 'Target Secured',
       > 4 =>
-        'Out of reach, max ${((result.qualityPoints + remaining * 4) / degree).toStringAsFixed(2)}',
-      final value => 'Need ${value.toStringAsFixed(2)} average',
+        'Out of Reach, Max ${((result.qualityPoints + remaining * 4) / degree).toStringAsFixed(2)}',
+      final value => 'Need ${value.toStringAsFixed(2)} Average',
     };
     return AppCard(
       child: Column(
@@ -899,28 +904,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     );
   }
 
-  Widget _cardTitle(BuildContext context, String title, String trailing) {
-    final style = TextStyle(
-      color: AppPalette.textPrimary(context),
-      fontSize: 15,
-      fontWeight: FontWeight.w700,
-    );
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
-          ),
-        ),
-        const Gap(8),
-        Text(trailing, style: style),
-      ],
-    );
-  }
-
   Future<void> _addTerm() async {
     final term = _nextTerm;
     setState(() => _plannedTerms.add(term));
@@ -936,7 +919,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     return showAppConfirmationWithActionDialog(
       context,
       icon: Icons.delete_outline_rounded,
-      title: 'Delete Semester',
+      title: 'Delete Semester?',
       message: courses.isEmpty
           ? 'Delete the $name plan?'
           : 'Delete the $name plan and its ${countLabel(courses.length, 'course')}?',
@@ -957,7 +940,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           }
         });
         _saveToStorage();
-        showAppBanner('Deleted $name');
+        showAppBanner('Deleted $name.');
       },
     );
   }
@@ -998,8 +981,8 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     _saveToStorage();
     showAppBanner(
       wasReset
-          ? '${draft.codeValue} retake reset'
-          : '${draft.codeValue} retake set to $selected',
+          ? '${draft.codeValue} retake reset.'
+          : '${draft.codeValue} retake set to $selected.',
     );
   }
 
@@ -1035,7 +1018,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                   }
                 });
                 _saveToStorage();
-                showAppBanner('${draft.codeValue} retake removed');
+                showAppBanner('${draft.codeValue} retake removed.');
               },
               icon: AppIcon(
                 Icons.delete_outline_rounded,
@@ -1084,9 +1067,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           _cardTitle(
             context,
             'CGPA ${switch (delta) {
-              >= 0.0005 => 'rising to',
-              <= -0.0005 => 'dropping to',
-              _ => 'holding at',
+              >= 0.0005 => 'Rising to',
+              <= -0.0005 => 'Dropping to',
+              _ => 'Holding at',
             }} ${expectedResult.roundUpCgpaLabel}',
             '${ordinalWord(_plannedCourses.fold(_currentTerm, (term, draft) => draft.term > term ? draft.term : term))} Semester',
           ),
@@ -1124,18 +1107,206 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       isRetake: isRetake,
     );
     if (!mounted || selected == null) return;
+    _setPickedGrade(draft, selected);
+  }
+
+  void _setPickedGrade(_CurrentCourseDraft draft, String grade) {
     setState(() {
-      draft.grade = selected;
+      draft
+        ..grade = grade
+        ..gradePicked = true;
     });
     _saveToStorage();
-    showAppBanner('${draft.codeValue} grade set to $selected');
+    showAppBanner('${draft.codeValue} grade set to $grade.');
+  }
+
+  bool _hasLab(String code) => _sections.any(
+    (item) => item.courseCode.trim().toUpperCase() == '${code}L',
+  );
+
+  Future<String?> _pickMarkPart(String? current, Set<String> used) =>
+      _pickOrType(
+        title: current == null ? 'Add Part' : 'Rename $current',
+        options: [
+          for (final name in _markPartNames)
+            if (!used.contains(name)) name,
+        ],
+        selected: current,
+        initial: current ?? '',
+        label: 'Custom',
+        action: current == null ? 'Add' : 'Set',
+        capitalization: TextCapitalization.words,
+        formatters: [LengthLimitingTextInputFormatter(24)],
+        validate: (value) => value.isEmpty
+            ? 'Enter a name.'
+            : used.contains(value)
+            ? '$value is already there.'
+            : null,
+      );
+
+  Future<String?> _pickMarkWeight(MarkPart part) => _pickOrType(
+    title: '${part.name} Worth',
+    options: [for (var i = 1; i <= 12; i++) '${i * 5}'],
+    selected: formatMarks(part.weight),
+    initial: part.weight <= 0 ? '' : formatMarks(part.weight),
+    label: 'Custom',
+    action: 'Set',
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    formatters: _markFormatters,
+    validate: (value) {
+      final number = double.tryParse(value);
+      return number == null || number <= 0 || number > 100
+          ? 'Enter a number up to 100.'
+          : null;
+    },
+  );
+
+  Future<String?> _pickOrType({
+    required String title,
+    required List<String> options,
+    required String? selected,
+    required String initial,
+    required String label,
+    required String action,
+    required String? Function(String value) validate,
+    required List<TextInputFormatter> formatters,
+    TextInputType? keyboardType,
+    TextCapitalization capitalization = TextCapitalization.none,
+    List<Widget> actions = const [],
+  }) {
+    _typeController.text = initial;
+    return showAppBottomSheet<String>(
+      context,
+      title: title,
+      initialChildSize: 0.6,
+      actions: actions,
+      builder: (sheetContext, textPrimary, textSecondary) => SheetListView(
+        children: [
+          _choiceWrap(
+            options,
+            selected: selected,
+            onSelected: (value) => Navigator.of(sheetContext).pop(value),
+          ),
+          const Gap(16),
+          Row(
+            children: [
+              Expanded(
+                child: _calculatorField(
+                  sheetContext,
+                  _typeController,
+                  capitalization: capitalization,
+                  label: label,
+                  keyboardType: keyboardType,
+                  formatters: formatters,
+                ),
+              ),
+              const Gap(8),
+              _primaryButton(action, () {
+                final value = _typeController.text.trim();
+                final problem = validate(value);
+                if (problem != null) {
+                  showAppBanner(problem);
+                  return;
+                }
+                Navigator.of(sheetContext).pop(value);
+              }),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openCurrentCourse(_CurrentCourseDraft draft) async {
+    var showsMarks = draft.marks != null || !draft.gradePicked;
+    var resets = 0;
+    final selected = await showAppBottomSheet<String>(
+      context,
+      title: draft.codeValue,
+      initialChildSize: 0.92,
+      actions: [
+        AppSheetIconButton(
+          onPressed: () => showAppHelp(context, 'Marks Help', _marksHelp),
+          icon: Icons.help_outline_rounded,
+          tooltip: 'Help',
+        ),
+      ],
+      builder: (sheetContext, textPrimary, textSecondary) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          void apply(CourseMarks? marks) {
+            setState(() => draft.applyMarks(marks));
+            setSheetState(() {});
+            _saveToStorage();
+          }
+
+          return SheetListView(
+            children: [
+              AppSegments(
+                options: const [(true, 'Marks'), (false, 'Grade')],
+                selected: showsMarks,
+                onSelected: (value) => setSheetState(() => showsMarks = value),
+              ),
+              const Gap(14),
+              if (showsMarks) ...[
+                _MarksEditor(
+                  key: ValueKey(resets),
+                  marks:
+                      draft.marks ??
+                      startingMarks(
+                        draft.codeValue,
+                        hasLab: _hasLab(draft.codeValue),
+                      ),
+                  points: _gradePointFor,
+                  onPickName: _pickMarkPart,
+                  onPickWeight: _pickMarkWeight,
+                  onChanged: apply,
+                ),
+                if (draft.marks != null) ...[
+                  const Gap(16),
+                  AppControl(
+                    child: AppActionButton(
+                      onPressed: () => showAppConfirmationWithActionDialog(
+                        context,
+                        icon: Icons.delete_outline_rounded,
+                        title: 'Clear Marks?',
+                        message:
+                            'This removes every mark and part you set for ${draft.codeValue}.',
+                        confirmLabel: 'Clear',
+                        confirmColor: AppPalette.danger,
+                        onConfirm: () async {
+                          resets++;
+                          apply(null);
+                        },
+                      ),
+                      icon: Icons.delete_outline_rounded,
+                      label: 'Clear Marks',
+                      foregroundColor: AppPalette.danger,
+                    ),
+                  ),
+                ],
+              ] else ...[
+                _choiceWrap(
+                  _gradeOptions,
+                  selected: draft.grade,
+                  onSelected: (value) => Navigator.of(sheetContext).pop(value),
+                ),
+                const Gap(12),
+                _buildGradeGuideLegend(sheetContext),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+    if (!mounted || selected == null) return;
+    _setPickedGrade(draft, selected);
   }
 
   Future<bool> _removePlanned(_PlannedCourseDraft draft) {
     return showAppConfirmationWithActionDialog(
       context,
       icon: Icons.delete_outline_rounded,
-      title: 'Remove Course',
+      title: 'Remove Course?',
       message: 'Remove ${draft.codeValue} from planned courses?',
       confirmLabel: 'Remove',
       confirmColor: AppPalette.danger,
@@ -1143,59 +1314,18 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         setState(() => _plannedCourses.remove(draft));
         draft.dispose();
         _saveToStorage();
-        showAppBanner('Removed ${draft.codeValue}');
+        showAppBanner('Removed ${draft.codeValue}.');
       },
     );
   }
 
-  Widget _sheetTextField(
-    TextEditingController controller, {
-    required TextCapitalization capitalization,
-    required String label,
-    required Color textPrimary,
-    required Color textSecondary,
-    TextInputType? keyboardType,
-    List<TextInputFormatter>? inputFormatters,
-  }) {
-    return TextField(
-      controller: controller,
-      textCapitalization: capitalization,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      style: TextStyle(color: textPrimary),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(color: textSecondary),
-        isDense: true,
-        filled: AppGlass.enabled ? true : null,
-        fillColor: AppGlass.enabled ? AppGlass.fill(context) : null,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: AppGlass.enabled
-                ? AppGlass.rim(context)
-                : textSecondary.withValues(alpha: 0.24),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppPalette.primary),
-        ),
-      ),
-    );
-  }
-
   Widget _primaryButton(String label, VoidCallback onPressed) {
-    return AppActionButton(
-      onPressed: onPressed,
-      outlined: false,
-      label: label,
-      backgroundColor: AppPalette.primary,
-      foregroundColor: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-      borderRadius: 14,
-      fontSize: 15,
+    return AppControl(
+      child: AppActionButton.filled(
+        onPressed: onPressed,
+        label: label,
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+      ),
     );
   }
 
@@ -1209,11 +1339,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       runSpacing: 8,
       children: [
         for (final option in options)
-          AppSelectChip(
-            label: option,
-            selected: selected == option,
-            showArrow: false,
-            onTap: () => onSelected(option),
+          AppControl(
+            child: AppSelectChip(
+              label: option,
+              selected: selected == option,
+              showArrow: false,
+              onTap: () => onSelected(option),
+            ),
           ),
       ],
     );
@@ -1224,11 +1356,15 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     _CurrentCourseDraft draft,
   ) {
     final isRetake = _completedEffectiveCodes.contains(draft.codeValue);
+    final marks = draft.marks;
     return InkWell(
       borderRadius: BorderRadius.circular(18),
-      onTap: () => _pickDraftGrade(draft, isRetake: isRetake),
+      onTap: () => _openCurrentCourse(draft),
       child: AppCard(
         child: _buildCourseCard(
+          trailingNote: marks != null && marks.hasMarks
+              ? '${formatMarks(marks.total())} of ${formatMarks(marks.gradedWeight)}'
+              : null,
           badgeLabel: draft.grade,
           codeLine: draft.codeValue,
           titleLine: draft.titleValue,
@@ -1267,30 +1403,13 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
               ),
               const Gap(12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      draft.codeValue.isEmpty
-                          ? 'Custom Course'
-                          : draft.codeValue,
-                      style: TextStyle(
-                        color: AppPalette.textPrimary(context),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Gap(2),
-                    Text(
-                      draft.titleValue.isEmpty
-                          ? 'Planned Course'
-                          : displayTitle(draft.titleValue),
-                      style: TextStyle(
-                        color: AppPalette.textSecondary(context),
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
+                child: AppTitleText(
+                  title: draft.codeValue.isEmpty
+                      ? 'Custom Course'
+                      : draft.codeValue,
+                  subtitle: draft.titleValue.isEmpty
+                      ? 'Planned Course'
+                      : displayTitle(draft.titleValue),
                 ),
               ),
               const Gap(8),
@@ -1434,7 +1553,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   void _addPlanned(_PlannedCourseDraft draft) {
     setState(() => _plannedCourses.add(draft));
     _saveToStorage();
-    showAppBanner('Added ${draft.codeValue}');
+    showAppBanner('Added ${draft.codeValue}.');
   }
 
   void _removePlannedCode(String code) {
@@ -1445,7 +1564,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     setState(() => _plannedCourses.remove(draft));
     draft.dispose();
     _saveToStorage();
-    showAppBanner('Removed $code');
+    showAppBanner('Removed $code.');
   }
 
   Widget _sheetLabel(String text, Color color) {
@@ -1485,7 +1604,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             CourseRow.requirementColor(isRequired),
           );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: isCurrent ? null : onTap,
@@ -1593,20 +1712,18 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                   ),
                   const Gap(16),
                   if (isCustom) ...[
-                    _sheetTextField(
+                    _calculatorField(
+                      sheetContext,
                       codeController,
                       capitalization: TextCapitalization.characters,
                       label: 'Course Code',
-                      textPrimary: textPrimary,
-                      textSecondary: textSecondary,
                     ),
                     const Gap(12),
-                    _sheetTextField(
+                    _calculatorField(
+                      sheetContext,
                       titleController,
                       capitalization: TextCapitalization.words,
                       label: 'Course Title (Optional)',
-                      textPrimary: textPrimary,
-                      textSecondary: textSecondary,
                     ),
                     const Gap(16),
                     _sheetLabel('Credits', textPrimary),
@@ -1654,7 +1771,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                     if (filtered.isEmpty)
                       AppCard(
                         child: Text(
-                          'No matching courses.',
+                          'No courses match your search.',
                           style: TextStyle(color: textSecondary),
                         ),
                       ),
@@ -1683,7 +1800,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                             setState(() => existing.term = term);
                             _saveToStorage();
                             showAppBanner(
-                              'Moved ${option.code} to ${ordinalWord(term)}',
+                              'Moved ${option.code} to ${ordinalWord(term)} Semester.',
                             );
                           }
                           setDialogState(() {});
@@ -1916,7 +2033,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   }) {
     return showAppBottomSheet<String>(
       context,
-      title: courseCode.isEmpty ? 'Select grade' : courseCode,
+      title: courseCode.isEmpty ? 'Select Grade' : courseCode,
       initialChildSize: 0.64,
       actions: [
         if (resetGrade != null)
@@ -1935,7 +2052,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
               onSelected: (value) => Navigator.of(sheetContext).pop(value),
             ),
             const Gap(12),
-            _buildGradeGuideLegend(sheetContext, textPrimary, textSecondary),
+            _buildGradeGuideLegend(sheetContext),
           ],
         );
       },

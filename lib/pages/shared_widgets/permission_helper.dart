@@ -33,7 +33,7 @@ class AppPermissionHelper {
     PermissionRequirement(
       permission: Permission.nearbyWifiDevices,
       title: 'Nearby Wi-Fi Devices',
-      reason: 'Detect Printer Network IP',
+      reason: 'Find the campus printer',
       icon: Icons.wifi_find_rounded,
       androidOnly: true,
       minAndroidSdk: 33,
@@ -41,27 +41,27 @@ class AppPermissionHelper {
     PermissionRequirement(
       permission: Permission.camera,
       title: 'Camera Access',
-      reason: 'Scan Friends QR Code.',
+      reason: 'Scan a friend\'s QR code',
       icon: Icons.camera_alt_rounded,
     ),
     PermissionRequirement(
       permission: Permission.photos,
       title: 'Photo Library',
-      reason: 'Pick Friends QR Image.',
+      reason: 'Pick a friend\'s QR image',
       icon: Icons.photo_library_rounded,
       iosOnly: true,
     ),
     PermissionRequirement(
       permission: Permission.ignoreBatteryOptimizations,
       title: 'Battery Exemption',
-      reason: 'Keep App Notifications Active.',
+      reason: 'Keep app notifications active',
       icon: Icons.battery_charging_full_rounded,
       androidOnly: true,
     ),
     PermissionRequirement(
       permission: Permission.scheduleExactAlarm,
       title: 'Exact Alarms',
-      reason: 'Keep Schedule Timing Precise.',
+      reason: 'Keep schedule timing precise',
       icon: Icons.alarm_rounded,
       androidOnly: true,
       minAndroidSdk: 31,
@@ -69,14 +69,14 @@ class AppPermissionHelper {
     PermissionRequirement(
       permission: Permission.accessNotificationPolicy,
       title: 'Do Not Disturb',
-      reason: 'Automate Quiet Mode Schedule.',
+      reason: 'Turn on Quiet Mode automatically',
       icon: Icons.do_not_disturb_on_rounded,
       androidOnly: true,
     ),
     PermissionRequirement(
       permission: Permission.notification,
       title: 'Notifications',
-      reason: 'Receive Schedule Alerts',
+      reason: 'Receive schedule alerts',
       icon: Icons.notifications_active_rounded,
     ),
   ];
@@ -264,7 +264,6 @@ class _AppPermissionBottomSheetContentState
 
   @override
   Widget build(BuildContext context) {
-    final textPrimary = AppPalette.textPrimary(context);
     final textSecondary = AppPalette.textSecondary(context);
     final scrollController = bottomSheetScrollController(context);
 
@@ -294,7 +293,7 @@ class _AppPermissionBottomSheetContentState
             context,
             BoxDecoration(
               color: textSecondary.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(kControlRadius),
               border: Border.all(
                 color: isGranted
                     ? AppPalette.primary.withValues(alpha: 0.16)
@@ -313,24 +312,7 @@ class _AppPermissionBottomSheetContentState
               ),
               const Gap(12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      req.title,
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Gap(2),
-                    Text(
-                      req.reason,
-                      style: TextStyle(color: textSecondary, fontSize: 12),
-                    ),
-                  ],
-                ),
+                child: AppTitleText(title: req.title, subtitle: req.reason),
               ),
               const Gap(8),
               isGranted
@@ -342,10 +324,6 @@ class _AppPermissionBottomSheetContentState
                   : AppActionButton(
                       label: status.isPermanentlyDenied ? 'Settings' : 'Grant',
                       outlined: true,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
                       onPressed: () => _grantPermission(req),
                     ),
             ],

@@ -255,6 +255,43 @@ String dayHeading(int offset, String weekday) => switch (offset) {
   _ => weekday,
 };
 
+final RegExp _errorPrefix = RegExp(
+  r'^(?:\w*(?:Exception|Error)|Error|Bad state)(?: \([^)]*\))?:\s*',
+);
+final RegExp _connectionError = RegExp(
+  'socket|host lookup|failed to fetch|clientexception|connection|timed? ?out',
+  caseSensitive: false,
+);
+
+String errorText(Object? error) {
+  var text = '${error ?? ''}'.trim();
+  if (_connectionError.hasMatch(text)) {
+    return 'Could not connect. Check your internet connection.';
+  }
+  while (_errorPrefix.hasMatch(text)) {
+    text = text.replaceFirst(_errorPrefix, '');
+  }
+  if (text.isEmpty || text.length > 160 || text.contains(RegExp('[{<]|://'))) {
+    return 'Something went wrong. Try again.';
+  }
+  return withFullStop(text);
+}
+
+List<dynamic>? jsonListOf(
+  Object? decoded, [
+  List<String> keys = const ['sections', 'courses', 'data'],
+]) {
+  if (decoded is List) return decoded;
+  if (decoded is! Map) return null;
+  for (final key in keys) {
+    if (decoded[key] case final List<dynamic> list) return list;
+  }
+  return null;
+}
+
+String withFullStop(String text) =>
+    RegExp(r'[\w)"”]$').hasMatch(text) ? '$text.' : text;
+
 String countLabel(int count, String singular, [String? plural]) =>
     '${formatAmount(count)} ${count == 1 ? singular : plural ?? '${singular}s'}';
 

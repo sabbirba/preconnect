@@ -120,7 +120,7 @@ Future<void> showFacultyScheduleSheet(
               ),
               ...dayEntries.map((entry) {
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: ScheduleEntryCard(
                     sectionName: entry.sectionName,
                     courseCode: entry.courseCode,

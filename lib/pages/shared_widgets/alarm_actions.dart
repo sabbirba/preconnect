@@ -37,7 +37,7 @@ Future<void> setClassAlarm(
     ).startTime,
   );
   if (parsed == null) {
-    showAppBanner('Unable to parse class time.');
+    showAppBanner('Could not read the class time.');
     return;
   }
   final key = classAlarmKey(section, isExtra: isExtra);
@@ -68,8 +68,8 @@ Future<void> setClassAlarm(
   await _setOnAndroid(
     key,
     at: fireAt,
-    message: '$name Class Reminder ($minutesBefore min before)',
-    openedMessage: 'Alarm opened in Clock app.',
+    message: '$name Class Reminder ($minutesBefore Min Before)',
+    openedMessage: 'Alarm opened in the Clock app.',
     days: [for (final day in weekdays) day % 7 + 1],
   );
 }
@@ -96,9 +96,8 @@ Future<void> setOneTimeAlarm({
   await _setOnAndroid(
     key,
     at: fireAt,
-    message: '$label ($minutesBefore min before)',
-    openedMessage:
-        'Alarm opened in Clock app. Please verify the date and time.',
+    message: '$label ($minutesBefore Min Before)',
+    openedMessage: 'Alarm opened in the Clock app. Verify the date and time.',
     days: days,
   );
 }
@@ -127,7 +126,7 @@ Future<void> confirmRemoveAlarm(
     context,
     icon: Icons.delete_outline_rounded,
     title: 'Remove Alarm?',
-    message: 'This will remove the set alarm for $name.',
+    message: 'This removes the alarm for $name.',
     confirmLabel: 'Remove',
     confirmColor: AppPalette.danger,
     onConfirm: () async {
@@ -184,7 +183,7 @@ Future<void> _setOnIos(
     minute: minute,
     weekdays: weekdays,
   )) {
-    showAppBanner('Unable to set alarm.');
+    showAppBanner('Could not set the alarm.');
     return;
   }
   showAppBanner('Alarm set.');
@@ -205,10 +204,10 @@ Future<void> _setOnAndroid(
       message: message,
       days: days,
     );
-    if (!opened) throw Exception('Unable to open alarm on Android.');
+    if (!opened) throw Exception('Could not open the alarm.');
     showAppBanner(openedMessage);
     await _markSet(key);
   } catch (_) {
-    showAppBanner('Unable to open alarm on Android.');
+    showAppBanner('Could not open the alarm.');
   }
 }

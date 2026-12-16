@@ -191,8 +191,8 @@ class SeatCard extends StatelessWidget {
                               ? Icons.remove_circle_outline_rounded
                               : Icons.add_circle_outline_rounded,
                           tooltip: planned
-                              ? 'Remove From Planner'
-                              : 'Add To Planner',
+                              ? 'Remove from Planner'
+                              : 'Add to Planner',
                           onTap: onPlanTap!,
                         ),
                       if (onPinTap != null)

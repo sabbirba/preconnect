@@ -319,7 +319,7 @@ class _NotificationsPageState extends State<NotificationsPage>
       actions: [
         HeaderActionButton(
           icon: Icons.done_all_rounded,
-          tooltip: 'Mark All Seen',
+          tooltip: 'Mark All as Read',
           onTap: _combinedItemsFor(_lastData).any((item) => !item.seen)
               ? _markAllSeen
               : null,

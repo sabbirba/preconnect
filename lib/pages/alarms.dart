@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/tools/parallel.dart';
-import 'package:intl/intl.dart';
 import 'package:preconnect/api/exam_map.dart';
 import 'package:preconnect/api/extra_classes.dart';
 import 'package:preconnect/model/extra_class.dart';
@@ -440,62 +439,55 @@ class _AlarmPageState extends State<AlarmPage>
     return !DateTime.now().isAfter(endDate);
   }
 
-  Widget _alarmTitleRow(
-    BuildContext context, {
-    required Widget badge,
-    required String title,
-    required String subtitle,
-    bool isDone = false,
-  }) {
-    return Row(
-      children: [
-        badge,
-        const Gap(12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: title),
-                    if (isDone)
-                      TextSpan(
-                        text: ' · Done',
-                        style: TextStyle(
-                          color: AppPalette.textSecondary(context),
-                        ),
-                      ),
-                  ],
-                ),
-                style: const TextStyle(fontWeight: FontWeight.w600),
+  Widget _alarmCard({
+    required String alarmKey,
+    required Widget header,
+    required String name,
+    required Future<void> Function() onSet,
+    List<String> chips = const [],
+    String notes = '',
+    String? removedMessage,
+    bool isHighlighted = false,
+  }) => Padding(
+    key: isHighlighted ? _highlightScroll.highlightKey : null,
+    padding: const EdgeInsets.only(bottom: 12),
+    child: AppCard(
+      isHighlighted: isHighlighted,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          const Gap(12),
+          if (chips.isNotEmpty) ...[_alarmChips(context, chips), const Gap(12)],
+          if (notes.isNotEmpty) ...[
+            Text(
+              notes,
+              style: TextStyle(
+                fontSize: 12,
+                color: AppPalette.textSecondary(context),
               ),
-              const Gap(2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+            ),
+            const Gap(12),
+          ],
+          _minutesStepper(context, alarmKey),
+          const Gap(12),
+          _alarmButton(
+            context,
+            alarmKey: alarmKey,
+            name: name,
+            removedMessage: removedMessage,
+            onSet: onSet,
           ),
-        ),
-      ],
-    );
-  }
+        ],
+      ),
+    ),
+  );
 
-  Widget _alarmChips(
-    BuildContext context,
-    List<String> labels, {
-    bool singleLine = false,
-  }) {
+  Widget _alarmChips(BuildContext context, List<String> labels) {
     return Padding(
       padding: const EdgeInsets.only(left: 52),
       child: Text(
-        labels.where((label) => label.trim().isNotEmpty).join(' · '),
-        maxLines: singleLine ? 1 : null,
-        overflow: singleLine ? TextOverflow.ellipsis : null,
+        labels.where((label) => label.trim().isNotEmpty).join(' • '),
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
@@ -512,10 +504,11 @@ class _AlarmPageState extends State<AlarmPage>
   Widget _stepper(BuildContext context, String alarmKey) {
     final glass = AppGlass.enabled;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: glass ? AppGlass.fill(context) : null,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(kControlRadius),
         border: Border.all(
           color: glass
               ? AppGlass.rim(context)
@@ -536,7 +529,7 @@ class _AlarmPageState extends State<AlarmPage>
           Expanded(
             child: Center(
               child: Text(
-                '${_minutesBefore[alarmKey]} min before',
+                '${_minutesBefore[alarmKey]} Min Before',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   color: AppPalette.textPrimary(context),
@@ -741,12 +734,12 @@ class _AlarmPageState extends State<AlarmPage>
                 !advisingActive) {
               return buildRefreshEmptyState(
                 onRefresh: _handleRefresh,
-                message: 'No class, exam, or personal event found',
+                message: 'No classes, exams or events found.',
               );
             }
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
-              message: 'No active alarm',
+              message: 'No active alarms.',
             );
           }
 
@@ -777,42 +770,24 @@ class _AlarmPageState extends State<AlarmPage>
                 final alarmKey = 'advising_${startDate.millisecondsSinceEpoch}';
                 _minutesBefore.putIfAbsent(alarmKey, () => 15);
 
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _alarmTitleRow(
-                          context,
-                          badge: const SectionBadge(
-                            label: 'AD',
-                            color: AppPalette.primary,
-                          ),
-                          title: title,
-                          subtitle: subtitle,
-                          isDone: advisingIsPassed,
-                        ),
-                        const Gap(12),
-                        _minutesStepper(context, alarmKey),
-                        const Gap(12),
-                        _alarmButton(
-                          context,
-                          alarmKey: alarmKey,
-                          name: title,
-                          removedMessage: 'Alarm removed.',
-                          onSet: () => setOneTimeAlarm(
-                            key: alarmKey,
-                            title: title,
-                            label: '$title Reminder',
-                            startsAt: startDate,
-                            minutesBefore: _minutesBefore[alarmKey]!,
-                            overMessage: 'This event is already over.',
-                            days: const <int>[],
-                          ),
-                        ),
-                      ],
-                    ),
+                return _alarmCard(
+                  alarmKey: alarmKey,
+                  name: title,
+                  removedMessage: 'Alarm removed.',
+                  header: EntryRow(
+                    sectionName: 'AD',
+                    title: title,
+                    time: subtitle,
+                    isDone: advisingIsPassed,
+                  ),
+                  onSet: () => setOneTimeAlarm(
+                    key: alarmKey,
+                    title: title,
+                    label: '$title Reminder',
+                    startsAt: startDate,
+                    minutesBefore: _minutesBefore[alarmKey]!,
+                    overMessage: 'This event is already over.',
+                    days: const <int>[],
                   ),
                 );
               }
@@ -832,61 +807,34 @@ class _AlarmPageState extends State<AlarmPage>
               _minutesBefore.putIfAbsent(alarmKey, () => 15);
               final startTime = item.startTime.toLocal();
               final endTime = item.endTime?.toLocal();
-              final subtitle = endTime == null
-                  ? DateFormat('hh:mm a').format(startTime)
-                  : '${DateFormat('hh:mm a').format(startTime)} - ${DateFormat('hh:mm a').format(endTime)}';
+              final subtitle = [
+                startTime,
+                ?endTime,
+              ].map(AppTime.formatDateTime).join(' - ');
               final dateStr = formatDateTimeLabel(item.startTime);
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _alarmTitleRow(
-                        context,
-                        badge: SectionBadge(
-                          label: personalSchedulesSectionBadgeLabel(
-                            item,
-                            courseOptions,
-                          ),
-                          color: AppPalette.primary,
-                        ),
-                        title: item.title,
-                        subtitle: subtitle,
-                        isDone: customPassed(item),
-                      ),
-                      const Gap(12),
-                      _alarmChips(context, [dateStr]),
-                      if (item.notes.trim().isNotEmpty) ...[
-                        const Gap(8),
-                        Text(
-                          item.notes.trim(),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppPalette.textSecondary(context),
-                          ),
-                        ),
-                      ],
-                      const Gap(12),
-                      _minutesStepper(context, alarmKey),
-                      const Gap(12),
-                      _alarmButton(
-                        context,
-                        alarmKey: alarmKey,
-                        name: item.title,
-                        onSet: () => setOneTimeAlarm(
-                          key: alarmKey,
-                          title: item.title,
-                          label: '${item.title} Reminder',
-                          startsAt: item.startTime,
-                          minutesBefore: _minutesBefore[alarmKey]!,
-                          overMessage: 'This event is already over.',
-                          days: const <int>[],
-                        ),
-                      ),
-                    ],
+              return _alarmCard(
+                alarmKey: alarmKey,
+                name: item.title,
+                header: EntryRow(
+                  sectionName: personalSchedulesSectionBadgeLabel(
+                    item,
+                    courseOptions,
                   ),
+                  title: item.title,
+                  time: subtitle,
+                  isDone: customPassed(item),
+                ),
+                chips: [dateStr],
+                notes: item.notes.trim(),
+                onSet: () => setOneTimeAlarm(
+                  key: alarmKey,
+                  title: item.title,
+                  label: '${item.title} Reminder',
+                  startsAt: item.startTime,
+                  minutesBefore: _minutesBefore[alarmKey]!,
+                  overMessage: 'This event is already over.',
+                  days: const <int>[],
                 ),
               );
             }
@@ -902,139 +850,37 @@ class _AlarmPageState extends State<AlarmPage>
               if (isHighlighted) {
                 _highlightScroll.markHighlighted(true);
               }
-              return Padding(
-                key: isHighlighted ? _highlightScroll.highlightKey : null,
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppCard(
-                      isHighlighted: isHighlighted,
-                      highlightColor: AppPalette.primary,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              SectionBadge(
-                                label: formatSectionBadge(exam.sectionName),
-                                color: ExamCard.typeColor(
-                                  isFinal: exam.type == 'Final',
-                                ),
-                              ),
-                              const Gap(12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text: exam.courseCode.trim(),
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          TextSpan(
-                                            text: ' ${exam.type}',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              color: ExamCard.typeColor(
-                                                isFinal: exam.type == 'Final',
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const Gap(6),
-                                    Text(
-                                      formatTimeRange(
-                                        exam.startTime,
-                                        exam.endTime,
-                                      ),
-                                      style: TextStyle(
-                                        color: AppPalette.textPrimary(context),
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Gap(8),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    exam.roomNumber.trim().isEmpty
-                                        ? 'TBA'
-                                        : exam.roomNumber,
-                                    style: TextStyle(
-                                      color: AppPalette.textPrimary(context),
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  if (exam.faculties.trim().isNotEmpty ||
-                                      exam.consumedSeat > 0) ...[
-                                    const Gap(2),
-                                    Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          if (exam.faculties.trim().isNotEmpty)
-                                            TextSpan(
-                                              text: exam.faculties.trim(),
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700,
-                                                color: AppPalette.textPrimary(
-                                                  context,
-                                                ),
-                                              ),
-                                            ),
-                                          if (exam.consumedSeat > 0)
-                                            TextSpan(
-                                              text:
-                                                  '${exam.faculties.trim().isEmpty ? '' : ' '}(${exam.consumedSeat})',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: AppPalette.textSecondary(
-                                                  context,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ],
-                          ),
-                          const Gap(12),
-                          _alarmChips(context, [
-                            AppTime.formatLongDate(exam.dateTime),
-                            DateFormat('EEEE').format(exam.dateTime),
-                          ]),
-                          const Gap(12),
-                          _minutesStepper(context, alarmKey),
-                          const Gap(12),
-                          _alarmButton(
-                            context,
-                            alarmKey: alarmKey,
-                            name: '${exam.courseCode} ${exam.type}',
-                            onSet: () => setExamAlarm(
-                              id: exam.id,
-                              name: '${exam.courseCode} ${exam.type}',
-                              startsAt: exam.dateTime,
-                              minutesBefore: _minutesBefore[alarmKey]!,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              final typeColor = ExamCard.typeColor(
+                isFinal: exam.type == 'Final',
+              );
+              return _alarmCard(
+                alarmKey: alarmKey,
+                name: '${exam.courseCode} ${exam.type}',
+                isHighlighted: isHighlighted,
+                header: EntryRow(
+                  sectionName: exam.sectionName,
+                  badgeColor: typeColor,
+                  title: exam.courseCode.trim(),
+                  detail: exam.type,
+                  detailColor: typeColor,
+                  time: formatTimeRange(exam.startTime, exam.endTime),
+                  room: exam.roomNumber.trim().isEmpty
+                      ? 'TBA'
+                      : exam.roomNumber,
+                  faculty: exam.faculties,
+                  consumed: exam.consumedSeat > 0
+                      ? '(${exam.consumedSeat})'
+                      : '',
+                ),
+                chips: [
+                  AppTime.formatLongDate(exam.dateTime),
+                  AppTime.weekdayName(exam.dateTime),
+                ],
+                onSet: () => setExamAlarm(
+                  id: exam.id,
+                  name: '${exam.courseCode} ${exam.type}',
+                  startsAt: exam.dateTime,
+                  minutesBefore: _minutesBefore[alarmKey]!,
                 ),
               );
             }
@@ -1049,44 +895,27 @@ class _AlarmPageState extends State<AlarmPage>
             final alarmKey = classAlarmKey(section, isExtra: isExtra);
             _minutesBefore.putIfAbsent(alarmKey, () => 5);
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ScheduleEntryCard(
-                      sectionName: section.sectionName,
-                      courseCode: courseCode,
-                      schedule: schedule,
-                      isRamadan: isRamadan,
-                      roomNumber: section.roomNumber,
-                      faculties: section.faculties,
-                      consumedSeat: section.consumedSeat,
-                      courseType: isExtra ? 'Extra' : section.courseType,
-                      wrapInCard: false,
-                      isDone: sectionFinished(section),
-                    ),
-                    const Gap(12),
-                    _alarmChips(context, [
-                      for (final s in schedules) titleCaseWords(s.day),
-                    ], singleLine: true),
-                    const Gap(12),
-                    _minutesStepper(context, alarmKey),
-                    const Gap(12),
-                    _alarmButton(
-                      context,
-                      alarmKey: alarmKey,
-                      name: courseCode,
-                      onSet: () => setClassAlarm(
-                        section,
-                        isExtra: isExtra,
-                        isRamadan: isRamadan,
-                        minutesBefore: _minutesBefore[alarmKey]!,
-                      ),
-                    ),
-                  ],
-                ),
+            return _alarmCard(
+              alarmKey: alarmKey,
+              name: courseCode,
+              header: ScheduleEntryCard(
+                sectionName: section.sectionName,
+                courseCode: courseCode,
+                schedule: schedule,
+                isRamadan: isRamadan,
+                roomNumber: section.roomNumber,
+                faculties: section.faculties,
+                consumedSeat: section.consumedSeat,
+                courseType: isExtra ? 'Extra' : section.courseType,
+                wrapInCard: false,
+                isDone: sectionFinished(section),
+              ),
+              chips: [for (final s in schedules) titleCaseWords(s.day)],
+              onSet: () => setClassAlarm(
+                section,
+                isExtra: isExtra,
+                isRamadan: isRamadan,
+                minutesBefore: _minutesBefore[alarmKey]!,
               ),
             );
           });

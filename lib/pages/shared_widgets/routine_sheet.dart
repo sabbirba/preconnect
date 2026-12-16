@@ -63,7 +63,7 @@ List<Widget> plannerClassSchedule(
       byDay.putIfAbsent(day, () => <(int, Widget)>[]).add((
         AppTime.toMinutes(slot.startTime) ?? 0,
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 12),
           child: ScheduleEntryCard(
             sectionName: section.sectionName,
             courseCode: section.courseCode,

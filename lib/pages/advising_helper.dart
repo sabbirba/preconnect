@@ -16,6 +16,7 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/routine_clash.dart';
+import 'package:preconnect/tools/string_utils.dart';
 
 class AdvisingHelperPage extends StatefulWidget {
   const AdvisingHelperPage({
@@ -166,7 +167,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
         refreshProfile: () => ProfileService().getProfile(fromFetch: true),
       );
       if (portfolioId == null) {
-        throw Exception('Failed to resolve student portfolio profile.');
+        throw Exception('Could not resolve student portfolio profile.');
       }
 
       String? sessionId;
@@ -213,7 +214,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     } catch (e) {
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = advisingErrorMessage(e);
         _isLoading = false;
       });
     }
@@ -388,7 +389,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       icon: Icons.check_circle_outline_rounded,
       title: 'Confirm Advising?',
       message:
-          'You are about to confirm and finalize your advising registration for ${_enrolled.length} enrolled section(s) ($totalCredits credits). Are you sure?',
+          'You are about to confirm and finalize your advising registration for ${countLabel(_enrolled.length, 'enrolled section')} (${creditLabel(totalCredits)}). Are you sure?',
       confirmLabel: 'Confirm Advising',
       cancelLabel: 'Cancel',
       confirmColor: AppPalette.accent,
@@ -408,12 +409,12 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
         phase: _phase,
       );
       if (mounted) {
-        showAppBanner('Advising confirmed successfully! 🎉');
+        showAppBanner('Advising confirmed.');
       }
       await _refreshEnrolled();
     } catch (e) {
       if (mounted) {
-        showAppBanner('Failed to confirm advising: ${advisingErrorMessage(e)}');
+        showAppBanner('Could not confirm advising: ${advisingErrorMessage(e)}');
       }
     } finally {
       if (mounted) {
@@ -440,7 +441,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       }
       await Future.wait([_refreshEnrolled(), _refreshSeats()]);
     } catch (e) {
-      showAppBanner(e.toString());
+      showAppBanner(advisingErrorMessage(e));
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -462,7 +463,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     }
     _syncQueue();
     if (_engine.targetSections.isEmpty) {
-      showAppBanner('Plan sections with ➕ to auto-add.');
+      showAppBanner('Add sections to your planner first.');
       return;
     }
     final key = _publicKey ?? DateTime.now().millisecondsSinceEpoch.toString();
@@ -520,7 +521,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
         icon: Icons.bolt_rounded,
         actions: [AppRefreshButton(onPressed: _load, isLoading: _isLoading)],
         body: AppErrorState(
-          title: 'Load Error',
+          title: 'Advising Unavailable',
           message: _errorMessage!,
           onRetry: _load,
         ),
@@ -578,7 +579,6 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
               const Gap(8),
               SizedBox(
                 width: 84,
-                height: 40,
                 child: AppActionButton(
                   key: const ValueKey('advising-auto-add-button'),
                   onPressed: _toggleEngine,
@@ -586,9 +586,6 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
                   foregroundColor: _engine.isRunning
                       ? AppPalette.danger
                       : AppPalette.accent,
-                  padding: EdgeInsets.zero,
-                  borderRadius: 20,
-                  fontSize: 13,
                 ),
               ),
             ],
@@ -675,7 +672,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       return const [
         Padding(
           padding: _cardSpacing,
-          child: AppEmptyCard(message: 'Unable to load enrolled sections.'),
+          child: AppEmptyCard(message: 'Could not load enrolled sections.'),
         ),
       ];
     }
@@ -712,7 +709,6 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
           icon: Icons.remove_circle_outline_rounded,
           label: 'Drop',
           foregroundColor: AppPalette.danger,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           onPressed: () => _confirmDrop(sec),
         ),
       ],

@@ -31,7 +31,6 @@ class ExportSessionBottomSheet extends StatefulWidget {
 class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
   String? _base64Payload;
   bool _isLoading = true;
-  bool _copied = false;
 
   bool _checkingAuth = true;
   bool _biometricsAvailable = false;
@@ -96,7 +95,6 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
   Future<void> _generatePayload() async {
     setState(() {
       _isLoading = true;
-      _copied = false;
     });
 
     try {
@@ -135,15 +133,10 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
       }
     } catch (_) {
       if (mounted) {
-        showAppBanner('Failed to generate sync code.');
+        showAppBanner('Could not create the sync code.');
         Navigator.pop(context);
       }
     }
-  }
-
-  Future<void> _copyToClipboard() async {
-    await copyToClipboard(_base64Payload ?? '', 'Session code copied.');
-    if (mounted && _base64Payload != null) setState(() => _copied = true);
   }
 
   @override
@@ -161,7 +154,7 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
       bodyContent = Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
-          'Biometric authentication must be enabled to share your session. Please set up Face ID or fingerprint lock in device settings.',
+          'Biometric authentication must be enabled to share your session. Set up Face ID or fingerprint lock in device settings.',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppPalette.textSecondary(context),
@@ -190,8 +183,6 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
                 onPressed: _checkAndAuthenticate,
                 icon: Icons.lock_open_rounded,
                 label: 'Authenticate',
-                borderRadius: 14,
-                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
           ],
@@ -213,16 +204,7 @@ class _ExportSessionBottomSheetState extends State<ExportSessionBottomSheet> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppActionButton(
-                onPressed: _copyToClipboard,
-                label: _copied ? 'Copied' : 'Copy Code',
-                icon: _copied ? Icons.check_circle_rounded : Icons.copy_rounded,
-                outlined: false,
-                backgroundColor: _copied
-                    ? AppPalette.accent
-                    : AppPalette.primary,
-                foregroundColor: Colors.white,
-              ),
+              CopyCodeButton(code: _base64Payload!),
               const Gap(16),
               Container(
                 padding: const EdgeInsets.all(12),

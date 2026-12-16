@@ -26,7 +26,9 @@ Future<void> togglePlannedSection(SeatCardData card) async {
     return;
   }
   showAppBanner(
-    planned ? '$label removed from planner' : '$label added to planner',
+    planned
+        ? '$label removed from the planner.'
+        : '$label added to the planner.',
   );
 }
 

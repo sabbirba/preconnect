@@ -164,7 +164,7 @@ class _BusPageState extends State<BusPage> {
       actions: [
         _busSyncButton,
         IconButton(
-          tooltip: 'Open official schedule',
+          tooltip: 'Official Schedule',
           onPressed: schedulePdfUrl.isEmpty
               ? null
               : () => openPdfUrl(schedulePdfUrl),
@@ -177,7 +177,7 @@ class _BusPageState extends State<BusPage> {
           if (failed)
             AppEmptyState(
               icon: Icons.wifi_off_rounded,
-              message: 'Unable to load bus routes right now.',
+              message: 'Could not load bus routes.',
               action: AppActionButton(
                 onPressed: _BusLive.reconnect,
                 icon: Icons.sync_rounded,
@@ -237,9 +237,9 @@ class _TransportRouteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stops = route.stops.length;
-    final stopsLabel = stops == 0 ? null : countLabel(stops, 'stop');
+    final stopsLabel = stops == 0 ? null : countLabel(stops, 'Stop');
     final subtitle = route.live.hasPosition
-        ? (stopsLabel == null ? 'Live now' : 'Live now  •  $stopsLabel')
+        ? (stopsLabel == null ? 'Live Now' : 'Live Now • $stopsLabel')
         : stopsLabel;
     return ActionBannerCard(
       icon: Icons.directions_bus_rounded,

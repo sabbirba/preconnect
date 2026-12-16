@@ -567,7 +567,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                         .clamp(0, double.infinity)
                         .toDouble();
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
                         onTap: () {
@@ -590,32 +590,10 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.title,
-                                          style: TextStyle(
-                                            color: AppPalette.textPrimary(
-                                              context,
-                                            ),
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        const Gap(2),
-                                        Text(
+                                    child: AppTitleText(
+                                      title: item.title,
+                                      subtitle:
                                           'Required ${formatCredit(requiredCredit)} Credits • Remaining ${formatCredit(remainingForHeader)} Credits',
-                                          style: TextStyle(
-                                            color: AppPalette.textSecondary(
-                                              context,
-                                            ),
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
                                     ),
                                   ),
                                   const Gap(12),
@@ -739,7 +717,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                   ...wishlistCoursesForDisplay.map((course) {
                     final item = course.course;
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: AppCard(
                         child: CourseRow(
                           badge: 'WL',
@@ -759,7 +737,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                     shown: wishlistCoursesForDisplay.length,
                     total: wishlistCourses.length,
                     initial: _coursesChunkSize,
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 12),
                     onChanged: (count) =>
                         setState(() => _wishlistVisibleCount = count),
                   ),
@@ -815,7 +793,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                     shown: currentSectionsVisible.length,
                     total: currentSectionsForDisplay.length,
                     initial: _coursesChunkSize,
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 12),
                     onChanged: (count) =>
                         setState(() => _currentVisibleCount = count),
                   ),
@@ -872,7 +850,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                               : course.title,
                           credit: creditLabel(course.credit),
                           status: !course.isPassed
-                              ? 'Retake needed'
+                              ? 'Retake Needed'
                               : isRequired
                               ? 'Required'
                               : 'Elective',
@@ -887,7 +865,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                   shown: topCoursesVisible.length,
                   total: topCourses.length,
                   initial: _coursesChunkSize,
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 12),
                   onChanged: (count) =>
                       setState(() => _completedVisibleCount = count),
                 ),

@@ -1725,28 +1725,7 @@ class AppScheduleTile extends StatelessWidget {
               SectionBadge(label: badge, color: color, formatLabel: false),
               const Gap(12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: textPrimary,
-                      ),
-                    ),
-                    const Gap(2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w400,
-                        color: textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+                child: AppTitleText(title: title, subtitle: subtitle),
               ),
               if (trailing != null && trailing!.trim().isNotEmpty) ...[
                 const Gap(12),

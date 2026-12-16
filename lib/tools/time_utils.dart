@@ -249,10 +249,6 @@ class AppTime {
         : DateFormat(pattern).format(toCampusTime(parsed));
   }
 
-  static String formatDayMonthYear(DateTime date) {
-    return DateFormat('d MMMM y').format(date);
-  }
-
   static String monthName(DateTime date) {
     return DateFormat('MMMM').format(date);
   }

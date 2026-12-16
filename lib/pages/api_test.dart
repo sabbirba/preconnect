@@ -301,7 +301,6 @@ class _ApiTestPageState extends State<ApiTestPage> {
                   child: AppSelectDropdownChip<String>(
                     label: _method,
                     title: 'Method',
-                    compact: true,
                     options: [
                       for (final m in _methods)
                         AppSelectOption(value: m, label: m),
@@ -322,7 +321,6 @@ class _ApiTestPageState extends State<ApiTestPage> {
                     ),
                     decoration: appInputDecoration(
                       context,
-                      borderRadius: 14,
                       hintText:
                           '${ApiConfig.connectApiBase}/adp/v1/staffs/7487',
                     ),
@@ -348,7 +346,6 @@ class _ApiTestPageState extends State<ApiTestPage> {
               ),
               decoration: appInputDecoration(
                 context,
-                borderRadius: 14,
                 hintText: '{\n  "key": "value"\n}',
               ),
             ),
@@ -360,7 +357,6 @@ class _ApiTestPageState extends State<ApiTestPage> {
               onPressed: _isLoading ? null : _sendRequest,
               icon: Icons.play_arrow_rounded,
               label: 'Send',
-              borderRadius: 14,
               isLoading: _isLoading,
             ),
           ),

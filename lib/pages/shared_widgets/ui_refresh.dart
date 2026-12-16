@@ -234,7 +234,7 @@ Widget buildRefreshErrorState({
   return AppRefreshPlaceholder(
     onRefresh: onRefresh,
     topSpacing: topSpacing,
-    child: AppEmptyState(message: 'Error: $error'),
+    child: AppEmptyState(message: errorText(error)),
   );
 }
 

@@ -345,7 +345,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _itemsError = 'Failed to load items: $e';
+          _itemsError = 'Could not load items.';
           _isLoadingItems = false;
         });
       }
@@ -472,7 +472,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                     context,
                     BoxDecoration(
                       color: textSecondary.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(kControlRadius),
                       border: Border.all(
                         color: selected
                             ? AppPalette.primary.withValues(alpha: 0.4)
@@ -528,7 +528,6 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                 label: value != null ? '$value' : label,
                 title: label,
                 selected: value != null,
-                borderRadius: 12,
                 options: yearOptions(),
                 selectedValue: value != null ? '$value' : '',
                 onSelected: (s) => onChange(s.isEmpty ? null : int.tryParse(s)),
@@ -586,11 +585,8 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                     ),
                     const Gap(12),
                     Expanded(
-                      child: AppActionButton(
+                      child: AppActionButton.filled(
                         label: 'Apply',
-                        outlined: false,
-                        backgroundColor: AppPalette.primary,
-                        foregroundColor: Colors.white,
                         onPressed: () {
                           setState(() {
                             _sortOrder = localSort;
@@ -625,7 +621,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
           final y = parts[2];
           parsed = DateTime.tryParse('$y-$m-$d');
           if (parsed != null) {
-            displayDate = AppTime.formatDayMonthYear(parsed);
+            displayDate = AppTime.formatLongDate(parsed);
           }
         }
       } else if (trimmed.length == 4) {
@@ -641,7 +637,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
       } else {
         parsed = DateTime.tryParse(trimmed);
         if (parsed != null) {
-          displayDate = AppTime.formatDayMonthYear(parsed);
+          displayDate = AppTime.formatLongDate(parsed);
         }
       }
       if (displayDate.isEmpty) displayDate = trimmed;
@@ -649,12 +645,12 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
 
     final author = item.author.isNotEmpty
         ? item.author.trim()
-        : 'No author listed';
+        : 'No Author Listed';
     final catLabel = _selectedCategory?.category ?? 'Document';
     final metaText = displayDate.isNotEmpty
-        ? '$catLabel  •  $displayDate'
+        ? '$catLabel • $displayDate'
         : catLabel;
-    final combinedSubtitle = '$author  •  $metaText';
+    final combinedSubtitle = '$author • $metaText';
 
     showAppBottomSheet<void>(
       context,
@@ -668,7 +664,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
           final parsed = DateTime.tryParse(item.lastModified);
           if (parsed != null) {
             displayLastModified = DateFormat(
-              'd MMMM yyyy, h:mm a',
+              'd MMMM, yyyy, h:mm a',
             ).format(parsed.toLocal());
           }
         }
@@ -778,22 +774,20 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
   }
 
   Widget _buildCategoriesView(BuildContext context) {
-    final textSecondary = AppPalette.textSecondary(context);
-
     if (_isLoadingCategories) {
       return const Expanded(child: AppLoading());
     }
 
     if (_categoriesError != null) {
       return _errorRetry(
-        'Unable to load repository categories. Please try again.',
+        'Could not load repository categories. Try again.',
         _loadCategories,
       );
     }
 
     return Expanded(
       child: _filteredCategories.isEmpty
-          ? const AppEmptyState(message: 'No category found.')
+          ? const AppEmptyState(message: 'No categories found.')
           : AppRefreshScroll(
               onRefresh: () => _loadCategories(force: true),
               padding: const EdgeInsets.only(bottom: 24),
@@ -801,15 +795,11 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
                 children: _filteredCategories.map((c) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: AppActionCard(
-                      title: c.category,
+                    child: ActionBannerCard(
+                      title: titleCaseWords(c.category),
                       subtitle:
-                          '${NumberFormat.decimalPattern().format(c.count)} ${c.count == 1 ? 'document' : 'documents'}',
-                      leadingIcon: Icons.folder_outlined,
-                      trailing: AppIcon(
-                        Icons.chevron_right_rounded,
-                        color: textSecondary,
-                      ),
+                          '${NumberFormat.decimalPattern().format(c.count)} ${c.count == 1 ? 'Document' : 'Documents'}',
+                      icon: Icons.folder_outlined,
                       onTap: () {
                         setState(() {
                           _selectedCategory = c;
@@ -916,14 +906,14 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
 
     if (_itemsError != null) {
       return _errorRetry(
-        'Unable to load documents. Please try again.',
+        'Could not load documents. Try again.',
         () => _loadCategoryItems(_selectedCategory!),
       );
     }
 
     if (_filteredItems.isEmpty) {
       return const Expanded(
-        child: AppEmptyState(message: 'No document found.'),
+        child: AppEmptyState(message: 'No documents found.'),
       );
     }
 
@@ -945,15 +935,15 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
             ...visibleList.map((item) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: AppActionCard(
+                child: ActionBannerCard(
                   title: item.name,
                   subtitle: item.author.isNotEmpty
                       ? (item.date.trim().isNotEmpty
-                            ? '${item.author}  •  ${item.date.trim()}'
+                            ? '${item.author} • ${item.date.trim()}'
                             : item.author)
                       : (item.date.trim().isNotEmpty
-                            ? 'No author listed  •  ${item.date.trim()}'
-                            : 'No author listed'),
+                            ? 'No Author Listed • ${item.date.trim()}'
+                            : 'No Author Listed'),
                   onTap: () => _showDocumentDetails(item),
                 ),
               );
@@ -1046,29 +1036,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
         AppIcon(icon, color: AppPalette.primary, size: 20),
         const Gap(12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Gap(2),
-              Text(
-                body,
-                style: TextStyle(
-                  color: AppPalette.textSecondary(context),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  height: 1.3,
-                ),
-              ),
-            ],
-          ),
+          child: AppTitleText(title: title, subtitle: body),
         ),
       ],
     );

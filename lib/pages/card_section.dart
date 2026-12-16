@@ -550,7 +550,6 @@ void _showBarcode(BuildContext context, String studentId) {
               outlined: false,
               backgroundColor: const Color(0xFFF1F1F4),
               foregroundColor: Colors.black,
-              borderRadius: 12,
             ),
           ],
         ),
@@ -601,7 +600,7 @@ Future<void> _editCardNumber(
   }
   final value = int.tryParse(result);
   if (value == null || value > _cardNumberMax) {
-    showAppBanner('Enter the number printed on your card');
+    showAppBanner('Enter the number printed on your card.');
     return;
   }
   await HomeCardPreferences.setCardNumber(value == generated ? null : value);
@@ -630,14 +629,14 @@ Future<void> _editStudentId(
   if (result == null) return;
   if (result.isEmpty || result == accountId) {
     if (accountId.isEmpty && result.isEmpty) {
-      showAppBanner('Enter your 8 digit student ID');
+      showAppBanner('Enter your 8-digit student ID.');
       return;
     }
     await HomeCardPreferences.setCardStudentId(null);
     return;
   }
   if (!_studentIdPattern.hasMatch(result)) {
-    showAppBanner('Enter your 8 digit student ID');
+    showAppBanner('Enter your 8-digit student ID.');
     return;
   }
   await HomeCardPreferences.setCardStudentId(result);
@@ -695,7 +694,6 @@ class _CardFieldSheetState extends State<_CardFieldSheet> {
             decoration: appInputDecoration(
               context,
               hintText: widget.hint.isEmpty ? null : widget.hint,
-              borderRadius: 14,
             ),
           ),
           const Gap(12),
@@ -710,12 +708,9 @@ class _CardFieldSheetState extends State<_CardFieldSheet> {
               ),
               const Gap(12),
               Expanded(
-                child: AppActionButton(
+                child: AppActionButton.filled(
                   onPressed: _submit,
                   label: 'Save',
-                  outlined: false,
-                  backgroundColor: AppPalette.primary,
-                  foregroundColor: Colors.white,
                 ),
               ),
             ],

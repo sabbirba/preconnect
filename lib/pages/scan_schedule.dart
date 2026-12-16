@@ -84,9 +84,9 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
       widget.onSaved();
       _controller.stop();
     } on FormatException {
-      showAppBanner('Invalid friend schedule code');
+      showAppBanner('This schedule code is not valid.');
     } catch (_) {
-      showAppBanner('Could not save friend schedule');
+      showAppBanner('Could not save the schedule.');
     } finally {
       _isSaving = false;
     }
@@ -109,7 +109,7 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
       text = await picked.readAsString();
     } catch (_) {
       if (!mounted) return;
-      showAppBanner('Could not read the file');
+      showAppBanner('Could not read the file.');
       return;
     }
     await _acceptScannedValue(text);
@@ -133,7 +133,7 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
 
     if (text == null || text.trim().isEmpty) {
       if (!mounted) return;
-      showAppBanner('Clipboard is empty');
+      showAppBanner('The clipboard is empty.');
       return;
     }
     final value = text.trim();
@@ -159,7 +159,7 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
           const AppIcon(Icons.error_outline, color: Colors.white, size: 34),
           const Gap(12),
           const Text(
-            'Camera unavailable',
+            'Camera Unavailable',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white, fontSize: 16),
           ),
@@ -217,7 +217,7 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               child: AspectRatio(
                 aspectRatio: 1,
                 child: _cameraGranted == true
@@ -247,7 +247,7 @@ class _ScanSchedulePageState extends State<ScanSchedulePage> {
                             }
                             _ensureCameraPermission(openSettingsOnDeny: true);
                           },
-                          label: 'Tap to enable camera',
+                          label: 'Tap to enable the camera',
                           outlined: true,
                         ),
                       ),
@@ -322,13 +322,11 @@ class FriendsAddedView extends StatelessWidget {
               showActions: false,
             ),
           const Gap(8),
-          AppActionButton(
+          AppActionButton.filled(
             onPressed: onDone,
             icon: Icons.check_circle_rounded,
             label: 'Done',
-            outlined: false,
             backgroundColor: AppPalette.accent,
-            foregroundColor: Colors.white,
           ),
           if (onScanAnother != null) ...[
             const Gap(12),

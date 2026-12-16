@@ -33,13 +33,13 @@ void main() {
       await tester.tap(find.text('Choose Date'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Today - ${DateFormat('d MMMM yyyy').format(today)}'),
+        find.text('Today - ${DateFormat('d MMMM, yyyy').format(today)}'),
         findsOneWidget,
       );
       final list = find.byType(ListView);
       final delegate = tester.widget<ListView>(list).childrenDelegate;
       expect(delegate.estimatedChildCount, dayCount);
-      final lastLabel = DateFormat('EEEE, d MMMM yyyy').format(lastDate);
+      final lastLabel = DateFormat('EEEE, d MMMM, yyyy').format(lastDate);
       await tester.scrollUntilVisible(
         find.text(lastLabel),
         250,

@@ -29,7 +29,6 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
               : SeatStatusService.archiveSemesterLabel(_selectedArchive),
           selected: _selectedArchive.isNotEmpty,
           selectedValue: _selectedArchive,
-          compact: true,
           showBorder: false,
           options: [
             if (liveLabel.isNotEmpty)

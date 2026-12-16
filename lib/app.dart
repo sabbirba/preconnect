@@ -370,7 +370,7 @@ class _MyAppState extends State<MyApp>
 
     if (uri.queryParameters.containsKey('error')) {
       LibSyncAuthService.instance.failAuthentication(
-        'Sign-in was cancelled or could not be completed. Please try again.',
+        'Sign-in was cancelled or could not be completed. Try again.',
       );
       return;
     }
@@ -982,12 +982,6 @@ class _MyAppState extends State<MyApp>
                     icon: Icons.fingerprint,
                     label: 'Unlock',
                     outlined: true,
-                    borderRadius: 12,
-                    fontSize: 14,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
                   ),
                 ],
               ),
@@ -1215,7 +1209,7 @@ class _MyAppState extends State<MyApp>
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(kControlRadius),
           ),
         ),
       ),
@@ -1230,7 +1224,7 @@ class _MyAppState extends State<MyApp>
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(kControlRadius),
           ),
         ),
       ),
@@ -1260,7 +1254,7 @@ class _MyAppState extends State<MyApp>
               final overlayStyle = AppPalette.overlayStyle(context);
               final content = Stack(
                 children: [
-                  child ?? const SizedBox.shrink(),
+                  AppKeyboardDismiss(child: child ?? const SizedBox.shrink()),
                   if (_appLockEnabled &&
                       !_isUnlocked &&
                       !_routeObserver.isBypassedRoute)

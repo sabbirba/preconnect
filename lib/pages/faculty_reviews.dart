@@ -69,24 +69,19 @@ class _FacultyRatingBadgeState extends State<FacultyRatingBadge> {
       valueListenable: _chat.facultyRatings,
       builder: (context, ratings, _) {
         final faculty = ratings[widget.initial.trim().toUpperCase()];
-        final textSecondary = AppPalette.textSecondary(context);
         final label = faculty == null || faculty.reviewCount == 0
-            ? 'No reviews yet'
+            ? 'No Reviews Yet'
             : faculty.visible
-            ? '${faculty.ratings.overall.toStringAsFixed(1)} · '
+            ? '${faculty.ratings.overall.toStringAsFixed(1)} • '
                   '${_reviewCount(faculty.reviewCount)}'
-            : '${_reviewCount(faculty.reviewCount)} · '
-                  'shown after ${faculty.minimum}';
+            : '${_reviewCount(faculty.reviewCount)} • '
+                  'Shown After ${faculty.minimum}';
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: AppActionCard(
+          child: ActionBannerCard(
             title: 'Student Reviews',
             subtitle: label,
-            leadingIcon: Icons.star_outline_rounded,
-            trailing: AppIcon(
-              Icons.chevron_right_rounded,
-              color: textSecondary,
-            ),
+            icon: Icons.star_outline_rounded,
             onTap: () => showFacultyReviews(
               context,
               initial: widget.initial,
@@ -99,7 +94,7 @@ class _FacultyRatingBadgeState extends State<FacultyRatingBadge> {
   }
 }
 
-String _reviewCount(int count) => countLabel(count, 'review');
+String _reviewCount(int count) => countLabel(count, 'Review');
 
 class _ReviewsSheet extends StatefulWidget {
   const _ReviewsSheet({
@@ -177,7 +172,7 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
     } on ChatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Reviews could not be loaded.');
+      if (mounted) setState(() => _error = 'Could not load reviews.');
     }
   }
 
@@ -197,7 +192,7 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
     } on ChatException catch (error) {
       showAppBanner(error.message);
     } catch (_) {
-      showAppBanner('Please try again.');
+      showAppBanner('Try again.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -279,11 +274,8 @@ class _ReviewsSheetState extends State<_ReviewsSheet> {
             ),
           ),
           const Gap(12),
-          AppActionButton(
+          AppActionButton.filled(
             label: data.mine == null ? 'Submit Review' : 'Update Review',
-            outlined: false,
-            backgroundColor: AppPalette.primary,
-            foregroundColor: Colors.white,
             onPressed: _complete && !_saving ? _save : null,
           ),
         ],
@@ -360,7 +352,7 @@ class _Summary extends StatelessWidget {
               ),
               const Gap(10),
               Text(
-                'from ${_reviewCount(faculty.reviewCount)}',
+                'From ${_reviewCount(faculty.reviewCount)}',
                 style: TextStyle(fontSize: 13, color: textSecondary),
               ),
             ],
@@ -480,7 +472,7 @@ class _ReviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textSecondary = AppPalette.textSecondary(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(
         padding: const EdgeInsets.fromLTRB(14, 10, 4, 12),
         child: Column(
@@ -492,9 +484,9 @@ class _ReviewCard extends StatelessWidget {
                 const Gap(8),
                 Expanded(
                   child: Text(
-                    '${review.courseCode} · '
+                    '${review.courseCode} • '
                     '${AppTime.formatDayMonth(review.updated.toLocal())}'
-                    '${review.mine ? ' · You' : ''}',
+                    '${review.mine ? ' • You' : ''}',
                     style: TextStyle(fontSize: 12, color: textSecondary),
                   ),
                 ),

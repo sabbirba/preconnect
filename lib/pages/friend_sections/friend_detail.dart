@@ -160,7 +160,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
       final myCourses = await _loadMyCourses();
       if (!mounted) return;
       if (myCourses == null || myCourses.isEmpty) {
-        showAppBanner('Please log in to compare schedules');
+        showAppBanner('Sign in to compare schedules.');
         return;
       }
       final myPhotoPath =
@@ -179,7 +179,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
         ),
       );
     } catch (_) {
-      showAppBanner('Could not parse schedule data.');
+      showAppBanner('Could not read the schedule.');
     }
   }
 
@@ -244,7 +244,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
       icon: Icons.person_rounded,
       actions: [
         IconButton(
-          tooltip: _isFavorite ? 'Remove from favorites' : 'Add to favorites',
+          tooltip: _isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
           onPressed: () async {
             setState(() => _isFavorite = !_isFavorite);
             await widget.onToggleFavorite();
@@ -255,7 +255,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
           ),
         ),
         IconButton(
-          tooltip: 'Edit nickname',
+          tooltip: 'Edit Nickname',
           onPressed: () async {
             final updated = await widget.onEditNickname();
             if (!mounted || updated == null) return;
@@ -264,7 +264,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
           icon: const AppIcon(Icons.edit_outlined),
         ),
         IconButton(
-          tooltip: 'Remove schedule',
+          tooltip: 'Remove Schedule',
           onPressed: () async {
             final navigator = Navigator.of(context);
             final deleted = await widget.onDelete();
@@ -304,7 +304,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
                         final subtitleText = [
                           if (widget.friend.id.isNotEmpty) widget.friend.id,
                           if (semesterName.isNotEmpty) semesterName,
-                        ].join(' · ');
+                        ].join(' • ');
                         if (subtitleText.isNotEmpty) {
                           return Padding(
                             padding: const EdgeInsets.only(top: 2),
@@ -325,7 +325,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
                 ),
                 if (widget.friend.courses.isNotEmpty)
                   IconButton(
-                    tooltip: 'Compare schedules',
+                    tooltip: 'Compare Schedules',
                     style: appCompactIconButtonStyle(
                       foregroundColor: AppPalette.primary,
                       borderColor: AppPalette.primary.withValues(alpha: 0.6),
@@ -449,7 +449,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
               final section.Section course = entry['course'];
               final section.ClassSchedule schedule = entry['schedule'];
               return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: ScheduleEntryCard(
                   key: isHighlighted ? _highlightScroll.highlightKey : null,
                   sectionName: course.sectionName,

@@ -36,7 +36,7 @@ class ExamCard extends StatelessWidget {
       isFinal ? AppPalette.accent : AppPalette.info;
 
   static String formatExamDate(String? input) {
-    if (input == null || input.trim().isEmpty) return 'Not published yet';
+    if (input == null || input.trim().isEmpty) return 'Not Published Yet';
     final raw = input.trim();
     final dt = AppTime.parseDate(raw) ?? DateTime.tryParse(raw);
     if (dt == null) return raw;
@@ -45,7 +45,7 @@ class ExamCard extends StatelessWidget {
 
   static String formatExamTime(String? start, String? end) {
     final value = formatTimeRange(start, end).trim();
-    if (value.isEmpty) return 'Not published yet';
+    if (value.isEmpty) return 'Not Published Yet';
     return value;
   }
 

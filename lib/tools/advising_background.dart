@@ -27,7 +27,7 @@ abstract final class AdvisingBackground {
 
   static Future<bool> start({
     String title = 'Advising Helper',
-    String message = 'Monitoring sections in background...',
+    String message = 'Monitoring sections in background…',
   }) async {
     if (kIsWeb) return false;
     try {

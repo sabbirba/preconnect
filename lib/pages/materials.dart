@@ -473,7 +473,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
                 if (sourceLink.isNotEmpty) {
                   openExternalUrl(
                     sourceLink,
-                    failureMessage: 'Unable to open source.',
+                    failureMessage: 'Could not open the source.',
                   );
                 }
               },
@@ -524,7 +524,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('Unable to load files. Please try again.'),
+              const Text('Could not load files. Try again.'),
               const Gap(16),
               AppActionButton(label: 'Retry', onPressed: _refresh),
             ],
@@ -535,19 +535,14 @@ class _MaterialsPageState extends State<MaterialsPage> {
     if (_selectedSource == null) {
       final sources = _filteredSources;
       final courses = _filteredCourses;
-      final chevron = AppIcon(
-        Icons.chevron_right_rounded,
-        color: AppPalette.textSecondary(context),
-      );
       return _buildCardList<Widget>(
         emptyMessage: 'No sources or courses found.',
         items: [
           if (_searchController.text.trim().isEmpty &&
               ChatService.instance.settings.value.materialsEnabled)
-            AppActionCard(
+            ActionBannerCard(
               title: 'From Classmates',
-              leadingIcon: Icons.people_outline_rounded,
-              trailing: chevron,
+              icon: Icons.people_outline_rounded,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const SharedMaterialsPage(),
@@ -555,12 +550,11 @@ class _MaterialsPageState extends State<MaterialsPage> {
               ),
             ),
           for (final source in _page('sources', sources))
-            AppActionCard(
+            ActionBannerCard(
               title: source,
-              leadingIcon: source.toLowerCase() == 'youtube'
+              icon: source.toLowerCase() == 'youtube'
                   ? Icons.smart_display_outlined
                   : Icons.source_outlined,
-              trailing: chevron,
               onTap: () => _selectSource(source),
             ),
           ..._stepButtons('sources', sources.length),
@@ -570,15 +564,14 @@ class _MaterialsPageState extends State<MaterialsPage> {
               child: AppSectionTitle(title: 'Courses'),
             ),
           for (final item in _page('courses', courses))
-            AppActionCard(
+            ActionBannerCard(
               title: item.course.code,
               subtitle: [
                 if (item.course.title.toUpperCase() != item.course.code)
                   item.course.title,
                 item.source,
-              ].join(' · '),
-              leadingIcon: Icons.folder_outlined,
-              trailing: chevron,
+              ].join(' • '),
+              icon: Icons.folder_outlined,
               onTap: () => _openCourse(item.source, item.course),
             ),
           ..._stepButtons('courses', courses.length),
@@ -597,16 +590,12 @@ class _MaterialsPageState extends State<MaterialsPage> {
         emptyMessage: 'No materials found.',
         items: [
           for (final collection in collections)
-            AppActionCard(
+            ActionBannerCard(
               title: collection.code,
               subtitle: collection.title.toUpperCase() == collection.code
                   ? null
                   : collection.title,
-              leadingIcon: Icons.folder_outlined,
-              trailing: AppIcon(
-                Icons.chevron_right_rounded,
-                color: AppPalette.textSecondary(context),
-              ),
+              icon: Icons.folder_outlined,
               onTap: () => _selectCollection(collection),
             ),
         ],
@@ -627,7 +616,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       child: categories.isEmpty
           ? buildRefreshEmptyState(
               onRefresh: _refresh,
-              message: 'No file found.',
+              message: 'No files found.',
               topSpacing: 40,
             )
           : AppRefreshList(
@@ -755,10 +744,10 @@ class _MaterialsPageState extends State<MaterialsPage> {
         onDelete: () => _confirmDelete(file),
         child: AppHoldMenu(
           items: (context) => _fileMenu(context, file),
-          child: AppActionCard(
+          child: ActionBannerCard(
             title: file.name,
             subtitle: subtitle,
-            leadingIcon: _fileIcon(file.path),
+            icon: _fileIcon(file.path),
             trailing: _fileTrailing(file),
             onTap: () => _openFile(file),
           ),
@@ -847,7 +836,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
     final saved = _downloads.find(file);
     if (saved != null) {
       if (!await NativeFile.open(_downloads.localPath(saved))) {
-        showAppBanner('Unable to open file.');
+        showAppBanner('Could not open the file.');
       }
       return;
     }
@@ -864,7 +853,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       source: _selectedSource ?? file.source,
       code: code,
     );
-    if (saved == null) showAppBanner('Download failed.');
+    if (saved == null) showAppBanner('Could not download the file.');
   }
 
   Widget _deleteButton(VoidCallback onTap) => InkResponse(
@@ -932,7 +921,11 @@ class _MaterialsPageState extends State<MaterialsPage> {
     setState(() {
       _downloadingFolders.remove(name);
     });
-    if (saved < total) showAppBanner('${total - saved} of $total failed.');
+    if (saved < total) {
+      showAppBanner(
+        '${total - saved} of $total files could not be downloaded.',
+      );
+    }
   }
 
   Future<bool> _confirm({
@@ -969,7 +962,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
     final confirmed = await showAppConfirmationWithActionDialog(
       context,
       icon: Icons.download_rounded,
-      title: 'Download Folder',
+      title: 'Download Folder?',
       message: 'Save ${countLabel(count, 'file')} from $name.',
       confirmLabel: 'Download',
       onConfirm: () async {},
@@ -1040,7 +1033,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
             key,
             () => (
               folder: folder,
-              label: '${item.code} · ${item.source}',
+              label: '${item.code} • ${item.source}',
               items: <MaterialDownload>[],
             ),
           )
@@ -1051,7 +1044,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       return Expanded(
         child: Center(
           child: Text(
-            all.isEmpty ? 'No downloads yet.' : 'No file found.',
+            all.isEmpty ? 'No downloads yet.' : 'No files found.',
             style: TextStyle(color: AppPalette.textSecondary(context)),
           ),
         ),
@@ -1170,7 +1163,7 @@ class _MaterialsSubmissionCard extends StatelessWidget {
                   subtitle: 'Via GitHub',
                   onTap: () => openExternalUrl(
                     kPreConnectMaterialsIssueUrl,
-                    failureMessage: 'Unable to open GitHub Issues.',
+                    failureMessage: 'Could not open GitHub Issues.',
                   ),
                 ),
               ),
@@ -1188,7 +1181,7 @@ class _MaterialsSubmissionCard extends StatelessWidget {
                   onTap: () => openMailComposer(
                     kPreConnectEmail,
                     subject: 'Course Materials Submission',
-                    failureMessage: 'Unable to open email client.',
+                    failureMessage: 'Could not open the email app.',
                   ),
                 ),
               ),

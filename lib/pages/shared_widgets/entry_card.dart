@@ -58,7 +58,7 @@ class ScheduleEntryCard extends StatelessWidget {
         : '';
     final detailLabel = weekdays.isEmpty
         ? normalizedCourseType
-        : weekdays.map(formatWeekdayTitle).join(' · ');
+        : weekdays.map(formatWeekdayTitle).join(' • ');
     final seats = consumedSeat == null
         ? ''
         : '($consumedSeat${(capacity ?? 0) > 0 ? '/$capacity' : ''})';
@@ -111,17 +111,19 @@ class ScheduleEntryCard extends StatelessWidget {
 class EntryRow extends StatelessWidget {
   const EntryRow({
     super.key,
-    required this.sectionName,
-    required this.badgeColor,
+    this.sectionName,
+    this.badgeColor = AppPalette.primary,
     required this.title,
     required this.time,
-    required this.room,
+    this.room = '',
     this.detail = '',
     this.faculty,
     this.consumed = '',
     this.singleLine = false,
     this.isDone = false,
     this.detailBelow = false,
+    this.showBadge = true,
+    this.detailColor,
   });
 
   final String? sectionName;
@@ -135,6 +137,8 @@ class EntryRow extends StatelessWidget {
   final bool singleLine;
   final bool isDone;
   final bool detailBelow;
+  final bool showBadge;
+  final Color? detailColor;
 
   @override
   Widget build(BuildContext context) {
@@ -142,11 +146,13 @@ class EntryRow extends StatelessWidget {
     final muted = AppPalette.textSecondary(context);
     return Row(
       children: [
-        SectionBadge(
-          label: formatSectionBadge(sectionName),
-          color: isDone ? muted : badgeColor,
-        ),
-        const Gap(12),
+        if (showBadge) ...[
+          SectionBadge(
+            label: formatSectionBadge(sectionName),
+            color: isDone ? muted : badgeColor,
+          ),
+          const Gap(12),
+        ],
         Expanded(
           flex: 7,
           child: Column(
@@ -164,12 +170,12 @@ class EntryRow extends StatelessWidget {
                         text: ' $detail',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: muted,
+                          color: detailColor ?? muted,
                         ),
                       ),
                     if (isDone)
                       TextSpan(
-                        text: ' · Done',
+                        text: ' • Done',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: muted,
@@ -200,57 +206,60 @@ class EntryRow extends StatelessWidget {
             ],
           ),
         ),
-        const Gap(12),
-        Expanded(
-          flex: 4,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  room.replaceAll(', ', ',\n'),
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: AppPalette.textPrimary(context),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (facultyLabel.isNotEmpty || consumed.isNotEmpty) ...[
-                const Gap(2),
-                _fit(
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        if (facultyLabel.isNotEmpty)
-                          TextSpan(
-                            text: facultyLabel,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppPalette.textPrimary(context),
-                            ),
-                          ),
-                        if (consumed.isNotEmpty)
-                          TextSpan(
-                            text: '${facultyLabel.isEmpty ? '' : ' '}$consumed',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppPalette.textSecondary(context),
-                            ),
-                          ),
-                      ],
-                    ),
+        if ('$room$facultyLabel$consumed'.isNotEmpty) ...[
+          const Gap(12),
+          Expanded(
+            flex: 4,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    room.replaceAll(', ', ',\n'),
                     textAlign: TextAlign.right,
-                    maxLines: singleLine ? 1 : null,
+                    style: TextStyle(
+                      color: AppPalette.textPrimary(context),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
+                if (facultyLabel.isNotEmpty || consumed.isNotEmpty) ...[
+                  const Gap(2),
+                  _fit(
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          if (facultyLabel.isNotEmpty)
+                            TextSpan(
+                              text: facultyLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppPalette.textPrimary(context),
+                              ),
+                            ),
+                          if (consumed.isNotEmpty)
+                            TextSpan(
+                              text:
+                                  '${facultyLabel.isEmpty ? '' : ' '}$consumed',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppPalette.textSecondary(context),
+                              ),
+                            ),
+                        ],
+                      ),
+                      textAlign: TextAlign.right,
+                      maxLines: singleLine ? 1 : null,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

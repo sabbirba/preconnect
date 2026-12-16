@@ -90,7 +90,6 @@ class SemesterSessionSelector extends StatelessWidget {
           return AppSelectChip(
             icon: Icons.filter_list_rounded,
             selected: selected,
-            compact: true,
             showArrow: false,
             showBorder: false,
             onTap: () async {
@@ -109,7 +108,6 @@ class SemesterSessionSelector extends StatelessWidget {
           label: current.description,
           options: _options,
           selectedValue: selectedId,
-          compact: true,
           showBorder: false,
           showArrow: true,
           selected: selected,

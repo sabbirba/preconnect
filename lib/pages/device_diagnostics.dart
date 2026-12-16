@@ -275,7 +275,7 @@ class _DeviceDiagnosticsPageState extends State<DeviceDiagnosticsPage> {
         addRow('Operating System', _deviceInfo['Platform']);
       }
       addRow('Brand / Maker', _deviceInfo['Brand']);
-      addRow('SDK version', _deviceInfo['SDK Level']);
+      addRow('SDK Version', _deviceInfo['SDK Level']);
       addRow('Physical Hardware', _deviceInfo['Physical Device']);
       addRow('Device Build ID', _deviceInfo['Device ID']);
       addRow('OS Codename', _deviceInfo['OS Codename']);

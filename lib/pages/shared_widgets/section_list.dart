@@ -13,7 +13,7 @@ class AppEmptyCard extends StatelessWidget {
       decoration: AppGlass.decorate(
         context,
         BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(kControlRadius),
           color: AppPalette.card(context).withValues(alpha: 0.35),
           border: Border.all(
             color: AppPalette.textSecondary(context).withValues(alpha: 0.22),

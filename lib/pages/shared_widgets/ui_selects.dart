@@ -8,8 +8,6 @@ class AppSelectChip extends StatelessWidget {
     this.selected = false,
     this.onTap,
     this.showArrow = true,
-    this.compact = false,
-    this.borderRadius = 18,
     this.showBorder = true,
     this.tooltip,
   });
@@ -20,8 +18,6 @@ class AppSelectChip extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
   final bool showArrow;
-  final bool compact;
-  final double borderRadius;
   final bool showBorder;
 
   @override
@@ -30,14 +26,11 @@ class AppSelectChip extends StatelessWidget {
     final primaryColor = selected ? AppPalette.primary : textSecondary;
     final backgroundColor = Colors.transparent;
     final borderColor = selected
-        ? AppPalette.primary.withValues(alpha: compact ? 0.45 : 0.70)
+        ? AppPalette.primary.withValues(alpha: 0.7)
         : textSecondary.withValues(alpha: 0.26);
-    final horizontalPadding = compact ? 11.0 : 14.0;
-    final verticalPadding = compact ? 8.0 : 9.0;
-    final resolvedRadius = compact ? 14.0 : borderRadius;
     final labelStyle = TextStyle(
       color: AppPalette.textPrimary(context),
-      fontSize: compact ? 12 : 13,
+      fontSize: 13,
       fontWeight: FontWeight.w700,
     );
 
@@ -62,24 +55,20 @@ class AppSelectChip extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(resolvedRadius),
+      borderRadius: BorderRadius.circular(kControlRadius),
       child: Container(
-        margin: compact ? null : const EdgeInsets.only(left: 8),
-        padding: EdgeInsets.symmetric(
-          horizontal: horizontalPadding,
-          vertical: verticalPadding,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: AppGlass.enabled
             ? BoxDecoration(
                 color: AppGlass.fill(context),
-                borderRadius: BorderRadius.circular(resolvedRadius),
+                borderRadius: BorderRadius.circular(kControlRadius),
                 border: selected
                     ? Border.all(color: borderColor)
                     : Border.fromBorderSide(AppGlass.edge(context)),
               )
             : BoxDecoration(
                 color: backgroundColor,
-                borderRadius: BorderRadius.circular(resolvedRadius),
+                borderRadius: BorderRadius.circular(kControlRadius),
                 border: showBorder ? Border.all(color: borderColor) : null,
               ),
         child: FittedBox(
@@ -91,19 +80,17 @@ class AppSelectChip extends StatelessWidget {
               if (icon != null) ...[
                 AppIcon(
                   icon,
-                  size: label == null
-                      ? (compact ? 22 : 24)
-                      : (compact ? 15 : 16),
+                  size: label == null ? 22 : 16,
                   color: primaryColor,
                 ),
                 if (label != null || showArrow) const Gap(6),
               ],
               if (label != null) Text(label!, style: labelStyle),
               if (showArrow) ...[
-                if (label != null) Gap(compact ? 4 : 6),
+                if (label != null) const Gap(4),
                 AppIcon(
                   Icons.expand_more_rounded,
-                  size: compact ? 16 : 18,
+                  size: 16,
                   color: primaryColor,
                 ),
               ],
@@ -127,7 +114,7 @@ class AppSegments<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onSelected;
 
-  static const double _height = 40;
+  static const double _height = 44;
 
   @override
   Widget build(BuildContext context) {
@@ -237,9 +224,7 @@ class AppChipRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _ChipFlow(
-      children: [
-        for (final child in children) SizedBox(height: 40, child: child),
-      ],
+      children: [for (final child in children) AppControl(child: child)],
     );
   }
 }
@@ -258,7 +243,7 @@ class _RenderChipFlow extends RenderBox
         ContainerRenderObjectMixin<RenderBox, _ChipFlowData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ChipFlowData> {
   static const double _gap = 8;
-  static const double _height = 40;
+  static const double _height = 44;
 
   @override
   void setupParentData(RenderBox child) {
@@ -366,8 +351,6 @@ class AppSelectDropdownChip<T> extends StatelessWidget {
     this.subtitle,
     this.icon,
     this.selected = false,
-    this.compact = false,
-    this.borderRadius = 18,
     this.showArrow = true,
     this.showBorder = true,
   });
@@ -380,8 +363,6 @@ class AppSelectDropdownChip<T> extends StatelessWidget {
   final T? selectedValue;
   final ValueChanged<T> onSelected;
   final bool selected;
-  final bool compact;
-  final double borderRadius;
   final bool showArrow;
   final bool showBorder;
 
@@ -409,8 +390,6 @@ class AppSelectDropdownChip<T> extends StatelessWidget {
         label: label,
         icon: icon,
         selected: selected,
-        compact: compact,
-        borderRadius: borderRadius,
         showArrow: showArrow,
         showBorder: showBorder,
         onTap: () async {
@@ -564,8 +543,6 @@ class AppSearchField extends StatelessWidget {
     this.query = '',
     this.onClear,
     this.autofocus = false,
-    this.borderRadius = 12,
-    this.contentPadding,
     this.keySuffix,
   });
 
@@ -574,48 +551,25 @@ class AppSearchField extends StatelessWidget {
   final String query;
   final VoidCallback? onClear;
   final bool autofocus;
-  final double borderRadius;
-  final EdgeInsetsGeometry? contentPadding;
   final String? keySuffix;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final hintColor = scheme.onSurface.withValues(alpha: 0.64);
-    final textColor = scheme.onSurface;
-    final borderColor = scheme.onSurface.withValues(alpha: 0.24);
+    final secondary = AppPalette.textSecondary(context);
     return TextField(
       controller: controller,
       autofocus: autofocus,
-      style: TextStyle(color: textColor),
       textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
+      decoration: appInputDecoration(
+        context,
         hintText: hintText,
-        hintStyle: TextStyle(color: hintColor),
-        prefixIcon: AppIcon(Icons.search, color: hintColor),
+        prefixIcon: AppIcon(Icons.search, color: secondary),
         suffixIcon: query.trim().isEmpty
             ? null
             : IconButton(
                 onPressed: onClear ?? controller.clear,
-                icon: AppIcon(Icons.close, color: hintColor),
+                icon: AppIcon(Icons.close, color: secondary),
               ),
-        isDense: true,
-        contentPadding: contentPadding,
-        filled: AppGlass.enabled ? true : null,
-        fillColor: AppGlass.enabled ? AppGlass.fill(context) : null,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(borderRadius),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(borderRadius),
-          borderSide: AppGlass.enabled
-              ? AppGlass.edge(context)
-              : BorderSide(color: borderColor),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(borderRadius),
-          borderSide: BorderSide(color: scheme.primary),
-        ),
       ),
     );
   }

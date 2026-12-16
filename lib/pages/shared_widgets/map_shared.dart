@@ -279,41 +279,13 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
             fontWeight: FontWeight.w500,
           );
 
-          Widget actionRow({
-            required IconData icon,
-            required String label,
-            required VoidCallback onTap,
-          }) => InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  AppIcon(icon, size: 18, color: AppPalette.primary),
-                  const Gap(10),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-
-          Widget emailRow(String email) => actionRow(
+          Widget emailRow(String email) => AppLinkRow(
             icon: Icons.mail_outline_rounded,
             label: email,
             onTap: () => openMailComposer(email),
           );
 
-          Widget phoneRow(String phone) => actionRow(
+          Widget phoneRow(String phone) => AppLinkRow(
             icon: Icons.phone_outlined,
             label: formatCampusPhone(phone),
             onTap: () async {
@@ -427,7 +399,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                 sectionTitle('Emergency Contacts'),
                 for (final item in mapData.emergencyContacts)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: AppCard(
                       padding: EdgeInsets.fromLTRB(
                         14,
@@ -479,7 +451,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                 sectionTitle('General Contacts'),
                 for (final office in mapData.offices)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: AppCard(
                       padding: EdgeInsets.fromLTRB(
                         14,

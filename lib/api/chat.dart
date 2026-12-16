@@ -961,7 +961,7 @@ class ChatService {
         _roomTopics[room.id] = [
           if (type.isNotEmpty) '${type[0].toUpperCase()}${type.substring(1)}',
           post?.getStringValue('category').trim() ?? '',
-        ].where((v) => v.isNotEmpty).join(' · ');
+        ].where((v) => v.isNotEmpty).join(' • ');
       }
     }
     if (cached != null) return cached;
@@ -1197,9 +1197,9 @@ class ChatService {
             : error.statusCode == 400
             ? _serverMessage(
                 error.response['message'],
-                'Message could not be sent.',
+                'Could not send the message.',
               )
-            : 'Message could not be sent. Check your connection.',
+            : 'Could not send the message. Check your connection.',
       );
     }
   }

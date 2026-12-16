@@ -65,7 +65,7 @@ class CourseTile extends StatelessWidget {
                                 child: Padding(
                                   padding: const EdgeInsets.only(left: 4),
                                   child: Tooltip(
-                                    message: isPinned ? 'Unpin' : 'Pin to top',
+                                    message: isPinned ? 'Unpin' : 'Pin to Top',
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(999),
                                       onTap: onTogglePin,
@@ -120,7 +120,7 @@ class CourseTile extends StatelessWidget {
                   ),
                   const Gap(2),
                   Text(
-                    isMandatory ? 'Required' : 'Optional',
+                    isMandatory ? 'Required' : 'Elective',
                     style: TextStyle(
                       color: isMandatory
                           ? AppPalette.warning
@@ -185,26 +185,7 @@ class CourseRow extends StatelessWidget {
         SectionBadge(label: badge, color: badgeColor, size: 40, fontSize: 13),
         const Gap(12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                code,
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (title.isNotEmpty) ...[
-                const Gap(2),
-                Text(
-                  displayTitle(title),
-                  style: TextStyle(color: secondary, fontSize: 11),
-                ),
-              ],
-            ],
-          ),
+          child: AppTitleText(title: code, subtitle: displayTitle(title)),
         ),
         const Gap(12),
         SizedBox(

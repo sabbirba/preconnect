@@ -141,7 +141,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   static Future<String?> _signIn(String code, String? verifier) async {
-    const failed = 'Sign-in failed. Please try again.';
+    const failed = 'Sign-in failed. Try again.';
     if (verifier == null || verifier.isEmpty) return failed;
     final exchange = OAuthCodeExchange();
     final AuthTokens tokens;

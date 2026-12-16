@@ -189,7 +189,7 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
                   const Gap(12),
                   for (final item in dateItems)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: _CalendarCard(
                         item: item,
                         isHighlighted:
@@ -489,7 +489,7 @@ class _CalendarCard extends StatelessWidget {
     if (item.startDate.isNotEmpty &&
         item.endDate.isNotEmpty &&
         item.startDate == item.endDate) {
-      return 'All day';
+      return 'All Day';
     }
     if (item.startDate.isNotEmpty &&
         item.endDate.isNotEmpty &&

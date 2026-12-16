@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:gap/gap.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 
 class ExamCountdownCard extends StatefulWidget {
@@ -68,28 +67,7 @@ class _ExamCountdownCardState extends State<ExamCountdownCard> {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          color: AppPalette.textPrimary(context),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const Gap(2),
-                      Text(
-                        dateTimeLabel,
-                        style: TextStyle(
-                          color: AppPalette.textSecondary(context),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: AppTitleText(title: title, subtitle: dateTimeLabel),
                 ),
                 CountdownDigital(remaining: remaining),
               ],

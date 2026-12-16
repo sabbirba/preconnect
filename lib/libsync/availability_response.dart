@@ -4,7 +4,7 @@ class AvailabilityException implements Exception {
   const AvailabilityException(this.message);
 
   static const defaultMessage =
-      'Unable to load library availability right now. Please try again shortly.';
+      'Could not load library availability right now. Try again shortly.';
 
   final String message;
 

@@ -267,14 +267,14 @@ class _ExamScheduleState extends State<ExamSchedule>
           if (examData == null) {
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
-              message: 'No exam data available',
+              message: 'No exams available.',
             );
           }
 
           if (examData.sections.isEmpty) {
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
-              message: 'No exam data available',
+              message: 'No exams available.',
             );
           }
 
@@ -305,8 +305,8 @@ class _ExamScheduleState extends State<ExamSchedule>
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
               message: hasAnyExamData
-                  ? 'No exam found'
-                  : 'No exam data available',
+                  ? 'No exams found.'
+                  : 'No exams available.',
             );
           }
 

@@ -251,7 +251,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
             emptyMessage: 'You have no posts yet.',
             title: (post) => post.title,
             subtitle: (post) =>
-                '${post.found ? 'Found' : 'Lost'} · ${_whenLabel(post.when)}',
+                '${post.found ? 'Found' : 'Lost'} • ${_whenLabel(post.when)}',
             closed: (post) => post.resolved,
             closedLabel: 'Resolved',
             doneLabel: _resolveLabel,
@@ -449,7 +449,7 @@ class _PostCard extends StatelessWidget {
                     const Gap(6),
                     Text(
                       match
-                          ? 'Match For You'
+                          ? 'Match for You'
                           : post.found
                           ? 'Found'
                           : 'Lost',
@@ -505,12 +505,9 @@ class _PostCard extends StatelessWidget {
                   const Gap(12),
                   SizedBox(
                     width: double.infinity,
-                    child: AppActionButton(
+                    child: AppActionButton.filled(
                       label: hasChat ? 'Open Chat' : 'Message',
                       icon: Icons.chat_bubble_outline_rounded,
-                      outlined: false,
-                      backgroundColor: AppPalette.primary,
-                      foregroundColor: Colors.white,
                       isLoading: busy,
                       onPressed: onMessage,
                     ),
@@ -734,12 +731,7 @@ class _PostSheetState extends State<_PostSheet> {
     textInputAction: maxLines > 1
         ? TextInputAction.newline
         : TextInputAction.next,
-    decoration: appInputDecoration(
-      context,
-      labelText: label,
-      hintText: hint,
-      borderRadius: 14,
-    ),
+    decoration: appInputDecoration(context, labelText: label, hintText: hint),
   );
 
   @override
@@ -764,7 +756,6 @@ class _PostSheetState extends State<_PostSheet> {
             icon: category == null
                 ? Icons.category_outlined
                 : lostFoundIcon(category),
-            borderRadius: 14,
             onPressed: _pickCategory,
           ),
         ),
@@ -777,7 +768,6 @@ class _PostSheetState extends State<_PostSheet> {
               child: AppActionButton(
                 label: _dayLabel(_when),
                 icon: Icons.event_rounded,
-                borderRadius: 14,
                 onPressed: _pickDate,
               ),
             ),
@@ -786,7 +776,6 @@ class _PostSheetState extends State<_PostSheet> {
               child: AppActionButton(
                 label: AppTime.formatDateTime(_when),
                 icon: Icons.schedule_rounded,
-                borderRadius: 14,
                 onPressed: _pickTime,
               ),
             ),
@@ -800,7 +789,7 @@ class _PostSheetState extends State<_PostSheet> {
           _details,
           'Details',
           hint: _found && category == 'ID Card'
-              ? 'Name and student ID on the card'
+              ? 'Name and Student ID on the Card'
               : null,
           maxLines: 5,
           maxLength: 500,
@@ -819,7 +808,6 @@ class _PostSheetState extends State<_PostSheet> {
                 child: AppActionButton(
                   label: 'Camera',
                   icon: Icons.photo_camera_outlined,
-                  borderRadius: 14,
                   onPressed: () => _addPhotos(ImageSource.camera),
                 ),
               ),
@@ -828,7 +816,6 @@ class _PostSheetState extends State<_PostSheet> {
                 child: AppActionButton(
                   label: 'Gallery',
                   icon: Icons.photo_library_outlined,
-                  borderRadius: 14,
                   onPressed: () => _addPhotos(ImageSource.gallery),
                 ),
               ),
@@ -837,21 +824,18 @@ class _PostSheetState extends State<_PostSheet> {
         ],
         if (_found) ...[
           const Gap(12),
-          AppActionCard(
+          ActionBannerCard(
             title: 'Hide Details',
             subtitle: 'The owner proves it in chat',
-            leadingIcon: Icons.lock_outline_rounded,
+            icon: Icons.lock_outline_rounded,
             trailing: PickTick(selected: _private),
             onTap: () => setState(() => _private = !_private),
           ),
         ],
         const Gap(16),
-        AppActionButton(
+        AppActionButton.filled(
           label: 'Post',
           icon: Icons.send_rounded,
-          outlined: false,
-          backgroundColor: AppPalette.primary,
-          foregroundColor: Colors.white,
           isLoading: _busy,
           onPressed: _submit,
         ),

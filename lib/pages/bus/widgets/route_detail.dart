@@ -65,7 +65,7 @@ class _BusRouteDetailPageState extends State<BusRouteDetailPage> {
               padding: const EdgeInsets.only(bottom: 12),
               child: AppEmptyState(
                 icon: Icons.wifi_off_rounded,
-                message: 'Unable to load live bus data right now.',
+                message: 'Could not load live bus data.',
                 action: AppActionButton(
                   onPressed: _BusLive.reconnect,
                   icon: Icons.sync_rounded,
@@ -119,7 +119,7 @@ class _RouteGoogleMapsLink extends StatelessWidget {
 Future<bool> _openRouteInGoogleMaps(double latitude, double longitude) =>
     openExternalUrl(
       'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
-      failureMessage: 'Unable to open Google Maps.',
+      failureMessage: 'Could not open Google Maps.',
     );
 
 class _RouteLiveMapCard extends StatelessWidget {
@@ -212,12 +212,7 @@ class _RouteActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: AppActionButton(
-        onPressed: onPressed,
-        label: label,
-        borderRadius: 14,
-        padding: const EdgeInsets.symmetric(vertical: 14),
-      ),
+      child: AppActionButton(onPressed: onPressed, label: label),
     );
   }
 }
@@ -656,7 +651,7 @@ class _RouteStopTimelineTile extends StatelessWidget {
                   if (stop.times.isNotEmpty) ...[
                     const Gap(4),
                     Text(
-                      stop.times.join('  •  '),
+                      stop.times.join(' • '),
                       style: TextStyle(
                         color: textSecondary,
                         fontSize: 13,

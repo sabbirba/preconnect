@@ -101,4 +101,14 @@ void main() {
       expect(uri.queryParameters['code_challenge'], 'abc');
     });
   });
+
+  test('errors read as plain sentences', () {
+    const offline = 'Could not connect. Check your internet connection.';
+    expect(errorText(Exception('Could not sign in')), 'Could not sign in.');
+    expect(errorText(StateError('Sign in again.')), 'Sign in again.');
+    expect(errorText('SocketException: Failed host lookup'), offline);
+    for (final raw in [null, '', 'Exception: {"code": 500}']) {
+      expect(errorText(raw), 'Something went wrong. Try again.');
+    }
+  });
 }

@@ -288,7 +288,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining('Sunday · Monday', findRichText: true),
+          find.textContaining('Sunday • Monday', findRichText: true),
           matching ? findsNWidgets(2) : findsNothing,
         );
         await tester.tap(find.byTooltip('Add Classes').first);

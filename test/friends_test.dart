@@ -67,7 +67,7 @@ void main() {
 
     expect(find.text('Schedule Added'), findsOneWidget);
     expect(find.text('Test Student A'), findsOneWidget);
-    expect(find.text('No schedule shared'), findsOneWidget);
+    expect(find.text('No Schedule Shared'), findsOneWidget);
     expect(find.text('T'), findsOneWidget);
     expect(find.text('Scan Another'), findsNothing);
 

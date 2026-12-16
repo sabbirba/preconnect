@@ -42,11 +42,11 @@ Future<void> openCachedPdf(
       await file.copy(named.path);
     }
     if (!await NativeFile.open(named.path) && context.mounted) {
-      showAppBanner('No app could open this PDF.');
+      showAppBanner('No app found to open this PDF.');
     }
   } catch (_) {
     if (context.mounted) {
-      showAppBanner('The PDF could not be opened.');
+      showAppBanner('Could not open the PDF.');
     }
   }
 }
@@ -108,7 +108,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
     } on ChatException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Materials could not be loaded.');
+      if (mounted) setState(() => _error = 'Could not load materials.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -284,14 +284,12 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
         ),
       ];
     }
-    final textSecondary = AppPalette.textSecondary(context);
     return [
       for (final entry in courses.entries) ...[
-        AppActionCard(
+        ActionBannerCard(
           title: entry.key,
           subtitle: _courseSubtitle(entry.key),
-          leadingIcon: Icons.folder_outlined,
-          trailing: AppIcon(Icons.chevron_right_rounded, color: textSecondary),
+          icon: Icons.folder_outlined,
           onTap: () => _openCourse(entry.key),
         ),
         const Gap(12),
@@ -341,7 +339,6 @@ class _MaterialTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textSecondary = AppPalette.textSecondary(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -364,24 +361,11 @@ class _MaterialTile extends StatelessWidget {
               ),
               const Gap(10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      material.name,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppPalette.textPrimary(context),
-                      ),
-                    ),
-                    const Gap(2),
-                    Text(
-                      '${formatFileSize(material.size)} · '
+                child: AppTitleText(
+                  title: material.name,
+                  subtitle:
+                      '${formatFileSize(material.size)} • '
                       '${AppTime.formatDayMonth(material.created.toLocal())}',
-                      style: TextStyle(fontSize: 12, color: textSecondary),
-                    ),
-                  ],
                 ),
               ),
               AppSelectChip(
@@ -390,7 +374,6 @@ class _MaterialTile extends StatelessWidget {
                     : Icons.thumb_up_outlined,
                 label: '${material.helpful}',
                 selected: helpful,
-                compact: true,
                 showArrow: false,
                 showBorder: false,
                 onTap: onHelpful,

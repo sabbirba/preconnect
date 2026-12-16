@@ -84,7 +84,7 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
       options: const [
         AppSelectOption(value: _CourseFilter.all, label: 'All Courses'),
         AppSelectOption(value: _CourseFilter.required, label: 'Required Only'),
-        AppSelectOption(value: _CourseFilter.optional, label: 'Optional Only'),
+        AppSelectOption(value: _CourseFilter.optional, label: 'Elective Only'),
       ],
       selectedValue: _filter,
     );
@@ -104,7 +104,7 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
     return switch (_filter) {
       _CourseFilter.all => 'No courses found for this section.',
       _CourseFilter.required => 'No required courses found for this section.',
-      _CourseFilter.optional => 'No optional courses found for this section.',
+      _CourseFilter.optional => 'No elective courses found for this section.',
     };
   }
 
@@ -153,7 +153,6 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
             icon: Icons.filter_list_rounded,
             tooltip: 'Filter',
             selected: _filter != _CourseFilter.all,
-            compact: true,
             showArrow: false,
             showBorder: false,
             onTap: () => _pickFilter(chipContext),
@@ -179,13 +178,13 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
           final String? statusLabel;
           final Color? statusColor;
           if (takingNow) {
-            statusLabel = isFailed ? 'This semester (Retake)' : 'This semester';
+            statusLabel = isFailed ? 'This Semester (Retake)' : 'This Semester';
             statusColor = AppPalette.primary;
           } else if (done && gradeLabel == null) {
             statusLabel = 'Completed';
             statusColor = AppPalette.accent;
           } else if (isFailed) {
-            statusLabel = 'Retake needed';
+            statusLabel = 'Retake Needed';
             statusColor = AppPalette.danger;
           } else {
             statusLabel = null;

@@ -233,7 +233,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
     if (seat == null) return 'Section $id';
     final initial = seat.facultyInitial.trim();
     return '${seat.courseCode} - ${seat.sectionName}'
-        '${initial.isEmpty ? '' : ' · $initial'}';
+        '${initial.isEmpty ? '' : ' • $initial'}';
   }
 
   bool _matchesQuery(SwapPost post) {
@@ -524,7 +524,7 @@ class _SwapCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                match ? 'Match For You' : 'Offering',
+                match ? 'Match for You' : 'Offering',
                 style: match ? label.copyWith(color: AppPalette.accent) : label,
               ),
               if (!post.confirmed)
@@ -578,12 +578,7 @@ class _SwapCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final (text, mine) in wants)
-                AppSelectChip(
-                  label: text,
-                  selected: mine,
-                  compact: true,
-                  showArrow: false,
-                ),
+                AppSelectChip(label: text, selected: mine, showArrow: false),
             ],
           ),
           if (seat != null) ...[
@@ -621,12 +616,9 @@ class _SwapCard extends StatelessWidget {
           const Gap(12),
           SizedBox(
             width: double.infinity,
-            child: AppActionButton(
+            child: AppActionButton.filled(
               label: hasChat ? 'Open Chat' : 'Request Swap',
               icon: Icons.chat_bubble_outline_rounded,
-              outlined: false,
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
               isLoading: busy,
               onPressed: onRequest,
             ),
@@ -759,7 +751,7 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
         _card(offer, true, () => setState(() => _pickingOther = true)),
       if (!_pickingOther)
         AppActionButton(
-          label: picked ? 'Pick A Different Section' : 'Pick Another Section',
+          label: picked ? 'Pick a Different Section' : 'Pick Another Section',
           icon: Icons.search_rounded,
           onPressed: () => setState(() => _pickingOther = true),
         )
@@ -826,7 +818,7 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
   }
 
   Widget _card(_SwapPick pick, bool selected, VoidCallback? onTap) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: 12),
     child: Opacity(
       opacity: onTap == null ? 0.4 : 1,
       child: _SwapPickCard(
@@ -912,12 +904,9 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
             _card(_wantPick(id), true, () => _toggleWant(id)),
           if (_wants.isNotEmpty) ...[
             const Gap(4),
-            AppActionButton(
+            AppActionButton.filled(
               label: 'Post Swap',
               icon: Icons.swap_horiz_rounded,
-              outlined: false,
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
               isLoading: _busy,
               onPressed: _post,
             ),

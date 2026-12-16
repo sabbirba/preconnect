@@ -1073,19 +1073,19 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
     if (isMidWeek && isFinalWeek) {
       return const _ExamWeekStatus(
         isActive: true,
-        subtitle: 'No class today, exam week running.',
+        subtitle: 'Exam week is running',
       );
     }
     if (isMidWeek) {
       return const _ExamWeekStatus(
         isActive: true,
-        subtitle: 'No class today, mid exam week running.',
+        subtitle: 'Midterm week is running',
       );
     }
     if (isFinalWeek) {
       return const _ExamWeekStatus(
         isActive: true,
-        subtitle: 'No class today, final exam week running.',
+        subtitle: 'Final week is running',
       );
     }
     return const _ExamWeekStatus(isActive: false, subtitle: '');

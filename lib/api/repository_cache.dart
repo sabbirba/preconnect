@@ -74,6 +74,20 @@ class RepositoryCache {
     return _store.remove(key);
   }
 
+  Future<T?> _decodeOr<S, T>(
+    S? stored,
+    bool fromFetch,
+    Future<T?> Function() onCacheMiss,
+    T? Function(S value) decoder,
+  ) async {
+    if (stored != null) {
+      try {
+        return decoder(stored);
+      } catch (_) {}
+    }
+    return fromFetch ? null : onCacheMiss();
+  }
+
   Future<T?> readStringWithFallback<T>({
     required String key,
     required bool fromFetch,
@@ -81,16 +95,12 @@ class RepositoryCache {
     required T? Function(String value) decoder,
   }) async {
     final stored = await readString(key);
-    if (stored == null || stored.isEmpty) {
-      if (fromFetch) return null;
-      return onCacheMiss();
-    }
-    try {
-      return decoder(stored);
-    } catch (_) {
-      if (fromFetch) return null;
-      return onCacheMiss();
-    }
+    return _decodeOr(
+      stored == null || stored.isEmpty ? null : stored,
+      fromFetch,
+      onCacheMiss,
+      decoder,
+    );
   }
 
   Future<T?> readStringMapWithFallback<T>({
@@ -100,19 +110,12 @@ class RepositoryCache {
     required T? Function(Map<String, String?> value) decoder,
   }) async {
     final stored = await readStringMap(keys);
-    final hasValues = stored.values.any(
-      (value) => value != null && value.isNotEmpty,
+    return _decodeOr(
+      stored.values.any((value) => value?.isNotEmpty ?? false) ? stored : null,
+      fromFetch,
+      onCacheMiss,
+      decoder,
     );
-    if (!hasValues) {
-      if (fromFetch) return null;
-      return onCacheMiss();
-    }
-    try {
-      return decoder(stored);
-    } catch (_) {
-      if (fromFetch) return null;
-      return onCacheMiss();
-    }
   }
 
   Future<T?> readJsonMapWithFallback<T>({
@@ -120,17 +123,6 @@ class RepositoryCache {
     required bool fromFetch,
     required T? Function(Map<String, dynamic> value) decoder,
     required Future<T?> Function() onCacheMiss,
-  }) async {
-    final stored = await readJsonMap(key);
-    if (stored == null) {
-      if (fromFetch) return null;
-      return onCacheMiss();
-    }
-    try {
-      return decoder(stored);
-    } catch (_) {
-      if (fromFetch) return null;
-      return onCacheMiss();
-    }
-  }
+  }) async =>
+      _decodeOr(await readJsonMap(key), fromFetch, onCacheMiss, decoder);
 }

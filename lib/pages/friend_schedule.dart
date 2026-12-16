@@ -151,7 +151,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       final value = await pickQrFromSystemImage();
       if (value == null || value.trim().isEmpty) {
         if (!mounted) return;
-        showAppBanner('No QR code found in image');
+        showAppBanner('No QR code found in the image.');
         return;
       }
       try {
@@ -166,9 +166,9 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           ),
         );
       } on FormatException {
-        showAppBanner('Invalid friend schedule code');
+        showAppBanner('This schedule code is not valid.');
       } catch (_) {
-        showAppBanner('Could not save friend schedule');
+        showAppBanner('Could not save the schedule.');
       }
     } finally {
       if (mounted) {
@@ -220,7 +220,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       final snapshot = await _store.loadSnapshot();
       if (snapshot.encodedSchedules.isEmpty) {
         if (!mounted) return;
-        showAppBanner('No friend schedule to export');
+        showAppBanner('No friend schedules to export.');
         return;
       }
       final exportJson = {
@@ -240,7 +240,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           fileName: 'friends_export.txt',
         );
         if (!mounted) return;
-        showAppBanner('Export complete');
+        showAppBanner('Friends exported.');
         return;
       }
 
@@ -255,7 +255,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
         ),
       );
     } catch (_) {
-      showAppBanner('Failed to export friends');
+      showAppBanner('Could not export friends.');
     }
   }
 
@@ -267,7 +267,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       context,
       icon: Icons.delete_outline_rounded,
       title: 'Remove Friend Schedule?',
-      message: 'This will remove $displayName\'s schedule.',
+      message: 'This removes $displayName\'s schedule.',
       confirmLabel: 'Remove',
       confirmColor: AppPalette.danger,
       onConfirm: () async {
@@ -275,7 +275,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           await _store.removeByEncoded(item.encoded);
         } catch (_) {
           if (mounted) {
-            showAppBanner('Could not remove friend schedule');
+            showAppBanner('Could not remove the schedule.');
           }
           rethrow;
         }
@@ -317,7 +317,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
         _applyMetadataToDecodedSchedules();
       });
     } catch (_) {
-      showAppBanner('Could not update favorite');
+      showAppBanner('Could not update the favorite.');
     }
   }
 
@@ -341,9 +341,8 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
               decoration: appInputDecoration(
                 context,
                 hintText: item.friend.name.isEmpty
-                    ? 'Enter nickname'
+                    ? 'Nickname'
                     : item.friend.name,
-                borderRadius: 14,
               ),
             ),
             const Gap(16),
@@ -358,11 +357,10 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                 ),
                 const Gap(12),
                 Expanded(
-                  child: AppActionButton(
+                  child: AppActionButton.filled(
                     onPressed: () =>
                         Navigator.pop(sheetContext, controller.text.trim()),
                     label: 'Save',
-                    outlined: false,
                   ),
                 ),
               ],
@@ -390,7 +388,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       });
     } catch (_) {
       if (!mounted) return null;
-      showAppBanner('Could not update nickname');
+      showAppBanner('Could not update the nickname.');
       return null;
     }
     return newMetadata.nickname?.trim().isNotEmpty == true
@@ -478,9 +476,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                         final isLoggedIn = await AuthService().isLoggedIn();
                         if (!context.mounted) return;
                         if (!isLoggedIn) {
-                          showAppBanner(
-                            'Please log in to share your schedule.',
-                          );
+                          showAppBanner('Sign in to share your schedule.');
                           return;
                         }
                         if (!context.mounted) return;
@@ -505,11 +501,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
             AppSearchField(
               controller: _searchController,
               query: _searchQuery,
-              borderRadius: 14,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
               keySuffix: 'friend-schedule',
             ),
             const Gap(12),
@@ -517,14 +508,14 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           if (_filteredSchedules.isEmpty && decodedSchedules.isEmpty)
             const AppEmptyState(
               icon: Icons.people_outline_rounded,
-              title: 'No friend schedules yet.',
+              title: 'No Friend Schedules Yet',
               message: 'Scan a friend\'s QR code to add one.',
             )
           else if (_filteredSchedules.isEmpty && _searchQuery.isNotEmpty)
             AppCard(
               child: Center(
                 child: Text(
-                  'No friends match "$_searchQuery"',
+                  'No friends match your search.',
                   style: TextStyle(color: AppPalette.textSecondary(context)),
                 ),
               ),
@@ -532,14 +523,16 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           else
             ..._filteredSchedules.map(
               (item) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: AppSwipeDelete(
                   key: ValueKey('friend-${item.encoded.hashCode}'),
                   onDelete: () => _deleteFriendSchedule(item),
                   child: AppHoldMenu(
                     items: (_) => [
                       AppMenuItem(
-                        label: item.isFavorite ? 'Remove Favorite' : 'Favorite',
+                        label: item.isFavorite
+                            ? 'Remove from Favorites'
+                            : 'Add to Favorites',
                         icon: item.isFavorite
                             ? Icons.star_rounded
                             : Icons.star_outline_rounded,

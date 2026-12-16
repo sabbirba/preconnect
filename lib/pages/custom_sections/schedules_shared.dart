@@ -1,8 +1,7 @@
 import 'package:preconnect/model/custom_schedule.dart';
 import 'package:preconnect/model/section_info.dart';
+import 'package:preconnect/pages/shared_widgets/scroll_helper.dart';
 import 'package:preconnect/pages/ui_kit.dart';
-import 'package:preconnect/tools/ramadan.dart';
-import 'package:preconnect/tools/time_utils.dart';
 
 typedef CustomSchedulesDraft = ({
   String kind,
@@ -170,19 +169,17 @@ CustomSchedulesOccurrence? personalSchedulesNextOccurrenceRange({
   required bool isRamadan,
   required DateTime now,
 }) {
-  final targetWeekday = AppTime.weekdayFromName(day);
-  if (targetWeekday == null) return null;
-
-  final range = RamadanTiming.minutesRange(
-    startTime,
-    endTime,
+  final slot = weeklySlot(
+    day: day,
+    startTime: startTime,
+    endTime: endTime,
     isRamadan: isRamadan,
   );
-  if (range == null) return null;
-  final (startMinutes, endMinutes) = range;
+  if (slot == null) return null;
+  final (:weekday, start: startMinutes, end: endMinutes) = slot;
 
   final nowMinutes = now.hour * 60 + now.minute;
-  final dayDelta = (targetWeekday - now.weekday + 7) % 7;
+  final dayDelta = (weekday - now.weekday + 7) % 7;
   final daysAhead = dayDelta == 0 && nowMinutes > startMinutes ? 7 : dayDelta;
   DateTime at(int minutes) => DateTime(
     now.year,

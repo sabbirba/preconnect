@@ -85,7 +85,7 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
     if (success) {
       showAppBanner('Home screen widget prompt opened.');
     } else {
-      showAppBanner('Automatic pinning not supported on this launcher.');
+      showAppBanner('This launcher cannot add widgets automatically.');
     }
   }
 
@@ -124,13 +124,10 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
         _buildPreviewCard(textPrimary, textSecondary),
         const Gap(16),
         if (isAndroid && _isPinSupported) ...[
-          AppActionButton(
+          AppActionButton.filled(
             onPressed: _pinWidget,
             label: 'Add to Home Screen',
             icon: Icons.add_to_home_screen_rounded,
-            outlined: false,
-            backgroundColor: AppPalette.primary,
-            foregroundColor: Colors.white,
           ),
           const Gap(12),
         ],
@@ -138,23 +135,9 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Transparent Background',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: textPrimary,
-                      ),
-                    ),
-                    const Gap(2),
-                    Text(
-                      'Show the widget on your wallpaper with white text',
-                      style: TextStyle(fontSize: 12, color: textSecondary),
-                    ),
-                  ],
+                child: AppTitleText(
+                  title: 'Transparent Background',
+                  subtitle: 'Show the widget on your wallpaper with white text',
                 ),
               ),
               const Gap(12),
@@ -220,8 +203,8 @@ class _WidgetSetupSheetState extends State<WidgetSetupSheet> {
                     'Long press an empty area on your home screen until apps jiggle.',
                   ),
                   (
-                    'Tap the (+) Plus Button',
-                    'Tap the + button in the top corner of your screen.',
+                    'Tap the Plus Button',
+                    'Tap the plus button in the top corner of your screen.',
                   ),
                   (
                     'Add PreConnect Widget',

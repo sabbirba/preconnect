@@ -78,7 +78,7 @@ void main() {
 
   testWidgets('Optional Only hides required courses', (tester) async {
     await _openPage(tester, _info(mixed));
-    await _selectFilter(tester, 'Optional Only');
+    await _selectFilter(tester, 'Elective Only');
 
     expect(find.textContaining('OPT201'), findsOneWidget);
     expect(find.textContaining('REQ101'), findsNothing);
@@ -87,7 +87,7 @@ void main() {
 
   testWidgets('All Courses restores the full list', (tester) async {
     await _openPage(tester, _info(mixed));
-    await _selectFilter(tester, 'Optional Only');
+    await _selectFilter(tester, 'Elective Only');
     await _selectFilter(tester, 'All Courses');
 
     expect(find.textContaining('REQ101'), findsOneWidget);
@@ -98,11 +98,11 @@ void main() {
     tester,
   ) async {
     await _openPage(tester, _info(<String, bool>{'REQ101': true}));
-    await _selectFilter(tester, 'Optional Only');
+    await _selectFilter(tester, 'Elective Only');
 
     expect(find.textContaining('REQ101'), findsNothing);
     expect(
-      find.text('No optional courses found for this section.'),
+      find.text('No elective courses found for this section.'),
       findsOneWidget,
     );
   });

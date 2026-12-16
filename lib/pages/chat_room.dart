@@ -141,7 +141,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   String _headerSubtitle() {
     if (_room.kind == ChatRoomKind.swap) {
       final course = _room.title.replaceFirst(RegExp(r'\s*Swap$'), '');
-      return course.isEmpty ? 'Course Swap' : 'Course Swap · $course';
+      return course.isEmpty ? 'Course Swap' : 'Course Swap • $course';
     }
     if (_room.kind == ChatRoomKind.direct) {
       var topic = _chat.cachedTopic(_room.id);
@@ -154,7 +154,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         topic = [
           if (type == 'Lost' || type == 'Found') type,
           ?post?.category.trim(),
-        ].where((v) => v.isNotEmpty).join(' · ');
+        ].where((v) => v.isNotEmpty).join(' • ');
       }
       return topic;
     }
@@ -164,7 +164,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             .firstOrNull
             ?.memberCount ??
         _room.memberCount;
-    return countLabel(count, 'student');
+    return countLabel(count, 'Student');
   }
 
   int get _sectionDash =>
@@ -277,7 +277,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     } catch (_) {
       _loadFailed(
         _messages.isEmpty
-            ? 'Messages could not be loaded.'
+            ? 'Could not load messages.'
             : 'Offline. Showing stored data.',
       );
     } finally {
@@ -454,7 +454,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       });
       unawaited(_loadExtras(newer));
     } catch (_) {
-      showAppBanner('Newer messages could not load.');
+      showAppBanner('Could not load newer messages.');
     } finally {
       if (mounted) setState(() => _loadingNewer = false);
     }
@@ -580,7 +580,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _votes = current);
-      showAppBanner('Your vote could not be saved.');
+      showAppBanner('Could not save your vote.');
     }
   }
 
@@ -648,7 +648,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       unawaited(_loadExtras(older));
       _loadOlderIfAllHidden();
     } catch (_) {
-      showAppBanner('Older messages could not load.');
+      showAppBanner('Could not load older messages.');
     } finally {
       if (mounted) setState(() => _loadingOlder = false);
     }
@@ -778,7 +778,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
               showAppBanner(switch (error) {
                 ChatException(:final message) => message,
                 FormatException(:final message) => message,
-                _ => 'Message could not be sent.',
+                _ => 'Could not send the message.',
               });
             },
           ),
@@ -899,7 +899,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                       _setPin(
                         event == null
                             ? message.text
-                            : '${message.text} · ${eventWhen(event)}',
+                            : '${message.text} • ${eventWhen(event)}',
                       ),
                     );
                   }),
@@ -919,7 +919,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     try {
       await _chat.toggleReaction(message.id, emoji, _reactions);
     } catch (_) {
-      showAppBanner('Reaction could not be saved.');
+      showAppBanner('Could not save the reaction.');
     }
   }
 
@@ -942,7 +942,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
           } on ChatException catch (error) {
             showAppBanner(error.message);
           } catch (_) {
-            showAppBanner('Report could not be sent.');
+            showAppBanner('Could not send the report.');
           }
         },
       ),
@@ -953,7 +953,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     await showAppConfirmationWithActionDialog(
       context,
       icon: Icons.block_rounded,
-      title: 'Block Student',
+      title: 'Block Student?',
       message: 'You will no longer see messages from ${author.name}.',
       confirmLabel: 'Block',
       confirmColor: AppPalette.danger,
@@ -1097,7 +1097,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     return showAppConfirmationWithActionDialog(
       context,
       icon: Icons.delete_outline_rounded,
-      title: 'Unsend Message',
+      title: 'Unsend Message?',
       message: 'Remove this message for everyone in the room?',
       confirmLabel: 'Unsend',
       confirmColor: AppPalette.danger,
@@ -1116,7 +1116,9 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       if (!mounted) return;
       setState(() => _messages = before);
       showAppBanner(
-        error is ChatException ? error.message : 'Message could not be unsent.',
+        error is ChatException
+            ? error.message
+            : 'Could not unsend the message.',
       );
     }
   }
@@ -1125,7 +1127,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     return showAppConfirmationWithActionDialog(
       context,
       icon: Icons.push_pin_outlined,
-      title: 'Unpin Message',
+      title: 'Unpin Message?',
       message: 'Remove the pinned message for everyone in this section?',
       confirmLabel: 'Unpin',
       confirmColor: AppPalette.danger,
@@ -1443,84 +1445,86 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
 
   Widget _buildComposer() {
     final textSecondary = AppPalette.textSecondary(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_replyTo != null)
-            _ComposerBanner(
-              icon: Icons.reply_rounded,
-              label:
-                  'Replying to ${_replyTo!.author.name}: ${_replyTo!.text.isEmpty ? 'Photo' : _replyTo!.text}',
-              onClear: () => setState(() => _replyTo = null),
-            ),
-          if (_images.isNotEmpty)
-            AttachedPhotos(
-              images: _images,
-              onRemove: (index) => setState(
-                () => _images = <Uint8List>[..._images]..removeAt(index),
+    return TextFieldTapRegion(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_replyTo != null)
+              _ComposerBanner(
+                icon: Icons.reply_rounded,
+                label:
+                    'Replying to ${_replyTo!.author.name}: ${_replyTo!.text.isEmpty ? 'Photo' : _replyTo!.text}',
+                onClear: () => setState(() => _replyTo = null),
               ),
-            ),
-          if (_pdfs.isNotEmpty)
-            _AttachedFiles(
-              files: _pdfs,
-              onRemove: (index) => setState(
-                () => _pdfs = <_StagedPdf>[..._pdfs]..removeAt(index),
+            if (_images.isNotEmpty)
+              AttachedPhotos(
+                images: _images,
+                onRemove: (index) => setState(
+                  () => _images = <Uint8List>[..._images]..removeAt(index),
+                ),
               ),
-            ),
-          Row(
-            children: [
-              AppGlassIconButton(
-                icon: Icons.add_rounded,
-                tooltip: 'Share',
-                size: 40,
-                onTap: _coolingDown ? null : _showAttachMenu,
+            if (_pdfs.isNotEmpty)
+              _AttachedFiles(
+                files: _pdfs,
+                onRemove: (index) => setState(
+                  () => _pdfs = <_StagedPdf>[..._pdfs]..removeAt(index),
+                ),
               ),
-              const Gap(8),
-              Expanded(
-                child: CallbackShortcuts(
-                  bindings: <ShortcutActivator, VoidCallback>{
-                    const SingleActivator(LogicalKeyboardKey.enter): _send,
-                  },
-                  child: TextField(
-                    controller: _input,
-                    minLines: 1,
-                    maxLines: 5,
-                    maxLength: _chat.settings.value.maxTextLength,
-                    textCapitalization: TextCapitalization.sentences,
-                    spellCheckConfiguration: appSpellCheck,
-                    decoration: appInputDecoration(
-                      context,
-                      hintText: 'Message',
-                      borderRadius: 22,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
+            Row(
+              children: [
+                AppGlassIconButton(
+                  icon: Icons.add_rounded,
+                  tooltip: 'Share',
+                  size: 40,
+                  onTap: _coolingDown ? null : _showAttachMenu,
+                ),
+                const Gap(8),
+                Expanded(
+                  child: CallbackShortcuts(
+                    bindings: <ShortcutActivator, VoidCallback>{
+                      const SingleActivator(LogicalKeyboardKey.enter): _send,
+                    },
+                    child: TextField(
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 5,
+                      maxLength: _chat.settings.value.maxTextLength,
+                      textCapitalization: TextCapitalization.sentences,
+                      spellCheckConfiguration: appSpellCheck,
+                      decoration: appInputDecoration(
+                        context,
+                        hintText: 'Message',
+                        borderRadius: 22,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _input,
-                builder: (context, value, _) {
-                  final canSend = _canSend(value);
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: AppGlassIconButton(
-                      icon: Icons.send_rounded,
-                      tooltip: 'Send',
-                      size: 40,
-                      color: canSend ? AppPalette.primary : textSecondary,
-                      onTap: canSend ? _send : null,
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _input,
+                  builder: (context, value, _) {
+                    final canSend = _canSend(value);
+                    return Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: AppGlassIconButton(
+                        icon: Icons.send_rounded,
+                        tooltip: 'Send',
+                        size: 40,
+                        color: canSend ? AppPalette.primary : textSecondary,
+                        onTap: canSend ? _send : null,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1589,11 +1593,9 @@ class _ReportSheetState extends State<_ReportSheet> {
                     decoration: appInputDecoration(context, hintText: 'Reason'),
                   ),
                   const Gap(12),
-                  AppActionButton(
+                  AppActionButton.filled(
                     label: 'Report',
-                    outlined: false,
                     backgroundColor: AppPalette.danger,
-                    foregroundColor: Colors.white,
                     onPressed: (!enough || _busy)
                         ? null
                         : () async {
@@ -1717,7 +1719,7 @@ class _SearchSheetState extends State<_SearchSheet> {
         _searched = text;
       });
     } catch (_) {
-      showAppBanner('Search is unavailable right now.');
+      showAppBanner('Could not search right now.');
     } finally {
       if (mounted) setState(() => _searching = false);
     }
@@ -2402,7 +2404,7 @@ class _MessageBubble extends StatelessWidget {
                         if (showTime || showFullTime)
                           Text(
                             showFullTime
-                                ? '${AppTime.formatLongDate(message.created.toLocal())} · ${AppTime.formatDateTime(message.created)}'
+                                ? '${AppTime.formatLongDate(message.created.toLocal())} • ${AppTime.formatDateTime(message.created)}'
                                 : AppTime.formatDateTime(message.created),
                             style: TextStyle(
                               fontSize: 10,
@@ -2430,7 +2432,7 @@ class _MessageBubble extends StatelessWidget {
                                 ),
                                 Gap(4),
                                 Text(
-                                  'Not Sent · Tap to Retry',
+                                  'Not Sent • Tap to Retry',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: AppPalette.danger,
@@ -2614,7 +2616,7 @@ class _ChatImageState extends State<_ChatImage> {
       );
     } catch (_) {
       if (buttonContext.mounted) {
-        showAppBanner('Photo could not be saved.');
+        showAppBanner('Could not save the photo.');
       }
     }
   }
@@ -2699,7 +2701,7 @@ class _PinnedNote extends StatelessWidget {
 }
 
 String eventWhen(ChatEvent event) =>
-    '${AppTime.formatDayMonth(event.at)} · ${AppTime.formatDateTime(event.at)}';
+    '${AppTime.formatDayMonth(event.at)} • ${AppTime.formatDateTime(event.at)}';
 
 IconData _eventIcon(String kind) => switch (kind) {
   'quiz' => Icons.quiz_outlined,
@@ -2863,7 +2865,7 @@ class _EventSheetState extends State<_EventSheet> {
                 spellCheckConfiguration: appSpellCheck,
                 decoration: appInputDecoration(
                   context,
-                  hintText: '$label title',
+                  hintText: '$label Title',
                 ),
               ),
               const Gap(10),
@@ -2876,7 +2878,7 @@ class _EventSheetState extends State<_EventSheet> {
                 spellCheckConfiguration: appSpellCheck,
                 decoration: appInputDecoration(
                   context,
-                  hintText: 'Notes (optional)',
+                  hintText: 'Notes (Optional)',
                 ),
               ),
               const Gap(10),
@@ -2908,11 +2910,8 @@ class _EventSheetState extends State<_EventSheet> {
                   ),
                 ),
               const Gap(16),
-              AppActionButton(
+              AppActionButton.filled(
                 label: 'Share $label',
-                outlined: false,
-                backgroundColor: AppPalette.primary,
-                foregroundColor: Colors.white,
                 onPressed: value.text.trim().isEmpty || !upcoming
                     ? null
                     : () => _share(value.text.trim()),
@@ -3004,7 +3003,7 @@ class _EventCardState extends State<_EventCard> {
           ),
           const Gap(2),
           Text(
-            '${personalSchedulesKindLabel(event.kind)} · ${eventWhen(event)}',
+            '${personalSchedulesKindLabel(event.kind)} • ${eventWhen(event)}',
             style: TextStyle(fontSize: 12, color: textSecondary),
           ),
           if (event.notes.isNotEmpty) ...[
@@ -3022,9 +3021,6 @@ class _EventCardState extends State<_EventCard> {
           SizedBox(
             width: double.infinity,
             child: AppActionButton(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              fontSize: 13,
-              iconSize: 16,
               label: _added ? 'Remove from Schedule' : 'Add to Schedule',
               icon: _added
                   ? Icons.event_busy_outlined
@@ -3339,8 +3335,8 @@ class _PollCard extends StatelessWidget {
               ),
             ),
           Text(
-            '${countLabel(total, 'vote')}'
-            '${mine != null && onVote != null ? ' · Tap your choice again to remove your vote' : ''}',
+            '${countLabel(total, 'Vote')}'
+            '${mine != null && onVote != null ? ' • Tap your choice again to remove it' : ''}',
             style: TextStyle(fontSize: 11, color: textSecondary),
           ),
         ],
@@ -3592,11 +3588,8 @@ class _PollSheetState extends State<_PollSheet> {
                 ),
               ),
             const Gap(8),
-            AppActionButton(
+            AppActionButton.filled(
               label: 'Create Poll',
-              outlined: false,
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
               onPressed: _ready
                   ? () {
                       Drafts.instance.clear(widget.draftKey);
@@ -3615,7 +3608,7 @@ Future<bool> confirmDeleteChat(BuildContext context, ChatRoom room) {
   return showAppConfirmationWithActionDialog(
     context,
     icon: Icons.delete_outline_rounded,
-    title: 'Delete Chat',
+    title: 'Delete Chat?',
     message:
         'Delete "${room.title}"? Your messages and files are removed from '
         'the server for everyone, and the chat is hidden for you until a '

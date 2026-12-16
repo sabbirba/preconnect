@@ -238,7 +238,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
               picked.minute,
             );
             if (nextEndAt.isBefore(startTime)) {
-              showAppBanner('End time must be after start time');
+              showAppBanner('End time must be after the start time.');
               return false;
             }
             setState(() {
@@ -299,7 +299,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
 
           void save() {
             if (endTime != null && endTime!.isBefore(startTime)) {
-              showAppBanner('End time must be after start time');
+              showAppBanner('End time must be after the start time.');
               return;
             }
             final reminderAt = startTime.subtract(
@@ -325,11 +325,11 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
               suffix: titleSuffix,
             );
             if (courseCode.isEmpty) {
-              showAppBanner('Select a course');
+              showAppBanner('Select a course.');
               return;
             }
             if (sectionName.isEmpty) {
-              showAppBanner('Select a section');
+              showAppBanner('Select a section.');
               return;
             }
             Navigator.of(context).pop((
@@ -411,11 +411,6 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                     height: 1,
                     color: AppPalette.textSecondary(context),
                   ),
-                  isDense: false,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 18,
-                  ),
                   suffixIconConstraints: const BoxConstraints(
                     minWidth: 0,
                     minHeight: 0,
@@ -424,11 +419,6 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                     onPressed: pickTitleTemplate,
                     label: 'Choose',
                     outlined: false,
-                    borderRadius: 10,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
                   ),
                 ),
               ),
@@ -437,9 +427,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                 width: double.infinity,
                 child: AppActionButton(
                   onPressed: pickDueDate,
-                  label: AppTime.formatDayMonthYear(startTime),
-                  borderRadius: 14,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  label: AppTime.formatLongDate(startTime),
                 ),
               ),
               const Gap(8),
@@ -448,8 +436,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                   Expanded(
                     child: AppActionButton(
                       onPressed: pickStartTime,
-                      label: 'Start ${DateFormat('hh:mm a').format(startTime)}',
-                      borderRadius: 14,
+                      label: 'Start ${DateFormat('h:mm a').format(startTime)}',
                     ),
                   ),
                   const Gap(8),
@@ -458,8 +445,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                       onPressed: pickEndTime,
                       label: endTime == null
                           ? 'End'
-                          : 'End ${DateFormat('hh:mm a').format(endTime!)}',
-                      borderRadius: 14,
+                          : 'End ${DateFormat('h:mm a').format(endTime!)}',
                     ),
                   ),
                 ],
@@ -504,7 +490,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                         child: Column(
                           children: [
                             Text(
-                              '$reminderMinutesBefore min before',
+                              '$reminderMinutesBefore Min Before',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: AppPalette.textPrimary(context),
@@ -512,7 +498,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                             ),
                             const Gap(2),
                             Text(
-                              DateFormat('dd MMMM yyyy, hh:mm a').format(
+                              DateFormat('d MMMM, yyyy, h:mm a').format(
                                 startTime.subtract(
                                   Duration(minutes: reminderMinutesBefore),
                                 ),
@@ -563,7 +549,7 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                           )
                         : titleValue.trim();
                     if (courseCode.isEmpty) {
-                      showAppBanner('Select a course');
+                      showAppBanner('Select a course.');
                       return;
                     }
                     if (onSetAlarm == null) {
@@ -576,13 +562,8 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                       reminderAt: reminderAt,
                     );
                   },
-                  icon: Icons.notifications_active,
+                  icon: Icons.notifications_outlined,
                   label: 'Set Alarm',
-                  borderRadius: 12,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
                 ),
               ),
               const Gap(12),
@@ -598,27 +579,15 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                   color: AppPalette.textPrimary(context),
                   fontSize: 14,
                 ),
-                decoration: appInputDecoration(
-                  context,
-                  labelText: 'Write your notes...',
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                ),
+                decoration: appInputDecoration(context, labelText: 'Notes'),
               ),
               const Gap(16),
               SizedBox(
                 width: double.infinity,
-                child: AppActionButton(
+                child: AppActionButton.filled(
                   onPressed: save,
                   icon: Icons.save_rounded,
                   label: 'Save',
-                  borderRadius: 12,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
                 ),
               ),
               if (item != null) ...[
@@ -631,7 +600,6 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                         ? Icons.schedule_rounded
                         : Icons.check_circle_outline_rounded,
                     label: isDone ? 'Mark as Pending' : 'Mark as Done',
-                    borderRadius: 12,
                   ),
                 ),
                 const Gap(8),
@@ -641,7 +609,6 @@ Future<CustomSchedulesDraft?> showCustomSchedulesEditorSheet(
                     onPressed: deleteItem,
                     icon: Icons.delete_outline_rounded,
                     label: 'Delete',
-                    borderRadius: 12,
                   ),
                 ),
               ],

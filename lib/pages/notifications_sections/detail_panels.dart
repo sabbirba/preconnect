@@ -102,7 +102,7 @@ class _ConnectNotificationDetailPanelState
             padding: const EdgeInsets.all(24),
             children: [
               Text(
-                'Unable to load notification details.',
+                'Could not load notification details.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppPalette.textPrimary(context),

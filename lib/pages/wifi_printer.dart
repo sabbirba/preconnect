@@ -261,15 +261,14 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   static const String _copiesKey = CampusPrinterPage.copiesKey;
   static const String _msgFileReadFailed =
       'Only PDF, JPG and PNG files can be printed.';
-  static const String _msgChooseFile =
-      'Please select a document file to print.';
+  static const String _msgChooseFile = 'Select a document file to print.';
   static const String _msgIdentityRequired =
       'Student ID and profile data are required to submit print jobs.';
-  static const String _msgPrintSent = 'Sent to campus printer successfully.';
+  static const String _msgPrintSent = 'Sent to the campus printer.';
   static const String _msgPrintFailed =
-      'Unable to complete print job. Please check your connection.';
+      'Could not complete the print job. Check your connection.';
   static const String _msgPrinterConnectionFailed =
-      'Failed to connect to printer. Connect to Student-WiFi or check your internet connection.';
+      'Could not connect to the printer. Connect to Student-WiFi or check your internet connection.';
 
   List<_SelectedFile> _selectedFiles = const <_SelectedFile>[];
   Map<String, String?>? _profile;
@@ -724,7 +723,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       });
       _warmPrepared();
     } catch (e) {
-      await AppLog.write('Failed to add selected files: $e');
+      await AppLog.write('Could not add selected files: $e');
     }
   }
 
@@ -1005,7 +1004,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
             host,
             copies,
             'Sent',
-            'Sent to campus printer.',
+            'Sent to the campus printer.',
           );
         } on _LprPrintException catch (error) {
           if (!mounted) return;
@@ -1082,7 +1081,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       printerSubtitle = 'Connected';
       subtitleColor = AppPalette.accent;
     } else {
-      printerSubtitle = 'Not found';
+      printerSubtitle = 'Not Found';
       subtitleColor = null;
     }
 
@@ -1141,12 +1140,6 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                           onPressed: _busy ? null : _loadBlankPage,
                           label: 'Blank Page',
                           foregroundColor: AppPalette.textPrimary(context),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 9,
-                          ),
-                          borderRadius: 12,
-                          fontSize: 14,
                         ),
                       ),
                     ),
@@ -1366,7 +1359,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
             children: [
               Expanded(
                 child: Text(
-                  'Print By Email',
+                  'Print by Email',
                   style: emphasis.copyWith(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -1432,14 +1425,6 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       title: 'Printer Instructions',
       initialChildSize: 0.75,
       builder: (sheetContext, textPrimary, textSecondary) {
-        Widget heading(String text) => Text(
-          text,
-          style: TextStyle(
-            color: textPrimary,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
-        );
         return SheetListView(
           children: [
             ...instructionSteps(context, const [
@@ -1464,9 +1449,7 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                 'Tap your physical ID card on any campus card-reader printer to release and print the files.',
               ),
             ]),
-            const Gap(16),
-            heading('Connection Status'),
-            const Gap(12),
+            const AppSheetHeading('Connection Status', divider: true),
             ...instructionSteps(context, const [
               (
                 'Scanning',
@@ -1477,21 +1460,19 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                 'The campus printer is reachable on your network, or the print relay is online. You can print.',
               ),
               (
-                'Not found',
-                'Neither the campus printer nor the print relay could be reached. Tap the refresh icon or pull down to scan again, or use Print By Email at the bottom of the page.',
+                'Not Found',
+                'Neither the campus printer nor the print relay could be reached. Tap the refresh icon or pull down to scan again, or use Print by Email at the bottom of the page.',
               ),
               ('Offline', 'Your device has no active internet connection.'),
             ], marker: '•'),
-            const Gap(16),
-            heading('Layout & Print Options'),
-            const Gap(12),
+            const AppSheetHeading('Layout & Print Options', divider: true),
             ...instructionSteps(context, const [
               (
                 'Copies',
                 'Set the number of copies with the minus and plus buttons, or type it directly.',
               ),
               (
-                'One Side / Both Side',
+                'One Side / Both Sides',
                 'Tap to switch between single-sided and double-sided printing. With 2-in-1, double-sided sheets bind on the short edge.',
               ),
               (
@@ -1526,50 +1507,20 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
                 'Separate',
                 'Tap Separate to cycle Off, Offset (shifts each printed set sideways), Slip Sheet (adds a blank sheet between jobs) and both together.',
               ),
-            ], marker: '•'),
-            const Gap(12),
-            buildInstructionStep(
-              context,
-              stepNumber: '•',
-              title: 'Booklet Printing',
-              bodyWidget: Text.rich(
-                TextSpan(
-                  style: TextStyle(
-                    color: textSecondary,
-                    fontSize: 12,
-                    height: 1.4,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  children: [
-                    const TextSpan(
-                      text:
-                          'Choose "Booklet" on the layout button to arrange pages for folding down the center like a pamphlet. Two-sided printing is used automatically.\n',
-                    ),
-                    TextSpan(
-                      text: 'Note: ',
-                      style: TextStyle(
-                        color: textSecondary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const TextSpan(
-                      text:
-                          'Missing pages at the end are left blank so the fold lines up.',
-                    ),
-                  ],
-                ),
+              (
+                'Booklet Printing',
+                'Choose "Booklet" on the layout button to arrange pages for folding down the center like a pamphlet. Two-sided printing is used automatically. Missing pages at the end are left blank so the fold lines up.',
               ),
-            ),
-            const Gap(16),
-            heading('History & Email'),
-            const Gap(12),
+            ], marker: '•'),
+
+            const AppSheetHeading('History & Email', divider: true),
             ...instructionSteps(context, const [
               (
                 'Print History',
                 'Sent and failed jobs are listed below the Choose and Print buttons (the latest 100). Tap Clear History to remove them.',
               ),
               (
-                'Print By Email',
+                'Print by Email',
                 'Email PDF, DOCX, PPTX, or XLSX files (up to 25 MB total) from your @g.bracu.ac.bd account to campus.printer@g.bracu.ac.bd. Add #duplex to the subject for double-sided printing. Wait 3 to 5 minutes, then tap your ID card at a campus printer. Jobs expire after 4 hours.',
               ),
             ], marker: '•'),
@@ -1633,7 +1584,7 @@ class _PrintHistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final copiesLabel = countLabel(entry.copies, 'copy', 'copies');
+    final copiesLabel = countLabel(entry.copies, 'Copy', 'Copies');
     return _PrinterFileCard(
       title: entry.fileName,
       subtitle:
@@ -2104,7 +2055,7 @@ class _PrinterPreferencesPanel extends StatelessWidget {
                   context,
                   BoxDecoration(
                     color: AppPalette.card(context),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(kControlRadius),
                     border: Border.all(color: AppGlass.rim(context)),
                   ),
                 ),
@@ -2116,7 +2067,6 @@ class _PrinterPreferencesPanel extends StatelessWidget {
                       child: AppActionButton(
                         onPressed: copies <= 0 ? null : () => onCopiesStep(-1),
                         outlined: false,
-                        borderRadius: 12,
                         padding: EdgeInsets.zero,
                         label: '−',
                         fontSize: controlFont,
@@ -2152,7 +2102,6 @@ class _PrinterPreferencesPanel extends StatelessWidget {
                       child: AppActionButton(
                         onPressed: copies >= 999 ? null : () => onCopiesStep(1),
                         outlined: false,
-                        borderRadius: 12,
                         padding: EdgeInsets.zero,
                         label: '+',
                         fontSize: controlFont,
@@ -2175,7 +2124,7 @@ class _PrinterPreferencesPanel extends StatelessWidget {
                         onDuplexChanged(duplexEnabled ? 'OFF' : 'LEFT');
                       },
                       padding: togglePadding,
-                      label: duplexEnabled ? 'Both Side' : 'One Side',
+                      label: duplexEnabled ? 'Both Sides' : 'One Side',
                       fontSize: toggleFont,
                     ),
                   ),
@@ -2541,11 +2490,7 @@ class _PageRangeSheetState extends State<_PageRangeSheet> {
             FilteringTextInputFormatter.allow(RegExp(r'[0-9,\-\s]')),
           ],
           style: TextStyle(color: AppPalette.textPrimary(context)),
-          decoration: appInputDecoration(
-            context,
-            hintText: '1-5, 8, 11-13',
-            borderRadius: 14,
-          ),
+          decoration: appInputDecoration(context, hintText: '1-5, 8, 11-13'),
         ),
         const Gap(16),
         Row(
@@ -2652,13 +2597,13 @@ class _PrintPreviewSheetState extends State<_PrintPreviewSheet> {
         skip = 0;
       }
       if (mounted && _pages.isEmpty) {
-        setState(() => _message = 'Nothing to preview');
+        setState(() => _message = 'Nothing to preview.');
       }
     } on PrintComposeException catch (error) {
       if (mounted) setState(() => _message = error.message);
     } catch (error) {
       unawaited(AppLog.write('Print preview failed: $error'));
-      if (mounted) setState(() => _message = 'Preview is not available');
+      if (mounted) setState(() => _message = 'Preview is not available.');
     }
   }
 
@@ -2810,7 +2755,6 @@ Widget _printerToggle(
     foregroundColor: active
         ? AppPalette.primary
         : AppPalette.textPrimary(context),
-    borderRadius: 12,
     padding: padding,
     label: label,
     fontSize: fontSize,

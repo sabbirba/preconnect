@@ -165,7 +165,7 @@ class _ContactsCard extends StatelessWidget {
                   ],
                   if (contact.email.isNotEmpty) ...[
                     const Gap(6),
-                    _BusActionRow(
+                    AppLinkRow(
                       icon: Icons.mail_outline_rounded,
                       label: contact.email,
                       onTap: () => openMailComposer(contact.email),
@@ -291,45 +291,6 @@ class _TripGroupPanel extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _BusActionRow extends StatelessWidget {
-  const _BusActionRow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            AppIcon(icon, size: 18, color: AppPalette.primary),
-            const Gap(10),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

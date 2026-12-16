@@ -178,7 +178,7 @@ void main() {
             .subtract(const Duration(minutes: 15))
             .millisecondsSinceEpoch,
       });
-      expect(find.text('Unable to set alarm.'), findsOneWidget);
+      expect(find.text('Could not set the alarm.'), findsOneWidget);
       expect(find.text('Set Alarm', skipOffstage: false), findsOneWidget);
       expect(find.text('Remove', skipOffstage: false), findsNWidgets(2));
 

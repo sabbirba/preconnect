@@ -2,6 +2,24 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/ramadan.dart';
+import 'package:preconnect/tools/time_utils.dart';
+
+({int weekday, int start, int end})? weeklySlot({
+  required String day,
+  required String startTime,
+  required String endTime,
+  required bool isRamadan,
+}) {
+  final weekday = AppTime.weekdayFromName(day);
+  final range = RamadanTiming.minutesRange(
+    startTime,
+    endTime,
+    isRamadan: isRamadan,
+  );
+  if (weekday == null || range == null) return null;
+  return (weekday: weekday, start: range.$1, end: range.$2);
+}
 
 DateTime? nextWeeklyOccurrence({
   required int weekday,

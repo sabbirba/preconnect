@@ -96,7 +96,7 @@ class _WishlistPageState extends State<WishlistPage> {
         ),
       ).all;
       if (portfolioId == null) {
-        throw Exception('Failed to resolve student portfolio profile.');
+        throw Exception('Could not resolve student portfolio profile.');
       }
       _portfolioId = portfolioId;
       _opensAt = await _readOpensAt();
@@ -295,7 +295,7 @@ class _WishlistPageState extends State<WishlistPage> {
       icon: Icons.check_circle_outline_rounded,
       title: 'Confirm Wishlist?',
       message:
-          'Submit ${wishlistCourseCount(count)} ($credits credits) to Connect.',
+          'Submit ${wishlistCourseCount(count)} (${creditLabel(credits)}) to Connect.',
       confirmLabel: 'Confirm',
       confirmColor: AppPalette.accent,
       onConfirm: _confirmWishlist,
@@ -309,7 +309,7 @@ class _WishlistPageState extends State<WishlistPage> {
     setState(() => _isConfirming = true);
     try {
       await _service.confirm(portfolioId, publicKey);
-      showAppBanner('Wishlist confirmed');
+      showAppBanner('Wishlist confirmed.');
       await _refreshWishlistData();
     } catch (e) {
       showAppBanner(advisingErrorMessage(e));
@@ -348,8 +348,8 @@ class _WishlistPageState extends State<WishlistPage> {
           if (rows.isEmpty)
             AppEmptyCard(
               message: _searchQuery.trim().isEmpty
-                  ? 'No courses to choose'
-                  : 'No matching courses',
+                  ? 'No courses to choose.'
+                  : 'No courses match your search.',
             )
           else
             for (final row in rows)
@@ -400,9 +400,6 @@ class _WishlistPageState extends State<WishlistPage> {
             label: isRunning ? 'Stop' : 'Start',
             foregroundColor: isRunning ? AppPalette.danger : AppPalette.accent,
             onPressed: canStart ? _toggleEngine : null,
-            padding: EdgeInsets.zero,
-            borderRadius: 14,
-            fontSize: 12,
           ),
           if (_window == _WishlistWindow.open && !_isConfirmed)
             AppActionButton(
@@ -410,9 +407,6 @@ class _WishlistPageState extends State<WishlistPage> {
               isLoading: _isConfirming,
               foregroundColor: AppPalette.accent,
               onPressed: canConfirm ? _promptConfirmWishlist : null,
-              padding: EdgeInsets.zero,
-              borderRadius: 14,
-              fontSize: 12,
             ),
         ],
       ),
@@ -441,7 +435,7 @@ class _WishlistPageState extends State<WishlistPage> {
               countLabel(count, 'Course'),
               creditLabel(credits),
               if (queued > 0) '$queued Queued',
-            ].join(' · '),
+            ].join(' • '),
             style: TextStyle(
               color: textPrimary,
               fontSize: 14,
@@ -468,7 +462,7 @@ class _WishlistPageState extends State<WishlistPage> {
       final opensAt = _opensAt;
       return opensAt == null
           ? 'Wishlist Is Closed'
-          : 'Opens ${formatDateTimeLabel(opensAt, separator: ' · ')}';
+          : 'Opens ${formatDateTimeLabel(opensAt, separator: ' • ')}';
     }
     if (_isConfirmed) return 'Confirmed on Connect';
     if (limit == null) return 'Not Confirmed';
@@ -512,18 +506,9 @@ class _WishlistPageState extends State<WishlistPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        row.code,
-                        style: TextStyle(
-                          color: textPrimary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const Gap(2),
-                      Text(
-                        titleCaseText(row.name),
-                        style: TextStyle(color: textSecondary, fontSize: 11),
+                      AppTitleText(
+                        title: row.code,
+                        subtitle: titleCaseText(row.name),
                       ),
                       if (label != null) ...[
                         const Gap(2),
@@ -533,7 +518,7 @@ class _WishlistPageState extends State<WishlistPage> {
                             color: isFailed
                                 ? AppPalette.warning
                                 : AppPalette.primary,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -560,10 +545,10 @@ class _WishlistPageState extends State<WishlistPage> {
                             selected: isActive,
                             color: highlightColor,
                             tooltip: isSelected
-                                ? 'Remove From Wishlist'
+                                ? 'Remove from Wishlist'
                                 : queued != null
-                                ? 'Remove From Queue'
-                                : 'Add To Wishlist',
+                                ? 'Remove from Queue'
+                                : 'Add to Wishlist',
                           ),
                   ),
                 ],

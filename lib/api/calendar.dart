@@ -76,7 +76,19 @@ class CalendarService {
         academicDates =
             const <({String eventName, String startDate, String endDate})>[];
       }
-      items = _mergeAcademicDates(items, academicDates);
+      final holidays = await HolidayTiming.getTodayStatus().catchError(
+        (Object _) => HolidayTiming.cachedStatus,
+      );
+      items = _mergeAcademicDates(
+        items.where((item) {
+          if (!item.typeKey.toUpperCase().contains('CLASS_SCHEDULE')) {
+            return true;
+          }
+          final date = DateTime.tryParse(item.primaryDate);
+          return date == null || !holidays.isHolidayOn(date);
+        }).toList(),
+        academicDates,
+      );
       final feed = CalendarFeed(
         rangeStart: range.startDate,
         rangeEnd: range.endDate,
@@ -327,23 +339,8 @@ class CalendarService {
     List<({String eventName, String startDate, String endDate})> academicDates,
   ) {
     if (academicDates.isEmpty) return base;
-    final offDayWindows = academicDates
-        .where((item) => HolidayStatus.isAcademicOffDay(item.eventName))
-        .map((item) => (start: item.startDate, end: item.endDate))
-        .toList();
-    final filteredBase = offDayWindows.isEmpty
-        ? base
-        : base.where((item) {
-            if (!item.typeKey.toUpperCase().contains('CLASS_SCHEDULE')) {
-              return true;
-            }
-            final date = item.primaryDate;
-            return !offDayWindows.any(
-              (w) => date.compareTo(w.start) >= 0 && date.compareTo(w.end) <= 0,
-            );
-          }).toList();
-    final output = <CalendarEntry>[...filteredBase];
-    final seen = filteredBase
+    final output = <CalendarEntry>[...base];
+    final seen = base
         .map(
           (item) =>
               '${item.typeKey}|${item.label}|${item.startDate}|${item.endDate}',

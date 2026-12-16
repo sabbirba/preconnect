@@ -297,7 +297,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
           notes: draft.notes,
           isDone: draft.isDone,
         );
-        showAppBanner('$kindLabel added');
+        showAppBanner('$kindLabel added.');
       } else {
         await CustomSchedulesService().updateItem(
           itemId: item.itemId,
@@ -313,12 +313,12 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
           notes: draft.notes,
           isDone: draft.isDone,
         );
-        showAppBanner('$kindLabel updated');
+        showAppBanner('$kindLabel updated.');
       }
       RefreshBus.instance.notify(reason: 'schedule');
       await _refresh(forceRefresh: true, notify: false);
     } catch (_) {
-      showAppBanner('Unable to save ${kindLabel.toLowerCase()}');
+      showAppBanner('Could not save ${kindLabel.toLowerCase()}.');
     }
   }
 
@@ -358,7 +358,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
         });
       }
       if (!currentContext.mounted) return;
-      showAppBanner(done ? 'Marked as done' : 'Marked as pending');
+      showAppBanner(done ? 'Marked as done.' : 'Marked as pending.');
       RefreshBus.instance.notify(reason: 'schedule');
       await _refresh(forceRefresh: false, notify: false);
     } catch (_) {
@@ -368,7 +368,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
         });
       }
       showAppBanner(
-        'Unable to update ${personalSchedulesFormatKind(item.kind).toLowerCase()}',
+        'Could not update ${personalSchedulesFormatKind(item.kind).toLowerCase()}.',
       );
     } finally {
       if (mounted) {
@@ -387,7 +387,8 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
       currentContext,
       icon: Icons.delete_outline_rounded,
       title: 'Delete $kindLabel?',
-      message: 'This will remove this $kindLabel from your schedule.',
+      message:
+          'This removes the ${kindLabel.toLowerCase()} from your schedule.',
       confirmLabel: 'Delete',
       confirmColor: AppPalette.danger,
       onConfirm: () async {
@@ -399,11 +400,11 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
     if (!deleted || !currentContext.mounted) return;
 
     try {
-      showAppBanner('${personalSchedulesFormatKind(item.kind)} deleted');
+      showAppBanner('${personalSchedulesFormatKind(item.kind)} deleted.');
       RefreshBus.instance.notify(reason: 'schedule');
       await _refresh(forceRefresh: true, notify: false);
     } catch (_) {
-      showAppBanner('Unable to refresh after delete');
+      showAppBanner('Could not refresh your schedules.');
     }
   }
 
@@ -431,7 +432,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       final set = await IosAlarm.set(alarmKey, title: message, at: reminderAt);
-      showAppBanner(set ? 'Alarm set.' : 'Unable to set alarm.');
+      showAppBanner(set ? 'Alarm set.' : 'Could not set the alarm.');
       return;
     }
 
@@ -442,11 +443,11 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
         message: message,
       );
       if (opened != true) {
-        throw Exception('Unable to open alarm on Android.');
+        throw Exception('Could not open the alarm.');
       }
-      showAppBanner('Alarm opened in Clock app.');
+      showAppBanner('Alarm opened in the Clock app.');
     } catch (_) {
-      showAppBanner('Unable to open alarm on Android.');
+      showAppBanner('Could not open the alarm.');
     }
   }
 
@@ -459,7 +460,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
       icon: Icons.event_note_outlined,
       actions: [
         IconButton(
-          tooltip: 'Add custom schedule',
+          tooltip: 'Add Schedule',
           onPressed: _openEditor,
           icon: const AppIcon(Icons.add_rounded),
         ),
@@ -487,7 +488,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
                 _MyContentWrap(
                   child: AppEmptyState(
                     icon: Icons.edit_calendar_outlined,
-                    title: 'No custom schedules yet.',
+                    title: 'No Custom Schedules Yet',
                     message: 'Add your own classes and events.',
                     action: AppActionButton(
                       onPressed: _openEditor,
@@ -517,7 +518,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
                     const Gap(8),
                     ...dayGroups[groupIndex].items.map(
                       (item) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: AppSwipeDelete(
                           key: ValueKey('custom-${item.itemId}'),
                           onDelete: () => _deleteItem(item),
@@ -701,8 +702,8 @@ class _UpcomingScheduleItemCard extends StatelessWidget {
                       ),
                       const Gap(4),
                       Text(
-                        '${DateFormat('d MMM').format(startTime)} · '
-                        '${endTime == null ? DateFormat('hh:mm a').format(startTime) : '${DateFormat('hh:mm a').format(startTime)} - ${DateFormat('hh:mm a').format(endTime)}'}',
+                        '${DateFormat('d MMM').format(startTime)} • '
+                        '${endTime == null ? DateFormat('h:mm a').format(startTime) : '${DateFormat('h:mm a').format(startTime)} - ${DateFormat('h:mm a').format(endTime)}'}',
                         style: TextStyle(
                           color: timeColor,
                           fontWeight: FontWeight.w700,

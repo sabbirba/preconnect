@@ -14,6 +14,7 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/tools/time_utils.dart' show AppTime;
 import 'package:preconnect/pages/onboarding.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/runtime_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/tools/runtime_web.dart';
 import 'package:preconnect/libsync/flow_stub.dart'
@@ -172,7 +173,7 @@ class LibSyncPage extends StatefulWidget {
       }
     } catch (_) {
       LibSyncAuthService.instance.failAuthentication(
-        'Could not open or complete sign-in. Please try again.',
+        'Could not open or complete sign-in. Try again.',
       );
     } finally {
       _signingInProgress = false;
@@ -635,7 +636,7 @@ class _LibSyncPageState extends State<LibSyncPage>
                       );
                       if (booked == true) {
                         if (context.mounted) {
-                          showAppBanner('Booking successful!');
+                          showAppBanner('Booking confirmed.');
                         }
                         await _loadReservationData(force: true);
                       } else {
@@ -777,33 +778,33 @@ class _LibSyncPageState extends State<LibSyncPage>
 
   String _getFriendlyErrorMessage(String? error) {
     if (error == null || error.isEmpty) {
-      return 'An unexpected error occurred. Please try again.';
+      return 'An unexpected error occurred. Try again.';
     }
     final lower = error.toLowerCase();
     if (lower.contains('socket') ||
         lower.contains('network') ||
         lower.contains('failed to connect') ||
         lower.contains('timeout')) {
-      return 'Could not connect to the library system. Please check your internet connection.';
+      return 'Could not connect to the library system. Check your internet connection.';
     }
     if (lower.contains('401') ||
         lower.contains('unauthorized') ||
         lower.contains('token') ||
         lower.contains('cookie')) {
-      return 'Your session has expired. Please sign in again.';
+      return 'Your session has expired. Sign in again.';
     }
     if (lower.contains('403') || lower.contains('forbidden')) {
-      return 'Access denied. Please contact the library administrator.';
+      return 'Access denied. Contact the library administrator.';
     }
     if (lower.contains('429') || lower.contains('throttled')) {
-      return 'The library system is experiencing high traffic. Please try signing in again.';
+      return 'The library system is experiencing high traffic. Try signing in again.';
     }
     if (lower.contains('50') ||
         lower.contains('server error') ||
         lower.contains('internal')) {
-      return 'The library server is temporarily unavailable. Please try again later.';
+      return 'The library server is temporarily unavailable. Try again later.';
     }
-    return 'Could not complete authentication. Please try again.\nError: $error';
+    return 'Could not complete authentication. Try again.';
   }
 }
 
@@ -842,7 +843,7 @@ class _QuotaCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '$available / $allowed available',
+                      '$available / $allowed Available',
                       style: TextStyle(
                         color: AppPalette.textSecondary(context),
                         fontSize: 12,
@@ -1134,7 +1135,7 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                   Column(
                     children: [
                       const Gap(6),
-                      InfoLine(label: 'Check-In?', value: 'Awaiting (later)'),
+                      InfoLine(label: 'Check-In', value: 'Awaiting'),
                     ],
                   ),
                 if (status.toLowerCase() == 'confirmed' &&
@@ -1167,16 +1168,14 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                                       .cancelReservation(uniqueToken);
                                   if (context.mounted) {
                                     Navigator.of(context).pop();
-                                    showAppBanner('Reservation cancelled');
+                                    showAppBanner('Reservation cancelled.');
                                     widget.onRefresh();
                                   }
                                 }
                               } catch (e) {
                                 if (context.mounted) {
                                   Navigator.of(context).pop();
-                                  showAppBanner(
-                                    e.toString().replaceAll('Exception: ', ''),
-                                  );
+                                  showAppBanner(errorText(e));
                                 }
                               }
                             }
@@ -1185,11 +1184,8 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                       ),
                       const Gap(12),
                       Expanded(
-                        child: AppActionButton(
+                        child: AppActionButton.filled(
                           label: 'Check In',
-                          outlined: false,
-                          backgroundColor: AppPalette.primary,
-                          foregroundColor: Colors.white,
                           onPressed: () async {
                             final confirm =
                                 await showAppConfirmationWithActionDialog(
@@ -1220,9 +1216,7 @@ class _RecentReservationsListState extends State<_RecentReservationsList> {
                             } catch (e) {
                               if (context.mounted) {
                                 Navigator.of(context).pop();
-                                showAppBanner(
-                                  e.toString().replaceAll('Exception: ', ''),
-                                );
+                                showAppBanner(errorText(e));
                               }
                             }
                           },

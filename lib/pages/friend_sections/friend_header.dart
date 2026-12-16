@@ -41,7 +41,7 @@ class FriendHeaderCard extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: AppCard(
         child: Row(
           children: [
@@ -94,8 +94,8 @@ class FriendHeaderCard extends StatelessWidget {
             if (showActions && onToggleFavorite != null)
               IconButton(
                 tooltip: isFavorite
-                    ? 'Remove from favorites'
-                    : 'Add to favorites',
+                    ? 'Remove from Favorites'
+                    : 'Add to Favorites',
                 onPressed: onToggleFavorite,
                 icon: AppIcon(
                   isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
@@ -104,13 +104,13 @@ class FriendHeaderCard extends StatelessWidget {
               ),
             if (showActions && onEditNickname != null)
               IconButton(
-                tooltip: 'Edit nickname',
+                tooltip: 'Edit Nickname',
                 onPressed: onEditNickname,
                 icon: const AppIcon(Icons.edit_outlined),
               ),
             if (showActions && onDelete != null)
               IconButton(
-                tooltip: 'Remove schedule',
+                tooltip: 'Remove Schedule',
                 onPressed: onDelete,
                 icon: const AppIcon(Icons.delete_outline_rounded),
               ),

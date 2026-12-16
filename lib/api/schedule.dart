@@ -11,6 +11,7 @@ import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/cache_durations.dart';
 import 'package:preconnect/tools/storage_keys.dart';
+import 'package:preconnect/tools/string_utils.dart';
 
 class SemesterSessionItem {
   final int semesterSessionId;
@@ -191,16 +192,9 @@ class ScheduleService {
 
   List<section.Section> _decodeStudentSections(String raw) {
     final decoded = jsonDecode(raw);
-    final list = switch (decoded) {
-      final List<dynamic> value => value,
-      final Map<dynamic, dynamic> value when value['courses'] is List =>
-        value['courses'] as List<dynamic>,
-      final Map<dynamic, dynamic> value when value['sections'] is List =>
-        value['sections'] as List<dynamic>,
-      final Map<dynamic, dynamic> value when value['data'] is List =>
-        value['data'] as List<dynamic>,
-      _ => throw const FormatException('Unsupported sections response.'),
-    };
+    final list =
+        jsonListOf(decoded, const ['courses', 'sections', 'data']) ??
+        (throw const FormatException('Unsupported sections response.'));
     final sections = list
         .whereType<Map>()
         .map((item) => item.cast<String, dynamic>())

@@ -367,7 +367,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
             day: 'General',
             type: _CompareType.common,
             title: code,
-            subtitle: 'Common class',
+            subtitle: 'Common Class',
             startMinutes: null,
             endMinutes: null,
             key: 'common|general|$code',
@@ -380,7 +380,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
               day: day,
               type: _CompareType.common,
               title: code,
-              subtitle: 'Common class',
+              subtitle: 'Common Class',
               startMinutes: null,
               endMinutes: null,
               key: 'common|$day|$code',
@@ -500,7 +500,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
         ],
         body: const Center(
           child: AppEmptyState(
-            message: 'You need to have your own schedule to compare.',
+            message: 'Your own schedule is needed to compare.',
           ),
         ),
       );
@@ -532,14 +532,12 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
       _buildPeopleCard(context),
       const Gap(12),
       if (entries.isEmpty)
-        const AppCard(
-          child: Text('No overlap found in available schedule data.'),
-        )
+        const AppCard(child: Text('No overlap found.'))
       else
         ...grouped.entries.expand((entry) sync* {
           final dateLabel = _getWeekdayDateLabel(entry.key);
           yield Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -647,23 +645,9 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
           FriendAvatar(name: label, photoUrl: photoUrl),
           const Gap(12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: textPrimary,
-                  ),
-                ),
-                const Gap(2),
-                Text(
-                  '$courseCount $courseWord',
-                  style: TextStyle(fontSize: 11, color: textSecondary),
-                ),
-              ],
+            child: AppTitleText(
+              title: label,
+              subtitle: '$courseCount $courseWord',
             ),
           ),
         ],
@@ -685,7 +669,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
     };
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(
         key: highlightKey,
         isHighlighted: isHighlighted,
@@ -751,7 +735,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
               ),
             ),
             IconButton(
-              tooltip: isPinned ? 'Unpin' : 'Pin to top',
+              tooltip: isPinned ? 'Unpin' : 'Pin to Top',
               onPressed: () => _togglePin(item.key),
               icon: AppIcon(
                 isPinned ? Icons.star_rounded : Icons.star_outline_rounded,

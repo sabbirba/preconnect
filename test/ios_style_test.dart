@@ -10,6 +10,55 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 void main() {
+  testWidgets('tapping outside closes the keyboard, then the sheet', (
+    tester,
+  ) async {
+    Widget field(String key, TextInputType type) =>
+        TextField(key: Key(key), keyboardType: type);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => AppKeyboardDismiss(child: child!),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showAppBottomSheet<void>(
+                context,
+                title: 'Sheet',
+                builder: (_, _, _) => SheetListView(
+                  children: [
+                    field('number', TextInputType.number),
+                    field('text', TextInputType.text),
+                    const SizedBox(height: 80, child: Text('Inside')),
+                  ],
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final keyboard = tester.testTextInput;
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('number')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('text')));
+    await tester.pump();
+    expect(keyboard.isVisible, isTrue);
+    await tester.tap(find.text('Inside'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(keyboard.isVisible, isFalse);
+    expect(find.text('Sheet'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('number')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(400, 10));
+    await tester.pumpAndSettle();
+    expect(keyboard.isVisible, isFalse);
+    expect(find.text('Sheet'), findsNothing);
+  });
+
   testWidgets(
     'segments report the tapped option once and skip the current one',
     (tester) async {
@@ -62,7 +111,10 @@ void main() {
               onSelected: () => chosen.add('delete'),
             ),
           ],
-          child: AppActionCard(title: 'File', onTap: () => chosen.add('tap')),
+          child: ActionBannerCard(
+            title: 'File',
+            onTap: () => chosen.add('tap'),
+          ),
         ),
       ),
     );

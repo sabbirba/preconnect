@@ -111,13 +111,13 @@ String seatPinMessage(
 }) {
   final label = '$courseCode Section $sectionName';
   return switch (result) {
-    SeatPinResult.alertsOn => '$label alerts enabled',
-    SeatPinResult.alertsOff => '$label alerts disabled',
+    SeatPinResult.alertsOn => '$label alerts on.',
+    SeatPinResult.alertsOff => '$label alerts off.',
     SeatPinResult.pinnedLocally => '$label pinned locally',
     SeatPinResult.unpinned => '$label unpinned',
     SeatPinResult.permissionDenied =>
       'Notification permission is disabled. Enable it in Settings to receive push alerts.',
     SeatPinResult.failed =>
-      'Failed to sync seat alert. Please check your internet connection.',
+      'Could not sync the seat alert. Check your internet connection.',
   };
 }

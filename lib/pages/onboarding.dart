@@ -18,6 +18,7 @@ import 'package:preconnect/tools/build_info.dart';
 import 'package:preconnect/pages/login.dart';
 import 'package:preconnect/pages/home.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/string_utils.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key, this.isLoggedIn = false});
@@ -140,9 +141,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       MyApp.warmStartupCaches();
       await BrowserLogin.start(idp: idp);
     } catch (error) {
-      showAppBanner(
-        'Sign in failed: ${error.toString().replaceAll('Bad state: ', '')}',
-      );
+      showAppBanner(errorText(error));
     } finally {
       if (mounted) _endWebLogin();
     }
@@ -364,11 +363,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             backgroundColor: isDark
                                 ? Colors.white.withValues(alpha: 0.05)
                                 : Colors.black.withValues(alpha: 0.03),
-                            borderRadius: 10,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
                           ),
                         ),
                         const Gap(6),
@@ -383,34 +377,20 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 backgroundColor: isDark
                                     ? Colors.white.withValues(alpha: 0.05)
                                     : Colors.black.withValues(alpha: 0.03),
-                                borderRadius: 10,
                                 isLoading: _isGoogleLoggingIn,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 12,
-                                ),
-                                fontSize: 14,
                               ),
                             ),
                             const Gap(6),
                             Expanded(
-                              child: AppActionButton(
+                              child: AppActionButton.filled(
                                 onPressed: _isStartingWebLogin
                                     ? null
                                     : () => _completeOnboarding(context),
-                                outlined: false,
                                 isLoading: _isStartingWebLogin,
                                 label: 'Continue',
                                 backgroundColor: const Color(
                                   0xFF1E5BFF,
                                 ).withValues(alpha: 0.85),
-                                foregroundColor: Colors.white,
-                                borderRadius: 10,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 12,
-                                ),
-                                fontSize: 14,
                               ),
                             ),
                           ],
@@ -519,7 +499,7 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppGlassContainer(
       padding: const EdgeInsets.all(14),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       borderColor: color.withValues(alpha: 0.22),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

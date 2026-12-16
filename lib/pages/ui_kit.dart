@@ -107,10 +107,7 @@ String formatDateTimeRange(DateTime start, DateTime end) {
   }
 }
 
-Future<void> copyToClipboard(
-  String text, [
-  String message = 'Copied to clipboard',
-]) async {
+Future<void> copyToClipboard(String text, [String message = 'Copied.']) async {
   final value = text.trim();
   if (value.isEmpty) return;
   await Clipboard.setData(ClipboardData(text: value));
@@ -129,7 +126,7 @@ Future<void> toggleCoursePin(
   if (!pinned) pins.remove(key);
   changed();
   await CoursePinStore.save(scope, pins);
-  showAppBanner(pinned ? '$key pinned to top' : '$key unpinned');
+  showAppBanner(pinned ? '$key pinned.' : '$key unpinned.');
 }
 
 class CopyableCode extends StatelessWidget {
@@ -297,7 +294,7 @@ OverlayEntry? _bannerEntry;
 
 void showAppBanner(String message) {
   if (kIsWeb) return;
-  final trimmed = message.trim();
+  final trimmed = withFullStop(message.trim());
   if (trimmed.isEmpty) return;
   final now = DateTime.now();
   if (_lastBannerMessage == trimmed &&
@@ -514,7 +511,7 @@ Future<void> openGradeSheet(BuildContext context) async {
       final bytes = await GradeSheetService().fetchGradeSheetBytes();
       if (!context.mounted) return;
       if (bytes == null || bytes.isEmpty) {
-        showAppBanner('Could not fetch the latest grade sheet');
+        showAppBanner('Could not load the latest grade sheet.');
         return;
       }
       final fileName = await GradeSheetService().gradeSheetFileName();
@@ -525,7 +522,7 @@ Future<void> openGradeSheet(BuildContext context) async {
     final gradeSheet = await GradeSheetService().fetchGradeSheet();
     if (!context.mounted) return;
     if (gradeSheet == null) {
-      showAppBanner('Could not fetch the latest grade sheet');
+      showAppBanner('Could not load the latest grade sheet.');
       return;
     }
     final opened = await NativeFile.open(gradeSheet.file.path);
@@ -573,27 +570,10 @@ class ActionBannerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final secondary = AppPalette.textSecondary(context);
-    Widget label(String text, double size, FontWeight weight, Color color) =>
-        Text(
-          text,
-          style: TextStyle(fontSize: size, fontWeight: weight, color: color),
-        );
-    final texts = Column(
-      mainAxisSize: centered ? MainAxisSize.min : MainAxisSize.max,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        label(
-          title,
-          centered ? 12 : 15,
-          FontWeight.w600,
-          AppPalette.textPrimary(context),
-        ),
-        if (subtitle != null && subtitle!.isNotEmpty) ...[
-          Gap(centered ? 1 : 2),
-          label(subtitle!, centered ? 10 : 11, FontWeight.w500, secondary),
-        ],
-      ],
+    final texts = AppTitleText(
+      title: title,
+      subtitle: subtitle ?? '',
+      size: centered ? 14 : 15,
     );
 
     return InkWell(
@@ -638,7 +618,7 @@ class ActionBannerCard extends StatelessWidget {
                     iconWidget!,
                     const Gap(12),
                   ] else if (icon != null) ...[
-                    AppIcon(icon, color: iconColor, size: 30),
+                    AppIcon(icon, color: iconColor, size: 28),
                     const Gap(12),
                   ],
                   Expanded(child: texts),
@@ -656,7 +636,7 @@ class ActionBannerCard extends StatelessWidget {
 Future<void> showFundingSupportSheet() async {
   await openExternalUrl(
     ApiConfig.fundingUrl,
-    failureMessage: 'Unable to open funding link.',
+    failureMessage: 'Could not open the funding link.',
   );
 }
 
@@ -997,7 +977,7 @@ class EmailLink extends StatelessWidget {
       label: 'Email',
       onTap: () => openMailComposer(
         kPreConnectEmail,
-        failureMessage: 'Unable to open email client.',
+        failureMessage: 'Could not open the email app.',
       ),
     );
   }
@@ -1119,7 +1099,7 @@ class FundingTap extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(kControlRadius),
         onTap: () => showFundingSupportSheet(),
         child: child,
       ),
@@ -1296,7 +1276,7 @@ class PeopleGrid extends StatelessWidget {
                 width: tileWidth,
                 child: InkWell(
                   onTap: tile.onTap,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(kControlRadius),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 2,
@@ -1404,7 +1384,7 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
               label: 'WhatsApp',
               onTap: () => openExternalUrl(
                 _kPreConnectWhatsAppUrl,
-                failureMessage: 'Unable to open WhatsApp.',
+                failureMessage: 'Could not open WhatsApp.',
               ),
             ),
           ],
@@ -1421,7 +1401,7 @@ class _FundingSupportContentState extends State<FundingSupportContent> {
               label: 'Discord',
               onTap: () => openExternalUrl(
                 kPreConnectDiscordUrl,
-                failureMessage: 'Unable to open Discord.',
+                failureMessage: 'Could not open Discord.',
               ),
             ),
             _SponsorActionChip(
@@ -1497,7 +1477,6 @@ class _SponsorActionChip extends StatelessWidget {
       onPressed: onTap,
       label: label,
       borderRadius: 999,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       iconWidget: iconWidget,
     );
   }

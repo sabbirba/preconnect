@@ -37,12 +37,6 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
   String? errorMessage;
   final GlobalKey _qrKey = GlobalKey();
   bool _isRefreshing = false;
-  bool _copied = false;
-
-  Future<void> _copyToClipboard() async {
-    await copyToClipboard(_base64Data ?? '', 'Schedule code copied.');
-    if (mounted && _base64Data != null) setState(() => _copied = true);
-  }
 
   @override
   void initState() {
@@ -217,7 +211,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
       });
     } catch (e) {
       safeSetState(() {
-        errorMessage = 'Failed to generate. Please try again.';
+        errorMessage = 'Could not create the code. Try again.';
       });
     } finally {
       _isRefreshing = false;
@@ -236,7 +230,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
   Future<void> _shareQrCode() async {
     if (_base64Data == null) {
       if (!mounted) return;
-      showAppBanner('No QR data available to share');
+      showAppBanner('Nothing to share yet.');
       return;
     }
 
@@ -245,7 +239,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
           _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) {
         if (!mounted) return;
-        showAppBanner('Unable to capture QR code');
+        showAppBanner('Could not save the QR code.');
         return;
       }
 
@@ -253,7 +247,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
       final byteData = await image.toByteData(format: ImageByteFormat.png);
       if (byteData == null) {
         if (!mounted) return;
-        showAppBanner('Unable to capture QR code');
+        showAppBanner('Could not save the QR code.');
         return;
       }
 
@@ -267,7 +261,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
       if (kIsWeb) {
         await openImageInBrowser(bytes: bytes, fileName: fileName);
         if (!mounted) return;
-        showAppBanner('Share sheet opened');
+        showAppBanner('Shared.');
         return;
       }
 
@@ -283,7 +277,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
         ),
       );
     } catch (e) {
-      showAppBanner('Unable to share QR code');
+      showAppBanner('Could not share the QR code.');
     }
   }
 
@@ -292,7 +286,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
     if (errorMessage != null) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
-        child: AppEmptyState(message: 'Error: $errorMessage'),
+        child: AppEmptyState(message: errorMessage!),
       );
     }
 
@@ -316,16 +310,7 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppActionButton(
-                onPressed: _copyToClipboard,
-                label: _copied ? 'Copied' : 'Copy Code',
-                icon: _copied ? Icons.check_circle_rounded : Icons.copy_rounded,
-                outlined: false,
-                backgroundColor: _copied
-                    ? AppPalette.accent
-                    : AppPalette.primary,
-                foregroundColor: Colors.white,
-              ),
+              CopyCodeButton(code: _base64Data!),
               const Gap(12),
               AppActionButton(
                 onPressed: _shareQrCode,

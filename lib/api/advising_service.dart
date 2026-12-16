@@ -8,6 +8,7 @@ import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/api/seat_stream.dart';
 import 'package:preconnect/model/advising_phase.dart';
 import 'package:preconnect/tools/advising_background.dart';
+import 'package:preconnect/tools/string_utils.dart';
 
 enum TargetSectionStatus {
   idle,
@@ -331,16 +332,9 @@ String? _nullableString(Map<String, dynamic> json, String key) {
 
 List<AdvisingSectionRecord> parseAdvisedSectionsResponse(String body) {
   final decoded = jsonDecode(body);
-  final list = switch (decoded) {
-    final List<dynamic> value => value,
-    final Map<dynamic, dynamic> value when value['sections'] is List =>
-      value['sections'] as List<dynamic>,
-    final Map<dynamic, dynamic> value when value['courses'] is List =>
-      value['courses'] as List<dynamic>,
-    final Map<dynamic, dynamic> value when value['data'] is List =>
-      value['data'] as List<dynamic>,
-    _ => throw const FormatException('Invalid advised sections response.'),
-  };
+  final list =
+      jsonListOf(decoded) ??
+      (throw const FormatException('Invalid advised sections response.'));
   final sections = <int, AdvisingSectionRecord>{};
   for (final item in list) {
     if (item is! Map) continue;
@@ -464,14 +458,7 @@ class AdvisingHelperService {
         );
         if (res.statusCode == 200) {
           final decoded = jsonDecode(res.body);
-          final list = switch (decoded) {
-            final List<dynamic> value => value,
-            final Map<dynamic, dynamic> value when value['sections'] is List =>
-              value['sections'] as List<dynamic>,
-            final Map<dynamic, dynamic> value when value['data'] is List =>
-              value['data'] as List<dynamic>,
-            _ => null,
-          };
+          final list = jsonListOf(decoded);
           if (list != null) {
             final result = parseSeatSectionList(list);
             if (result.isNotEmpty) return result;
@@ -687,7 +674,7 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     unawaited(
       AdvisingBackground.start(
         title: 'Advising Helper Active',
-        message: 'Monitoring ${targetSections.length} target section(s)',
+        message: 'Monitoring ${countLabel(targetSections.length, 'section')}',
       ),
     );
     unawaited(AdvisingBackground.setKeepAwake(true));
@@ -913,8 +900,7 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
 
     item.status = TargetSectionStatus.adding;
     item.lastAttempt = DateTime.now();
-    item.message =
-        '$remaining seat${remaining == 1 ? '' : 's'} available! Adding...';
+    item.message = '${countLabel(remaining, 'Seat')} available. Adding…';
     addLog(
       'Seat opened: ${item.courseCode} Sec ${item.sectionName} ($remaining seats). Attempting add...',
     );
@@ -1051,7 +1037,7 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     final rep = item.replacement ?? replacement;
     if (rep == null) {
       item.status = TargetSectionStatus.added;
-      item.message = 'Successfully added!';
+      item.message = 'Added';
       addLog('Success: ${item.courseCode} Sec ${item.sectionName} enrolled');
       alert(
         'Section Added',

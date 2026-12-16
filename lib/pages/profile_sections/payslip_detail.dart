@@ -90,7 +90,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
       if (!mounted) return;
 
       if (bytes == null || bytes.isEmpty) {
-        showAppBanner('Could not generate PDF payslip');
+        showAppBanner('Could not create the payslip PDF.');
         return;
       }
 
@@ -107,12 +107,12 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
         await file.writeAsBytes(bytes);
         final opened = await NativeFile.open(file.path);
         if (!opened && mounted) {
-          showAppBanner('Saved payslip PDF to ${file.path}');
+          showAppBanner('Payslip saved.');
         }
       }
     } catch (_) {
       if (mounted) {
-        showAppBanner('Error downloading payslip PDF');
+        showAppBanner('Could not download the payslip.');
       }
     } finally {
       if (mounted) {
@@ -139,7 +139,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: Center(
           child: Text(
-            'Could not load payslip details',
+            'Could not load the payslip.',
             style: TextStyle(color: textSecondary),
           ),
         ),
@@ -254,9 +254,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
               onPressed: _isDownloadingPdf ? null : _downloadPdf,
               isLoading: _isDownloadingPdf,
               icon: Icons.picture_as_pdf_rounded,
-              iconSize: 16,
               label: _isDownloadingPdf ? 'Downloading' : 'Download Payslip',
-              fontSize: 14,
             ),
           ),
         ],
@@ -369,23 +367,9 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
           return _rowCard(
             isLab ? Icons.science_rounded : Icons.book_rounded,
             isLab ? AppPalette.warning : AppPalette.accent,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  c.courseCode,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary,
-                  ),
-                ),
-                const Gap(2),
-                Text(
-                  displayTitle(c.courseTitle),
-                  style: TextStyle(fontSize: 11, color: textSecondary),
-                ),
-              ],
+            AppTitleText(
+              title: c.courseCode,
+              subtitle: displayTitle(c.courseTitle),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -463,7 +447,7 @@ class _PayslipDetailSheetState extends State<PayslipDetailSheet> {
         ),
         const Gap(4),
         Text(
-          'Deposit the payable amount to any of the following accounts',
+          'Deposit the payable amount to any of these accounts',
           style: TextStyle(fontSize: 11, color: textSecondary),
         ),
         const Gap(8),

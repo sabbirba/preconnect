@@ -39,9 +39,23 @@ class _CurrentCourseDraft extends _CourseDraft {
     String credit = '',
     required bool isRequired,
     this.grade = 'A',
+    this.sessionId = 0,
   }) : super(code, title, credit, isRequired);
 
   String grade;
+  final int sessionId;
+  CourseMarks? marks;
+  bool gradePicked = false;
+
+  void applyMarks(CourseMarks? next) {
+    marks = next;
+    if (next?.grade case final earned?) {
+      grade = earned;
+      gradePicked = false;
+    } else if (!gradePicked && !(next?.hasMarks ?? false)) {
+      grade = 'A';
+    }
+  }
 
   _CourseSnapshot toSnapshot() => _snapshot(grade);
 }
@@ -159,13 +173,13 @@ class _ExpectedResult {
 
 class _GradeGuideRow {
   const _GradeGuideRow({
-    required this.range,
+    this.range,
     required this.grade,
     required this.point,
     required this.comment,
   });
 
-  final String range;
+  final String? range;
   final String grade;
   final String point;
   final String comment;
@@ -192,29 +206,19 @@ const List<String> _gradeOptions = <String>[
 ];
 
 const List<_GradeGuideRow> _gradeGuideRows = <_GradeGuideRow>[
-  _GradeGuideRow(
-    range: '97 - 100',
-    grade: 'A+',
-    point: '4.0',
-    comment: 'Exceptional',
-  ),
-  _GradeGuideRow(
-    range: '90 - <97',
-    grade: 'A',
-    point: '4.0',
-    comment: 'Excellent',
-  ),
-  _GradeGuideRow(range: '85 - <90', grade: 'A-', point: '3.7', comment: ''),
-  _GradeGuideRow(range: '80 - <85', grade: 'B+', point: '3.3', comment: ''),
-  _GradeGuideRow(range: '75 - <80', grade: 'B', point: '3.0', comment: 'Good'),
-  _GradeGuideRow(range: '70 - <75', grade: 'B-', point: '2.7', comment: ''),
-  _GradeGuideRow(range: '65 - <70', grade: 'C+', point: '2.3', comment: ''),
-  _GradeGuideRow(range: '60 - <65', grade: 'C', point: '2.0', comment: 'Fair'),
-  _GradeGuideRow(range: '57 - <60', grade: 'C-', point: '1.7', comment: ''),
-  _GradeGuideRow(range: '55 - <57', grade: 'D+', point: '1.3', comment: ''),
-  _GradeGuideRow(range: '52 - <55', grade: 'D', point: '1.0', comment: 'Poor'),
-  _GradeGuideRow(range: '50 - <52', grade: 'D-', point: '0.7', comment: ''),
-  _GradeGuideRow(range: '<50', grade: 'F', point: '0.0', comment: 'Failure'),
+  _GradeGuideRow(grade: 'A+', point: '4.0', comment: 'Exceptional'),
+  _GradeGuideRow(grade: 'A', point: '4.0', comment: 'Excellent'),
+  _GradeGuideRow(grade: 'A-', point: '3.7', comment: ''),
+  _GradeGuideRow(grade: 'B+', point: '3.3', comment: ''),
+  _GradeGuideRow(grade: 'B', point: '3.0', comment: 'Good'),
+  _GradeGuideRow(grade: 'B-', point: '2.7', comment: ''),
+  _GradeGuideRow(grade: 'C+', point: '2.3', comment: ''),
+  _GradeGuideRow(grade: 'C', point: '2.0', comment: 'Fair'),
+  _GradeGuideRow(grade: 'C-', point: '1.7', comment: ''),
+  _GradeGuideRow(grade: 'D+', point: '1.3', comment: ''),
+  _GradeGuideRow(grade: 'D', point: '1.0', comment: 'Poor'),
+  _GradeGuideRow(grade: 'D-', point: '0.7', comment: ''),
+  _GradeGuideRow(grade: 'F', point: '0.0', comment: 'Failure'),
   _GradeGuideRow(range: '70 - 100', grade: 'P', point: '', comment: 'Pass'),
   _GradeGuideRow(
     range: '80 - 100',
@@ -226,119 +230,153 @@ const List<_GradeGuideRow> _gradeGuideRows = <_GradeGuideRow>[
   _GradeGuideRow(range: '', grade: 'I', point: '', comment: 'Incomplete'),
 ];
 
-Widget _buildGradeGuideLegend(
+String _markRange(String grade) {
+  final index = kGradeCutoffs.indexWhere((entry) => entry.$1 == grade);
+  if (index < 0) return '';
+  final cutoff = formatMarks(kGradeCutoffs[index].$2);
+  if (index == 0) return '$cutoff - 100';
+  final above = formatMarks(kGradeCutoffs[index - 1].$2);
+  return index == kGradeCutoffs.length - 1 ? '<$above' : '$cutoff - <$above';
+}
+
+final List<TextInputFormatter> _markFormatters = [
+  FilteringTextInputFormatter.allow(RegExp(r'^\d{0,3}(\.\d{0,2})?')),
+];
+
+Widget _calculatorField(
   BuildContext context,
-  Color textPrimary,
-  Color textSecondary,
-) {
+  TextEditingController controller, {
+  String? label,
+  TextCapitalization capitalization = TextCapitalization.none,
+  TextInputType? keyboardType,
+  List<TextInputFormatter>? formatters,
+  ValueChanged<String>? onChanged,
+  TextAlign align = TextAlign.start,
+  Color? color,
+}) => TextField(
+  controller: controller,
+  onChanged: onChanged,
+  textAlign: align,
+  textCapitalization: capitalization,
+  keyboardType: keyboardType,
+  inputFormatters: formatters,
+  style: TextStyle(color: color),
+  decoration: appInputDecoration(context, labelText: label),
+);
+
+Widget _cardTitle(BuildContext context, String title, String trailing) {
+  final style = TextStyle(
+    color: AppPalette.textPrimary(context),
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+  );
+  return Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        ),
+      ),
+      const Gap(8),
+      Text(trailing, style: style),
+    ],
+  );
+}
+
+Widget _guideHeader(Color color, String left, String middle, String right) {
+  final style = TextStyle(
+    color: color,
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+  );
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: [
+        Expanded(flex: 3, child: Text(left, style: style)),
+        Expanded(
+          flex: 2,
+          child: Text(middle, textAlign: TextAlign.center, style: style),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(right, textAlign: TextAlign.end, style: style),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _guideRow(
+  BuildContext context,
+  String left,
+  String middle,
+  String right, {
+  Color? rightColor,
+}) {
+  final textPrimary = AppPalette.textPrimary(context);
+  final textSecondary = AppPalette.textSecondary(context);
+  final style = TextStyle(
+    color: textPrimary,
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+  );
+  return Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+    decoration: AppGlass.decorate(
+      context,
+      BoxDecoration(
+        color: textSecondary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+      ),
+    ),
+    child: Row(
+      children: [
+        Expanded(flex: 3, child: Text(left, style: style)),
+        Expanded(
+          flex: 2,
+          child: Text(middle, textAlign: TextAlign.center, style: style),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(
+            right,
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: rightColor ?? textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildGradeGuideLegend(BuildContext context) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: Text(
-              'Marking',
-              style: TextStyle(
-                color: textSecondary,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Center(
-              child: Text(
-                'Grade',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              'Point • Comment',
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                color: textSecondary,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
+      _guideHeader(
+        AppPalette.textSecondary(context),
+        'Marking',
+        'Grade',
+        'Point • Comment',
       ),
-      const Gap(8),
-      ..._gradeGuideRows.map((row) {
-        final details = row.point.isEmpty && row.comment.isEmpty
-            ? ''
-            : row.point.isEmpty
-            ? row.comment
-            : row.comment.isEmpty
-            ? row.point
-            : '${row.point} • ${row.comment}';
-        return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: AppGlass.decorate(
-            context,
-            BoxDecoration(
-              color: textSecondary.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Text(
-                  row.range,
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Center(
-                  child: Text(
-                    row.grade,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  details,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }),
+      for (final row in _gradeGuideRows)
+        _guideRow(
+          context,
+          row.range ?? _markRange(row.grade),
+          row.grade,
+          [row.point, row.comment].where((e) => e.isNotEmpty).join(' • '),
+        ),
       const Gap(4),
     ],
   );

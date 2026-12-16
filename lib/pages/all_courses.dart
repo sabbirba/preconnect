@@ -132,7 +132,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
             }
             if (filtered.isEmpty) {
               return const AppCard(
-                child: AppEmptyState(message: 'No course found.'),
+                child: AppEmptyState(message: 'No courses found.'),
               );
             }
             final course = filtered[index - 1];
@@ -166,7 +166,6 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
             AppSelectDropdownChip<String>(
               label: _selectedHeader == 'All' ? 'All Types' : _selectedHeader,
               selected: _selectedHeader != 'All',
-              compact: true,
               title: 'Course Type',
               subtitle: 'Show one part of the curriculum',
               selectedValue: _selectedHeader,
@@ -180,9 +179,8 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
               onSelected: (header) => setState(() => _selectedHeader = header),
             ),
             AppSelectChip(
-              label: 'Mandatory',
+              label: 'Required',
               selected: _mandatoryOnly,
-              compact: true,
               showArrow: false,
               onTap: () => setState(() {
                 _mandatoryOnly = !_mandatoryOnly;
@@ -190,9 +188,8 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
               }),
             ),
             AppSelectChip(
-              label: 'Optional',
+              label: 'Elective',
               selected: _optionalOnly,
-              compact: true,
               showArrow: false,
               onTap: () => setState(() {
                 _optionalOnly = !_optionalOnly;

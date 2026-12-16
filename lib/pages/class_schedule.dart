@@ -329,19 +329,17 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     required DateTime now,
     HolidayStatus? holidayStatus,
   }) {
-    final targetWeekday = AppTime.weekdayFromName(day);
-    if (targetWeekday == null) return null;
-
-    final range = RamadanTiming.minutesRange(
-      startTime,
-      endTime,
+    final slot = weeklySlot(
+      day: day,
+      startTime: startTime,
+      endTime: endTime,
       isRamadan: isRamadan,
     );
-    if (range == null) return null;
-    final (startMinutes, endMinutes) = range;
+    if (slot == null) return null;
+    final (:weekday, start: startMinutes, end: endMinutes) = slot;
 
     var candidate = nextWeeklyOccurrence(
-      weekday: targetWeekday,
+      weekday: weekday,
       startMinutes: startMinutes,
       endMinutes: endMinutes,
       now: now,
@@ -635,7 +633,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
           if (grouped.isEmpty) {
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
-              message: 'No schedule data available',
+              message: 'No classes available.',
             );
           }
 
@@ -652,7 +650,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                       renderedSections.isEmpty))) {
             return buildRefreshEmptyState(
               onRefresh: _handleRefresh,
-              message: 'No active class available',
+              message: 'No active classes.',
             );
           }
 
@@ -699,7 +697,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                   ),
                   const Gap(12),
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: AppScheduleTile(
                       title: todayScheduleStatus.title,
                       subtitle: todayScheduleStatus.subtitle,
@@ -748,7 +746,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
             if (isDayOff) {
               scheduleWidgets.add(
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: AppScheduleTile(
                     title: 'University Holiday',
                     subtitle:
@@ -783,7 +781,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                 _highlightScroll.markHighlighted(isHighlighted);
                 scheduleWidgets.add(
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: RepaintBoundary(
                       child: AppHoldMenu(
                         items: (context) =>
@@ -870,7 +868,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                   const Gap(12),
                   for (final (row, days) in finishedRows.values)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: ScheduleEntryCard(
                         sectionName: row.sectionName,
                         courseCode: row.courseCode,

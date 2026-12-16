@@ -230,7 +230,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
     if (isManual) _autoPaused = false;
 
     if (!_validateRequiredInputs()) {
-      showAppBanner('Please enter your Student ID and Password.');
+      showAppBanner('Enter your Student ID and Password.');
       return;
     }
 
@@ -550,7 +550,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       },
       child: AppPageScaffold(
         title: 'Wi-Fi',
-        subtitle: _scanning ? 'Scanning…' : 'API Based Session',
+        subtitle: _scanning ? 'Scanning…' : 'API-Based Session',
         icon: Icons.wifi_rounded,
         actions: [
           IconButton(
@@ -579,7 +579,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                         decoration: appInputDecoration(
                           context,
                           labelText: 'SSID',
-                          borderRadius: 14,
                         ),
                       ),
                       const Gap(12),
@@ -591,7 +590,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                         decoration: appInputDecoration(
                           context,
                           labelText: 'Student ID',
-                          borderRadius: 14,
                         ),
                       ),
                       const Gap(12),
@@ -605,7 +603,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                         decoration: appInputDecoration(
                           context,
                           labelText: 'Password',
-                          borderRadius: 14,
                           suffixIcon: IconButton(
                             icon: AppIcon(
                               _obscurePassword
@@ -701,7 +698,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                         );
                       },
                       icon: Icons.language_rounded,
-                      label: 'Open Portal In App',
+                      label: 'Open Portal in App',
                     ),
                   ),
                 ],
@@ -805,18 +802,9 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       title: 'Captive Wi-Fi Information',
       initialChildSize: 0.65,
       builder: (sheetContext, textPrimary, textSecondary) {
-        Widget heading(String text) => Text(
-          text,
-          style: TextStyle(
-            color: textPrimary,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
-        );
         return SheetListView(
           children: [
-            heading('How It Works'),
-            const Gap(12),
+            const AppSheetHeading('How It Works'),
             ...instructionSteps(context, const [
               (
                 'Connect to Wi-Fi',
@@ -835,11 +823,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                 'While you are signed in, the Connect button becomes Disconnect. Tap it to log out of the portal session immediately.',
               ),
             ]),
-            const Gap(20),
-            Divider(height: 1, color: textSecondary.withValues(alpha: 0.18)),
-            const Gap(16),
-            heading('Android Shortcuts'),
-            const Gap(12),
+            const AppSheetHeading('Android Shortcuts', divider: true),
             ...instructionSteps(context, const [
               (
                 'Automatic Sign-in',
@@ -854,155 +838,82 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                 'The tile shows Connected, Tap to log in, Logging in, Disconnecting, or Disconnected. Failed, tap to retry means the last attempt did not work. Open PreConnect means your saved password is missing. No Wi-Fi and Not Student-WiFi mean you are not on the Student-WiFi network.',
               ),
             ], marker: '•'),
-            const Gap(20),
-            Divider(height: 1, color: textSecondary.withValues(alpha: 0.18)),
-            const Gap(16),
-            heading('Portal Parameters Explained'),
-            const Gap(10),
-            _buildParamItem(
-              context,
-              param: 'uaddress',
-              meaning:
-                  'Your device IP address assigned by the campus router on the local Wi-Fi subnet.',
+            const AppSheetHeading('Portal Parameters Explained', divider: true),
+            ..._params(const [
+              (
+                'uaddress',
+                'Your device IP address assigned by the campus router on the local Wi-Fi subnet.',
+              ),
+              (
+                'umac',
+                'Your device physical or randomized MAC address registered with the portal gateway.',
+              ),
+              (
+                'apmac',
+                'The radio MAC address of the campus Access Point router currently connected to your device.',
+              ),
+              (
+                'pushPageId',
+                'Unique portal authentication template pushed by the campus network controller.',
+              ),
+              ('ssid', 'Identifier for the Student-WiFi network SSID.'),
+              (
+                'psessionid',
+                'Cryptographic session identifiers returned after successful authentication.',
+              ),
+              ('validPeriod', 'Total account or policy validity lifespan.'),
+              (
+                'remainTime',
+                'Dynamic session countdown timer showing remaining online time.',
+              ),
+              (
+                'remainFlow',
+                'Remaining data bandwidth quota allocated for the current network session.',
+              ),
+            ]),
+            const AppSheetHeading(
+              'Common Gateway Response Codes',
+              divider: true,
             ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: 'umac',
-              meaning:
-                  'Your device physical or randomized MAC address registered with the portal gateway.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: 'apmac',
-              meaning:
-                  'The radio MAC address of the campus Access Point router currently connected to your device.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: 'pushPageId',
-              meaning:
-                  'Unique portal authentication template pushed by the campus network controller.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: 'ssid',
-              meaning: 'Identifier for the Student-WiFi network SSID.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: 'psessionid',
-              meaning:
-                  'Cryptographic session identifiers returned after successful authentication.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: 'validPeriod',
-              meaning: 'Total account or policy validity lifespan.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: 'remainTime',
-              meaning:
-                  'Dynamic session countdown timer showing remaining online time.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: 'remainFlow',
-              meaning:
-                  'Remaining data bandwidth quota allocated for the current network session.',
-            ),
-            const Gap(20),
-            Divider(height: 1, color: textSecondary.withValues(alpha: 0.18)),
-            const Gap(16),
-            heading('Common Gateway Response Codes'),
-            const Gap(10),
-            _buildParamItem(
-              context,
-              param: '0 (Success)',
-              meaning:
-                  'Login handshake accepted and authenticated session established.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: '10105 (Already Online)',
-              meaning:
-                  'Device is already authorized on the campus network, full internet access is active.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: '10503 / 10501',
-              meaning:
-                  'Incorrect Student ID or password, or student account was not found.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: '10505 / 4015',
-              meaning:
-                  'Account temporarily locked due to consecutive wrong password attempts.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: '10516 / 10711',
-              meaning:
-                  'Maximum concurrent terminal limit or network capacity reached.',
-            ),
-            const Gap(8),
-            _buildParamItem(
-              context,
-              param: '20102 / 20104',
-              meaning:
-                  'Gateway busy or request timed out; PreConnect automatically retries every second.',
-            ),
+            ..._params(const [
+              (
+                '0 (Success)',
+                'Login handshake accepted and authenticated session established.',
+              ),
+              (
+                '10105 (Already Online)',
+                'Device is already authorized on the campus network, full internet access is active.',
+              ),
+              (
+                '10503 / 10501',
+                'Incorrect Student ID or password, or student account was not found.',
+              ),
+              (
+                '10505 / 4015',
+                'Account temporarily locked due to consecutive wrong password attempts.',
+              ),
+              (
+                '10516 / 10711',
+                'Maximum concurrent terminal limit or network capacity reached.',
+              ),
+              (
+                '20102 / 20104',
+                'Gateway busy or request timed out; PreConnect automatically retries every second.',
+              ),
+            ]),
           ],
         );
       },
     );
   }
 
-  Widget _buildParamItem(
-    BuildContext context, {
-    required String param,
-    required String meaning,
-  }) {
-    final textPrimary = AppPalette.textPrimary(context);
-    final textSecondary = AppPalette.textSecondary(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          param,
-          style: TextStyle(
-            color: textPrimary,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'monospace',
-          ),
-        ),
-        const Gap(2),
-        Text(
-          meaning,
-          style: TextStyle(
-            color: textSecondary,
-            fontSize: 12,
-            height: 1.35,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
+  List<Widget> _params(List<(String, String)> items) => [
+    for (final (param, meaning) in items)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: AppTitleText(title: param, subtitle: meaning),
+      ),
+  ];
 }
 
 class CaptivePortalWebView extends StatefulWidget {

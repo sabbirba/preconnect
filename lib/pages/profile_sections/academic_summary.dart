@@ -130,7 +130,7 @@ class _AcademicSummaryCardState extends State<AcademicSummaryCard> {
           ),
           const Gap(8),
           AppSpreadRow(
-            start: Text('Credits completed', style: labelStyle),
+            start: Text('Credits Completed', style: labelStyle),
             end: Text(
               totalNum == 0
                   ? ''

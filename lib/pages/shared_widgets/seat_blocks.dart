@@ -79,31 +79,7 @@ class SeatRoomBlock extends StatelessWidget {
     }
     if (lines.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Room:',
-          style: TextStyle(
-            color: AppPalette.textSecondary(context),
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const Gap(2),
-        Text.rich(
-          TextSpan(
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.25,
-              color: AppPalette.textPrimary(context),
-              fontWeight: FontWeight.w700,
-            ),
-            children: lines,
-          ),
-        ),
-      ],
-    );
+    return _SeatBlock(title: 'Room', lines: lines);
   }
 }
 
@@ -118,32 +94,44 @@ class SeatScheduleBlock extends StatelessWidget {
   final List<String> lines;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '$title:',
-          style: TextStyle(
-            color: AppPalette.textSecondary(context),
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
+  Widget build(BuildContext context) => _SeatBlock(
+    title: title,
+    lines: [TextSpan(text: lines.join('\n'))],
+  );
+}
+
+class _SeatBlock extends StatelessWidget {
+  const _SeatBlock({required this.title, required this.lines});
+
+  final String title;
+  final List<InlineSpan> lines;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '$title:',
+        style: TextStyle(
+          color: AppPalette.textSecondary(context),
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
         ),
-        const Gap(2),
-        for (final line in lines)
-          Text(
-            line,
-            style: TextStyle(
-              color: AppPalette.textPrimary(context),
-              fontSize: 14,
-              height: 1.25,
-              fontWeight: FontWeight.w700,
-            ),
+      ),
+      const Gap(2),
+      Text.rich(
+        TextSpan(
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.25,
+            color: AppPalette.textPrimary(context),
+            fontWeight: FontWeight.w700,
           ),
-      ],
-    );
-  }
+          children: lines,
+        ),
+      ),
+    ],
+  );
 }
 
 class SeatMetric extends StatelessWidget {

@@ -28,7 +28,7 @@ class LibSyncAuthState {
   final String? errorMessage;
 }
 
-const libSyncSessionExpired = 'Your session expired. Please sign in again.';
+const libSyncSessionExpired = 'Your session expired. Sign in again.';
 
 bool isLibSyncSessionError(Object error) =>
     '$error'.contains('credentials were not provided') ||
@@ -420,7 +420,7 @@ class LibSyncAuthService extends ChangeNotifier {
         'slot_ids': slotIds,
       }),
     ),
-    'Failed to hold slot. Please try again.',
+    'Could not hold slot. Try again.',
   );
 
   Future<Map<String, dynamic>?> checkMember(String studentId) async {
@@ -430,7 +430,7 @@ class LibSyncAuthService extends ChangeNotifier {
       ),
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      return _fail(response, 'Failed to check member ID.');
+      return _fail(response, 'Could not check the member ID.');
     }
     if (response.body.trim().isEmpty) return null;
     try {
@@ -451,7 +451,7 @@ class LibSyncAuthService extends ChangeNotifier {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'student_ids': studentIds, 'note': note}),
     ),
-    'Failed to confirm reservation. Please try again.',
+    'Could not confirm reservation. Try again.',
   );
 
   Future<void> cancelReservation(String uniqueToken) async {
@@ -459,7 +459,7 @@ class LibSyncAuthService extends ChangeNotifier {
       Uri.parse('${LibSyncConfig.apiBaseUrl}/api/reservation/$uniqueToken/'),
     );
     if (response.statusCode != 200 && response.statusCode != 204) {
-      await _fail(response, 'Failed to cancel reservation. Please try again.');
+      await _fail(response, 'Could not cancel the reservation. Try again.');
     }
   }
 
@@ -471,12 +471,12 @@ class LibSyncAuthService extends ChangeNotifier {
       headers: {'Content-Type': 'application/json'},
     );
     if (response.statusCode != 200 && response.statusCode != 204) {
-      return _fail(response, 'Failed to check in. Please try again.');
+      return _fail(response, 'Could not check in. Try again.');
     }
     final decoded = jsonDecode(response.body);
     return decoded is Map && (decoded['message'] ?? decoded['detail']) != null
         ? '${decoded['message'] ?? decoded['detail']}'
-        : 'Attendance checked in successfully!';
+        : 'Checked in.';
   }
 
   Future<void> _syncProfileToCloudflare(Map<String, dynamic> profile) async {

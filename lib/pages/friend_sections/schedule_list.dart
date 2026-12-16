@@ -3,6 +3,7 @@ import 'package:preconnect/model/friend_schedule.dart';
 import 'package:preconnect/pages/friend_sections/friend_header.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/ramadan.dart';
+import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/time_utils.dart';
 
 class FriendScheduleItem {
@@ -59,8 +60,8 @@ class FriendScheduleSection extends StatelessWidget {
       onEditNickname: onEditNickname,
       onTap: onTap,
       subtitle: courseCount == 0
-          ? 'No schedule shared'
-          : '$courseCount course${courseCount == 1 ? '' : 's'}${nextClass != null ? ' · $nextClass' : ''}',
+          ? 'No Schedule Shared'
+          : '${countLabel(courseCount, 'Course')}${nextClass != null ? ' • $nextClass' : ''}',
     );
   }
 }

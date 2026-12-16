@@ -190,10 +190,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete Chat'), findsOneWidget);
+    expect(find.text('Delete Chat?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete Chat'), findsNothing);
+    expect(find.text('Delete Chat?'), findsNothing);
     expect(find.text('Lost: Black wallet'), findsOneWidget);
     expect(find.byKey(const ValueKey('chat-r2')), findsOneWidget);
 
