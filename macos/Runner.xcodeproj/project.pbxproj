@@ -346,7 +346,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$FLUTTER_ROOT\"/packages/flutter_tools/bin/macos_assemble.sh 2> /tmp/flutter_assemble_err_$$.log; status=$?; if [ -f /tmp/flutter_assemble_err_$$.log ]; then grep -v \"has different framework names for different architectures\" /tmp/flutter_assemble_err_$$.log >&2; rm -f /tmp/flutter_assemble_err_$$.log; fi; [ $status -eq 0 ] && touch Flutter/ephemeral/tripwire || exit $status";
+			shellScript = "/usr/bin/lockf -k Flutter/ephemeral/compile.lock \"$FLUTTER_ROOT\"/packages/flutter_tools/bin/macos_assemble.sh 2> /tmp/flutter_assemble_err_$$.log; status=$?; if [ -f /tmp/flutter_assemble_err_$$.log ]; then grep -v \"has different framework names for different architectures\" /tmp/flutter_assemble_err_$$.log >&2; rm -f /tmp/flutter_assemble_err_$$.log; fi; [ $status -eq 0 ] && touch Flutter/ephemeral/tripwire || exit $status";
 		};
 /* End PBXShellScriptBuildPhase section */
 

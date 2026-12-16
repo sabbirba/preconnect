@@ -844,7 +844,7 @@ jobs:
           path: |
             ~/xcode-compile-cache
             ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-xcode27-build-macos-${{ hashFiles('pubspec.lock', 'macos/**/*.swift') }}
+          key: ${{ runner.os }}-xcode27-build-macos-${{ hashFiles('pubspec.lock', 'macos/**/*.swift', 'tool/compile_early.sh') }}
           restore-keys: |
             ${{ runner.os }}-xcode27-build-macos-
 
@@ -930,6 +930,7 @@ jobs:
           set -euo pipefail
           export -n ${!GITHUB_@} ${!RUNNER_@} ${!ACTIONS_@} LaunchInstanceID
           flutter build macos --config-only --dart-define-from-file=.env
+          ./tool/compile_early.sh "$RUNNER_TEMP/derived_data" > "$RUNNER_TEMP/compile_early.log" 2>&1 &
 
           if [ "${{ steps.macos_signing.outputs.enabled }}" = "true" ]; then
             if security find-certificate -c "Developer ID Application" >/dev/null 2>&1; then
@@ -997,6 +998,7 @@ jobs:
                 -configuration Release \
                 -destination "generic/platform=macOS" \
                 -archivePath "$RUNNER_TEMP/PreConnect_Store.xcarchive" \
+                -derivedDataPath "$RUNNER_TEMP/derived_data" \
                 COMPILATION_CACHE_ENABLE_CACHING=YES \
                 COMPILATION_CACHE_CAS_PATH="$HOME/xcode-compile-cache" \
                 CODE_SIGN_STYLE=Manual \
@@ -1004,6 +1006,10 @@ jobs:
                 DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
                 CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES; then
                 cp "$RUNNER_TEMP/Release.xcconfig.bak" macos/Runner/Configs/Release.xcconfig
+                cat "$RUNNER_TEMP/compile_early.log"
+
+                SYMBOLS="$RUNNER_TEMP/PreConnect_Store.xcarchive/dSYMs/FlutterMacOS.framework.dSYM/Contents/Resources/DWARF/FlutterMacOS"
+                lipo "$SYMBOLS" -thin arm64 -output "$SYMBOLS" || true
 
                  printf '%s\n' \
                   '<?xml version="1.0" encoding="UTF-8"?>' \
