@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -70,7 +71,7 @@ class AndroidNetworkAssist {
   AndroidNetworkAssist._();
 
   static const MethodChannel _channel = MethodChannel(
-    PlatformChannels.androidNetworkAssist,
+    PlatformChannels.networkAssist,
   );
   static const EventChannel _events = EventChannel(
     PlatformChannels.androidNetworkAssistEvents,
@@ -193,6 +194,61 @@ class AndroidNetworkAssist {
 class IosNetworkAssist {
   IosNetworkAssist._();
 
+  static const MethodChannel _channel = MethodChannel(
+    PlatformChannels.networkAssist,
+  );
+
+  static Future<InternetAddress?> Function() wifiAddress = _wifiAddress;
+
   static bool get isSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  static Future<InternetAddress?> _wifiAddress() async {
+    final interfaces = await NetworkInterface.list(
+      type: InternetAddressType.IPv4,
+    );
+    return interfaces
+        .where((interface) => interface.name == 'en0')
+        .expand((interface) => interface.addresses)
+        .firstOrNull;
+  }
+
+  static Future<InternetAddress> _lookup(String host) async {
+    final numeric = InternetAddress.tryParse(host);
+    if (numeric != null) return numeric;
+    try {
+      final found = await _channel.invokeMethod<String>('lookup', host);
+      if (found != null) return InternetAddress(found);
+    } catch (_) {}
+    unawaited(AppLog.write('Wi-Fi: no address for $host on this network'));
+    return (await InternetAddress.lookup(
+      host,
+      type: InternetAddressType.IPv4,
+    )).first;
+  }
+
+  static Future<ConnectionTask<Socket>> connect(
+    Uri uri,
+    String? proxyHost,
+    int? proxyPort,
+  ) async {
+    final source = await wifiAddress();
+    if (source == null) throw const SocketException('Wi-Fi is not connected');
+    final task = await Socket.startConnect(
+      await _lookup(proxyHost ?? uri.host),
+      proxyPort ?? uri.port,
+      sourceAddress: source,
+    );
+    if (proxyHost != null || uri.scheme != 'https') return task;
+    return ConnectionTask.fromSocket(
+      task.socket.then(
+        (socket) => SecureSocket.secure(
+          socket,
+          host: uri.host,
+          onBadCertificate: (_) => true,
+        ),
+      ),
+      task.cancel,
+    );
+  }
 }

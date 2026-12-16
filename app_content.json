@@ -209,7 +209,7 @@
       "Enrolment": "Posting does not change your enrolment in Connect."
     },
     "Wi-Fi": {
-      "Connect to Wi-Fi": "Ensure your device Wi-Fi is turned on and connected to the Student-WiFi network.",
+      "Connect to Wi-Fi": "Ensure your device Wi-Fi is turned on and connected to the Student-WiFi network. If iPhone opens a login page by itself, tap Cancel, then Use Without Internet.",
       "Enter Credentials": "Provide your campus Student ID and Portal password correctly in the input fields.",
       "Save and Connect": "Tap Save to keep your password on this device. Tap Connect and PreConnect sets up Student-WiFi and signs in to the campus gateway for you. It also signs in on its own and keeps your session active while the app is running. Tap Cancel to stop while it is connecting.",
       "Disconnect": "While you are signed in, the Connect button becomes Disconnect. Tap it to log out of the portal session immediately."

@@ -58,6 +58,9 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
     {
       registerAdvisingBackgroundChannel(binaryMessenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectWifi") {
+      WifiLookup.register(with: registrar)
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectPush") {
       PushBridge.register(with: registrar)
     }

@@ -328,11 +328,15 @@ class CaptiveWifiHttp {
   static HttpClient newClient({
     Duration connectionTimeout = _connectionTimeout,
   }) {
-    return HttpClient()
+    final client = HttpClient()
       ..userAgent = kPreConnectUserAgent
       ..connectionTimeout = connectionTimeout
       ..badCertificateCallback =
           (X509Certificate cert, String host, int port) => true;
+    if (IosNetworkAssist.isSupported) {
+      client.connectionFactory = IosNetworkAssist.connect;
+    }
+    return client;
   }
 
   static Future<bool> checkInternetAccess({Uri? probeUri}) async {
@@ -561,6 +565,13 @@ class CaptiveWifiHttp {
     isLastFatal = false;
     wasAlreadyOnline = false;
     lastResponseLog = '';
+    if (IosNetworkAssist.isSupported &&
+        await IosNetworkAssist.wifiAddress() == null) {
+      lastError = 'Join ${CaptiveLoginStore.defaultCampusSsid} first.';
+      isLastFatal = true;
+      step('stopped: not on Wi-Fi');
+      return false;
+    }
     await acquireWifiBinding();
     final client = newClient();
     _activeClient = client;

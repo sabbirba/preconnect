@@ -61,7 +61,7 @@
 	<key>NSAlarmKitUsageDescription</key>
 	<string>PreConnect rings alarms for your classes and exams.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>PreConnect requires local network access to discover and connect to campus printing services and sync devices.</string>
+	<string>PreConnect requires local network access to sign in to Student-WiFi, discover and connect to campus printing services and sync devices.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>PreConnect requires permission to save your generated student schedule QR code images to your photo gallery.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

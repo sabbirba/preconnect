@@ -19,7 +19,7 @@ Entries are written for students, not developers — plain language, no commit h
 - Sign In: Home opens the moment you finish signing in. Picked the wrong Google account? You'll be told, and can sign in again with your Connect one.
 - Sign Out: instant, ends your BRACU session and clears everything saved on your phone, including iPhone alarms.
 - Alarms: finished exams are hidden, and iPhone alarms for dropped or finished courses are removed for you.
-- Wi-Fi: Cancel stops connecting right away, and a failed sign-in shows an error sooner.
+- Wi-Fi: iPhone can sign in to Student-WiFi while mobile data is on. Cancel stops connecting right away, and a failed sign-in shows an error sooner.
 - Notifications: grouped by day and by category, like News and Announcement, with the exact time.
 - ID Card: change your student ID in a popup. It is used for your card, printing and Wi-Fi. The old card design is gone.
 - CGPA, Grade Sheet and CGPA Calculator ask for your face, fingerprint or passcode.

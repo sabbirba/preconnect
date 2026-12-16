@@ -2,6 +2,7 @@ import Flutter
 import Foundation
 import NetworkExtension
 import UIKit
+import dnssd
 
 enum CampusHotspotHelper {
   private static let ssid = "Student-WiFi"
@@ -165,6 +166,51 @@ enum CampusHotspotHelper {
 
   private static func encode(_ value: String) -> String {
     value.addingPercentEncoding(withAllowedCharacters: formAllowed)!
+  }
+}
+
+final class WifiLookup: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    registrar.addMethodCallDelegate(
+      WifiLookup(),
+      channel: FlutterMethodChannel(
+        name: "preconnect/network_assist", binaryMessenger: registrar.messenger()))
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "lookup", let host = call.arguments as? String else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    DispatchQueue.global(qos: .userInitiated).async {
+      let address = Self.address(of: host)
+      DispatchQueue.main.async { result(address) }
+    }
+  }
+
+  private static func address(of host: String) -> String? {
+    let wifi = if_nametoindex("en0")
+    guard wifi != 0 else { return nil }
+    var address = in_addr()
+    return withUnsafeMutablePointer(to: &address) { found in
+      var service: DNSServiceRef?
+      let error = DNSServiceGetAddrInfo(
+        &service, 0, wifi, DNSServiceProtocol(kDNSServiceProtocol_IPv4), host,
+        { _, _, _, error, _, reply, _, context in
+          guard error == kDNSServiceErr_NoError, let reply, let context else { return }
+          context.assumingMemoryBound(to: in_addr.self).pointee = reply.withMemoryRebound(
+            to: sockaddr_in.self, capacity: 1
+          ) { $0.pointee.sin_addr }
+        }, found)
+      guard error == kDNSServiceErr_NoError, let service else { return nil }
+      defer { DNSServiceRefDeallocate(service) }
+      var reply = pollfd(fd: DNSServiceRefSockFD(service), events: Int16(POLLIN), revents: 0)
+      guard poll(&reply, 1, 3000) > 0, DNSServiceProcessResult(service) == kDNSServiceErr_NoError,
+        found.pointee.s_addr != 0
+      else { return nil }
+      var text = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+      return inet_ntop(AF_INET, found, &text, socklen_t(INET_ADDRSTRLEN)).map { String(cString: $0) }
+    }
   }
 }
 

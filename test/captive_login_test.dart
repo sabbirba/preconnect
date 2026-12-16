@@ -2,9 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:preconnect/tools/app_storage.dart';
+import 'package:preconnect/tools/network_assist.dart';
+import 'package:preconnect/tools/platform_channels.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/tools/wifi_http.dart';
@@ -96,6 +99,7 @@ class _ProxyOverrides extends HttpOverrides {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late _FakePortal portal;
 
   setUp(() async {
@@ -181,13 +185,61 @@ void main() {
     );
   });
 
-  test('iPhone signs in on its own with the saved password', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    await CaptiveLoginStore.instance.save(password: 'secret');
-    await AppStorage.instance.setString(StorageKeys.studentId, '20101234');
-    expect(await CaptiveWifiHttp.autoSignIn(), isTrue);
-    expect(portal.loggedIn, isTrue);
-    expect(await CaptiveWifiHttp.autoSignIn(), isFalse);
+  group('iPhone', () {
+    final lookups = <String>[];
+    final wifiAddress = IosNetworkAssist.wifiAddress;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel(PlatformChannels.networkAssist);
+
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      IosNetworkAssist.wifiAddress = () async => InternetAddress.loopbackIPv4;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        lookups.add('${call.arguments}');
+        return '127.0.0.1';
+      });
+    });
+
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      IosNetworkAssist.wifiAddress = wifiAddress;
+      messenger.setMockMethodCallHandler(channel, null);
+      lookups.clear();
+    });
+
+    test('signs in on its own with the saved password', () async {
+      await CaptiveLoginStore.instance.save(password: 'secret');
+      await AppStorage.instance.setString(StorageKeys.studentId, '20101234');
+      expect(await CaptiveWifiHttp.autoSignIn(), isTrue);
+      expect(portal.loggedIn, isTrue);
+      expect(await CaptiveWifiHttp.autoSignIn(), isFalse);
+    });
+
+    test('finds the campus login page by asking the Wi-Fi network', () async {
+      HttpOverrides.global = null;
+      final port = portal.server.port;
+      final client = CaptiveWifiHttp.newClient();
+      addTearDown(() => client.close(force: true));
+      final page = await CaptiveWifiHttp.instance.getWithRedirects(
+        client: client,
+        uri: Uri.parse(
+          'http://wifi2.bracu.ac.bd:$port${_FakePortal.portalPath}',
+        ),
+        cookies: {},
+      );
+      expect(page.body, contains('page-7'));
+      expect(lookups, ['wifi2.bracu.ac.bd']);
+      expect(portal.hosts, {'wifi2.bracu.ac.bd:$port'});
+    });
+
+    test('asks to join the campus network when Wi-Fi is off', () async {
+      IosNetworkAssist.wifiAddress = () async => null;
+      expect(await login('secret'), isFalse);
+      expect(CaptiveWifiHttp.instance.lastError, 'Join Student-WiFi first.');
+      expect(CaptiveWifiHttp.instance.isLastFatal, isTrue);
+      expect(await CaptiveWifiHttp.checkInternetAccess(), isFalse);
+      expect(portal.hosts, isEmpty);
+    });
   });
 }
