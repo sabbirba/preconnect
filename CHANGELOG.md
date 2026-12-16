@@ -5,15 +5,30 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
-## [2.2.0] — 2026-12-14
+## [2.2.0] — 2026-12-16
 
+- CGPA Calculator: set a target CGPA and see the average you need, a chart of your CGPA and semester GPA, and the best courses to retake.
+- iPhone alarms: class and exam alarms now ring like real alarms, even on silent, with a 15-minute countdown on the Lock Screen. Set your old alarms once more after updating.
+- Printer: see the upload percentage live. Prints continue after a dropped connection, even on slow internet.
+- Help: tap the ? next to a section to see how it works.
 - Sign in: Home opens the moment you finish signing in. Picked the wrong Google account? You'll be told, and can sign in again with your Connect one.
-- Sign out: instant, ends your BRACU session and clears everything saved on your phone.
-- Notifications: grouped by day and by category, like News and Announcement.
-- Faster loading across the app and smoother Home on older phones.
+- Sign out: instant, ends your BRACU session and clears everything saved on your phone, including iPhone alarms.
+- Alarms: finished exams are hidden, and iPhone alarms for dropped or finished courses are removed for you.
+- Wi-Fi: Cancel stops connecting right away, and a failed sign-in shows an error sooner.
+- Notifications: grouped by day and by category, like News and Announcement, with the exact time.
+- ID Card: change your student ID in a popup. It is used for your card, printing and Wi-Fi. The old card design is gone.
 - CGPA, Grade Sheet and CGPA Calculator ask for your face, fingerprint or passcode.
-- Printer: recent prints with Show More, plus jobs printed and hours saved.
+- Printer: your last 25 prints with Show More, plus jobs printed and hours saved.
+- Pages fill the whole screen and slide under the header, with no empty strip at the bottom.
+- Press and hold a class, exam, file, chat, friend or custom schedule for quick actions like Set Alarm, Share or Mute.
+- Swipe left to delete downloads, custom schedules and friends.
+- iPhone: ask Siri "What's my next class in PreConnect", and open Wi-Fi, your ID card or Classes from Spotlight and Control Center.
+- iPhone: pick dates on a real calendar.
+- iPhone: swipe from the left edge to go back from every page, and tap the top of the screen to jump to the start.
+- Popups fit their content, and pages read well with large text and sideways.
 - Web pages: a Home button next to Refresh.
+- Faster loading across the app, smoother Home on older phones and a smaller app.
+- iPhone needs iOS 26.1 or later. Mac needs Apple silicon and macOS 13 or later.
 - Many fixes.
 
 ## [2.1.9] — 2026-12-12

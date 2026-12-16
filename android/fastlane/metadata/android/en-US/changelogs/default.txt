@@ -1,5 +1,3 @@
-• Sign in: Home opens the moment you finish signing in. Picked the wrong Google account? You'll be told, and can sign in again with your Connect one.
-• Sign out: instant, ends your BRACU session and clears everything saved on your phone.
-• Notifications: grouped by day and by category, like News and Announcement.
-• Faster loading across the app and smoother Home on older phones.
-• CGPA, Grade Sheet and CGPA Calculator ask for your face, fingerprint or passcode.
+• CGPA Calculator: set a target CGPA and see the average you need, a chart of your CGPA and semester GPA, and the best courses to retake.
+• iPhone alarms: class and exam alarms now ring like real alarms, even on silent, with a 15-minute countdown on the Lock Screen. Set your old alarms once more after updating.
+• Printer: see the upload percentage live. Prints continue after a dropped connection, even on slow internet.
