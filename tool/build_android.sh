@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+case "${1:-}" in
+  apk) TASK=(assembleRelease -Psplit-per-abi=true) ;;
+  aab) TASK=(bundleRelease) ;;
+  *) echo "Usage: build_android.sh apk|aab" >&2; exit 1 ;;
+esac
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${ROOT_DIR}/.env"
 
@@ -21,7 +27,7 @@ VERSION_CODE="${VERSION_LINE#*+}"
 
 (
   cd "${ROOT_DIR}/android"
-  ./gradlew bundleRelease \
+  ./gradlew "${TASK[@]}" \
     --no-daemon \
     -Ptarget-platform=android-arm,android-arm64 \
     -Ptree-shake-icons=true \

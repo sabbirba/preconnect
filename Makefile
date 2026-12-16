@@ -17,4 +17,4 @@ build:
 		--dart-define-from-file=.env
 
 build-aab:
-	./tool/build_aab.sh
+	./tool/build_android.sh aab

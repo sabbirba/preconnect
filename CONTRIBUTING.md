@@ -265,7 +265,7 @@ If you prefer the Makefile wrapper, `make build` uses the same Android APK relea
 Android app bundle:
 
 ```bash
-./tool/build_aab.sh
+./tool/build_android.sh aab
 ```
 
 The release AAB includes Android native debug metadata at `SYMBOL_TABLE` level for

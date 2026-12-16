@@ -68,7 +68,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm,androi
 Android AAB:
 
 ```bash
-./tool/build_aab.sh
+./tool/build_android.sh aab
 ```
 
 iOS unsigned contributor build:

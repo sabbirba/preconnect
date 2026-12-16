@@ -245,6 +245,12 @@ jobs:
         shell: bash
         run: ./tool/sync_versions.sh apply "${{ needs.prepare-version.outputs.version_name }}" "${{ needs.prepare-version.outputs.version_code }}"
 
+      - name: Install Android Tools
+        shell: bash
+        run: |
+          NDK="$(sed -n 's/^val projectNdkVersion = "\(.*\)"$/\1/p' android/app/build.gradle.kts)"
+          flock "$RUNNER_TEMP/android_tools.lock" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" "cmake;3.22.1" > "$RUNNER_TEMP/android_tools.log" 2>&1 &
+
       - name: Set Up Java
         uses: actions/setup-java@v6.3.0
         with:
@@ -323,8 +329,7 @@ jobs:
 
       - name: Build APK
         shell: bash
-        run: |
-          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --tree-shake-icons --obfuscate --no-pub --split-debug-info=build/symbols/android --extra-gen-snapshot-options=--strip --dart-define-from-file=.env --build-name ${{ needs.prepare-version.outputs.version_name }} --build-number ${{ needs.prepare-version.outputs.version_code }}
+        run: flock "$RUNNER_TEMP/android_tools.lock" ./tool/build_android.sh apk
 
       - name: Package APK
         shell: bash
@@ -385,6 +390,12 @@ jobs:
       - name: Apply Version
         shell: bash
         run: ./tool/sync_versions.sh apply "${{ needs.prepare-version.outputs.version_name }}" "${{ needs.prepare-version.outputs.version_code }}"
+
+      - name: Install Android Tools
+        shell: bash
+        run: |
+          NDK="$(sed -n 's/^val projectNdkVersion = "\(.*\)"$/\1/p' android/app/build.gradle.kts)"
+          flock "$RUNNER_TEMP/android_tools.lock" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" "cmake;3.22.1" > "$RUNNER_TEMP/android_tools.log" 2>&1 &
 
       - name: Set Up Java
         uses: actions/setup-java@v6.3.0
@@ -464,7 +475,7 @@ jobs:
 
       - name: Build AAB
         shell: bash
-        run: ./tool/build_aab.sh
+        run: flock "$RUNNER_TEMP/android_tools.lock" ./tool/build_android.sh aab
 
       - name: Package AAB
         shell: bash
@@ -684,15 +695,30 @@ jobs:
         if: steps.ios_signing.outputs.enabled == 'true'
         shell: bash
         run: |
+          set -euo pipefail
           export -n ${!GITHUB_@} ${!RUNNER_@} ${!ACTIONS_@} LaunchInstanceID
-          export FLUTTER_XCODE_COMPILATION_CACHE_ENABLE_CACHING=YES
-          export FLUTTER_XCODE_COMPILATION_CACHE_CAS_PATH="$HOME/xcode-compile-cache"
-          flutter build ipa --release --tree-shake-icons --obfuscate --no-pub \
+          flutter build ios --config-only --release --tree-shake-icons --obfuscate --no-pub \
             --split-debug-info=build/symbols/ios --extra-gen-snapshot-options=--strip \
             --dart-define-from-file=.env \
-            --export-options-plist=ios/ExportOptions.plist \
             --build-name "${{ needs.prepare-version.outputs.version_name }}" \
             --build-number "${{ needs.prepare-version.outputs.version_code }}"
+          ./tool/compile_early.sh ios "$RUNNER_TEMP/derived_data" > "$RUNNER_TEMP/compile_early.log" 2>&1 &
+          xcodebuild archive -quiet \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -derivedDataPath "$RUNNER_TEMP/derived_data" \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_CAS_PATH="$HOME/xcode-compile-cache" \
+            COMPILER_INDEX_STORE_ENABLE=NO
+          cat "$RUNNER_TEMP/compile_early.log"
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportPath build/ios/ipa \
+            -exportOptionsPlist ios/ExportOptions.plist
 
       - name: Package iOS
         shell: bash
@@ -930,7 +956,7 @@ jobs:
           set -euo pipefail
           export -n ${!GITHUB_@} ${!RUNNER_@} ${!ACTIONS_@} LaunchInstanceID
           flutter build macos --config-only --dart-define-from-file=.env
-          ./tool/compile_early.sh "$RUNNER_TEMP/derived_data" > "$RUNNER_TEMP/compile_early.log" 2>&1 &
+          ./tool/compile_early.sh macos "$RUNNER_TEMP/derived_data" > "$RUNNER_TEMP/compile_early.log" 2>&1 &
 
           if [ "${{ steps.macos_signing.outputs.enabled }}" = "true" ]; then
             if security find-certificate -c "Developer ID Application" >/dev/null 2>&1; then
