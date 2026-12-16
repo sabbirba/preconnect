@@ -501,37 +501,7 @@ jobs:
           fi
 
       - name: Generate Google Play Release Notes
-        shell: bash
-        run: |
-          CHANGELOG_DIR="android/fastlane/metadata/android/en-US/changelogs"
-          mkdir -p "$CHANGELOG_DIR"
-          awk '
-            /^## \[/ && !/\[Unreleased\]/ {
-              if (found) exit
-              found = 1
-              next
-            }
-            found && /^## \[/ { exit }
-            found { print }
-          ' CHANGELOG.md \
-            | sed 's/^[-*] /• /' \
-            | sed 's/^#+[[:space:]]*//' \
-            | awk -v max=480 '
-                /^[[:space:]]*$/ { next }
-                BEGIN { len = 0 }
-                {
-                  sub(/^[[:space:]]+/, "")
-                  sub(/[[:space:]]+$/, "")
-                  if (length($0) == 0) next
-                  add = length($0) + (len > 0 ? 1 : 0)
-                  if (len + add <= max) {
-                    if (len > 0) printf "\n"
-                    printf "%s", $0
-                    len += add
-                  } else { exit }
-                }
-                END { if (len > 0) printf "\n" }
-              ' > "$CHANGELOG_DIR/default.txt"
+        run: ./tool/store_notes.sh
 
       - name: Set Up Ruby
         uses: ruby/setup-ruby@v1.349.0

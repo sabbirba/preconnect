@@ -117,7 +117,7 @@ async function main() {
   if (fs.existsSync(changelogPath)) {
     const content = fs.readFileSync(changelogPath, "utf8");
     const match = content.match(
-      /##\s*\[[0-9]+(?:\.[0-9]+)*\][^\n]*\n+([\s\S]*?)(?=\n+##\s*\[|\z)/,
+      /##\s*\[[0-9]+(?:\.[0-9]+)*\][^\n]*\n+([\s\S]*?)(?=\n+##\s*\[|$)/,
     );
     if (match && match[1] && match[1].trim().length > 0) {
       releaseNotes = match[1].trim();

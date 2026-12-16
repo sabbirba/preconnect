@@ -122,6 +122,7 @@ Run the affected platform build after changing native configuration, dependencie
 - Keep changes focused and avoid unrelated refactors.
 - Keep one pull request focused on one bug, feature, or maintenance concern.
 - Do not manually bump versions; release automation owns version changes.
+- Update `CHANGELOG.md` in the same change as every update students can notice, then run `./tool/store_notes.sh`.
 - Use meaningful snake_case filenames with no more than two words.
 - Use Title Case for document headings, workflow display names, issue-form names, and short labels. Use sentence case for descriptions, messages, release notes, and full questions. Preserve official product casing.
 - Reuse existing services, widgets, models, and constants before adding another abstraction.
@@ -147,6 +148,8 @@ Run the affected platform build after changing native configuration, dependencie
 ## Agent Workflow
 
 Use the repository skill at `.agents/skills/contributor/SKILL.md` for feature ideas, bug fixes, issue triage, reviews, documentation, platform work, and releases. Agents that do not discover repository skills automatically must read that file before performing those workflows.
+
+Use `.agents/skills/changelog/SKILL.md` with every update and before every commit, push, or release to keep the changelog and store notes current.
 
 ## MCP
 

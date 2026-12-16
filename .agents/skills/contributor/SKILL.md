@@ -80,3 +80,5 @@ For native platform changes, build the target platform:
 - Android: `flutter build apk --release`
 - iOS / macOS: `flutter build ios --release --no-codesign` / `flutter build macos --release`
 - Web: `flutter build web --release`
+
+Then update the changelog with `.agents/skills/changelog/SKILL.md`.

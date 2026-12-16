@@ -35,4 +35,5 @@ Add screenshots or recordings without student data when the UI changes.
 - [ ] Sensitive values remain in secure storage and persistence errors remain explicit.
 - [ ] New dependencies are necessary and compatible with GPL-3.0.
 - [ ] Branding changes follow TRADEMARKS.md and do not imply BRAC University endorsement.
+- [ ] `CHANGELOG.md` and the store notes cover every change students can notice.
 - [ ] User-facing or contributor documentation is updated when behavior changed.
