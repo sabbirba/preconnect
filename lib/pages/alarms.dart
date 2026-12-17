@@ -937,6 +937,7 @@ class _AlarmPageState extends State<AlarmPage>
             ),
           );
           return AppRefreshList(
+            padding: kCardListPadding,
             onRefresh: _handleRefresh,
             controller: _scrollController,
             children: [

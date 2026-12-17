@@ -260,6 +260,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
     }
     return AppRefreshList(
       onRefresh: _load,
+      padding: kCardListPadding,
       children: [
         AppSearchField(controller: _search),
         const Gap(12),

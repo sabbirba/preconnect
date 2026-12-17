@@ -426,6 +426,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           AppRefreshButton(onPressed: _handleRefresh, isLoading: false),
       ],
       body: AppRefreshList(
+        padding: kCardListPadding,
         onRefresh: _handleRefresh,
         children: [
           LayoutBuilder(

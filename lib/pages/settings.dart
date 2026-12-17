@@ -480,7 +480,6 @@ class _SettingsPageState extends State<SettingsPage>
             foregroundColor: AppPalette.danger,
             onPressed: _confirmSignOut,
           ),
-          const Gap(_sectionGap),
         ],
       ),
     );

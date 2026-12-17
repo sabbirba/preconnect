@@ -621,7 +621,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
             )
           : AppRefreshList(
               onRefresh: _refresh,
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(bottom: 6),
               children: entries,
             ),
     );
@@ -641,7 +641,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
             )
           : AppRefreshList(
               onRefresh: _refresh,
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(bottom: 6),
               children: items
                   .map(
                     (item) => Padding(
@@ -1052,7 +1052,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
     }
     return Expanded(
       child: AppPageList(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: 6),
         children: [
           for (final entry in folders.entries)
             entry.value.folder == null

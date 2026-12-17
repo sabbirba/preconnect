@@ -70,6 +70,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
             const Center(child: AppLoading())
           else
             AppRefreshList.builder(
+              padding: kCardListPadding,
               onRefresh: () async {
                 await Future.wait([
                   _loadArchiveSemesters(),
@@ -87,7 +88,15 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
                     ],
                   );
                 }
-                if (index >= cardCount) return const SizedBox(height: 64);
+                if (index >= cardCount) {
+                  return SizedBox(
+                    height:
+                        _selectedArchive.isEmpty &&
+                            PlannerController.instance.pickedSections.isNotEmpty
+                        ? 64
+                        : 0,
+                  );
+                }
                 if (!hasCards || !hasVisibleCards) {
                   return const SizedBox.shrink();
                 }

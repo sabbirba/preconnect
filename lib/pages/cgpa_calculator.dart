@@ -485,6 +485,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         AppRefreshButton(onPressed: _refresh, isLoading: _isRefreshing),
       ],
       body: AppPageList(
+        padding: kCardListPadding,
         children: [
           _buildSummaryCard(context, expectedResult),
           const Gap(16),

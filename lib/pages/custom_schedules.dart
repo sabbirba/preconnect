@@ -503,7 +503,7 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
 
           return AppRefreshScroll(
             onRefresh: () => _refresh(forceRefresh: true),
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+            padding: kCardListPadding,
             child: _MyContentWrap(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

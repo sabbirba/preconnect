@@ -311,7 +311,7 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
                 Expanded(
                   child: AppRefreshList.builder(
                     onRefresh: () => _loadCatalogue(forceRefresh: true),
-                    padding: kPageListPadding.copyWith(top: 0),
+                    padding: kCardListPadding.copyWith(top: 0),
                     itemCount: _extras.length + results.length,
                     itemBuilder: (context, index) {
                       final card = index < _extras.length

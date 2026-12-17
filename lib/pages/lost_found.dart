@@ -340,6 +340,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
     return ValueListenableBuilder<List<ChatRoom>>(
       valueListenable: _chat.rooms,
       builder: (context, _, _) => AppRefreshList(
+        padding: kCardListPadding,
         onRefresh: _load,
         children: [
           AppSearchField(
@@ -389,7 +390,6 @@ class _LostFoundPageState extends State<LostFoundPage> {
                   onMessage: () => _message(post),
                 ),
               ),
-          const Gap(48),
         ],
       ),
     );

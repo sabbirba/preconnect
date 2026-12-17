@@ -203,7 +203,7 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
 
           final bottomPadding = appScrollPadding(
             context,
-            const EdgeInsets.only(bottom: 28),
+            kCardListPadding,
           ).bottom;
           final topInset = AppTopInset.of(context);
           final list = LayoutBuilder(

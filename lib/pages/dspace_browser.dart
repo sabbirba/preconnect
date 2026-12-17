@@ -790,7 +790,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
           ? const AppEmptyState(message: 'No categories found.')
           : AppRefreshScroll(
               onRefresh: () => _loadCategories(force: true),
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(bottom: 6),
               child: Column(
                 children: _filteredCategories.map((c) {
                   return Padding(
@@ -929,7 +929,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
       child: AppRefreshScroll(
         controller: _itemsScrollController,
         onRefresh: () => _loadCategoryItems(_selectedCategory!, force: true),
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: 6),
         child: Column(
           children: [
             ...visibleList.map((item) {

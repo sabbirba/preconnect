@@ -672,7 +672,6 @@ class _LibSyncPageState extends State<LibSyncPage>
                       ],
                     );
                   }(),
-                  const Gap(12),
                 ],
               ),
             );

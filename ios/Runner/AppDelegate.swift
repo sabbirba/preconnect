@@ -70,6 +70,9 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectAlarm") {
       AlarmBridge.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PreConnectPosition") {
+      PositionBridge.register(with: registrar)
+    }
 
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }

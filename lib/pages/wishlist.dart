@@ -335,6 +335,7 @@ class _WishlistPageState extends State<WishlistPage> {
     } else {
       final rows = _visibleRows;
       final list = AppRefreshList(
+        padding: kCardListPadding,
         onRefresh: () => _loadInitialData(showLoading: false),
         children: [
           _buildSummary(textPrimary, textSecondary),

@@ -160,6 +160,7 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
         ),
       ],
       body: AppRefreshList.builder(
+        padding: kCardListPadding,
         onRefresh: _refresh,
         itemCount: courses.isEmpty ? 1 : courses.length,
         itemBuilder: (context, index) {

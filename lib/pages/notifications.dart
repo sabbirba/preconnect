@@ -361,7 +361,7 @@ class _NotificationsPageState extends State<NotificationsPage>
           return AppRefreshScroll(
             controller: _scrollController,
             onRefresh: _refresh,
-            padding: kPageListPadding,
+            padding: kCardListPadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

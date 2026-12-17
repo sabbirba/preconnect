@@ -1050,10 +1050,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
               child: _buildMessages(),
             ),
           ),
-          SafeArea(
-            top: false,
-            child: _room.active ? _buildComposer() : const _ReadOnlyNotice(),
-          ),
+          if (_room.active) _buildComposer() else const _ReadOnlyNotice(),
         ],
       ),
     );
@@ -1455,7 +1452,9 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
           12,
           4,
           12,
-          MediaQuery.paddingOf(context).bottom > 0 ? 0 : 8,
+          MediaQuery.viewInsetsOf(context).bottom > 0
+              ? 8
+              : AppGlass.sheetBottom(context),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2186,7 +2185,7 @@ class _ReadOnlyNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+      padding: EdgeInsets.fromLTRB(14, 6, 14, AppGlass.sheetBottom(context)),
       child: Text(
         'This room is from a past semester and is read-only.',
         textAlign: TextAlign.center,

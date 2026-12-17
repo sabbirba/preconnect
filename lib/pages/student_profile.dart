@@ -403,7 +403,6 @@ class _StudentProfileState extends State<StudentProfile>
                 : PaymentGraph(payments: _payments, shortCode: shortCode),
             if (_payments.isNotEmpty) const Gap(12),
             if (_payments.isNotEmpty) PaymentList(payments: _payments),
-            const Gap(12),
           ],
         ],
       ),

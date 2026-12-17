@@ -395,6 +395,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
         ),
       ],
       body: AppRefreshList(
+        padding: kCardListPadding,
         onRefresh: _fetchAvailability,
         children: [
           Row(

@@ -78,7 +78,7 @@ extension _HomeDashboardView on _HomeDashboardState {
         if (isLoading) {
           return AppRefreshScroll(
             onRefresh: _handleRefresh,
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 18),
             child: _HomeDashboardLoadingShell(
               onOpenSupport: () => showFundingSupportSheet(),
               onOpenSettings: () => widget.onNavigate(HomeTab.settings),
@@ -120,7 +120,7 @@ extension _HomeDashboardView on _HomeDashboardState {
         final visibleEntries = schedule.classes;
         return AppRefreshScroll(
           onRefresh: _handleRefresh,
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

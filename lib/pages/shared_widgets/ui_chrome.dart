@@ -817,7 +817,7 @@ abstract final class AppGlass {
 
   static double sheetBottom(BuildContext context) {
     if (defaultTargetPlatform == TargetPlatform.iOS) return 18;
-    return math.max(18, MediaQuery.viewPaddingOf(context).bottom - 2);
+    return math.max(18, MediaQuery.viewPaddingOf(context).bottom);
   }
 
   static Widget sheet(BuildContext context, Widget child) {

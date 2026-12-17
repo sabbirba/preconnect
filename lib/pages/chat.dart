@@ -286,6 +286,7 @@ class _ChatPageState extends State<ChatPage> {
             ];
             return AppRefreshList(
               onRefresh: _reload,
+              padding: kCardListPadding,
               children: [
                 for (final (label, list) in groups)
                   if (list.isNotEmpty) ...[

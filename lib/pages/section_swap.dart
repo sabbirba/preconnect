@@ -417,6 +417,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
     return ValueListenableBuilder<List<ChatRoom>>(
       valueListenable: _chat.rooms,
       builder: (context, _, _) => AppRefreshList(
+        padding: kCardListPadding,
         onRefresh: _load,
         children: [
           AppSearchField(controller: _search, query: _query, keySuffix: 'swap'),
@@ -464,7 +465,6 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
                   onRequest: () => _request(post),
                 ),
               ),
-          const Gap(48),
         ],
       ),
     );

@@ -9,6 +9,7 @@ import 'package:preconnect/pages/shared_widgets/scroll_helper.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
 import 'package:preconnect/pages/shared_widgets/session_selector.dart';
 import 'package:preconnect/pages/shared_widgets/exam_card.dart';
+import 'package:preconnect/pages/campus_floors.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/pages/shared_widgets/alarm_actions.dart';
 import 'package:preconnect/tools/string_utils.dart';
@@ -437,7 +438,7 @@ class _ExamScheduleState extends State<ExamSchedule>
                         child: InkWell(
                           borderRadius: BorderRadius.circular(18),
                           onTap: pdfUrl == null || pdfUrl.isEmpty
-                              ? null
+                              ? roomMapAction(context, exam.room)
                               : () {
                                   unawaited(openPdfUrl(pdfUrl));
                                 },
@@ -462,6 +463,7 @@ class _ExamScheduleState extends State<ExamSchedule>
                                       startsAt: startsAt,
                                     ),
                                   ),
+                                ?roomMapItem(context, exam.room),
                                 AppMenuItem(
                                   label: 'Share',
                                   icon: Icons.ios_share_rounded,
@@ -507,7 +509,6 @@ class _ExamScheduleState extends State<ExamSchedule>
             }
           }
 
-          children.add(const Gap(8));
           unawaited(
             _highlightScroll.scrollToTarget(
               targetToken: highlightedKey,
@@ -521,6 +522,7 @@ class _ExamScheduleState extends State<ExamSchedule>
 
           return SelectionArea(
             child: AppRefreshList(
+              padding: kCardListPadding,
               onRefresh: _handleRefresh,
               controller: _scrollController,
               children: children,

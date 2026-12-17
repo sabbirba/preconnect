@@ -446,7 +446,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
           return SelectionArea(
             child: AppRefreshList(
               onRefresh: _refresh,
-              padding: kPageListPadding,
+              padding: kCardListPadding,
               children: [
                 AppCard(
                   child: Column(

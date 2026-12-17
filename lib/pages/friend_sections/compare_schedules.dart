@@ -587,6 +587,7 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],
       body: AppRefreshList(
+        padding: kCardListPadding,
         onRefresh: _refresh,
         controller: _scrollController,
         children: scheduleWidgets,

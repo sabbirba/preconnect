@@ -16,13 +16,17 @@ String formatSectionBadge(String? sectionName) {
   return number.toString().padLeft(2, '0');
 }
 
-const EdgeInsets kPageListPadding = EdgeInsets.fromLTRB(14, 8, 14, 28);
+const EdgeInsets kPageListPadding = EdgeInsets.fromLTRB(14, 8, 14, 18);
+const EdgeInsets kCardListPadding = EdgeInsets.fromLTRB(14, 8, 14, 6);
 
 EdgeInsets appScrollPadding(BuildContext context, EdgeInsets padding) {
   if (!AppGlass.enabled) return padding;
   return padding.copyWith(
     top: padding.top + AppTopInset.of(context),
-    bottom: padding.bottom + MediaQuery.paddingOf(context).bottom,
+    bottom:
+        padding.bottom +
+        AppGlass.sheetBottom(context) -
+        kPageListPadding.bottom,
   );
 }
 

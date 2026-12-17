@@ -1,3 +1,2 @@
-• CGPA Calculator: add your marks to see the grade you are on track for and what you need in the final. Known courses fill in their parts by themselves. Change them anytime, or add your own for other courses and save when they reach 100.
-• Chat: take a photo with your camera right from the share menu, and no more empty space above the message box.
-• Widget: when a class ends, the next one takes its place on iPhone, and Android scrolls to your current class.
+• Campus Map: tap a class to see its room and every turn from the lift to its door. On phones, tap the arrow and pick the floor you are on: the map follows you, turns with your compass and starts the route from where you are. If the room is on another floor, it takes you to the right lift first.
+• Campus Map: explore every floor, search for any room, or show only rooms, labs, male or female washrooms, the prayer rooms, food, the medical centre and more.

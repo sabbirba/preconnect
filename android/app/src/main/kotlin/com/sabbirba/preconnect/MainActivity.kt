@@ -49,6 +49,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val mainHandler = android.os.Handler(Looper.getMainLooper())
     private var updateChannel: UpdateChannel? = null
     private var storeChannel: StoreChannel? = null
+    private var positionChannel: PositionChannel? = null
     private var fileChannel: FileChannel? = null
     private var calendarChannel: CalendarChannel? = null
     private var pushChannel: PushChannel? = null
@@ -106,6 +107,8 @@ class MainActivity : FlutterFragmentActivity() {
         updateChannel = null
         storeChannel?.dispose()
         storeChannel = null
+        positionChannel?.dispose()
+        positionChannel = null
         fileChannel?.dispose()
         fileChannel = null
         calendarChannel?.dispose()
@@ -181,6 +184,11 @@ class MainActivity : FlutterFragmentActivity() {
                 this,
                 flutterEngine.dartExecutor.binaryMessenger,
             ).also(StoreChannel::configure)
+        positionChannel =
+            PositionChannel(
+                this,
+                flutterEngine.dartExecutor.binaryMessenger,
+            ).also(PositionChannel::configure)
         fileChannel =
             FileChannel(
                 this,

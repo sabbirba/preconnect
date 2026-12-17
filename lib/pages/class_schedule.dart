@@ -13,6 +13,7 @@ import 'package:preconnect/pages/shared_widgets/scroll_helper.dart';
 import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
 import 'package:preconnect/pages/shared_widgets/session_selector.dart';
+import 'package:preconnect/pages/campus_floors.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/pages/shared_widgets/alarm_actions.dart';
 import 'package:preconnect/tools/string_utils.dart';
@@ -801,6 +802,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
                               ? 'Extra'
                               : entry.courseType.trim(),
                           highlighted: isHighlighted,
+                          onTap: roomMapAction(context, entry.roomNumber),
                         ),
                       ),
                     ),
@@ -876,7 +878,6 @@ class _ClassScheduleState extends State<ClassSchedulePage>
               ),
             );
           }
-          children.add(const Gap(8));
 
           if (highlightToken != null) {
             unawaited(
@@ -894,6 +895,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
           }
 
           return AppRefreshList(
+            padding: kCardListPadding,
             onRefresh: _handleRefresh,
             controller: _scrollController,
             children: children,
@@ -927,6 +929,7 @@ List<AppMenuItem> _classMenu(
       onSet: () =>
           setClassAlarm(source, isExtra: entry.isExtra, isRamadan: isRamadan),
     ),
+    ?roomMapItem(context, entry.roomNumber),
     AppMenuItem(
       label: 'Share',
       icon: Icons.ios_share_rounded,

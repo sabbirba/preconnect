@@ -275,6 +275,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
         ),
       ],
       body: AppPageList(
+        padding: kCardListPadding,
         controller: _scrollController,
         children: [
           AppCard(

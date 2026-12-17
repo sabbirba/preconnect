@@ -124,6 +124,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
       ],
       body: SelectionArea(
         child: AppRefreshList.builder(
+          padding: kCardListPadding,
           onRefresh: _refresh,
           itemCount: 1 + (filtered.isEmpty ? 1 : filtered.length),
           itemBuilder: (context, index) {

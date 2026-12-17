@@ -60,6 +60,8 @@
 	<string>PreConnect uses Face ID to securely authenticate you and unlock your saved student profile.</string>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>PreConnect rings alarms for your classes and exams.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>PreConnect shows where you are and which way you face on the campus map. Your location stays on your phone.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PreConnect requires local network access to sign in to Student-WiFi, discover and connect to campus printing services and sync devices.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

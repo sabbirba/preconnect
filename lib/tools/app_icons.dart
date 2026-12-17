@@ -353,7 +353,7 @@ final Map<IconData, String> _symbolNames = {
   Icons.image_outlined: 'photo',
   Icons.photo_camera_outlined: 'camera',
   Icons.camera_alt_rounded: 'camera.fill',
-  Icons.location_on_rounded: 'location.fill',
+  Icons.location_on_rounded: 'mappin.and.ellipse',
   Icons.location_on_outlined: 'location',
   Icons.developer_mode_outlined: 'chevron.left.forwardslash.chevron.right',
   Icons.phone_outlined: 'phone',

@@ -5,6 +5,12 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+## [2.2.1] — 2026-12-17
+
+- Campus Map: tap a class to see its room and every turn from the lift to its door. On phones, tap the arrow and pick the floor you are on: the map follows you, turns with your compass and starts the route from where you are. If the room is on another floor, it takes you to the right lift first.
+- Campus Map: explore every floor, search for any room, or show only rooms, labs, male or female washrooms, the prayer rooms, food, the medical centre and more.
+- Design: less empty space at the bottom of every page, so more fits on your screen.
+
 ## [2.2.0] — 2026-12-16
 
 - CGPA Calculator: add your marks to see the grade you are on track for and what you need in the final. Known courses fill in their parts by themselves. Change them anytime, or add your own for other courses and save when they reach 100.

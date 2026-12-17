@@ -613,6 +613,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     final remaining = _remainingCards();
     final header = _buildHeader(remainingEmpty: remaining.isEmpty);
     return AppRefreshList.builder(
+      padding: kCardListPadding,
       onRefresh: () async {
         await _refreshEnrolled();
         await _refreshSeats();
@@ -620,7 +621,11 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       itemCount: remaining.length + 2,
       itemBuilder: (context, index) {
         if (index == 0) return header;
-        if (index > remaining.length) return const SizedBox(height: 64);
+        if (index > remaining.length) {
+          return SizedBox(
+            height: PlannerController.instance.pickedSections.isEmpty ? 0 : 64,
+          );
+        }
         return _seatCard(remaining[index - 1]);
       },
     );

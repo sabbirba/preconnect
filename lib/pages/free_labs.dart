@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import 'package:preconnect/api/seat_status.dart';
+import 'package:preconnect/pages/campus_floors.dart';
 import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/pages/shared_widgets/entry_card.dart';
@@ -379,6 +380,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
               searchField,
               Expanded(
                 child: AppRefreshList(
+                  padding: kCardListPadding,
                   onRefresh: _refresh,
                   controller: _scrollController,
                   children: children,
@@ -769,6 +771,14 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
                   fontWeight: FontWeight.w500,
                   height: 1.35,
                 ),
+              ),
+              const Gap(16),
+            ],
+            if (roomMapAction(context, slot.roomNumber) case final open?) ...[
+              AppActionButton(
+                icon: Icons.location_on_rounded,
+                label: 'Show on Map',
+                onPressed: open,
               ),
               const Gap(16),
             ],

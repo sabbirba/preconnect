@@ -2,7 +2,7 @@ name: preconnect
 description: "Fast, Calm Academic Companion App. An initiative run by BRAC University students."
 publish_to: "none"
 
-version: 2.2.0+202612014
+version: 2.2.1+202612037
 
 environment:
   sdk: ^3.8.1
@@ -61,3 +61,4 @@ flutter:
     - CHANGELOG.md
     - course_marks.json
     - app_content.json
+    - campus_floors.json
