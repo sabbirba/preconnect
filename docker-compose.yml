@@ -10,13 +10,7 @@ services:
     restart: always
     expose:
       - "80"
-    networks:
-      - dokploy-network
 
 secrets:
   github_token:
     environment: GITHUB_TOKEN
-
-networks:
-  dokploy-network:
-    external: true
