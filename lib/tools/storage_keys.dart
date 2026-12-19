@@ -17,7 +17,6 @@ class StorageKeys {
   static const String homeTab = 'home_tab';
   static const String plannerWishlist = 'planner_wishlist_v1';
   static const String plannerSections = 'planner_sections_v1';
-  static const String studentSchedule = 'student_schedule_v1';
   static const String qrBase64 = 'qr_base64';
   static const String qrHash = 'qr_hash';
   static const String qrPayloadVersion = 'qr_payload_version';

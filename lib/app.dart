@@ -151,9 +151,6 @@ class MyApp extends StatefulWidget {
     final prefs = AppStorage.instance;
     final studentId = (prefs.getStringSync(StorageKeys.studentId) ?? '').trim();
     final fullName = (prefs.getStringSync(StorageKeys.fullName) ?? '').trim();
-    final schedule = (prefs.getStringSync(StorageKeys.studentSchedule) ?? '')
-        .trim();
-    if (schedule.isNotEmpty) return true;
     return studentId.isNotEmpty && fullName.isNotEmpty;
   }
 

@@ -177,27 +177,18 @@ class _HomeDashboardState extends State<_HomeDashboard> with RefreshBusState {
       if ((fullName != null && fullName.trim().isNotEmpty) ||
           (studentId != null && studentId.trim().isNotEmpty)) {
         final photoUrl = ApiConfig.photoUrl(profile['photoFilePath']);
-        final scheduleJson = AppStorage.instance.getStringSync(
-          StorageKeys.studentSchedule,
-        );
-        final sections = section.parseSectionsFromScheduleJson(scheduleJson);
-        final entries = _ScheduleEntry.buildEntries(
-          sections: sections,
-          overrides: const <String, ExamScheduleOverride>{},
-          isRamadan: false,
-        );
         final fallbackData = _HomeData(
           profile: profile,
-          entries: entries,
+          entries: const <_ScheduleEntry>[],
           photoUrl: photoUrl,
-          sections: sections,
+          sections: const <section.Section>[],
           examOverrides: const <String, ExamScheduleOverride>{},
           personalSchedules: const <CustomSchedule>[],
           isRamadan: false,
           ramadan: const RamadanStatus(isRamadan: false),
           holiday: HolidayStatus.empty,
           cardVisibility: HomeCardPreferences.loadSync(),
-          scheduleJson: scheduleJson,
+          scheduleJson: null,
           advisingInfo: null,
         );
         return fallbackData;
