@@ -27,15 +27,6 @@ class ContributionItem {
       ts: (json['ts'] as num?)?.toInt() ?? 0,
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'name': name,
-      'picture': picture,
-      'amount': amount,
-      'ts': ts,
-    };
-  }
 }
 
 class FundingStatus {
@@ -63,14 +54,6 @@ class FundingStatus {
       contributorsCount: (json['contributorsCount'] as num?)?.toInt() ?? 0,
       contributions: contributionsList,
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'totalRaised': totalRaised,
-      'contributorsCount': contributorsCount,
-      'contributions': contributions.map((e) => e.toJson()).toList(),
-    };
   }
 }
 

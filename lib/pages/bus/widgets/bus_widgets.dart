@@ -170,35 +170,10 @@ class _BusLiveMapWebViewState extends State<_BusLiveMapWebView> {
 }
 
 class BusFleetMarker {
-  const BusFleetMarker({
-    required this.code,
-    required this.title,
-    required this.subtitle,
-    required this.status,
-    required this.speed,
-    required this.updatedAt,
-    required this.latitude,
-    required this.longitude,
-  });
+  const BusFleetMarker({required this.latitude, required this.longitude});
 
-  final String code;
-  final String title;
-  final String subtitle;
-  final String status;
-  final String speed;
-  final String updatedAt;
   final double latitude;
   final double longitude;
 
   bool get hasPosition => latitude != 0 && longitude != 0;
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'code': code,
-    'title': title,
-    'subtitle': subtitle,
-    'status': status,
-    'speed': speed,
-    'updatedAt': updatedAt,
-    'latitude': latitude,
-    'longitude': longitude,
-  };
 }

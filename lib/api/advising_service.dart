@@ -139,84 +139,34 @@ mixin ActivityLogger on ChangeNotifier {
 
 class AdvisingSectionRecord {
   final int sectionId;
-  final int? advisingSectionId;
-  final int? courseId;
   final String courseCode;
-  final String? courseName;
   final String sectionName;
-  final int capacity;
-  final int consumedSeat;
   final int courseCredit;
-  final String? faculty;
-  final String? roomNumber;
-  final int? labSectionId;
-  final String? labSectionName;
 
   const AdvisingSectionRecord({
     required this.sectionId,
-    this.advisingSectionId,
-    this.courseId,
     required this.courseCode,
-    this.courseName,
     required this.sectionName,
-    required this.capacity,
-    required this.consumedSeat,
     required this.courseCredit,
-    this.faculty,
-    this.roomNumber,
-    this.labSectionId,
-    this.labSectionName,
   });
-
-  int get remainingSeats => capacity - consumedSeat;
 
   factory AdvisingSectionRecord.fromJson(Map<String, dynamic> json) {
     return AdvisingSectionRecord(
       sectionId: _nullableInt(json, 'sectionId') ?? _requiredInt(json, 'id'),
-      advisingSectionId: _nullableInt(json, 'advisingSectionId'),
-      courseId: _nullableInt(json, 'courseId'),
       courseCode:
           _nullableString(json, 'courseCode') ?? _requiredString(json, 'code'),
-      courseName:
-          _nullableString(json, 'name') ?? _nullableString(json, 'courseName'),
       sectionName:
           _nullableString(json, 'sectionName') ??
           _requiredString(json, 'section'),
-      capacity: _nullableInt(json, 'capacity') ?? 0,
-      consumedSeat: _nullableInt(json, 'consumedSeat') ?? 0,
       courseCredit: _nullableInt(json, 'courseCredit') ?? 0,
-      faculty: () {
-        final v = json['faculties'] ?? json['faculty'];
-        if (v is Map) {
-          final m = v.cast<String, dynamic>();
-          final s = '${m['shortName'] ?? ''}'.trim();
-          if (s.isNotEmpty) return s;
-          final n = '${m['staffName'] ?? m['name'] ?? ''}'.trim();
-          return n.isEmpty ? null : n;
-        }
-        final s = v?.toString().trim();
-        return (s == null || s.isEmpty) ? null : s;
-      }(),
-      roomNumber:
-          _nullableString(json, 'roomNumber') ??
-          _nullableString(json, 'roomName'),
-      labSectionId: _nullableInt(json, 'labSectionId'),
-      labSectionName: _nullableString(json, 'labSectionName'),
     );
   }
 }
 
 class TargetSectionItem {
   final int sectionId;
-  final int courseId;
   final String courseCode;
-  final String? courseName;
   final String sectionName;
-  final int capacity;
-  final int consumedSeat;
-  final int courseCredit;
-  final int? labSectionId;
-  final String? labSectionName;
   final AdvisingReplacementSource? replacement;
   TargetSectionStatus status;
   DateTime? lastAttempt;
@@ -224,56 +174,13 @@ class TargetSectionItem {
 
   TargetSectionItem({
     required this.sectionId,
-    required this.courseId,
     required this.courseCode,
-    this.courseName,
     required this.sectionName,
-    required this.capacity,
-    required this.consumedSeat,
-    required this.courseCredit,
-    this.labSectionId,
-    this.labSectionName,
     this.replacement,
     this.status = TargetSectionStatus.idle,
     this.lastAttempt,
     this.message,
   });
-
-  int get remainingSeats => capacity - consumedSeat;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'sectionId': sectionId,
-    'courseId': courseId,
-    'courseCode': courseCode,
-    if (courseName != null) 'courseName': courseName,
-    'sectionName': sectionName,
-    'capacity': capacity,
-    'consumedSeat': consumedSeat,
-    'courseCredit': courseCredit,
-    if (labSectionId != null) 'labSectionId': labSectionId,
-    if (labSectionName != null) 'labSectionName': labSectionName,
-    if (replacement != null) 'replacement': replacement!.toJson(),
-  };
-
-  factory TargetSectionItem.fromJson(Map<String, dynamic> json) {
-    final rep = json['replacement'];
-    final repMap = rep is Map ? rep.cast<String, dynamic>() : null;
-    return TargetSectionItem(
-      sectionId: _requiredInt(json, 'sectionId'),
-      courseId: _requiredInt(json, 'courseId'),
-      courseCode: _requiredString(json, 'courseCode'),
-      courseName: _nullableString(json, 'courseName'),
-      sectionName: _requiredString(json, 'sectionName'),
-      capacity: _nullableInt(json, 'capacity') ?? 0,
-      consumedSeat: _nullableInt(json, 'consumedSeat') ?? 0,
-      courseCredit: _nullableInt(json, 'courseCredit') ?? 0,
-      labSectionId: _nullableInt(json, 'labSectionId'),
-      labSectionName: _nullableString(json, 'labSectionName'),
-      replacement: repMap != null
-          ? AdvisingReplacementSource.fromJson(repMap)
-          : null,
-    );
-  }
 }
 
 class AdvisingReplacementSource {
@@ -288,20 +195,6 @@ class AdvisingReplacementSource {
   final String sectionName;
 
   String get groupKey => 'replace:$sectionId';
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'sectionId': sectionId,
-    'courseCode': courseCode,
-    'sectionName': sectionName,
-  };
-
-  factory AdvisingReplacementSource.fromJson(Map<String, dynamic> json) {
-    return AdvisingReplacementSource(
-      sectionId: _requiredInt(json, 'sectionId'),
-      courseCode: _requiredString(json, 'courseCode'),
-      sectionName: _requiredString(json, 'sectionName'),
-    );
-  }
 }
 
 int _requiredInt(Map<String, dynamic> json, String key) {

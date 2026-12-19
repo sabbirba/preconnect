@@ -20,7 +20,6 @@ abstract class _CourseDraft {
     return _CourseSnapshot(
       code: codeValue,
       credit: double.tryParse(creditValue) ?? 0.0,
-      grade: gradeValue,
       gradePoint: gradePoint ?? _gradePointFor(gradeValue),
     );
   }
@@ -144,13 +143,11 @@ class _CourseSnapshot {
   const _CourseSnapshot({
     required this.code,
     required this.credit,
-    required this.grade,
     required this.gradePoint,
   });
 
   final String code;
   final double credit;
-  final String grade;
   final double? gradePoint;
 
   bool get countsToGpa => code.isNotEmpty && credit > 0 && gradePoint != null;

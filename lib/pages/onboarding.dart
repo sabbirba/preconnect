@@ -212,7 +212,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     child: Column(
                       children: [
                         const Gap(12),
-                        _HeroCard(isDark: isDark),
+                        const _HeroCard(),
                         const Gap(28),
                         Text(
                           'Welcome to PreConnect',
@@ -448,9 +448,7 @@ class _OnboardingQuickNavigatorState extends State<_OnboardingQuickNavigator> {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.isDark});
-
-  final bool isDark;
+  const _HeroCard();
 
   @override
   Widget build(BuildContext context) {

@@ -241,7 +241,6 @@ class _ApiTestPageState extends State<ApiTestPage> {
     return AppPageScaffold(
       title: 'Connect API Test',
       subtitle: 'SSO Auth Session',
-      icon: Icons.science_outlined,
       actions: [
         HeaderActionButton(
           icon: _showTokens

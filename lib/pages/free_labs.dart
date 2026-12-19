@@ -222,7 +222,6 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
     return AppPageScaffold(
       title: _dynamicHeaderTitle(),
       subtitle: AppTime.formatDayMonth(_activeDate),
-      icon: Icons.computer_outlined,
       actions: [
         AppSelectDropdownChip<_RoomFilter>(
           label: _selectedFilter.label,
@@ -280,7 +279,6 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
             child: AppSearchField(
               controller: _searchController,
               query: _searchQuery,
-              keySuffix: 'free-labs',
             ),
           );
           if (filteredSlots.isEmpty) {

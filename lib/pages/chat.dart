@@ -168,7 +168,6 @@ class _ChatPageState extends State<ChatPage> {
       title: 'Chat',
       underHeader: true,
       subtitle: semester.isEmpty ? 'Lounge' : semester,
-      icon: Icons.chat_bubble_outline_rounded,
       actions: [
         ValueListenableBuilder<Map<String, int>>(
           valueListenable: _chat.unread,
@@ -618,7 +617,6 @@ class _BlockedStudentsPageState extends State<_BlockedStudentsPage> {
       title: 'Blocked',
       underHeader: true,
       subtitle: 'People You Blocked',
-      icon: Icons.block_rounded,
       actions: [
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],

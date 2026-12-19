@@ -12,18 +12,15 @@ class PayslipDetailSheet extends StatefulWidget {
   const PayslipDetailSheet({
     super.key,
     required this.payslipNumber,
-    this.fallbackItem,
     this.installmentLabel,
   });
 
   final String payslipNumber;
-  final PayslipItem? fallbackItem;
   final String? installmentLabel;
 
   static Future<void> show(
     BuildContext context, {
     required String payslipNumber,
-    PayslipItem? fallbackItem,
     String? installmentLabel,
   }) {
     return showAppBottomSheet<void>(
@@ -33,7 +30,6 @@ class PayslipDetailSheet extends StatefulWidget {
       builder: (sheetContext, textPrimary, textSecondary) {
         return PayslipDetailSheet(
           payslipNumber: payslipNumber,
-          fallbackItem: fallbackItem,
           installmentLabel: installmentLabel,
         );
       },

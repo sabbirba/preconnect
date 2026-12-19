@@ -263,46 +263,16 @@ class NotificationsFeed {
 }
 
 class ConnectNotificationDetail {
-  const ConnectNotificationDetail({
-    required this.id,
-    required this.title,
-    required this.module,
-    required this.link,
-    required this.expireAt,
-    required this.createdOn,
-    required this.details,
-  });
+  const ConnectNotificationDetail({required this.title, required this.details});
 
-  final int id;
   final String title;
-  final String module;
-  final String? link;
-  final DateTime? expireAt;
-  final DateTime? createdOn;
   final String details;
 
   factory ConnectNotificationDetail.fromJson(Map<String, dynamic> json) {
     return ConnectNotificationDetail(
-      id: (json['id'] as num?)?.toInt() ?? 0,
       title: _trimString(json['title'] as String?),
-      module: _trimString(json['module'] as String?),
-      link: _trimNullableString(json['link'] as String?),
-      expireAt: _dateTimeFromJson(json['expireAt'] as String?),
-      createdOn: _dateTimeFromJson(json['createdOn'] as String?),
       details: _trimString(json['details'] as String?),
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'id': id,
-      'title': title,
-      'module': module,
-      'link': link,
-      'expireAt': _dateTimeToJson(expireAt),
-      'createdOn': _dateTimeToJson(createdOn),
-      'details': details,
-    };
   }
 }
 
@@ -366,9 +336,10 @@ class NotificationService {
   final FeedService _feed = FeedService();
   final RepositoryCache _repo = RepositoryCache.instance;
 
-  static const String _recentFeedKey = 'RecentNotificationsFeed';
-  static const String _feedCacheKey = 'feed_notifications_v1';
-  static const String _seenIdsCacheKey = 'feed_seen_v1';
+  static const String recentFeedKey = 'RecentNotificationsFeed';
+  static const String feedCacheKey = 'feed_notifications_v1';
+  static const String seenIdsCacheKey = 'feed_seen_v1';
+  static const String unreadCountKey = 'notifications_unread_count_v1';
 
   static const Duration _connectRefreshInterval = Duration(minutes: 15);
 
@@ -417,7 +388,7 @@ class NotificationService {
 
   Future<Set<String>> getSeenFeedIds() async {
     if (_inMemorySeenIds != null) return _inMemorySeenIds!;
-    final cached = await _repo.readJsonMap(_seenIdsCacheKey);
+    final cached = await _repo.readJsonMap(seenIdsCacheKey);
     final raw = cached?['ids'];
     if (raw is! List) return <String>{};
     final seen = raw
@@ -503,7 +474,7 @@ class NotificationService {
         );
 
         _inMemoryFeed = newFeed;
-        await _repo.writeString(_recentFeedKey, response.body);
+        await _repo.writeString(recentFeedKey, response.body);
 
         if (oldFeed != null) {
           for (final item in newFeed.items) {
@@ -603,7 +574,7 @@ class NotificationService {
           .toList(),
     );
     _inMemoryFeed = updated;
-    await _repo.writeJson(_recentFeedKey, updated.toJson());
+    await _repo.writeJson(recentFeedKey, updated.toJson());
     return updated;
   }
 
@@ -636,7 +607,7 @@ class NotificationService {
 
   Future<NotificationsFeed?> _readCachedFeed() async {
     return _repo.readJsonMapWithFallback<NotificationsFeed>(
-      key: _recentFeedKey,
+      key: recentFeedKey,
       fromFetch: true,
       decoder: (json) => NotificationsFeed.fromJson(json),
       onCacheMiss: () async => null,
@@ -685,7 +656,7 @@ class NotificationService {
   }
 
   Future<List<FeedItem>?> _readCachedFeedItems() async {
-    final cached = await _repo.readJsonMap(_feedCacheKey);
+    final cached = await _repo.readJsonMap(feedCacheKey);
     if (cached == null) return null;
     final ts = (cached['ts'] as num?)?.toInt();
     if (ts != null) {
@@ -703,7 +674,7 @@ class NotificationService {
   }
 
   Future<void> _writeCachedFeedItems(List<FeedItem> items) async {
-    await _repo.writeJson(_feedCacheKey, <String, dynamic>{
+    await _repo.writeJson(feedCacheKey, <String, dynamic>{
       'ts': DateTime.now().millisecondsSinceEpoch,
       'items': items.map((item) => item.toJson()).toList(),
     });
@@ -711,7 +682,7 @@ class NotificationService {
 
   Future<void> _writeSeenFeedIds(Set<String> ids) async {
     _inMemorySeenIds = ids;
-    await _repo.writeJson(_seenIdsCacheKey, <String, dynamic>{
+    await _repo.writeJson(seenIdsCacheKey, <String, dynamic>{
       'ids': ids.toList()..sort(),
     });
   }

@@ -934,7 +934,6 @@ class _MyAppState extends State<MyApp>
       child: AppPageScaffold(
         title: 'App Locked',
         subtitle: 'Security',
-        icon: Icons.lock_outline_rounded,
         showBack: false,
         body: ListView(
           physics: const NeverScrollableScrollPhysics(),

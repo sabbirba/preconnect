@@ -292,18 +292,6 @@ class CaptiveLoginStore {
   Future<void> saveLastLoginAt(int timestamp) async {
     await _storage.write(key: _lastLoginAtKey, value: timestamp.toString());
   }
-
-  Future<void> clear() async {
-    await _storage.write(key: _passwordKey, value: null);
-    await _storage.write(key: _lastPortalUrlKey, value: null);
-    await _storage.write(key: _successUrlKey, value: null);
-    await _storage.write(key: _lastLoginAtKey, value: null);
-    await _storage.write(key: _sessionTokenKey, value: null);
-    await _storage.write(key: _psessionIdKey, value: null);
-    await _storage.write(key: _validPeriodKey, value: null);
-    await _storage.write(key: _remainTimeKey, value: null);
-    await publishTileReady();
-  }
 }
 
 class CoursePinStore {

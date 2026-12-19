@@ -362,7 +362,6 @@ class _CampusFloorsPageState extends State<CampusFloorsPage> {
     return AppPageScaffold(
       title: 'Campus Map',
       subtitle: floor?.name ?? '',
-      icon: Icons.location_on_rounded,
       actions: [
         if (floor != null)
           AppSelectDropdownChip<_MapFilter>(
@@ -385,7 +384,6 @@ class _CampusFloorsPageState extends State<CampusFloorsPage> {
                   child: AppSearchField(
                     controller: _search,
                     query: _search.text,
-                    keySuffix: 'campus-floors',
                   ),
                 ),
                 if (query.isEmpty)

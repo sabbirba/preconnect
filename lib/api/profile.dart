@@ -754,49 +754,6 @@ class PaymentService {
   }
 }
 
-class PayslipItem {
-  const PayslipItem({
-    required this.payslipNumber,
-    required this.paymentType,
-    required this.paymentStatus,
-    required this.semesterSessionId,
-    required this.totalAmount,
-    required this.totalPayable,
-    required this.totalReceivable,
-    this.dueDate,
-    this.requestDate,
-    this.requestId,
-  });
-
-  final String payslipNumber;
-  final String paymentType;
-  final String paymentStatus;
-  final int semesterSessionId;
-  final double totalAmount;
-  final double totalPayable;
-  final double totalReceivable;
-  final String? dueDate;
-  final String? requestDate;
-  final String? requestId;
-
-  factory PayslipItem.fromJson(Map<String, dynamic> json) {
-    return PayslipItem(
-      payslipNumber: json['payslipNumber']?.toString() ?? '',
-      paymentType: json['paymentType']?.toString() ?? '',
-      paymentStatus: json['paymentStatus']?.toString() ?? '',
-      semesterSessionId: (json['semesterSessionId'] as num?)?.toInt() ?? 0,
-      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
-      totalPayable: (json['totalPayable'] as num?)?.toDouble() ?? 0.0,
-      totalReceivable: (json['totalReceivable'] as num?)?.toDouble() ?? 0.0,
-      dueDate: json['dueDate']?.toString(),
-      requestDate: json['requestDate']?.toString(),
-      requestId: json['requestId']?.toString(),
-    );
-  }
-
-  bool get isPaid => paymentStatus.toUpperCase() == 'PAID';
-}
-
 class PayslipCourseItem {
   const PayslipCourseItem({
     required this.courseCode,
@@ -804,7 +761,6 @@ class PayslipCourseItem {
     required this.academicCredit,
     required this.financialCredit,
     required this.amount,
-    this.registrationDate,
     this.retakeOrRepeat = 'N/M',
   });
 
@@ -813,7 +769,6 @@ class PayslipCourseItem {
   final num academicCredit;
   final num financialCredit;
   final double amount;
-  final String? registrationDate;
   final String retakeOrRepeat;
 
   factory PayslipCourseItem.fromJson(Map<String, dynamic> json) {
@@ -823,7 +778,6 @@ class PayslipCourseItem {
       academicCredit: (json['academicCredit'] as num?) ?? 0,
       financialCredit: (json['financialCredit'] as num?) ?? 0,
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
-      registrationDate: json['registrationDate']?.toString(),
       retakeOrRepeat: (json['retakeOrRepeat']?.toString().trim() ?? '').isEmpty
           ? 'N/M'
           : json['retakeOrRepeat'].toString().trim(),
@@ -853,35 +807,23 @@ class PayslipParticular {
 
 class BankConfig {
   const BankConfig({
-    required this.bankId,
     required this.bankName,
     required this.branch,
-    required this.routingNumber,
     required this.accountName,
     required this.accountNumber,
-    required this.refName,
-    required this.active,
   });
 
-  final int bankId;
   final String bankName;
   final String branch;
-  final String routingNumber;
   final String accountName;
   final String accountNumber;
-  final String refName;
-  final bool active;
 
   factory BankConfig.fromJson(Map<String, dynamic> json) {
     return BankConfig(
-      bankId: (json['bankId'] as num?)?.toInt() ?? 0,
       bankName: json['bankName']?.toString() ?? '',
       branch: json['branch']?.toString() ?? '',
-      routingNumber: json['routingNumber']?.toString() ?? '',
       accountName: json['accountName']?.toString() ?? '',
       accountNumber: json['accountNumber']?.toString() ?? '',
-      refName: json['refName']?.toString() ?? '',
-      active: json['active'] == true,
     );
   }
 }
@@ -894,7 +836,6 @@ class PayslipDetail {
     required this.programOrCourseName,
     required this.semesterSession,
     required this.paySlipTitle,
-    required this.paymentStatus,
     required this.isPaid,
     required this.isExpired,
     this.deadline,
@@ -913,7 +854,6 @@ class PayslipDetail {
   final String programOrCourseName;
   final String semesterSession;
   final String paySlipTitle;
-  final String paymentStatus;
   final bool isPaid;
   final bool isExpired;
   final String? deadline;
@@ -939,7 +879,6 @@ class PayslipDetail {
           '',
       semesterSession: json['semesterSession']?.toString() ?? '',
       paySlipTitle: json['paySlipTitle']?.toString() ?? '',
-      paymentStatus: json['paymentStatus']?.toString() ?? '',
       isPaid: json['paymentStatus']?.toString().toUpperCase() == 'PAID',
       isExpired: json['isExpired'] == true,
       deadline: json['deadline']?.toString(),

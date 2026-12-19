@@ -146,7 +146,6 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
     return AppPageScaffold(
       title: widget.headerTitle,
       subtitle: 'Requirement Courses',
-      icon: Icons.menu_book_outlined,
       actions: [
         Builder(
           builder: (chipContext) => AppSelectChip(

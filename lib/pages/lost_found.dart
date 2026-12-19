@@ -303,7 +303,6 @@ class _LostFoundPageState extends State<LostFoundPage> {
       title: 'Lost & Found',
       underHeader: true,
       subtitle: 'PreConnect Board',
-      icon: Icons.travel_explore_rounded,
       actions: [
         HeaderActionButton(
           icon: Icons.person_outline_rounded,
@@ -343,11 +342,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
         padding: kCardListPadding,
         onRefresh: _load,
         children: [
-          AppSearchField(
-            controller: _search,
-            query: _query,
-            keySuffix: 'lost_found',
-          ),
+          AppSearchField(controller: _search, query: _query),
           const Gap(12),
           AppSegments(
             options: [

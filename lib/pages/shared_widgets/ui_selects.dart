@@ -422,12 +422,13 @@ class _AppNotificationsIconButtonState extends State<AppNotificationsIconButton>
     with RefreshBusState {
   late Future<int> _future;
   int? _cachedCount;
-  static const String _cachedUnreadCountKey = 'notifications_unread_count_v1';
 
   @override
   void initState() {
     super.initState();
-    _cachedCount = AppStorage.instance.getIntSync(_cachedUnreadCountKey);
+    _cachedCount = AppStorage.instance.getIntSync(
+      NotificationService.unreadCountKey,
+    );
     unawaited(_loadCachedCount());
     _future = NotificationService().getTotalUnreadCount();
     unawaited(_future.then(_persistCount));
@@ -454,7 +455,9 @@ class _AppNotificationsIconButtonState extends State<AppNotificationsIconButton>
 
   Future<void> _loadCachedCount() async {
     try {
-      final count = await AppStorage.instance.getInt(_cachedUnreadCountKey);
+      final count = await AppStorage.instance.getInt(
+        NotificationService.unreadCountKey,
+      );
       if (!mounted) return;
       setState(() {
         _cachedCount = count;
@@ -464,7 +467,10 @@ class _AppNotificationsIconButtonState extends State<AppNotificationsIconButton>
 
   Future<void> _persistCount(int count) async {
     try {
-      await AppStorage.instance.setInt(_cachedUnreadCountKey, count);
+      await AppStorage.instance.setInt(
+        NotificationService.unreadCountKey,
+        count,
+      );
       if (!mounted) return;
       setState(() {
         _cachedCount = count;
@@ -543,7 +549,6 @@ class AppSearchField extends StatelessWidget {
     this.query = '',
     this.onClear,
     this.autofocus = false,
-    this.keySuffix,
   });
 
   final TextEditingController controller;
@@ -551,7 +556,6 @@ class AppSearchField extends StatelessWidget {
   final String query;
   final VoidCallback? onClear;
   final bool autofocus;
-  final String? keySuffix;
 
   @override
   Widget build(BuildContext context) {

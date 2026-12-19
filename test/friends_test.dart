@@ -27,13 +27,8 @@ String _exportCode(List<String> codes) => _pack({
   'schedules': codes,
 });
 
-FriendSchedule _friend(String id, String name) => FriendSchedule(
-  name: name,
-  id: id,
-  photoFilePath: null,
-  photoUrl: null,
-  courses: const [],
-);
+FriendSchedule _friend(String id, String name) =>
+    FriendSchedule(name: name, id: id, photoUrl: null, courses: const []);
 
 Future<void> _pump(
   WidgetTester tester,

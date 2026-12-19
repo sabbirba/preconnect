@@ -369,7 +369,6 @@ class _WishlistPageState extends State<WishlistPage> {
       pullToRefresh: true,
       title: 'Advising',
       subtitle: 'Wishlist',
-      icon: Icons.star_outline_rounded,
       actions: [
         AppOpenInBrowserButton(
           url: ApiConfig.connectAdvisingUrl(ApiConfig.wishlistPageSegment),

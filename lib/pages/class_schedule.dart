@@ -557,7 +557,6 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       title: 'Classes',
       underHeader: true,
       subtitle: subtitleText,
-      icon: Icons.schedule_outlined,
       actions: [
         HeaderActionButton(
           icon: Icons.add_circle_outline_rounded,

@@ -445,7 +445,6 @@ class _LibSyncPageState extends State<LibSyncPage>
             return const AppPageScaffold(
               title: 'Library',
               subtitle: 'Ayesha Abed Library',
-              icon: Icons.local_library_outlined,
               body: Center(child: AppLoading()),
             );
           case LibSyncAuthStatus.error:
@@ -472,7 +471,6 @@ class _LibSyncPageState extends State<LibSyncPage>
             return AppPageScaffold(
               title: 'Library',
               subtitle: 'Ayesha Abed Library',
-              icon: Icons.local_library_outlined,
               actions: [
                 AppRefreshButton(
                   onPressed: () => _loadReservationData(force: true),
@@ -703,9 +701,7 @@ class _LibSyncPageState extends State<LibSyncPage>
       final monthStr = monthData['month']?.toString() ?? '';
       if (monthStr.isNotEmpty) {
         final count = _getReservationsCount(monthData);
-        items.add(
-          _MonthChartData(name: monthStr, count: count, chronologicalIndex: i),
-        );
+        items.add(_MonthChartData(name: monthStr, count: count));
       }
     }
     return items;
@@ -721,7 +717,6 @@ class _LibSyncPageState extends State<LibSyncPage>
     return AppPageScaffold(
       title: 'Library',
       subtitle: 'Ayesha Abed Library',
-      icon: Icons.local_library_outlined,
       body: AppEmptyState(
         icon: icon,
         title: title,

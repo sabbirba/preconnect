@@ -61,7 +61,6 @@ class DSpaceItem {
     required this.handle,
     required this.author,
     required this.date,
-    required this.category,
     required this.abstractText,
     required this.files,
     required this.lastModified,
@@ -76,7 +75,6 @@ class DSpaceItem {
   final String handle;
   final String author;
   final String date;
-  final String category;
   final String abstractText;
   final List<DSpaceFile> files;
   final String lastModified;
@@ -105,7 +103,6 @@ class DSpaceItem {
       handle: json['handle']?.toString() ?? '',
       author: json['author']?.toString() ?? '',
       date: json['date']?.toString() ?? '',
-      category: json['category']?.toString() ?? '',
       abstractText: json['abstract']?.toString() ?? '',
       files: filesList,
       lastModified: json['lastModified']?.toString() ?? '',
@@ -1065,7 +1062,6 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
         pullToRefresh: true,
         title: title,
         subtitle: subtitle,
-        icon: Icons.library_books_rounded,
         showBack: true,
         actions: [
           if (_selectedCategory == null)

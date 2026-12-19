@@ -28,8 +28,6 @@ abstract final class WifiTile {
         ssid: null,
         captiveWifiUrl: uri.queryParameters['portal'],
         gatewayAddress: uri.queryParameters['gateway'],
-        canExtendSession: null,
-        sessionExpiryTimeMillis: null,
       );
       outcome = uri.host == 'logout'
           ? await _logout(status)

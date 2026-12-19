@@ -1,31 +1,9 @@
 part of 'package:preconnect/pages/bus.dart';
 
-class BusRouteVehicle {
-  const BusRouteVehicle({required this.name, required this.code});
-
-  final String name;
-  final String code;
-
-  String get displayLabel {
-    if (code.isNotEmpty) return code;
-    if (name.isNotEmpty) return name;
-    return '';
-  }
-
-  factory BusRouteVehicle.fromJson(Map<String, dynamic> json) {
-    return BusRouteVehicle(
-      name: _stringValue(json, 'name'),
-      code: _stringValue(json, 'code'),
-    );
-  }
-}
-
 class BusTransportRoute {
   const BusTransportRoute({
     required this.id,
     required this.name,
-    required this.code,
-    required this.routeVehicle,
     required this.from,
     required this.to,
     required this.attendantPhone,
@@ -35,8 +13,6 @@ class BusTransportRoute {
 
   final String id;
   final String name;
-  final String code;
-  final BusRouteVehicle routeVehicle;
   final String from;
   final String to;
   final String attendantPhone;
@@ -59,15 +35,9 @@ class BusTransportRoute {
       }
     }
 
-    final routeVehicleRaw = json['route_vehicles'];
-
     return BusTransportRoute(
       id: _stringValue(json, 'id'),
       name: _stringValue(json, 'name'),
-      code: _stringValue(json, 'code'),
-      routeVehicle: routeVehicleRaw is Map
-          ? BusRouteVehicle.fromJson(routeVehicleRaw.cast<String, dynamic>())
-          : const BusRouteVehicle(name: '', code: ''),
       from: _stringValue(json, 'from'),
       to: _stringValue(json, 'to'),
       attendantPhone: _stringValue(json, 'attendant_phone'),
@@ -79,51 +49,21 @@ class BusTransportRoute {
 
 class BusRouteLiveSnapshot {
   const BusRouteLiveSnapshot({
-    required this.assetId,
     required this.status,
     required this.time,
-    required this.statusTime,
-    required this.ignition,
-    required this.gpsPositioned,
-    required this.engineSensor,
-    required this.charging,
-    required this.gsmSignal,
     required this.speed,
-    required this.bearing,
-    required this.heading,
     required this.locationDescription,
     required this.latitude,
     required this.longitude,
-    required this.deviceType,
-    required this.speedLimit,
-    required this.validTill,
-    required this.validTillCredit,
-    required this.powercutAlert,
-    required this.engineAlert,
     required this.nearestLandmarks,
   });
 
-  final String assetId;
   final String status;
   final String time;
-  final String statusTime;
-  final String ignition;
-  final String gpsPositioned;
-  final String engineSensor;
-  final String charging;
-  final String gsmSignal;
   final String speed;
-  final String bearing;
-  final String heading;
   final String locationDescription;
   final String latitude;
   final String longitude;
-  final String deviceType;
-  final String speedLimit;
-  final String validTill;
-  final String validTillCredit;
-  final String powercutAlert;
-  final String engineAlert;
   final List<String> nearestLandmarks;
 
   factory BusRouteLiveSnapshot.fromJson(Map<String, dynamic> json) {
@@ -145,27 +85,12 @@ class BusRouteLiveSnapshot {
         : const <String>[];
 
     return BusRouteLiveSnapshot(
-      assetId: _stringValue(json, 'asset_id'),
       status: _stringValue(json, 'status'),
       time: _stringValue(json, 'time'),
-      statusTime: _stringValue(json, 'status_time'),
-      ignition: _stringValue(json, 'ignition'),
-      gpsPositioned: _stringValue(json, 'gps_positioned'),
-      engineSensor: _stringValue(json, 'engine_sensor'),
-      charging: _stringValue(json, 'charging'),
-      gsmSignal: _stringValue(json, 'gsm_signal'),
       speed: _stringValue(json, 'speed'),
-      bearing: _stringValue(json, 'bearing'),
-      heading: _stringValue(json, 'heading'),
       locationDescription: _stringValue(json, 'location'),
       latitude: latitude,
       longitude: longitude,
-      deviceType: _stringValue(json, 'device_type'),
-      speedLimit: _stringValue(json, 'speed_limit'),
-      validTill: _stringValue(json, 'valid_till'),
-      validTillCredit: _stringValue(json, 'valid_till_credit'),
-      powercutAlert: _stringValue(json, 'powercut_alert'),
-      engineAlert: _stringValue(json, 'engine_alert'),
       nearestLandmarks: nearestLandmarks,
     );
   }
@@ -256,12 +181,10 @@ class _BusDataPackage {
 
 class _BusOutbound {
   const _BusOutbound({
-    required this.from,
     required this.firstOutbound,
     required this.secondOutbound,
   });
 
-  final String from;
   final List<_BusDropoffEntry> firstOutbound;
   final List<_BusDropoffEntry> secondOutbound;
 
@@ -269,7 +192,6 @@ class _BusOutbound {
     final firstRaw = json['first_outbound'];
     final secondRaw = json['second_outbound'];
     return _BusOutbound(
-      from: _stringValue(json, 'from'),
       firstOutbound: firstRaw is List
           ? firstRaw
                 .whereType<Map>()

@@ -599,7 +599,6 @@ class _AlarmPageState extends State<AlarmPage>
       title: 'Alarms',
       underHeader: true,
       subtitle: 'Class & Exam',
-      icon: Icons.alarm_outlined,
       actions: [
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],

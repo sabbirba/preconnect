@@ -1216,7 +1216,6 @@ class _DaySchedule {
   final AppTodayScheduleStatus status;
 
   String get weekday => AppTime.weekdayName(day);
-  String get date => AppTime.formatLongDate(day);
 }
 
 class _ExamWeekStatus {

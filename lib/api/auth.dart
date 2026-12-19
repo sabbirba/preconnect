@@ -305,10 +305,6 @@ class AuthService {
     _lastRefreshTime = DateTime.now();
   }
 
-  Future<bool> refreshToken() async {
-    return (await refreshTokenStatus()) == TokenRefreshStatus.refreshed;
-  }
-
   Future<bool> isLoggedIn() async {
     await pendingSignIn;
     final token = await _storage.read(key: PreConnectStorageKeys.accessToken);

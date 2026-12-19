@@ -382,7 +382,6 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
       title: 'Section Swap',
       underHeader: true,
       subtitle: semester,
-      icon: Icons.swap_horiz_rounded,
       actions: [
         HeaderActionButton(
           icon: Icons.person_outline_rounded,
@@ -420,7 +419,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
         padding: kCardListPadding,
         onRefresh: _load,
         children: [
-          AppSearchField(controller: _search, query: _query, keySuffix: 'swap'),
+          AppSearchField(controller: _search, query: _query),
           const Gap(12),
           AppSegments(
             options: const [
@@ -756,11 +755,7 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
           onPressed: () => setState(() => _pickingOther = true),
         )
       else ...[
-        AppSearchField(
-          controller: _otherSearch,
-          query: _otherQuery,
-          keySuffix: 'swap_offer',
-        ),
+        AppSearchField(controller: _otherSearch, query: _otherQuery),
         const Gap(12),
         for (final seat in results)
           _card(
@@ -868,11 +863,7 @@ class _CreateSwapSheetState extends State<_CreateSwapSheet> {
           const Gap(4),
           Text('Search any section this semester.', style: note),
           const Gap(10),
-          AppSearchField(
-            controller: _search,
-            query: _query,
-            keySuffix: 'swap_want',
-          ),
+          AppSearchField(controller: _search, query: _query),
           const Gap(12),
           for (final id in _wants)
             _card(_wantPick(id), true, () => _toggleWant(id)),

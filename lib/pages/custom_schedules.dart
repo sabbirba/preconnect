@@ -457,7 +457,6 @@ class _CustomSchedulesPageState extends State<CustomSchedulesPage>
       title: 'Custom',
       underHeader: true,
       subtitle: 'Schedules',
-      icon: Icons.event_note_outlined,
       actions: [
         IconButton(
           tooltip: 'Add Schedule',

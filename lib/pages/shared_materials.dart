@@ -237,7 +237,6 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
         title: course ?? 'From Classmates',
         underHeader: true,
         subtitle: course == null ? 'Course Materials' : 'From Classmates',
-        icon: Icons.people_outline_rounded,
         actions: [
           AppRefreshButton(
             onPressed: () => _refresh(),

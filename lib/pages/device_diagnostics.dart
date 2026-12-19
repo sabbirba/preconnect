@@ -344,7 +344,6 @@ class _DeviceDiagnosticsPageState extends State<DeviceDiagnosticsPage> {
       title: 'Diagnostics',
       underHeader: true,
       subtitle: 'System & Logs',
-      icon: Icons.developer_board_rounded,
       actions: [
         AppRefreshButton(
           onPressed: () {

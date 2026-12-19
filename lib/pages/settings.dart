@@ -231,7 +231,6 @@ class _SettingsPageState extends State<SettingsPage>
     return AppPageScaffold(
       title: 'Settings',
       subtitle: 'Customize',
-      icon: Icons.settings_outlined,
       actions: [
         ValueListenableBuilder<ThemeMode>(
           valueListenable: ThemeController.of(context),

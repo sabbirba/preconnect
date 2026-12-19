@@ -18,7 +18,6 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
       subtitle: _selectedArchive.isEmpty
           ? liveLabel
           : SeatStatusService.archiveSemesterLabel(_selectedArchive),
-      icon: Icons.event_seat_outlined,
       pullToRefresh: true,
       actions: [
         AppSelectDropdownChip<String>(
@@ -164,11 +163,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
   }
 
   Widget _buildSearchField() {
-    return AppSearchField(
-      controller: _searchController,
-      query: _filters.query,
-      keySuffix: 'seat',
-    );
+    return AppSearchField(controller: _searchController, query: _filters.query);
   }
 
   Widget _buildFilterActions() {

@@ -97,9 +97,6 @@ class CachedPageController<T> extends ChangeNotifier {
     }
   }
 
-  Future<T>? get inFlight => _cache.inFlight;
-  set inFlight(Future<T>? newInFlight) => _cache.inFlight = newInFlight;
-
   Future<T> load({bool forceRefresh = false}) {
     return _cache.load(
       forceRefresh: forceRefresh,

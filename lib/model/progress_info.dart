@@ -10,8 +10,6 @@ String courseCodeKey(String code) {
 class ProgressInfo {
   ProgressInfo({
     required this.programName,
-    required this.academicDegree,
-    required this.curriculumSession,
     required this.totalCredit,
     required this.headers,
     required this.completedCourses,
@@ -22,8 +20,6 @@ class ProgressInfo {
   });
 
   final String programName;
-  final String academicDegree;
-  final String curriculumSession;
   final double totalCredit;
   final List<ProgressHeader> headers;
   final List<CompletedCourse> completedCourses;
@@ -91,9 +87,6 @@ class ProgressInfo {
                               subHeaderName: subHeaderName,
                               prerequisiteExpression:
                                   prerequisiteByCode[normalizedCode] ?? '',
-                              prerequisiteCodes: _extractPrerequisiteCodes(
-                                prerequisiteByCode[normalizedCode] ?? '',
-                              ),
                             ),
                           );
                         }
@@ -128,14 +121,6 @@ class ProgressInfo {
                   gradePoint: course['cgpa'] == null
                       ? null
                       : _toDouble(course['cgpa']),
-                  repeated: (course['repeated'] ?? false) == true,
-                  retaken: (course['retaken'] ?? false) == true,
-                  year: _toInt(course['year']),
-                  semester: course['semester']?.toString().trim(),
-                  sectionId: _toInt(course['sectionId']),
-                  parentCourseId: _toInt(course['parentCourseId']),
-                  parentSectionId: _toInt(course['parentSectionId']),
-                  semesterSessionId: _toInt(course['semesterSessionId']),
                 );
               })
               .where((c) => c.code.isNotEmpty)
@@ -165,10 +150,6 @@ class ProgressInfo {
 
     return ProgressInfo(
       programName: (curriculum['name'] ?? '').toString().trim(),
-      academicDegree: (curriculum['academicDegree'] ?? '').toString().trim(),
-      curriculumSession: (curriculum['semesterSession'] ?? '')
-          .toString()
-          .trim(),
       totalCredit: _toDouble(curriculum['totalCredit']),
       headers: headers,
       completedCourses: completedCourses,
@@ -183,12 +164,6 @@ class ProgressInfo {
     if (value == null) return 0;
     if (value is num) return value.toDouble();
     return double.tryParse(value.toString()) ?? 0;
-  }
-
-  static int? _toInt(dynamic value) {
-    if (value == null) return null;
-    if (value is num) return value.toInt();
-    return int.tryParse(value.toString());
   }
 
   Map<String, double> get completedCreditByCode {
@@ -274,14 +249,6 @@ class CompletedCourse {
     required this.credit,
     required this.isCompleted,
     this.gradePoint,
-    this.repeated = false,
-    this.retaken = false,
-    this.year,
-    this.semester,
-    this.sectionId,
-    this.parentCourseId,
-    this.parentSectionId,
-    this.semesterSessionId,
   });
 
   final String code;
@@ -291,14 +258,6 @@ class CompletedCourse {
   final double credit;
   final bool isCompleted;
   final double? gradePoint;
-  final bool repeated;
-  final bool retaken;
-  final int? year;
-  final String? semester;
-  final int? sectionId;
-  final int? parentCourseId;
-  final int? parentSectionId;
-  final int? semesterSessionId;
 
   bool get isPassed {
     if (!isCompleted) return false;
@@ -317,7 +276,6 @@ class CurriculumCourse {
     required this.headerName,
     required this.subHeaderName,
     required this.prerequisiteExpression,
-    required this.prerequisiteCodes,
   });
 
   final String code;
@@ -327,7 +285,6 @@ class CurriculumCourse {
   final String headerName;
   final String subHeaderName;
   final String prerequisiteExpression;
-  final Set<String> prerequisiteCodes;
 }
 
 Map<String, String> _buildCoursePrerequisiteMap(dynamic raw) {
@@ -345,20 +302,6 @@ Map<String, String> _buildCoursePrerequisiteMap(dynamic raw) {
     if (code.isEmpty) continue;
     final expression = '${map['prerequisiteCourses'] ?? ''}'.trim();
     output[code] = expression;
-  }
-  return output;
-}
-
-Set<String> _extractPrerequisiteCodes(String raw) {
-  final output = <String>{};
-  final matches = RegExp(
-    r'\b[A-Z]{2,4}\s*-?\s*\d{3,4}[A-Z]?\b',
-  ).allMatches(raw.toUpperCase());
-  for (final match in matches) {
-    final value = (match.group(0) ?? '').replaceAll(RegExp(r'\s+'), '');
-    if (value.isNotEmpty) {
-      output.add(value);
-    }
   }
   return output;
 }

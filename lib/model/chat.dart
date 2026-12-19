@@ -535,7 +535,6 @@ class ChatMaterial {
 
 class ChatFaculty {
   const ChatFaculty({
-    required this.initial,
     required this.name,
     required this.reviewCount,
     required this.minimum,
@@ -543,14 +542,12 @@ class ChatFaculty {
   });
 
   factory ChatFaculty.fromJson(Map<String, dynamic> json) => ChatFaculty(
-    initial: _string(json['initial']),
     name: _string(json['name']),
     reviewCount: _int(json['reviewCount']),
     minimum: _int(json['minimum']),
     ratings: ChatRatings.fromJson(json),
   );
 
-  final String initial;
   final String name;
   final int reviewCount;
   final int minimum;

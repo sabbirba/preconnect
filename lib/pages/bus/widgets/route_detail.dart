@@ -55,7 +55,6 @@ class _BusRouteDetailPageState extends State<BusRouteDetailPage> {
     return AppPageScaffold(
       title: title,
       subtitle: subtitle,
-      icon: Icons.directions_bus_filled_rounded,
       actions: [_busSyncButton],
       body: AppRefreshList(
         onRefresh: _BusLive.reconnect,
@@ -134,12 +133,6 @@ class _RouteLiveMapCard extends StatelessWidget {
     final marker = !hasLocation
         ? null
         : BusFleetMarker(
-            code: route.code.isNotEmpty ? route.code : route.id,
-            title: route.displayTitle,
-            subtitle: route.routeVehicle.displayLabel,
-            status: live.status,
-            speed: live.speed,
-            updatedAt: live.time,
             latitude: live.latitudeValue ?? 0,
             longitude: live.longitudeValue ?? 0,
           );
@@ -531,7 +524,6 @@ class _RouteStopsCard extends StatelessWidget {
                   bottom: entry.key == route.stops.length - 1 ? 0 : 10,
                 ),
                 child: _RouteStopTimelineTile(
-                  index: entry.key + 1,
                   stop: entry.value,
                   isLast: entry.key == route.stops.length - 1,
                   isHighlighted: entry.key == highlightedIndex,
@@ -546,13 +538,11 @@ class _RouteStopsCard extends StatelessWidget {
 
 class _RouteStopTimelineTile extends StatelessWidget {
   const _RouteStopTimelineTile({
-    required this.index,
     required this.stop,
     required this.isLast,
     required this.isHighlighted,
   });
 
-  final int index;
   final BusTransportStop stop;
   final bool isLast;
   final bool isHighlighted;

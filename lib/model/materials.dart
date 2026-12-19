@@ -62,12 +62,6 @@ class MaterialCollection {
           : const <String>[],
     );
   }
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'code': code,
-    'title': title,
-    'sources': sources,
-  };
 }
 
 class MaterialFile {
@@ -117,24 +111,13 @@ class MaterialCategory {
 }
 
 class MaterialDetail {
-  const MaterialDetail({
-    required this.code,
-    required this.title,
-    required this.categories,
-    this.sources = const <String>[],
-  });
+  const MaterialDetail({required this.categories});
 
-  final String code;
-  final String title;
   final List<MaterialCategory> categories;
-  final List<String> sources;
 
   factory MaterialDetail.fromJson(Map<String, dynamic> json) {
     final rawCategories = json['categories'];
-    final rawSources = json['source'] ?? json['sources'];
     return MaterialDetail(
-      code: json['code']?.toString().trim() ?? '',
-      title: json['title']?.toString().trim() ?? '',
       categories: rawCategories is List
           ? rawCategories
                 .whereType<Map>()
@@ -145,12 +128,6 @@ class MaterialDetail {
                 .where((category) => category.files.isNotEmpty)
                 .toList(growable: false)
           : const <MaterialCategory>[],
-      sources: rawSources is List
-          ? rawSources
-                .map((s) => s?.toString().trim() ?? '')
-                .where((s) => s.isNotEmpty)
-                .toList(growable: false)
-          : const <String>[],
     );
   }
 }

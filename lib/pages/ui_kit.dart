@@ -985,21 +985,9 @@ class EmailLink extends StatelessWidget {
 }
 
 class _FundingPromoContent {
-  const _FundingPromoContent({
-    required this.title,
-    required this.body,
-    required this.url,
-  });
+  const _FundingPromoContent({required this.body});
 
-  final String title;
   final String body;
-  final String url;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'title': title,
-    'body': body,
-    'url': url,
-  };
 
   static _FundingPromoContent? fromDecoded(dynamic decoded) {
     if (decoded is! Map) return null;
@@ -1008,7 +996,7 @@ class _FundingPromoContent {
     final body = '${json['body'] ?? ''}'.trim();
     final url = '${json['url'] ?? ''}'.trim();
     if (title.isEmpty || body.isEmpty || url.isEmpty) return null;
-    return _FundingPromoContent(title: title, body: body, url: url);
+    return _FundingPromoContent(body: body);
   }
 }
 

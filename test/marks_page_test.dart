@@ -32,8 +32,6 @@ Widget _page(List<Section> sections) => MaterialApp(
   home: CgpaCalculatorPage(
     info: ProgressInfo(
       programName: 'CSE',
-      academicDegree: 'BSc',
-      curriculumSession: '',
       totalCredit: 136,
       headers: const [],
       completedCourses: const [],

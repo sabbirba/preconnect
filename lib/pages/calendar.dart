@@ -121,7 +121,6 @@ class _CalendarPageState extends State<CalendarPage> with RefreshBusState {
       title: 'Events',
       underHeader: true,
       subtitle: 'Academic Calendar',
-      icon: Icons.calendar_today_outlined,
       actions: [
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],

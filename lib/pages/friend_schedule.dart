@@ -414,7 +414,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
     return AppPageScaffold(
       title: 'Friends',
       subtitle: 'Schedules',
-      icon: Icons.people_outline,
       actions: [
         if (totalFriends > 0)
           IconButton(
@@ -499,11 +498,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
           ),
           const Gap(12),
           if (decodedSchedules.isNotEmpty) ...[
-            AppSearchField(
-              controller: _searchController,
-              query: _searchQuery,
-              keySuffix: 'friend-schedule',
-            ),
+            AppSearchField(controller: _searchController, query: _searchQuery),
             const Gap(12),
           ],
           if (_filteredSchedules.isEmpty && decodedSchedules.isEmpty)

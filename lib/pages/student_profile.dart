@@ -359,7 +359,6 @@ class _StudentProfileState extends State<StudentProfile>
     return AppPageScaffold(
       title: 'Profile',
       subtitle: 'Academic & Finance',
-      icon: Icons.person_outline,
       actions: [
         AppRefreshButton(
           onPressed: () => _refreshProfile(notify: true),

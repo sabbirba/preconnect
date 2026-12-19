@@ -36,11 +36,6 @@ class SemesterSessionItem {
             .toString();
     return SemesterSessionItem(semesterSessionId: id, description: desc);
   }
-
-  Map<String, dynamic> toJson() => {
-    'semesterSessionId': semesterSessionId,
-    'description': description,
-  };
 }
 
 class ScheduleService {

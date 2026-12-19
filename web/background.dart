@@ -810,11 +810,11 @@ Future<void> _startLogout() async {
   }
 
   await chrome.storage.session.set({
-    _pendingLogoutKey: {
-      'appTabId': appTabId,
-      'logoutTabId': logoutTabId,
-      'startedAtMillis': DateTime.now().millisecondsSinceEpoch,
-    },
+    _pendingLogoutKey: _PendingLogout(
+      appTabId: appTabId,
+      logoutTabId: logoutTabId,
+      startedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    ).toJson(),
   });
 
   await _autoClickLogoutIfNeeded(logoutTabId, url: logoutUrl.toString());

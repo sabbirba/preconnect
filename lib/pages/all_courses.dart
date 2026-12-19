@@ -118,7 +118,6 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
       title: 'All Courses',
       underHeader: true,
       subtitle: 'Search & Filter',
-      icon: Icons.menu_book_outlined,
       actions: [
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],
@@ -156,11 +155,7 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSearchField(
-          controller: _searchController,
-          query: query,
-          keySuffix: 'all-courses',
-        ),
+        AppSearchField(controller: _searchController, query: query),
         const Gap(12),
         AppChipRow(
           children: [

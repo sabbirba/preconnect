@@ -340,7 +340,6 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
       title: 'Degree Progress',
       underHeader: true,
       subtitle: 'Curriculum Based',
-      icon: Icons.trending_up_rounded,
       actions: [
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],

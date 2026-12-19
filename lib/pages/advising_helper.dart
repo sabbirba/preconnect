@@ -132,15 +132,8 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
         : null;
     return TargetSectionItem(
       sectionId: detail.sectionId,
-      courseId: detail.courseId,
       courseCode: detail.courseCode,
-      courseName: detail.courseName,
       sectionName: detail.sectionName,
-      capacity: detail.capacity,
-      consumedSeat: detail.consumedSeat,
-      courseCredit: detail.courseCredit,
-      labSectionId: detail.labSectionId,
-      labSectionName: detail.labName,
       replacement: replaced == null
           ? null
           : AdvisingReplacementSource(
@@ -508,7 +501,6 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       return AppPageScaffold(
         title: 'Advising',
         subtitle: 'Helper',
-        icon: Icons.bolt_rounded,
         actions: [AppRefreshButton(onPressed: _load, isLoading: true)],
         body: const Center(child: AppLoading()),
       );
@@ -518,7 +510,6 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       return AppPageScaffold(
         title: 'Advising',
         subtitle: 'Helper',
-        icon: Icons.bolt_rounded,
         actions: [AppRefreshButton(onPressed: _load, isLoading: _isLoading)],
         body: AppErrorState(
           title: 'Advising Unavailable',
@@ -532,7 +523,6 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       pullToRefresh: true,
       title: 'Advising',
       subtitle: 'Helper',
-      icon: Icons.bolt_rounded,
       actions: [
         AppOpenInBrowserButton(
           url: ApiConfig.connectAdvisingUrl(_phase.pathSegment),

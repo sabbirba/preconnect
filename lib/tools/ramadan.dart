@@ -24,15 +24,6 @@ class RamadanStatus {
       'iftarAt': iftarAt,
     };
   }
-
-  static RamadanStatus fromCache(dynamic json) {
-    if (json is! Map) {
-      return const RamadanStatus(isRamadan: false);
-    }
-    final payload = Map<String, dynamic>.from(json);
-    return RamadanTiming._parseStatus(payload) ??
-        const RamadanStatus(isRamadan: false);
-  }
 }
 
 class RamadanTiming {

@@ -22,8 +22,6 @@ class SeatPins extends ChangeNotifier {
 
   final Set<String> _pins = <String>{};
 
-  Set<String> get pins => Set<String>.unmodifiable(_pins);
-
   bool contains(int sectionId) => _pins.contains('$sectionId');
 
   Future<void> load() async {

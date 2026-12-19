@@ -1097,11 +1097,10 @@ Future<TimeOfDay?> showAppTimePicker(
     context,
     title: 'Select Time',
     initialChildSize: 0.55,
-    builder: (sheetContext, textPrimary, textSecondary) {
+    builder: (sheetContext, textPrimary, _) {
       return _AppTimePickerSheet(
         initialTime: initialTime,
         textPrimary: textPrimary,
-        textSecondary: textSecondary,
       );
     },
   );
@@ -1111,12 +1110,10 @@ class _AppTimePickerSheet extends StatefulWidget {
   const _AppTimePickerSheet({
     required this.initialTime,
     required this.textPrimary,
-    required this.textSecondary,
   });
 
   final TimeOfDay initialTime;
   final Color textPrimary;
-  final Color textSecondary;
 
   @override
   State<_AppTimePickerSheet> createState() => _AppTimePickerSheetState();

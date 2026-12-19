@@ -240,7 +240,6 @@ class _ExamScheduleState extends State<ExamSchedule>
       title: 'Exams',
       underHeader: true,
       subtitle: subtitleText,
-      icon: Icons.event_note_outlined,
       actions: [
         SemesterSessionSelector(
           selectedSemesterSessionId:

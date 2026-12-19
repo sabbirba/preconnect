@@ -25,10 +25,9 @@ class PrintComposeOptions {
 }
 
 class ComposedPrint {
-  const ComposedPrint({required this.bytes, required this.sheetSides});
+  const ComposedPrint({required this.bytes});
 
   final Uint8List bytes;
-  final int sheetSides;
 }
 
 class PrintComposeException implements Exception {
@@ -152,7 +151,7 @@ class PrintComposer {
       );
       onProgress?.call((sideIndex + 1) / sides.length);
     }
-    return ComposedPrint(bytes: _assemble(sheets), sheetSides: sheets.length);
+    return ComposedPrint(bytes: _assemble(sheets));
   }
 
   static Future<Uint8List?> firstPage(Uint8List pdf) async {

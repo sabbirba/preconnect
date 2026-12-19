@@ -491,7 +491,6 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
       return AppPageScaffold(
         title: title,
         subtitle: subtitle,
-        icon: Icons.compare_arrows_rounded,
         actions: [
           AppRefreshButton(
             onPressed: () => _refresh(),
@@ -582,7 +581,6 @@ class _CompareSchedulesPageState extends State<CompareSchedulesPage> {
     return AppPageScaffold(
       title: title,
       subtitle: subtitle,
-      icon: Icons.compare_arrows_rounded,
       actions: [
         AppRefreshButton(onPressed: () => _refresh(), isLoading: _isRefreshing),
       ],

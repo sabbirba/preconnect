@@ -241,7 +241,6 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
       title: headerTitle,
       underHeader: true,
       subtitle: 'Schedule',
-      icon: Icons.person_rounded,
       actions: [
         IconButton(
           tooltip: _isFavorite ? 'Remove from Favorites' : 'Add to Favorites',

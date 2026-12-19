@@ -480,7 +480,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       title: 'CGPA',
       underHeader: true,
       subtitle: 'Grade Calculator',
-      icon: Icons.calculate_outlined,
       actions: [
         AppRefreshButton(onPressed: _refresh, isLoading: _isRefreshing),
       ],

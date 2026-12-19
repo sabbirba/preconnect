@@ -217,12 +217,8 @@ void main() {
         ..syncTargets([
           TargetSectionItem(
             sectionId: 501,
-            courseId: 50,
             courseCode: 'AAA101',
             sectionName: '01',
-            capacity: 30,
-            consumedSeat: 30,
-            courseCredit: 3,
           ),
         ]);
       engine.start(

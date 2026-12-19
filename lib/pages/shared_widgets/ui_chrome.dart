@@ -85,11 +85,8 @@ class AppPageScaffold extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
-    this.icon,
-    this.iconWidget,
     required this.body,
     this.actions = const [],
-    this.showMenu = false,
     this.showBack = true,
     this.onHeaderTap,
     this.subtitleColor,
@@ -99,13 +96,10 @@ class AppPageScaffold extends StatelessWidget {
 
   final String title;
   final String subtitle;
-  final IconData? icon;
-  final Widget? iconWidget;
   final Widget body;
   final bool pullToRefresh;
   final bool underHeader;
   final List<Widget> actions;
-  final bool showMenu;
   final bool showBack;
   final VoidCallback? onHeaderTap;
   final Color? subtitleColor;
@@ -193,11 +187,8 @@ class AppPageScaffold extends StatelessWidget {
             child: _PageHeader(
               title: title,
               subtitle: subtitle,
-              icon: icon,
-              iconWidget: iconWidget,
               actions: actions,
               pullToRefresh: _pulls,
-              showMenu: showMenu,
               showBack: showBack,
               onHeaderTap: onHeaderTap,
               subtitleColor: subtitleColor,
@@ -575,10 +566,7 @@ class _PageHeader extends StatelessWidget {
   const _PageHeader({
     required this.title,
     required this.subtitle,
-    required this.icon,
-    this.iconWidget,
     required this.actions,
-    required this.showMenu,
     required this.showBack,
     this.onHeaderTap,
     this.subtitleColor,
@@ -587,11 +575,8 @@ class _PageHeader extends StatelessWidget {
 
   final String title;
   final String subtitle;
-  final IconData? icon;
-  final Widget? iconWidget;
   final List<Widget> actions;
   final bool pullToRefresh;
-  final bool showMenu;
   final bool showBack;
   final VoidCallback? onHeaderTap;
   final Color? subtitleColor;
@@ -1239,10 +1224,7 @@ class AppSectionHeader extends StatelessWidget {
 }
 
 class AppLoading extends StatelessWidget {
-  const AppLoading({super.key, this.itemCount = 3, this.compact});
-
-  final int itemCount;
-  final bool? compact;
+  const AppLoading({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -1593,8 +1575,6 @@ class SectionBadge extends StatelessWidget {
     this.size = 40,
     this.fontSize = 14,
     this.fontWeight = FontWeight.w700,
-    this.backgroundAlpha = 0.12,
-    this.borderRadius = 12,
     this.formatLabel = true,
   });
 
@@ -1603,8 +1583,6 @@ class SectionBadge extends StatelessWidget {
   final double size;
   final double fontSize;
   final FontWeight fontWeight;
-  final double backgroundAlpha;
-  final double borderRadius;
   final bool formatLabel;
 
   @override

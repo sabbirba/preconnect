@@ -4,7 +4,6 @@ import 'package:preconnect/model/section_info.dart';
 class FriendSchedule {
   final String name;
   final String id;
-  final String? photoFilePath;
   final String? photoUrl;
   final List<Section> courses;
   final String? semester;
@@ -12,7 +11,6 @@ class FriendSchedule {
   const FriendSchedule({
     required this.name,
     required this.id,
-    required this.photoFilePath,
     required this.photoUrl,
     required this.courses,
     this.semester,
@@ -40,22 +38,10 @@ class FriendSchedule {
     return FriendSchedule(
       name: json['name'] as String? ?? '',
       id: json['id'] as String? ?? '',
-      photoFilePath: photoFilePath,
       photoUrl: photoUrl,
       courses: coursesList,
       semester: json['semester'] as String?,
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'name': name,
-      'id': id,
-      'photoFilePath': photoFilePath,
-      'photoUrl': photoUrl,
-      'courses': courses.map((e) => e.toJson()).toList(),
-      'semester': semester,
-    };
   }
 }
 

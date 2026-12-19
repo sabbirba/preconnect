@@ -160,13 +160,8 @@ class _ChartPainter extends CustomPainter {
 }
 
 class _MonthChartData {
-  _MonthChartData({
-    required this.name,
-    required this.count,
-    required this.chronologicalIndex,
-  });
+  _MonthChartData({required this.name, required this.count});
 
   final String name;
   final int count;
-  final int chronologicalIndex;
 }

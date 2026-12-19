@@ -40,14 +40,14 @@ class _NotificationsPageState extends State<NotificationsPage>
     try {
       final repo = RepositoryCache.instance;
       final connect = repo.readJsonSync(
-        'RecentNotificationsFeed',
+        NotificationService.recentFeedKey,
         (decoded) => decoded is Map
             ? NotificationsFeed.fromJson(decoded.cast<String, dynamic>())
             : null,
       );
       final feed =
           repo.readJsonSync(
-            'feed_notifications_v1',
+            NotificationService.feedCacheKey,
             (decoded) => decoded is Map && decoded['items'] is List
                 ? (decoded['items'] as List)
                       .whereType<Map>()
@@ -61,7 +61,7 @@ class _NotificationsPageState extends State<NotificationsPage>
           <FeedItem>[];
       final seenFeedIds =
           repo.readJsonSync(
-            'feed_seen_v1',
+            NotificationService.seenIdsCacheKey,
             (decoded) => decoded is Map && decoded['ids'] is List
                 ? (decoded['ids'] as List)
                       .map((v) => '$v'.trim())
@@ -164,7 +164,10 @@ class _NotificationsPageState extends State<NotificationsPage>
         .length;
     final totalUnread = (connect?.newCount ?? 0) + unreadFeed;
     unawaited(
-      AppStorage.instance.setInt('notifications_unread_count_v1', totalUnread),
+      AppStorage.instance.setInt(
+        NotificationService.unreadCountKey,
+        totalUnread,
+      ),
     );
     return NotificationsViewData(
       connect: connect,
@@ -315,7 +318,6 @@ class _NotificationsPageState extends State<NotificationsPage>
       title: 'Notifications',
       underHeader: true,
       subtitle: 'Recent Alerts',
-      icon: Icons.notifications_outlined,
       actions: [
         HeaderActionButton(
           icon: Icons.done_all_rounded,

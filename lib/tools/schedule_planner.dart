@@ -34,12 +34,9 @@ class QuietModeScheduleWindow {
 }
 
 class QuietModeSchedulePlan {
-  const QuietModeSchedulePlan({required this.windows, required this.activeNow});
+  const QuietModeSchedulePlan({required this.windows});
 
   final List<QuietModeScheduleWindow> windows;
-  final bool activeNow;
-
-  bool get isEmpty => windows.isEmpty;
 
   List<Map<String, dynamic>> toJsonList() {
     return windows.map((window) => window.toJson()).toList(growable: false);
@@ -105,14 +102,10 @@ class QuietModeSchedulePlanner {
     final merged = _mergeWindows(
       rawWindows.where((window) => window.isValid).toList(),
     );
-    final activeNow = merged.any(
-      (window) => !now.isBefore(window.startAt) && now.isBefore(window.endAt),
-    );
     final futureWindows = merged.where((window) => window.endAt.isAfter(now));
 
     return QuietModeSchedulePlan(
       windows: futureWindows.toList(growable: false),
-      activeNow: activeNow,
     );
   }
 

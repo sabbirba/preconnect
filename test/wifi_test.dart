@@ -53,8 +53,6 @@ void main() {
         ssid: null,
         captiveWifiUrl: url,
         gatewayAddress: null,
-        canExtendSession: null,
-        sessionExpiryTimeMillis: null,
       );
       expect(
         CaptiveWifiHttp.resolvePortalUri(status('https://evil.example.com/')),

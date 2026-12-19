@@ -361,8 +361,6 @@ class _DevsPageState extends State<DevsPage> {
           title: 'Devs',
           underHeader: true,
           subtitle: subtitle,
-          icon: Icons.developer_mode_outlined,
-          iconWidget: const PreConnectGitHubIcon(size: 24),
           onHeaderTap: _onHeaderSecretTap,
 
           actions: [
@@ -736,13 +734,6 @@ class _SponsorEntry {
   final String subtitle;
   final String iconUrl;
   final String url;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'title': title,
-    'subtitle': subtitle,
-    'iconUrl': iconUrl,
-    'url': url,
-  };
 
   factory _SponsorEntry.fromJson(Map<String, dynamic> json) {
     return _SponsorEntry(

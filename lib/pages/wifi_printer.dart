@@ -198,8 +198,6 @@ startxref
       history: history,
       studentId: studentId,
       studentName: fullName,
-      studentShortCode: shortCode,
-      currentSemester: currentSemester,
       duplexMode: saved[4] ?? 'OFF',
       collateMode: saved[5] ?? 'OFF',
       pagesPerSheet: saved[6] ?? '1-in-1',
@@ -1090,7 +1088,6 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       title: 'Printer',
       subtitle: printerSubtitle,
       subtitleColor: subtitleColor,
-      icon: Icons.local_printshop_outlined,
       actions: [
         AppRefreshButton(
           onPressed: () => _refreshPrinterInfo(),
@@ -2332,13 +2329,7 @@ class _WifiPrinterDiscovery {
           if (first == 127 || first == 169 && second == 254) continue;
           final prefix = '${octets[0]}.${octets[1]}.${octets[2]}';
           if (!seen.add(prefix)) continue;
-          subnets.add(
-            _Ipv4Subnet(
-              prefix: prefix,
-              hostOctet: octets[3]!,
-              interfaceName: interface.name,
-            ),
-          );
+          subnets.add(_Ipv4Subnet(prefix: prefix));
         }
       }
     } catch (_) {}
@@ -2347,15 +2338,9 @@ class _WifiPrinterDiscovery {
 }
 
 class _Ipv4Subnet {
-  const _Ipv4Subnet({
-    required this.prefix,
-    required this.hostOctet,
-    required this.interfaceName,
-  });
+  const _Ipv4Subnet({required this.prefix});
 
   final String prefix;
-  final int hostOctet;
-  final String interfaceName;
 }
 
 List<int> _ascii(String value) {

@@ -16,8 +16,6 @@ class AndroidNetworkStatus {
     required this.ssid,
     required this.captiveWifiUrl,
     required this.gatewayAddress,
-    required this.canExtendSession,
-    required this.sessionExpiryTimeMillis,
     this.ipAddress,
     this.clientMac,
     this.apMac,
@@ -31,8 +29,6 @@ class AndroidNetworkStatus {
   final String? ssid;
   final String? captiveWifiUrl;
   final String? gatewayAddress;
-  final bool? canExtendSession;
-  final int? sessionExpiryTimeMillis;
   final String? ipAddress;
   final String? clientMac;
   final String? apMac;
@@ -51,9 +47,6 @@ class AndroidNetworkStatus {
       gatewayAddress: (map['gatewayAddress'] as String?)?.trim().isEmpty == true
           ? null
           : (map['gatewayAddress'] as String?),
-      canExtendSession: map['canExtendSession'] as bool?,
-      sessionExpiryTimeMillis: (map['sessionExpiryTimeMillis'] as num?)
-          ?.toInt(),
       ipAddress: (map['ipAddress'] as String?)?.trim().isEmpty == true
           ? null
           : (map['ipAddress'] as String?),

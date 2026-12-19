@@ -445,7 +445,6 @@ class _MaterialsPageState extends State<MaterialsPage> {
       child: AppPageScaffold(
         title: title,
         subtitle: subtitle,
-        icon: Icons.folder_copy_outlined,
         pullToRefresh: true,
         showBack: true,
         actions: [

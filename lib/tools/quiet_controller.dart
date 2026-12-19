@@ -6,15 +6,9 @@ import 'package:preconnect/tools/platform_channels.dart';
 import 'package:preconnect/tools/schedule_planner.dart';
 
 class QuietModeResult {
-  const QuietModeResult({
-    required this.status,
-    this.applied = false,
-    this.message,
-    this.permission,
-  });
+  const QuietModeResult({required this.status, this.message, this.permission});
 
   final String status;
-  final bool applied;
   final String? message;
   final String? permission;
 }
@@ -54,11 +48,7 @@ class QuietModeController {
     await AppStorage.instance.setBool(_prefsKey, value);
 
     if (kIsWeb) {
-      return QuietModeResult(
-        status: 'stored',
-        applied: false,
-        message: 'Saved.',
-      );
+      return QuietModeResult(status: 'stored', message: 'Saved.');
     }
 
     if (defaultTargetPlatform == TargetPlatform.android ||
@@ -70,17 +60,13 @@ class QuietModeController {
       );
     }
 
-    return QuietModeResult(status: 'stored', applied: false, message: 'Saved.');
+    return QuietModeResult(status: 'stored', message: 'Saved.');
   }
 
   Future<QuietModeResult> requestSetup() async {
     await load();
     if (!_enabled) {
-      return QuietModeResult(
-        status: 'disabled',
-        applied: false,
-        message: 'Quiet Mode off.',
-      );
+      return QuietModeResult(status: 'disabled', message: 'Quiet Mode off.');
     }
 
     return _syncWithPlatform(_enabled, source: 'user');
@@ -91,30 +77,19 @@ class QuietModeController {
     required String source,
   }) async {
     if (kIsWeb) {
-      return QuietModeResult(
-        status: 'stored',
-        applied: false,
-        message: 'Saved.',
-      );
+      return QuietModeResult(status: 'stored', message: 'Saved.');
     }
 
     if (defaultTargetPlatform != TargetPlatform.android &&
         defaultTargetPlatform != TargetPlatform.iOS &&
         defaultTargetPlatform != TargetPlatform.macOS) {
-      return QuietModeResult(
-        status: 'stored',
-        applied: false,
-        message: 'Saved.',
-      );
+      return QuietModeResult(status: 'stored', message: 'Saved.');
     }
 
     try {
       final plan = enabled
           ? await QuietModeSchedulePlanner().buildPlan()
-          : const QuietModeSchedulePlan(
-              windows: <QuietModeScheduleWindow>[],
-              activeNow: false,
-            );
+          : const QuietModeSchedulePlan(windows: <QuietModeScheduleWindow>[]);
       final response =
           await _channel.invokeMapMethod<String, dynamic>(
             'setQuietMode',
@@ -128,25 +103,19 @@ class QuietModeController {
 
       final rawStatus = response['status']?.toString().trim() ?? '';
       final status = rawStatus.isNotEmpty ? rawStatus : 'stored';
-      final applied = response['applied'] == true;
       final message = response['message']?.toString();
       final permission = response['permission']?.toString();
       _enabled = enabled;
       await AppStorage.instance.setBool(_prefsKey, enabled);
       return QuietModeResult(
         status: status,
-        applied: applied,
         message: message,
         permission: permission,
       );
     } catch (_) {
       _enabled = enabled;
       await AppStorage.instance.setBool(_prefsKey, enabled);
-      return const QuietModeResult(
-        status: 'stored',
-        applied: false,
-        message: 'Saved.',
-      );
+      return const QuietModeResult(status: 'stored', message: 'Saved.');
     }
   }
 }

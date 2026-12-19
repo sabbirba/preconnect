@@ -32,8 +32,6 @@ class _CampusPrinterBootstrap {
     required this.history,
     required this.studentId,
     required this.studentName,
-    required this.studentShortCode,
-    required this.currentSemester,
     required this.duplexMode,
     required this.collateMode,
     required this.pagesPerSheet,
@@ -51,8 +49,6 @@ class _CampusPrinterBootstrap {
   final List<_PrintHistoryEntry> history;
   final String studentId;
   final String studentName;
-  final String studentShortCode;
-  final String currentSemester;
   final String duplexMode;
   final String collateMode;
   final String pagesPerSheet;

@@ -973,7 +973,6 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       title: _headerTitle,
       underHeader: true,
       subtitle: _headerSubtitle(),
-      icon: Icons.chat_bubble_outline_rounded,
       actions: [
         HeaderActionButton(
           tooltip: 'Search Messages',

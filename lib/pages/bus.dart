@@ -160,7 +160,6 @@ class _BusPageState extends State<BusPage> {
     return AppPageScaffold(
       title: 'Bus',
       subtitle: 'Routes',
-      icon: Icons.directions_bus_filled_rounded,
       actions: [
         _busSyncButton,
         IconButton(

@@ -2,48 +2,28 @@ part of '../profile.dart';
 
 class AttendanceInfo {
   AttendanceInfo({
-    required this.courseSectionId,
-    required this.studentPortfolioId,
     required this.courseName,
     required this.courseCode,
     required this.attend,
     required this.missed,
-    required this.remaining,
     required this.totalClasses,
   });
 
-  final int courseSectionId;
-  final int studentPortfolioId;
   final String courseName;
   final String courseCode;
   final int attend;
   final int missed;
-  final int remaining;
   final int totalClasses;
 
   factory AttendanceInfo.fromJson(Map<String, dynamic> json) {
     return AttendanceInfo(
-      courseSectionId: (json['courseSectionId'] as num?)?.toInt() ?? 0,
-      studentPortfolioId: (json['studentPortfolioId'] as num?)?.toInt() ?? 0,
       courseName: json['courseName'] as String? ?? '',
       courseCode: json['courseCode'] as String? ?? '',
       attend: (json['attend'] as num?)?.toInt() ?? 0,
       missed: (json['missed'] as num?)?.toInt() ?? 0,
-      remaining: (json['remaining'] as num?)?.toInt() ?? 0,
       totalClasses: (json['totalClasses'] as num?)?.toInt() ?? 0,
     );
   }
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'courseSectionId': courseSectionId,
-    'studentPortfolioId': studentPortfolioId,
-    'courseName': courseName,
-    'courseCode': courseCode,
-    'attend': attend,
-    'missed': missed,
-    'remaining': remaining,
-    'totalClasses': totalClasses,
-  };
 }
 
 class PaymentInfo {
