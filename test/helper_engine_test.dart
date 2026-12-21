@@ -259,6 +259,38 @@ void main() {
     });
   });
 
+  group('another advising window', () {
+    test('stops only for a different key', () async {
+      connect = _FakeConnect();
+      final engine = AdvisingAutoEngine.instance
+        ..syncTargets([
+          TargetSectionItem(
+            sectionId: 501,
+            courseCode: 'AAA101',
+            sectionName: '01',
+          ),
+        ]);
+      engine.start(
+        portfolioId: '1000',
+        publicKey: '2000',
+        phase: AdvisingPhase.phaseOne,
+      );
+      String event(Object key, Object portfolio) =>
+          '{"type":"CROSS_SYSTEM_ADVISING","data":'
+          '{"portfolioId":"$portfolio","publicKey":$key}}';
+      MercureService.instance.handleData(event('"2000"', '1000'));
+      MercureService.instance.handleData(event(2000, '1000'));
+      MercureService.instance.handleData(event('"3000"', '9999'));
+      await Future<void>.delayed(Duration.zero);
+      expect(engine.isRunning, isTrue);
+
+      MercureService.instance.handleData(event('"3000"', '1000'));
+      await Future<void>.delayed(Duration.zero);
+      expect(engine.isRunning, isFalse);
+      engine.reset();
+    });
+  });
+
   group('advising session against a fake Connect', () {
     test(
       'starts the session first and sends its key without the ID token',

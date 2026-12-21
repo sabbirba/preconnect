@@ -55,6 +55,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
   StreamSubscription<List<SeatCount>>? _seatStream;
   SeatFilters _filters = SeatFilters.cleared;
   int _loadGeneration = 0;
+  bool _isStarting = false;
 
   @override
   void initState() {
@@ -158,7 +159,12 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
         throw Exception('Could not resolve student portfolio profile.');
       }
 
-      final publicKey = await _service.startSession(portfolioId, phase: phase);
+      final publicKey =
+          _engine.isRunning &&
+              _engine.portfolioId == portfolioId &&
+              _engine.phase == phase
+          ? _engine.publicKey
+          : await _service.startSession(portfolioId, phase: phase);
       final seatsFuture = _service.fetchRealtimeSections(
         portfolioId: portfolioId,
         phase: phase,
@@ -418,20 +424,16 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     }
   }
 
-  void _toggleEngine() {
+  Future<void> _toggleEngine() async {
     if (_engine.isRunning) {
       _engine.stop();
       if (mounted) setState(() {});
       return;
     }
+    if (_isStarting) return;
     final portfolioId = _portfolioId;
     if (portfolioId == null) {
       showAppBanner('Student profile is loading. Try refreshing.');
-      return;
-    }
-    final key = _publicKey;
-    if (key == null) {
-      showAppBanner('Could not start the advising session. Try refreshing.');
       return;
     }
     _syncQueue();
@@ -439,13 +441,30 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       showAppBanner('Add sections to your planner first.');
       return;
     }
+    final phase = _phase;
+    _isStarting = true;
+    final String? key;
+    try {
+      key = await _service.startSession(portfolioId, phase: phase);
+    } catch (error) {
+      showAppBanner(advisingErrorMessage(error));
+      return;
+    } finally {
+      _isStarting = false;
+    }
+    if (!mounted || phase != _phase) return;
+    if (key == null) {
+      showAppBanner('Could not start the advising session. Try again.');
+      return;
+    }
+    _publicKey = key;
     _engine.start(
       portfolioId: portfolioId,
       publicKey: key,
-      phase: _phase,
+      phase: phase,
       onSectionAdded: _refreshEnrolled,
     );
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   void _selectPhase(AdvisingPhase phase) {

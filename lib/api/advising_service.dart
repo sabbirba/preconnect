@@ -635,7 +635,9 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
   void _onAdvisingOpened(MercureEvent event) {
     final data = event.data;
     if (data is! Map || '${data['portfolioId']}' != portfolioId) return;
-    if (data['publicKey'] == null || data['publicKey'] == publicKey) return;
+    if (data['publicKey'] == null || '${data['publicKey']}' == publicKey) {
+      return;
+    }
     addLog('Advising was opened in another window or device');
     stop(reason: 'Advising was opened in another window or device.');
   }
