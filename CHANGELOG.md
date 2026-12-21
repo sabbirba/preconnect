@@ -10,6 +10,7 @@ Entries are written for students, not developers — plain language, no commit h
 - Safari: PreConnect now works as a Safari extension on Mac and opens from the toolbar as a popup.
 - Campus Map: tap a class to see its room and every turn from the lift to its door. On phones, tap the arrow and pick the floor you are on: the map follows you, turns with your compass and starts the route from where you are. If the room is on another floor, it takes you to the right lift first.
 - Campus Map: explore every floor, search for any room, or show only rooms, labs, male or female washrooms, the prayer rooms, food, the medical centre and more.
+- Advising Helper: it now opens its own advising session the way Connect does, so Start works even after you used advising in a browser. It asks Connect less often. If advising opens in another window, the helper stops and Start takes it back.
 - Design: less empty space at the bottom of every page, so more fits on your screen.
 
 ## [2.2.0] — 2026-12-16
