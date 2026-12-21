@@ -2,7 +2,7 @@
 
 ## Product
 
-PreConnect is a Flutter academic companion for BRAC University students. Supported outputs are Android APK/AAB, iOS, macOS, Flutter web, Chrome extension, and Firefox extension. Linux and Windows users are welcome contributors and can run shared Dart checks, tests, Android, and web work. The repository does not produce Linux or Windows desktop applications.
+PreConnect is a Flutter academic companion for BRAC University students. Supported outputs are Android APK/AAB, iOS, macOS, Flutter web, Chrome extension, Firefox extension, and Safari extension. Linux and Windows users are welcome contributors and can run shared Dart checks, tests, Android, and web work. The repository does not produce Linux or Windows desktop applications.
 
 ## Requirements
 
@@ -55,7 +55,7 @@ Use the packaged extension build for extension-specific behavior:
 ./tool/build_extension.sh
 ```
 
-Load `build/chrome-extension` from `chrome://extensions`. Firefox output is `build/firefox-extension`.
+Load `build/chrome-extension` from `chrome://extensions`. Firefox output is `build/firefox-extension`. Safari output is `build/safari-extension`; wrap it with `SAFARI_TEAM_ID=<team> ./tool/build_safari.sh` (macOS and Xcode only), then turn on Develop, Allow Unsigned Extensions in Safari.
 
 ## Build
 

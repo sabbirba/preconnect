@@ -7,6 +7,7 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [2.2.1] — 2026-12-17
 
+- Safari: PreConnect now works as a Safari extension on Mac and opens from the toolbar as a popup.
 - Campus Map: tap a class to see its room and every turn from the lift to its door. On phones, tap the arrow and pick the floor you are on: the map follows you, turns with your compass and starts the route from where you are. If the room is on another floor, it takes you to the right lift first.
 - Campus Map: explore every floor, search for any room, or show only rooms, labs, male or female washrooms, the prayer rooms, food, the medical centre and more.
 - Design: less empty space at the bottom of every page, so more fits on your screen.

@@ -4,8 +4,9 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHROME_DIR="${ROOT_DIR}/build/chrome-extension"
 FIREFOX_DIR="${ROOT_DIR}/build/firefox-extension"
+SAFARI_DIR="${ROOT_DIR}/build/safari-extension"
 
-if [[ ! -d "${CHROME_DIR}" || ! -d "${FIREFOX_DIR}" ]]; then
+if [[ ! -d "${CHROME_DIR}" || ! -d "${FIREFOX_DIR}" || ! -d "${SAFARI_DIR}" ]]; then
   echo "Building extensions for validation..."
   "${ROOT_DIR}/tool/build_extension.sh" --no-pub
 fi
@@ -43,5 +44,6 @@ check_manifest() {
 
 check_manifest "${CHROME_DIR}" "Chrome"
 check_manifest "${FIREFOX_DIR}" "Firefox"
+check_manifest "${SAFARI_DIR}" "Safari"
 
 echo "All extension validation checks passed."

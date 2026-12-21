@@ -18,6 +18,8 @@ OUT_DIR="${OUT_DIR:-${ROOT_DIR}/build/chrome-extension}"
 ZIP_OUT="${ZIP_OUT:-${ROOT_DIR}/build/chrome-extension.zip}"
 FIREFOX_DIR="${ROOT_DIR}/build/firefox-extension"
 FIREFOX_ZIP="${ROOT_DIR}/build/firefox-extension.zip"
+SAFARI_DIR="${ROOT_DIR}/build/safari-extension"
+SAFARI_ZIP="${ROOT_DIR}/build/safari-extension.zip"
 COMMON_DIR="${ROOT_DIR}/build/extension-common"
 
 VERSION_OUTPUT="$("${ROOT_DIR}/tool/sync_versions.sh" read)"
@@ -65,7 +67,7 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   ENV_FILE="${TEMP_ENV_FILE}"
 fi
 
-rm -rf "${OUT_DIR}" "${FIREFOX_DIR}" "${COMMON_DIR}"
+rm -rf "${OUT_DIR}" "${FIREFOX_DIR}" "${SAFARI_DIR}" "${COMMON_DIR}"
 mkdir -p "${COMMON_DIR}"
 rm -rf "${ROOT_DIR}/.dart_tool/flutter_build"
 
@@ -186,13 +188,15 @@ fi
 
 mkdir -p "${OUT_DIR}"
 mkdir -p "${FIREFOX_DIR}"
+mkdir -p "${SAFARI_DIR}"
 cp -R "${COMMON_DIR}/." "${OUT_DIR}/"
 cp -R "${COMMON_DIR}/." "${FIREFOX_DIR}/"
+cp -R "${COMMON_DIR}/." "${SAFARI_DIR}/"
 
 rm -f "${OUT_DIR}/canvaskit/canvaskit.js" "${OUT_DIR}/canvaskit/canvaskit.wasm"
-rm -rf "${FIREFOX_DIR}/canvaskit/chromium"
+rm -rf "${FIREFOX_DIR}/canvaskit/chromium" "${SAFARI_DIR}/canvaskit/chromium"
 perl -pi -e 's#canvasKitVariant:"auto"#canvasKitVariant:"chromium"#' "${OUT_DIR}/flutter_bootstrap.js"
-perl -pi -e 's#canvasKitVariant:"auto"#canvasKitVariant:"full"#' "${FIREFOX_DIR}/flutter_bootstrap.js"
+perl -pi -e 's#canvasKitVariant:"auto"#canvasKitVariant:"full"#' "${FIREFOX_DIR}/flutter_bootstrap.js" "${SAFARI_DIR}/flutter_bootstrap.js"
 if ! grep -q 'canvasKitVariant:"chromium"' "${OUT_DIR}/flutter_bootstrap.js" ||
   ! grep -q 'canvasKitVariant:"full"' "${FIREFOX_DIR}/flutter_bootstrap.js"; then
   echo "Unable to pin the CanvasKit variant for each browser" >&2
@@ -234,8 +238,36 @@ with open(manifest_path, 'w') as f:
     json.dump(d, f, indent=2)
 "
 
+python3 -c "
+import json
+manifest_path = '${SAFARI_DIR}/manifest.json'
+with open(manifest_path, 'r') as f:
+    d = json.load(f)
+d['version'] = '${APP_VERSION}'
+d.pop('version_name', None)
+for key in ('side_panel', 'sidebar_action', 'browser_specific_settings'):
+    d.pop(key, None)
+if 'permissions' in d:
+    d['permissions'] = [p for p in d['permissions'] if p not in ('sidePanel', 'gcm', 'notifications', 'commands')]
+if 'background' in d and 'service_worker' in d['background']:
+    d['background']['scripts'] = [d['background'].pop('service_worker')]
+d.setdefault('action', {})['default_popup'] = 'index.html'
+csp = d.get('content_security_policy', {}).get('extension_pages', '')
+if \"'self'\" not in csp or \"'wasm-unsafe-eval'\" not in csp:
+    raise SystemExit('Safari extension CSP does not permit local CanvasKit WASM')
+with open(manifest_path, 'w') as f:
+    json.dump(d, f, indent=2)
+"
+perl -pi -e 's#<base href="\$FLUTTER_BASE_HREF" />#<base href="./" />#' "${SAFARI_DIR}/index.html"
+perl -0pi -e 's#(html,\s*body \{\s*margin: 0;\s*)width: 100%;(\s*)height: 100%;#$1width: 420px;$2height: 600px;#' "${SAFARI_DIR}/index.html"
+if ! grep -q '<base href="./" />' "${SAFARI_DIR}/index.html"; then
+  echo "Unable to set the Safari base href" >&2
+  exit 1
+fi
+
 find "${OUT_DIR}" -name '.DS_Store' -delete
 find "${FIREFOX_DIR}" -name '.DS_Store' -delete
+find "${SAFARI_DIR}" -name '.DS_Store' -delete
 
 mkdir -p "$(dirname "${ZIP_OUT}")"
 rm -f "${ZIP_OUT}"
@@ -245,6 +277,10 @@ mkdir -p "$(dirname "${FIREFOX_ZIP}")"
 rm -f "${FIREFOX_ZIP}"
 (cd "${FIREFOX_DIR}" && zip -9 -qr "${FIREFOX_ZIP}" . -x "*.DS_Store" -x "__MACOSX*")
 
+rm -f "${SAFARI_ZIP}"
+(cd "${SAFARI_DIR}" && zip -9 -qr "${SAFARI_ZIP}" . -x "*.DS_Store" -x "__MACOSX*")
+
 echo "Build complete!"
 echo "Chrome extension: ${OUT_DIR} (Archive: ${ZIP_OUT})"
 echo "Firefox extension: ${FIREFOX_DIR} (Archive: ${FIREFOX_ZIP})"
+echo "Safari extension: ${SAFARI_DIR} (Archive: ${SAFARI_ZIP})"
