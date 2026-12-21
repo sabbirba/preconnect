@@ -239,23 +239,8 @@ List<AdvisingSectionRecord> parseAdvisedSectionsResponse(String body) {
   return sections.values.toList(growable: false);
 }
 
-String? parseActiveAdvisingSessionId(String body, AdvisingPhase phase) {
-  final decoded = jsonDecode(body);
-  if (decoded is! List) {
-    throw const FormatException('Invalid active advising sessions response.');
-  }
-  for (final item in decoded) {
-    if (item is! Map) {
-      throw const FormatException('Invalid active advising session record.');
-    }
-    final json = item.cast<String, dynamic>();
-    final responsePhase = _requiredString(json, 'advisingPhase').toUpperCase();
-    if (responsePhase != phase.queryValue) continue;
-    final id = _requiredString(json, 'id');
-    return id;
-  }
-  return null;
-}
+String advisingSessionKey(String portfolioId, int nowMs) =>
+    '${int.parse(portfolioId) + nowMs}';
 
 class AdvisingHelperService {
   static final AdvisingHelperService _instance =
@@ -267,10 +252,10 @@ class AdvisingHelperService {
 
   Map<String, String> buildRequestHeaders({
     String? publicKey,
-    String contentType = 'application/json',
+    String? contentType = 'application/json',
   }) {
     return <String, String>{
-      'Content-Type': contentType,
+      'Content-Type': ?contentType,
       'Accept': 'application/json, text/plain, */*',
       'x-realm': 'bracu',
       'x-source': '3',
@@ -279,38 +264,62 @@ class AdvisingHelperService {
     };
   }
 
-  Future<String?> fetchActiveSessionId(
-    String studentId, {
-    required AdvisingPhase phase,
-  }) async {
-    if (phase == AdvisingPhase.selfRegistration) {
-      final sessionKey = DateTime.now().millisecondsSinceEpoch.toString();
-      final url =
-          '${ApiConfig.connectApiBase}${ApiConfig.selfRegistrationSessionPath(studentId, sessionKey)}';
-      try {
-        final res = await _client.authenticatedRequest(
-          'POST',
-          url,
-          body: '',
-          additionalHeaders: buildRequestHeaders(contentType: 'text/plain'),
-          acceptedStatusCodes: const <int>{200, 201},
-        );
-        if (res.statusCode == 200 || res.statusCode == 201) {
-          return sessionKey;
-        }
-      } catch (_) {}
-      return null;
+  Future<String?> _blockReason(String portfolioId) async {
+    final headers = buildRequestHeaders(contentType: null);
+    try {
+      await _client.authenticatedGet(
+        '${ApiConfig.connectApiBase}${ApiConfig.advisingPermissionPath(portfolioId)}',
+        additionalHeaders: headers,
+        bypassCache: true,
+      );
+    } on ApiException catch (error) {
+      if (error.statusCode != 403) rethrow;
+      return "Your advising has been blocked. If you need further assistance, please reach out to the Registrar's Office.";
     }
-
-    final url =
-        '${ApiConfig.connectApiBase}${ApiConfig.advisingPath(studentId)}'
-        '?advisingPhase=${phase.queryValue}';
-    final response = await _client.authenticatedGet(
-      url,
-      additionalHeaders: buildRequestHeaders(),
+    final probation = await _client.authenticatedGet(
+      '${ApiConfig.connectApiBase}${ApiConfig.advisingProbationPath(portfolioId)}',
+      additionalHeaders: headers,
       bypassCache: true,
     );
-    return parseActiveAdvisingSessionId(response.body, phase);
+    return (jsonDecode(probation.body) as Map)['isProbationStudent'] == true
+        ? 'You are currently on probation. Please resolve your probation status and complete advising with your advisor.'
+        : null;
+  }
+
+  Future<String?> startSession(
+    String portfolioId, {
+    required AdvisingPhase phase,
+  }) async {
+    final String sessionKey;
+    try {
+      sessionKey = advisingSessionKey(
+        portfolioId,
+        DateTime.now().millisecondsSinceEpoch,
+      );
+    } on FormatException {
+      return null;
+    }
+    if (phase == AdvisingPhase.phaseOne) {
+      String? blocked;
+      try {
+        blocked = await _blockReason(portfolioId);
+      } catch (_) {
+        return null;
+      }
+      if (blocked != null) throw StateError(blocked);
+    }
+    try {
+      await _client.authenticatedRequest(
+        'POST',
+        '${ApiConfig.connectApiBase}${ApiConfig.advisingSessionPath(portfolioId, phase, sessionKey)}',
+        body: '',
+        additionalHeaders: buildRequestHeaders(contentType: 'text/plain'),
+        acceptedStatusCodes: const <int>{200, 201},
+      );
+      return sessionKey;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<List<AdvisingSectionRecord>> fetchAdvisedSections(
@@ -320,7 +329,10 @@ class AdvisingHelperService {
   }) async {
     final url =
         '${ApiConfig.connectApiBase}${ApiConfig.studentCoursesForPhasePath(portfolioId, phase)}';
-    final headers = buildRequestHeaders(publicKey: publicKey);
+    final headers = buildRequestHeaders(
+      publicKey: publicKey,
+      contentType: null,
+    );
 
     final res = await _client.authenticatedGet(
       url,
@@ -339,11 +351,14 @@ class AdvisingHelperService {
     AdvisingPhase? phase,
     String? publicKey,
   }) async {
-    if (portfolioId != null && phase != null) {
+    if (portfolioId != null && phase != null && publicKey != null) {
       try {
         final url =
             '${ApiConfig.connectApiBase}${ApiConfig.advisingSectionsPath(portfolioId, phase: phase)}';
-        final headers = buildRequestHeaders(publicKey: publicKey);
+        final headers = buildRequestHeaders(
+          publicKey: publicKey,
+          contentType: null,
+        );
         final res = await _client.authenticatedGet(
           url,
           additionalHeaders: headers,

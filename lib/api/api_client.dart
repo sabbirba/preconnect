@@ -313,13 +313,6 @@ class ApiClient {
       ...ApiConfig.apiHeaders,
     };
 
-    final idToken = await TokenStorage.instance.read(
-      key: PreConnectStorageKeys.idToken,
-    );
-    if (idToken != null && idToken.isNotEmpty) {
-      headers['X-ID-Token'] = idToken;
-    }
-
     final uri = Uri.tryParse(url);
     if (!kIsWeb && uri != null && uri.host == 'connect.bracu.ac.bd') {
       headers['Origin'] = ApiConfig.connectOrigin;

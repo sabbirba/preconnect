@@ -172,8 +172,6 @@ Future<Map<String, String>> imageHeadersFor(Uri uri) async {
   if (token != null && token.isNotEmpty) {
     headers['Authorization'] = 'Bearer $token';
   }
-  final idToken = await storage.read(key: PreConnectStorageKeys.idToken);
-  if (idToken != null && idToken.isNotEmpty) headers['X-ID-Token'] = idToken;
   return headers;
 }
 

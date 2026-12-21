@@ -133,7 +133,6 @@ class OAuthCodeExchange {
               'Authorization': 'Bearer ${tokens.accessToken}',
               ...ApiConfig.apiHeaders,
               'Origin': ApiConfig.connectOrigin,
-              if (tokens.idToken != null) 'X-ID-Token': tokens.idToken!,
             },
           )
           .timeout(timeout);

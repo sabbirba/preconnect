@@ -33,22 +33,44 @@ class _Probe extends ChangeNotifier with ActivityLogger {
 }
 
 class _FakeConnect {
-  _FakeConnect({this.offered = const [], this.sessionFailures = 0});
+  _FakeConnect({
+    this.offered = const [],
+    this.sessionFailures = 0,
+    this.permissionStatus = 200,
+    this.probation = false,
+  });
 
   final List<Map<String, dynamic>> offered;
   int sessionFailures;
+  final int permissionStatus;
+  final bool probation;
   final List<Map<String, dynamic>> wishlist = [];
   final List<String> calls = [];
+  final List<http.Request> requests = [];
 
   Future<http.Response> handle(http.Request request) async {
     final path = request.url.path;
     calls.add('${request.method} $path');
+    requests.add(request);
     if (path.endsWith('/wishlist-session')) {
       if (sessionFailures > 0) {
         sessionFailures--;
         return http.Response('{"message":"Busy"}', 503);
       }
       return http.Response('{"minLoad":3,"maxLoad":15}', 200);
+    }
+    if (path.contains('/check-permission/')) {
+      return http.Response('"200 OK"', permissionStatus);
+    }
+    if (path.endsWith('/check-probation')) {
+      return http.Response('{"isProbationStudent":$probation}', 200);
+    }
+    if (request.method == 'POST' && path.endsWith('-session')) {
+      return http.Response('{}', 200);
+    }
+    if (path.contains('/adv/v1/student-courses') &&
+        !path.endsWith('/confirm')) {
+      return http.Response(request.method == 'GET' ? '[]' : '"200 OK"', 200);
     }
     if (path.endsWith('/offered-courses')) {
       return http.Response(jsonEncode(offered), 200);
@@ -234,6 +256,125 @@ void main() {
             'Retrying automatically.',
       ]);
       expect(engine.isRunning, isFalse);
+    });
+  });
+
+  group('advising session against a fake Connect', () {
+    test(
+      'starts the session first and sends its key without the ID token',
+      () async {
+        FlutterSecureStorage.setMockInitialValues({
+          'access_token': 'synthetic_access',
+          'id_token': 'synthetic_id',
+        });
+        connect = _FakeConnect();
+        final service = AdvisingHelperService();
+        const phase = AdvisingPhase.phaseOne;
+        final key = await service.startSession('49538', phase: phase);
+        expect(key, isNotNull);
+        await service.fetchAdvisedSections(
+          '49538',
+          phase: phase,
+          publicKey: key!,
+        );
+        await service.addSection(
+          portfolioId: '49538',
+          sectionId: 193211,
+          publicKey: key,
+          phase: phase,
+        );
+        await service.dropSection(
+          portfolioId: '49538',
+          sectionId: 193211,
+          publicKey: key,
+          phase: phase,
+        );
+        await service.confirmAdvising(
+          portfolioId: '49538',
+          publicKey: key,
+          phase: phase,
+        );
+
+        final first = connect.requests[2];
+        expect(first.method, 'POST');
+        expect(
+          first.url.path.endsWith('/advising/49538/phase-one-session'),
+          isTrue,
+        );
+        expect(first.url.queryParameters['sessionKey'], key);
+        expect(first.body, '');
+        expect(first.headers['content-type'], startsWith('text/plain'));
+        expect(
+          int.parse(key) - 49538,
+          closeTo(DateTime.now().millisecondsSinceEpoch, 5000),
+        );
+        expect(connect.requests, hasLength(7));
+        expect(connect.requests.take(2).map((r) => r.url.path).toList(), [
+          '/api/reg/v1/check-permission/4096/49538',
+          '/api/adv/v1/advising/49538/check-probation',
+        ]);
+        for (final request in connect.requests.skip(3)) {
+          expect(request.headers['x-advising-session'], key);
+        }
+        expect(
+          connect.requests[3].headers.containsKey('content-type'),
+          isFalse,
+        );
+        for (final request in connect.requests) {
+          expect(request.headers['authorization'], 'Bearer synthetic_access');
+          expect(request.headers['x-realm'], 'bracu');
+          expect(request.headers['x-source'], '3');
+          expect(request.headers.containsKey('x-id-token'), isFalse);
+        }
+      },
+    );
+
+    test(
+      'a blocked student or a probation student gets Connect text',
+      () async {
+        connect = _FakeConnect(permissionStatus: 403);
+        await expectLater(
+          AdvisingHelperService().startSession(
+            '49538',
+            phase: AdvisingPhase.phaseOne,
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              startsWith('Your advising has been blocked.'),
+            ),
+          ),
+        );
+        expect(connect.requests, hasLength(1));
+        connect = _FakeConnect(probation: true);
+        await expectLater(
+          AdvisingHelperService().startSession(
+            '49538',
+            phase: AdvisingPhase.phaseOne,
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              startsWith('You are currently on probation.'),
+            ),
+          ),
+        );
+        expect(connect.requests, hasLength(2));
+      },
+    );
+
+    test('a failed session start gives no key', () async {
+      connect = _FakeConnect();
+      expect(
+        await AdvisingHelperService().startSession(
+          'not a number',
+          phase: AdvisingPhase.phaseTwo,
+        ),
+        isNull,
+      );
+      expect(connect.requests, isEmpty);
     });
   });
 

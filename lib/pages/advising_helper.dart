@@ -8,6 +8,7 @@ import 'package:preconnect/api/planner_state.dart';
 import 'package:preconnect/api/profile.dart';
 import 'package:preconnect/api/seat_pins.dart';
 import 'package:preconnect/api/seat_status.dart';
+import 'package:preconnect/api/seat_stream.dart';
 import 'package:preconnect/model/advising_phase.dart';
 import 'package:preconnect/pages/shared_widgets/planner_actions.dart';
 import 'package:preconnect/pages/shared_widgets/seat_card.dart';
@@ -31,7 +32,6 @@ class AdvisingHelperPage extends StatefulWidget {
 }
 
 class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
-  static const Duration _idlePollInterval = Duration(seconds: 20);
   static const EdgeInsets _cardSpacing = EdgeInsets.only(bottom: 12);
 
   final AdvisingHelperService _service = AdvisingHelperService();
@@ -52,11 +52,9 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
   Map<int, SeatStatusDetailsResponse>? _cardsSource;
   List<SeatCardData> _cardsCache = const [];
   final PlannerConflictCache _conflicts = PlannerConflictCache();
-  Timer? _enrolledRefreshTimer;
-  bool _isRefreshingEnrolled = false;
+  StreamSubscription<List<SeatCount>>? _seatStream;
   SeatFilters _filters = SeatFilters.cleared;
   int _loadGeneration = 0;
-  DateTime _lastIdlePoll = DateTime.now();
 
   @override
   void initState() {
@@ -75,10 +73,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     });
     loadPlannerAndPins(context);
     unawaited(_load());
-    _enrolledRefreshTimer = Timer.periodic(
-      const Duration(seconds: 2),
-      (_) => unawaited(_pollEnrolled()),
-    );
+    _seatStream = SeatStream.instance.updates.listen(_applySeatCounts);
   }
 
   @override
@@ -86,7 +81,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     _engine.removeListener(_onEngineChange);
     PlannerController.instance.removeListener(_onPlannerChanged);
     SeatPins.instance.removeListener(_onPinsChanged);
-    _enrolledRefreshTimer?.cancel();
+    _seatStream?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -163,15 +158,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
         throw Exception('Could not resolve student portfolio profile.');
       }
 
-      String? sessionId;
-      try {
-        sessionId = await _service.fetchActiveSessionId(
-          portfolioId,
-          phase: phase,
-        );
-      } catch (_) {}
-      final publicKey =
-          sessionId ?? DateTime.now().millisecondsSinceEpoch.toString();
+      final publicKey = await _service.startSession(portfolioId, phase: phase);
       final seatsFuture = _service.fetchRealtimeSections(
         portfolioId: portfolioId,
         phase: phase,
@@ -180,14 +167,16 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
 
       List<AdvisingSectionRecord> enrolled = const [];
       String? enrolledError;
-      try {
-        enrolled = await _fetchAdvisedSections(
-          portfolioId,
-          phase: phase,
-          publicKey: publicKey,
-        );
-      } catch (error) {
-        enrolledError = advisingErrorMessage(error);
+      if (publicKey != null) {
+        try {
+          enrolled = await _fetchAdvisedSections(
+            portfolioId,
+            phase: phase,
+            publicKey: publicKey,
+          );
+        } catch (error) {
+          enrolledError = advisingErrorMessage(error);
+        }
       }
       final seatDetails = await seatsFuture;
 
@@ -211,6 +200,13 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
         _isLoading = false;
       });
     }
+  }
+
+  void _applySeatCounts(List<SeatCount> counts) {
+    final details = Map.of(_seatDetails);
+    if (!applySeatCounts(details, counts, details.keys.toSet())) return;
+    setState(() => _seatDetails = details);
+    _syncQueue();
   }
 
   bool _isCurrentSession(
@@ -249,27 +245,6 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       _enrolledError = null;
     });
     _syncQueue();
-  }
-
-  Future<void> _pollEnrolled() async {
-    if (_isLoading || _isRefreshingEnrolled) return;
-    final isRunning = _engine.isRunning;
-    final now = DateTime.now();
-    if (!isRunning && now.difference(_lastIdlePoll) < _idlePollInterval) {
-      return;
-    }
-    _isRefreshingEnrolled = true;
-    try {
-      if (isRunning) {
-        await _refreshEnrolled();
-      } else {
-        _lastIdlePoll = now;
-        await Future.wait([_refreshEnrolled(), _refreshSeats()]);
-      }
-    } catch (_) {
-    } finally {
-      _isRefreshingEnrolled = false;
-    }
   }
 
   Future<List<AdvisingSectionRecord>> _fetchAdvisedSections(
@@ -432,7 +407,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       if (mounted) {
         showAppBanner('Dropped ${sec.courseCode} Sec ${sec.sectionName}');
       }
-      await Future.wait([_refreshEnrolled(), _refreshSeats()]);
+      await _refreshEnrolled();
     } catch (e) {
       showAppBanner(advisingErrorMessage(e));
     } finally {
@@ -454,13 +429,16 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
       showAppBanner('Student profile is loading. Try refreshing.');
       return;
     }
+    final key = _publicKey;
+    if (key == null) {
+      showAppBanner('Could not start the advising session. Try refreshing.');
+      return;
+    }
     _syncQueue();
     if (_engine.targetSections.isEmpty) {
       showAppBanner('Add sections to your planner first.');
       return;
     }
-    final key = _publicKey ?? DateTime.now().millisecondsSinceEpoch.toString();
-    _publicKey = key;
     _engine.start(
       portfolioId: portfolioId,
       publicKey: key,

@@ -124,11 +124,18 @@ class ApiConfig {
   static String advisingPath(String studentId) =>
       '/adv/v1/advising/$studentId/active-advising-sessions';
 
-  static String selfRegistrationSessionPath(
-    String studentId,
+  static String advisingSessionPath(
+    String portfolioId,
+    AdvisingPhase phase,
     String sessionKey,
   ) =>
-      '/adv/v1/advising/$studentId/self-registration-session?sessionKey=$sessionKey';
+      '/adv/v1/advising/$portfolioId/${phase.pathSegment}-session?sessionKey=$sessionKey';
+
+  static String advisingPermissionPath(String portfolioId) =>
+      '/reg/v1/check-permission/4096/$portfolioId';
+
+  static String advisingProbationPath(String portfolioId) =>
+      '/adv/v1/advising/$portfolioId/check-probation';
 
   static String advisingStudentCoursesPath(AdvisingPhase phase) =>
       phase == AdvisingPhase.selfRegistration
