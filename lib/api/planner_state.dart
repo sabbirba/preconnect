@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:preconnect/api/routine_link.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:preconnect/api/planner_store.dart';
@@ -47,6 +48,47 @@ class PlannerController extends ChangeNotifier {
     _notify();
     if (addedCourse) await _store.saveWishlist(_wishlist);
     await _store.savePicks(_picks);
+  }
+
+  Future<void> importRoutine(RoutineLink link) async {
+    await load();
+    final details = await _service.fetchRealtimeSections();
+    final picks = <String, int>{};
+    final blocks = <RoutineBlock>[];
+    for (final id in link.ids) {
+      final section = details[id];
+      if (section == null ||
+          section.semesterSessionId != link.term ||
+          section.remainingSeats <= 0) {
+        throw const FormatException('A section is no longer available.');
+      }
+      final key = planCourseKey(section.courseCode);
+      final next = sectionBlocks(section);
+      if (key.isEmpty ||
+          picks.containsKey(key) ||
+          next.isEmpty ||
+          blocksClash(blocks, next)) {
+        throw const FormatException('Conflicting or incomplete schedule.');
+      }
+      picks[key] = id;
+      blocks.addAll(next);
+    }
+    final wishlist = {..._wishlist, ...picks.keys}.toList();
+    await _store.saveWishlist(wishlist);
+    try {
+      await _store.savePicks(picks);
+    } catch (_) {
+      await _store.saveWishlist(_wishlist);
+      rethrow;
+    }
+    _applySections(details);
+    _wishlist
+      ..clear()
+      ..addAll(wishlist);
+    _picks
+      ..clear()
+      ..addAll(picks);
+    _notify();
   }
 
   Future<void> removeFromWishlist(String code) async {

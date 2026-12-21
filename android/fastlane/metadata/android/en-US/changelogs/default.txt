@@ -1,2 +1,2 @@
+• Seat Status: paste a PreConnect routine link to review classes and exams before replacing planner picks.
 • Safari: PreConnect now works as a Safari extension on Mac and opens from the toolbar as a popup.
-• Campus Map: tap a class to see its room and every turn from the lift to its door. On phones, tap the arrow and pick the floor you are on: the map follows you, turns with your compass and starts the route from where you are. If the room is on another floor, it takes you to the right lift first.

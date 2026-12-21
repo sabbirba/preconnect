@@ -58,6 +58,12 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
               ),
             ),
           ),
+        if (_selectedArchive.isEmpty)
+          HeaderActionButton(
+            icon: Icons.playlist_add_rounded,
+            tooltip: 'Import routine',
+            onTap: () => showRoutineImport(context),
+          ),
         AppRefreshButton(
           onPressed: () => unawaited(_refreshFromButton()),
           isLoading: _isDetailsRefreshing,
