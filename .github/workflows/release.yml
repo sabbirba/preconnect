@@ -192,6 +192,13 @@ jobs:
           cd build/firefox-extension
           zip -r "$GITHUB_WORKSPACE/artifacts/PreConnect-firefox-extension-release-${{ needs.prepare-version.outputs.version_name }}+${{ needs.prepare-version.outputs.version_code }}.zip" .
 
+      - name: Package Safari Extension
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          cd build/safari-extension
+          zip -r "$GITHUB_WORKSPACE/artifacts/PreConnect-safari-extension-release-${{ needs.prepare-version.outputs.version_name }}+${{ needs.prepare-version.outputs.version_code }}.zip" .
+
       - name: Build Web
         shell: bash
         run: |
