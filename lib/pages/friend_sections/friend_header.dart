@@ -11,25 +11,17 @@ class FriendHeaderCard extends StatelessWidget {
   const FriendHeaderCard({
     super.key,
     required this.friend,
-    this.onDelete,
     this.displayName,
     this.subtitle,
     this.isFavorite = false,
-    this.onToggleFavorite,
-    this.onEditNickname,
     this.onTap,
-    this.showActions = true,
   });
 
   final FriendSchedule friend;
-  final VoidCallback? onDelete;
   final String? displayName;
   final String? subtitle;
   final bool isFavorite;
-  final VoidCallback? onToggleFavorite;
-  final VoidCallback? onEditNickname;
   final VoidCallback? onTap;
-  final bool showActions;
 
   @override
   Widget build(BuildContext context) {
@@ -91,29 +83,6 @@ class FriendHeaderCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (showActions && onToggleFavorite != null)
-              IconButton(
-                tooltip: isFavorite
-                    ? 'Remove from Favorites'
-                    : 'Add to Favorites',
-                onPressed: onToggleFavorite,
-                icon: AppIcon(
-                  isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-                  color: isFavorite ? AppPalette.favorite : null,
-                ),
-              ),
-            if (showActions && onEditNickname != null)
-              IconButton(
-                tooltip: 'Edit Nickname',
-                onPressed: onEditNickname,
-                icon: const AppIcon(Icons.edit_outlined),
-              ),
-            if (showActions && onDelete != null)
-              IconButton(
-                tooltip: 'Remove Schedule',
-                onPressed: onDelete,
-                icon: const AppIcon(Icons.delete_outline_rounded),
-              ),
           ],
         ),
       ),

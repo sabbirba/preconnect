@@ -251,15 +251,15 @@ class AppActionButton extends StatelessWidget {
   const AppActionButton.filled({
     super.key,
     this.icon,
-    this.iconWidget,
     required this.label,
     required this.onPressed,
     this.isLoading = false,
     this.backgroundColor = AppPalette.primary,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    this.borderRadius = kControlRadius,
-    this.fontSize,
   }) : outlined = false,
+       iconWidget = null,
+       borderRadius = kControlRadius,
+       fontSize = null,
        foregroundColor = Colors.white;
 
   final IconData? icon;

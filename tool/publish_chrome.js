@@ -5,7 +5,9 @@ async function request(url, options = {}) {
   const response = await fetch(url, options);
   const text = await response.text();
   if (!response.ok) {
-    throw new Error(`${new URL(url).pathname} failed (${response.status}): ${text}`);
+    throw new Error(
+      `${new URL(url).pathname} failed (${response.status}): ${text}`,
+    );
   }
   return text ? JSON.parse(text) : {};
 }
@@ -50,10 +52,13 @@ async function main() {
   const item = `publishers/${publisher}/items/${extension}`;
   const token = await accessToken(JSON.parse(account));
   const call = (action, options = {}, prefix = "") =>
-    request(`https://chromewebstore.googleapis.com/${prefix}v2/${item}:${action}`, {
-      ...options,
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    request(
+      `https://chromewebstore.googleapis.com/${prefix}v2/${item}:${action}`,
+      {
+        ...options,
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    );
   const versions = (revision) =>
     (revision?.distributionChannels ?? []).map((channel) => channel.crxVersion);
 
@@ -74,19 +79,27 @@ async function main() {
 
   console.log(`Uploading version ${version}...`);
   let state = (
-    await call("upload", { method: "POST", body: fs.readFileSync(zipPath) }, "upload/")
+    await call(
+      "upload",
+      { method: "POST", body: fs.readFileSync(zipPath) },
+      "upload/",
+    )
   ).uploadState;
   for (let i = 0; state === "IN_PROGRESS" && i < 60; i++) {
     await new Promise((resolve) => setTimeout(resolve, 5000));
     state = (await call("fetchStatus")).lastAsyncUploadState;
   }
   if (state !== "SUCCEEDED") {
-    throw new Error(`The Chrome Web Store did not accept the upload (${state}).`);
+    throw new Error(
+      `The Chrome Web Store did not accept the upload (${state}).`,
+    );
   }
 
   const published = await call("publish", { method: "POST" });
   if (!["PENDING_REVIEW", "PUBLISHED"].includes(published.state)) {
-    throw new Error(`The Chrome Web Store did not publish it: ${JSON.stringify(published)}`);
+    throw new Error(
+      `The Chrome Web Store did not publish it: ${JSON.stringify(published)}`,
+    );
   }
   console.log(`Version ${version} is submitted (${published.state}).`);
   for (const warning of published.warningInfo?.warnings ?? []) {

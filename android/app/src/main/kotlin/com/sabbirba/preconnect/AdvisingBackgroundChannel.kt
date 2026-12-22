@@ -1,13 +1,10 @@
 package com.sabbirba.preconnect
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.BinaryMessenger
-import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 internal class AdvisingBackgroundChannel(

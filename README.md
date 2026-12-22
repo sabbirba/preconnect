@@ -161,14 +161,14 @@ Please also review the community and safety guidance in [CODE_OF_CONDUCT.md](COD
 
 ## Platform Support
 
-| Platform          | Status | Notes                                                                                 |
-| ----------------- | ------ | ------------------------------------------------------------------------------------- |
-| Android           | Stable | Signed APK/AAB are generated in release workflow when signing secrets are configured. |
-| Chrome Extension  | Stable | Distributed through release assets and store promotion automation.                    |
-| Firefox Extension | Stable | Built with the Chrome extension and published through store promotion automation.     |
-| Web               | Beta   | Flutter web app built in CI and packaged as a release artifact.                       |
-| iOS               | Beta   | CI builds are enabled, but signing/export depends on Apple certificates/profiles.     |
-| macOS             | Beta   | CI packages DMG and PKG artifacts when the matching Apple signing configuration is available.                          |
+| Platform          | Status | Notes                                                                                         |
+| ----------------- | ------ | --------------------------------------------------------------------------------------------- |
+| Android           | Stable | Signed APK/AAB are generated in release workflow when signing secrets are configured.         |
+| Chrome Extension  | Stable | Distributed through release assets and store promotion automation.                            |
+| Firefox Extension | Stable | Built with the Chrome extension and published through store promotion automation.             |
+| Web               | Beta   | Flutter web app built in CI and packaged as a release artifact.                               |
+| iOS               | Beta   | CI builds are enabled, but signing/export depends on Apple certificates/profiles.             |
+| macOS             | Beta   | CI packages DMG and PKG artifacts when the matching Apple signing configuration is available. |
 
 ### Contributor Systems
 
@@ -369,7 +369,6 @@ Please see our [trademark guidelines](https://github.com/sabbirba/preconnect/blo
 | `lib/model`      | Shared domain models and serialization                                                       |
 | `lib/pages`      | Screens, feature sections, and shared presentation widgets                                   |
 | `lib/tools`      | Storage, HTTP, authentication, platform bridges, and common utilities                        |
-| `lib/widgets`    | Shared cross-feature widgets                                                                 |
-| `test`           | Cache isolation, secure storage, schedule persistence, image races, models, and widget tests     |
+| `test`           | Cache isolation, secure storage, schedule persistence, image races, models, and widget tests |
 | `tool`           | Extension builds, version synchronization, and publishing utilities                          |
 | `web`            | Web shell, extension entry points, background worker, manifests, and local runtime resources |

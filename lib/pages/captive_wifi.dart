@@ -17,9 +17,7 @@ import 'package:preconnect/libsync/flow_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/libsync/flow_web.dart';
 
 class CaptiveWifiPage extends StatefulWidget {
-  const CaptiveWifiPage({super.key, this.autoOpenCaptiveWifiOnStart = false});
-
-  final bool autoOpenCaptiveWifiOnStart;
+  const CaptiveWifiPage({super.key});
 
   @override
   State<CaptiveWifiPage> createState() => _CaptiveWifiPageState();
@@ -129,8 +127,8 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       if (IosNetworkAssist.isSupported) {
         final portalUri = await _probeCampus();
         if (portalUri != null &&
-            (widget.autoOpenCaptiveWifiOnStart ||
-                (_passwordController.text.isNotEmpty && !_isConnecting))) {
+            _passwordController.text.isNotEmpty &&
+            !_isConnecting) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
             unawaited(_runOneTapConnect());
@@ -162,12 +160,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
               unawaited(_runOneTapConnect());
             }
           }
-        }
-        if (widget.autoOpenCaptiveWifiOnStart) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            unawaited(_runOneTapConnect());
-          });
         }
       }
     } finally {

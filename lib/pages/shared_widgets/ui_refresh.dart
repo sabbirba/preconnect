@@ -135,9 +135,9 @@ class AppRefreshList extends StatefulWidget {
     required this.onRefresh,
     required this.itemCount,
     required IndexedWidgetBuilder this.itemBuilder,
-    this.controller,
     this.padding = kPageListPadding,
-  }) : children = null;
+  }) : children = null,
+       controller = null;
 
   final RefreshCallback onRefresh;
   final List<Widget>? children;
@@ -220,7 +220,6 @@ class AppRefreshPlaceholder extends StatelessWidget {
 
 Widget buildRefreshLoadingState({
   required RefreshCallback onRefresh,
-  String label = '',
   double topSpacing = 160,
 }) {
   return AppRefreshPlaceholder(

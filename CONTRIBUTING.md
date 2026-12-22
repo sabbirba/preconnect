@@ -84,11 +84,7 @@ Blank values are okay for most development:
 
 ## Optional Environment Values
 
-Only fill env values when you are testing the related feature:
-
-| Key            | Needed for                                   |
-| -------------- | -------------------------------------------- |
-| `GITHUB_TOKEN` | Optional local contributor-data API requests |
+Leave every value in `.env` empty for normal local work. They are only used for release signing, store uploads, and version overrides.
 
 Android release signing uses `android/key.properties`, based on `android/key.properties.example`. Apple signing is configured through Xcode certificates and provisioning profiles. Do not commit `.env`, signing files, tokens, or real credentials.
 

@@ -14,7 +14,7 @@ DART_DEFINES=""
 if [[ -f "${ENV_FILE}" ]]; then
   while IFS= read -r definition || [[ -n "${definition}" ]]; do
     definition="$(printf '%s' "${definition}" | tr -d '\r')"
-    [[ -z "${definition}" || "${definition}" =~ ^[[:space:]]*# ]] && continue
+    [[ "${definition}" =~ ^(APP_VERSION|APP_BUILD_NUMBER)= ]] || continue
     encoded="$(printf '%s' "${definition}" | base64 | tr -d '\n')"
     DART_DEFINES+="${encoded},"
   done <"${ENV_FILE}"

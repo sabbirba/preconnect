@@ -172,7 +172,7 @@ jobs:
       - name: Release Environment
         shell: bash
         run: |
-          echo "GITHUB_TOKEN=${{ secrets.GH_TOKEN }}" > .env
+          : > .env
 
       - name: Build Browser Extension
         shell: bash
@@ -310,7 +310,7 @@ jobs:
       - name: Release Environment
         shell: bash
         run: |
-          echo "GITHUB_TOKEN=${{ secrets.GH_TOKEN }}" > .env
+          : > .env
 
       - name: Restore Keystore
         shell: bash
@@ -456,7 +456,7 @@ jobs:
       - name: Release Environment
         shell: bash
         run: |
-          echo "GITHUB_TOKEN=${{ secrets.GH_TOKEN }}" > .env
+          : > .env
 
       - name: Restore Keystore
         shell: bash
@@ -611,7 +611,7 @@ jobs:
       - name: Release Environment
         shell: bash
         run: |
-          echo "GITHUB_TOKEN=${{ secrets.GH_TOKEN }}" > .env
+          : > .env
 
       - name: Cache Xcode Compilation & Packages
         uses: actions/cache@v6.1.0
@@ -802,7 +802,7 @@ jobs:
       - name: Release Environment
         shell: bash
         run: |
-          echo "GITHUB_TOKEN=${{ secrets.GH_TOKEN }}" > .env
+          : > .env
 
       - name: Cache Xcode Compilation & Packages
         uses: actions/cache@v6.1.0

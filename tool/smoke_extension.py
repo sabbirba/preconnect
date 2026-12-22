@@ -130,7 +130,9 @@ def page_errors(events, session):
             continue
         if event.get("method") == "Runtime.exceptionThrown":
             details = event["params"]["exceptionDetails"]
-            errors.append(details.get("exception", {}).get("description") or details.get("text"))
+            errors.append(
+                details.get("exception", {}).get("description") or details.get("text")
+            )
     return errors
 
 
@@ -140,14 +142,17 @@ def main():
     profile = tempfile.mkdtemp(prefix="preconnect_smoke_")
     devtools = launch(profile)
     try:
-        extension_id = devtools.call("Extensions.loadUnpacked", path=str(EXTENSION_DIR))["id"]
+        extension_id = devtools.call(
+            "Extensions.loadUnpacked", path=str(EXTENSION_DIR)
+        )["id"]
         print(f"Loaded extension {extension_id}")
 
         def background_running():
             targets = devtools.call("Target.getTargets")["targetInfos"]
             return any(
                 target["type"] == "service_worker"
-                and target["url"] == f"chrome-extension://{extension_id}/background.dart.js"
+                and target["url"]
+                == f"chrome-extension://{extension_id}/background.dart.js"
                 for target in targets
             )
 
@@ -157,7 +162,9 @@ def main():
         target = devtools.call(
             "Target.createTarget", url=f"chrome-extension://{extension_id}/index.html"
         )["targetId"]
-        session = devtools.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
+        session = devtools.call("Target.attachToTarget", targetId=target, flatten=True)[
+            "sessionId"
+        ]
         devtools.call("Runtime.enable", session)
 
         wait_for(
@@ -180,12 +187,13 @@ def main():
             raise SystemExit("Required site access is not granted")
         print("Site access is granted")
 
-
         time.sleep(3)
         devtools.evaluate(session, "1")
         errors = page_errors(devtools.events, session)
         if errors:
-            raise SystemExit("Uncaught errors on the extension page:\n" + "\n".join(errors))
+            raise SystemExit(
+                "Uncaught errors on the extension page:\n" + "\n".join(errors)
+            )
         print("Extension smoke test passed")
     finally:
         devtools.process.terminate()

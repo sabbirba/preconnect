@@ -164,8 +164,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>GIDClientID</key>
-	<string>53508941136-rkgrsch5oa60g4absotjj7lgg7s6e7ji.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -173,7 +171,6 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.53508941136-rkgrsch5oa60g4absotjj7lgg7s6e7ji</string>
 				<string>preconnect</string>
 			</array>
 		</dict>
@@ -182,7 +179,6 @@
 	<array>
 		<string>https</string>
 		<string>http</string>
-		<string>calshow</string>
 	</array>
 </dict>
 </plist>

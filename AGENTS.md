@@ -25,7 +25,7 @@ cp .env.example .env
 flutter devices
 ```
 
-The app runs without production credentials. `GITHUB_TOKEN` is optional for local contributor-data requests. Never commit `.env`, signing files, tokens, provisioning profiles, private student data, or generated credentials.
+The app runs without production credentials. Never commit `.env`, signing files, tokens, provisioning profiles, private student data, or generated credentials.
 
 ## Entry Points
 

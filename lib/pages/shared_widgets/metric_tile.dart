@@ -3,27 +3,20 @@ import 'package:gap/gap.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 
 class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.title,
-    required this.value,
-    required this.padding,
-    required this.borderRadius,
-  });
+  const _MetricTile({required this.title, required this.value});
 
   final String title;
   final String value;
-  final EdgeInsetsGeometry padding;
-  final double borderRadius;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: padding,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: AppGlass.decorate(
         context,
         BoxDecoration(
           color: AppPalette.textSecondary(context).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(borderRadius),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
       child: Column(
@@ -61,16 +54,9 @@ class _MetricTile extends StatelessWidget {
 }
 
 class MetricStrip extends StatelessWidget {
-  const MetricStrip({
-    super.key,
-    required this.stats,
-    this.tilePadding = const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-    this.tileRadius = 14,
-  });
+  const MetricStrip({super.key, required this.stats});
 
   final List<({String title, String value})> stats;
-  final EdgeInsetsGeometry tilePadding;
-  final double tileRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -88,8 +74,6 @@ class MetricStrip extends StatelessWidget {
                     ? _MetricTile(
                         title: stats[start + column].title,
                         value: stats[start + column].value,
-                        padding: tilePadding,
-                        borderRadius: tileRadius,
                       )
                     : const SizedBox.shrink(),
               ),

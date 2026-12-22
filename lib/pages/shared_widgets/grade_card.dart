@@ -4,9 +4,7 @@ import 'package:preconnect/pages/ui_kit.dart';
 const kGradeSheetTitle = 'Grade Sheet';
 
 class GradeSheetCard extends StatefulWidget {
-  const GradeSheetCard({super.key, this.title = kGradeSheetTitle});
-
-  final String title;
+  const GradeSheetCard({super.key});
 
   @override
   State<GradeSheetCard> createState() => _GradeSheetCardState();
@@ -35,7 +33,7 @@ class _GradeSheetCardState extends State<GradeSheetCard> {
   Widget build(BuildContext context) {
     return ActionBannerCard(
       icon: Icons.picture_as_pdf_outlined,
-      title: widget.title,
+      title: kGradeSheetTitle,
       subtitle: 'Download your latest transcript',
       onTap: _isOpening ? () {} : _openGradeSheet,
       trailing: _isOpening

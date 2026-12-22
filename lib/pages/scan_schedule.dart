@@ -319,7 +319,6 @@ class FriendsAddedView extends StatelessWidget {
           for (final entry in added.entries)
             FriendScheduleSection(
               item: FriendScheduleItem(encoded: entry.key, friend: entry.value),
-              showActions: false,
             ),
           const Gap(8),
           AppActionButton.filled(

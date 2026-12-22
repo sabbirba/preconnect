@@ -17,7 +17,6 @@ import 'package:preconnect/tools/cdn_cache.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/string_utils.dart';
 
-const String _githubToken = String.fromEnvironment('GITHUB_TOKEN');
 const String _contributorsRosterUrl =
     'https://raw.githubusercontent.com/sabbirba/preconnect/main/contributors.json';
 const String _sponsorsRosterUrl =
@@ -880,7 +879,6 @@ Future<http.Response> _githubGet(Uri uri) {
     headers: {
       'Accept': 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2026-03-10',
-      if (_githubToken.isNotEmpty) 'Authorization': 'Bearer $_githubToken',
     },
     acceptedStatusCodes: const <int>{200},
     cacheDuration: const Duration(minutes: 1),

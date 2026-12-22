@@ -56,15 +56,12 @@ DateTime? nextWeeklyOccurrence({
 }
 
 class HighlightScrollCoordinator {
-  HighlightScrollCoordinator({
-    required this.scrollController,
-    this.alignment = 0.18,
-    this.maxRetries = 2,
-  });
+  HighlightScrollCoordinator({required this.scrollController});
+
+  static const double _alignment = 0.18;
+  static const int _maxRetries = 2;
 
   final ScrollController scrollController;
-  final double alignment;
-  final int maxRetries;
 
   final GlobalKey _highlightKey = GlobalKey();
   bool _hasHighlight = false;
@@ -105,7 +102,7 @@ class HighlightScrollCoordinator {
 
     _isRunning = true;
     try {
-      for (var attempt = 0; attempt <= maxRetries; attempt++) {
+      for (var attempt = 0; attempt <= _maxRetries; attempt++) {
         await WidgetsBinding.instance.endOfFrame;
 
         final targetContext = highlightKey?.currentContext;
@@ -117,8 +114,8 @@ class HighlightScrollCoordinator {
           Scrollable.ensureVisible(
             targetContext,
             alignment: height > inset
-                ? (inset + alignment * (height - inset)) / height
-                : alignment,
+                ? (inset + _alignment * (height - inset)) / height
+                : _alignment,
             duration: const Duration(milliseconds: 450),
             curve: Curves.easeOutCubic,
           );
@@ -126,7 +123,7 @@ class HighlightScrollCoordinator {
           return;
         }
 
-        if (attempt == maxRetries) {
+        if (attempt == _maxRetries) {
           continue;
         }
 
