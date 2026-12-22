@@ -104,18 +104,9 @@ class RecordModel {
 }
 
 class ResultList<M> {
-  ResultList({
-    this.page = 0,
-    this.perPage = 0,
-    this.totalItems = 0,
-    this.totalPages = 0,
-    this.items = const [],
-  });
+  ResultList({this.perPage = 0, this.items = const []});
 
-  int page;
   int perPage;
-  int totalItems;
-  int totalPages;
   List<M> items;
 }
 
@@ -135,9 +126,8 @@ class RecordSubscriptionEvent {
 }
 
 class SseMessage {
-  SseMessage({this.event = 'message', this.data = ''});
+  SseMessage({this.data = ''});
 
-  final String event;
   final String data;
 
   Map<String, dynamic> jsonData() {
@@ -389,10 +379,7 @@ class RecordService {
       },
     );
     return ResultList<RecordModel>(
-      page: (data['page'] as num?)?.toInt() ?? 0,
       perPage: (data['perPage'] as num?)?.toInt() ?? 0,
-      totalItems: (data['totalItems'] as num?)?.toInt() ?? 0,
-      totalPages: (data['totalPages'] as num?)?.toInt() ?? 0,
       items:
           (data['items'] as List<dynamic>?)
               ?.map(
@@ -561,7 +548,7 @@ class RealtimeService {
 
   void _onEvent(String event, String data) {
     if (event == 'PB_CONNECT') {
-      final message = SseMessage(event: event, data: data).jsonData();
+      final message = SseMessage(data: data).jsonData();
       _clientId = '${message['clientId'] ?? ''}';
       _sentTopics = const [];
       final connected = _connected;
@@ -576,7 +563,7 @@ class RealtimeService {
     }
     final listeners = _subscriptions[event];
     if (listeners == null) return;
-    final message = SseMessage(event: event, data: data);
+    final message = SseMessage(data: data);
     for (final fn in List<SubscriptionFunc>.of(listeners)) {
       fn(message);
     }

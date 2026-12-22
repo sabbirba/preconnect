@@ -209,16 +209,15 @@ ScrollController? bottomSheetScrollController(BuildContext context) {
 }
 
 class SheetListView extends StatelessWidget {
-  const SheetListView({super.key, required this.children, this.bottom = 24});
+  const SheetListView({super.key, required this.children});
 
   final List<Widget> children;
-  final double bottom;
 
   @override
   Widget build(BuildContext context) => ListView(
     controller: bottomSheetScrollController(context),
     physics: const ClampingScrollPhysics(),
-    padding: EdgeInsets.only(bottom: bottom),
+    padding: const EdgeInsets.only(bottom: 24),
     children: children,
   );
 }

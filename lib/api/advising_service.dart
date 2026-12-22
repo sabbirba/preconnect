@@ -168,8 +168,7 @@ class TargetSectionItem {
   final String courseCode;
   final String sectionName;
   final AdvisingReplacementSource? replacement;
-  TargetSectionStatus status;
-  DateTime? lastAttempt;
+  TargetSectionStatus status = TargetSectionStatus.idle;
   String? message;
 
   TargetSectionItem({
@@ -177,9 +176,6 @@ class TargetSectionItem {
     required this.courseCode,
     required this.sectionName,
     this.replacement,
-    this.status = TargetSectionStatus.idle,
-    this.lastAttempt,
-    this.message,
   });
 }
 
@@ -809,7 +805,6 @@ class AdvisingAutoEngine extends ChangeNotifier with ActivityLogger {
     if (remaining <= 0) return;
 
     item.status = TargetSectionStatus.adding;
-    item.lastAttempt = DateTime.now();
     item.message = '${countLabel(remaining, 'Seat')} available. Adding…';
     addLog(
       'Seat opened: ${item.courseCode} Sec ${item.sectionName} ($remaining seats). Attempting add...',

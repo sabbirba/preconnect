@@ -1,7 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
-
 const String defaultWebPageTitle =
     'PreConnect Web | Fast, Calm Academic Companion App for BRAC University';
 
@@ -13,28 +11,6 @@ String normalizeWebPageTitle(String title) {
 }
 
 void setWebPageTitle(String title) {}
-
-class WebSafeNetworkImage extends StatelessWidget {
-  const WebSafeNetworkImage({
-    super.key,
-    required this.url,
-    this.fit,
-    this.alignment = Alignment.center,
-    this.width,
-    this.height,
-    this.filterQuality = FilterQuality.low,
-  });
-
-  final String url;
-  final BoxFit? fit;
-  final AlignmentGeometry alignment;
-  final double? width;
-  final double? height;
-  final FilterQuality filterQuality;
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
-}
 
 class WebExtensionLoginFlow {
   const WebExtensionLoginFlow();

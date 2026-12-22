@@ -1,6 +1,6 @@
 {
   "name": "PreConnect",
-  "image": "ghcr.io/cirrusci/flutter:stable",
+  "image": "ghcr.io/cirruslabs/flutter:stable",
   "customizations": {
     "vscode": {
       "settings": {

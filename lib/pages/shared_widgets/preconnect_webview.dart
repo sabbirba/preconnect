@@ -30,8 +30,6 @@ class PreConnectWebViewPage extends StatefulWidget {
     this.onBack,
     this.onHome,
     this.loading,
-    this.onNavigationRequest,
-    this.onPageStarted,
     this.onPageFinished,
     this.onSslAuthError,
   });
@@ -41,9 +39,6 @@ class PreConnectWebViewPage extends StatefulWidget {
   final Future<void> Function()? onBack;
   final VoidCallback? onHome;
   final ValueListenable<bool>? loading;
-  final NavigationDecision Function(NavigationRequest request)?
-  onNavigationRequest;
-  final void Function(String url)? onPageStarted;
   final void Function(String url)? onPageFinished;
   final void Function(SslAuthError error)? onSslAuthError;
 
@@ -64,12 +59,8 @@ class _PreConnectWebViewPageState extends State<PreConnectWebViewPage> {
     if (widget.controller != null) return;
     _controller.setNavigationDelegate(
       NavigationDelegate(
-        onNavigationRequest: (request) =>
-            widget.onNavigationRequest?.call(request) ??
-            NavigationDecision.navigate,
-        onPageStarted: (url) {
+        onPageStarted: (_) {
           if (mounted) _loading.value = true;
-          widget.onPageStarted?.call(url);
         },
         onPageFinished: (url) {
           if (mounted) _loading.value = false;

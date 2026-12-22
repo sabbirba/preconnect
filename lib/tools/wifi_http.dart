@@ -83,7 +83,6 @@ class CaptiveWifiHttp {
 
   static const Duration _connectionTimeout = Duration(seconds: 10);
   final Map<String, Cookie> sessionCookies = {};
-  String? lastErrorCode;
   bool isLastFatal = false;
   bool wasAlreadyOnline = false;
 
@@ -561,7 +560,6 @@ class CaptiveWifiHttp {
     required Uri captiveWifiUrl,
   }) async {
     lastError = null;
-    lastErrorCode = null;
     isLastFatal = false;
     wasAlreadyOnline = false;
     lastResponseLog = '';
@@ -917,7 +915,6 @@ class CaptiveWifiHttp {
     if (await isValidatedViaProbe(client: client, cookies: cookies)) {
       return true;
     }
-    lastErrorCode = errorCode;
     isLastFatal = isFatalErrorCode(errorCode);
     lastError = _mapPortalErrorCode(errorCode);
     return false;

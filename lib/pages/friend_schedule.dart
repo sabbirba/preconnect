@@ -549,7 +549,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                     child: FriendScheduleSection(
                       item: item,
                       isRamadan: _isRamadan,
-                      showActions: false,
                       onTap: () {
                         Navigator.push(
                           context,

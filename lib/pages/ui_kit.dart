@@ -551,7 +551,6 @@ class ActionBannerCard extends StatelessWidget {
     required this.onTap,
     this.iconColor = AppPalette.primary,
     this.showTrailingIcon = true,
-    this.showBorder = true,
     this.centered = false,
     this.trailing,
   });
@@ -563,7 +562,6 @@ class ActionBannerCard extends StatelessWidget {
   final VoidCallback onTap;
   final Color iconColor;
   final bool showTrailingIcon;
-  final bool showBorder;
   final bool centered;
 
   final Widget? trailing;
@@ -590,15 +588,13 @@ class ActionBannerCard extends StatelessWidget {
           BoxDecoration(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(18),
-            border: showBorder
-                ? Border.all(
-                    color: secondary.withValues(
-                      alpha: Theme.of(context).brightness == Brightness.dark
-                          ? 0.22
-                          : 0.16,
-                    ),
-                  )
-                : null,
+            border: Border.all(
+              color: secondary.withValues(
+                alpha: Theme.of(context).brightness == Brightness.dark
+                    ? 0.22
+                    : 0.16,
+              ),
+            ),
           ),
         ),
         child: Row(
@@ -764,44 +760,32 @@ const Map<String, List<int>> _dotGlyphs = {
 const double _dotPitch = 1.9;
 const double _dotRowPitch = 2.4;
 const double _dotRadius = 0.8;
+const double _dotInset = 2;
 
 class DotMatrixPainter extends CustomPainter {
-  const DotMatrixPainter(
-    this.text, {
-    required this.color,
-    this.advance = 12,
-    this.scale = 1,
-    this.inset = 2,
-    this.tightPunctuation = false,
-  });
+  const DotMatrixPainter(this.text, {required this.color, this.advance = 12});
 
   final String text;
   final Color color;
   final double advance;
-  final double scale;
-  final double inset;
-  final bool tightPunctuation;
 
   @override
   void paint(Canvas canvas, Size size) {
     final dot = Paint()..color = color;
-    final top = (size.height - _dotRowPitch * 6 * scale) / 2;
-    var cursor = inset;
+    final top = (size.height - _dotRowPitch * 6) / 2;
+    var cursor = _dotInset;
     for (var i = 0; i < text.length; i++) {
       final char = text[i];
       final rows = _dotGlyphs[char];
-      final left = cursor * scale;
-      cursor += _dotAdvanceFor(char, advance, tightPunctuation);
+      final left = cursor;
+      cursor += advance;
       if (rows == null) continue;
       for (var row = 0; row < rows.length; row++) {
         for (var col = 0; col < 5; col++) {
           if (rows[row] & (0x10 >> col) == 0) continue;
           canvas.drawCircle(
-            Offset(
-              left + col * _dotPitch * scale,
-              top + row * _dotRowPitch * scale,
-            ),
-            _dotRadius * scale,
+            Offset(left + col * _dotPitch, top + row * _dotRowPitch),
+            _dotRadius,
             dot,
           );
         }
@@ -813,15 +797,7 @@ class DotMatrixPainter extends CustomPainter {
   bool shouldRepaint(DotMatrixPainter oldDelegate) =>
       oldDelegate.text != text ||
       oldDelegate.color != color ||
-      oldDelegate.advance != advance ||
-      oldDelegate.scale != scale ||
-      oldDelegate.inset != inset ||
-      oldDelegate.tightPunctuation != tightPunctuation;
-}
-
-double _dotAdvanceFor(String char, double advance, bool tight) {
-  if (tight && char == ',') return advance - 2;
-  return advance;
+      oldDelegate.advance != advance;
 }
 
 String normalizeWeekday(String? day) {

@@ -14,7 +14,6 @@ import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
-import android.provider.Settings
 import android.util.Log
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
@@ -46,7 +45,6 @@ class MainActivity : FlutterFragmentActivity() {
         getSharedPreferences("preconnect.network_assist", Context.MODE_PRIVATE)
     }
 
-    private val mainHandler = android.os.Handler(Looper.getMainLooper())
     private var updateChannel: UpdateChannel? = null
     private var storeChannel: StoreChannel? = null
     private var positionChannel: PositionChannel? = null

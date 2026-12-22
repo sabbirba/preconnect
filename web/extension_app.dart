@@ -17,8 +17,10 @@ Future<void> main() async {
       return true;
     };
 
-    await AppStorage.initialize();
-    await AppContent.loadBundled();
+    await Future.wait<void>([
+      AppStorage.initialize(),
+      AppContent.loadBundled(),
+    ]);
     PaintingBinding.instance.imageCache.maximumSize = 200;
     PaintingBinding.instance.imageCache.maximumSizeBytes = 100 << 20;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

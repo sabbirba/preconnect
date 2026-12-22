@@ -22,9 +22,7 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
 
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key, this.isLoggedIn = false});
-
-  final bool isLoggedIn;
+  const OnboardingPage({super.key});
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -67,7 +65,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void initState() {
     super.initState();
     _loadVersion();
-    if (kIsWeb && !widget.isLoggedIn) {
+    if (kIsWeb) {
       _webExtensionLoginFlow = WebExtensionLoginFlow();
       _webLoginSub = _webExtensionLoginFlow!.events.listen(_handleWebLogin);
     }
@@ -91,18 +89,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Future<void> _completeOnboarding(BuildContext context) async {
     if (!context.mounted) return;
-    if (kIsWeb && !widget.isLoggedIn && isChromeRuntimeAvailable()) {
+    if (kIsWeb && isChromeRuntimeAvailable()) {
       await _startWebExtensionLogin();
       return;
     }
 
-    if (widget.isLoggedIn) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => const HomePage()),
-        (route) => false,
-      );
-      return;
-    }
     if (kIsWeb) {
       await _startBrowserLogin();
       return;

@@ -348,27 +348,6 @@ extension AppDelegate: SKStoreProductViewControllerDelegate {
   }
 }
 
-private func resolvedEnvValue(forKey key: String) -> String? {
-  let plistValue = (Bundle.main.object(forInfoDictionaryKey: key) as? String)?
-    .trimmingCharacters(in: .whitespacesAndNewlines)
-  if let plistValue,
-    !plistValue.isEmpty,
-    !(plistValue.hasPrefix("$(") && plistValue.hasSuffix(")"))
-  {
-    return plistValue
-  }
-
-  let envValue = ProcessInfo.processInfo.environment[key]?
-    .trimmingCharacters(in: .whitespacesAndNewlines)
-  if let envValue,
-    !envValue.isEmpty,
-    !(envValue.hasPrefix("$(") && envValue.hasSuffix(")"))
-  {
-    return envValue
-  }
-  return nil
-}
-
 extension UIApplication {
   fileprivate static func preConnectTopViewController(
     base: UIViewController? = UIApplication.shared.connectedScenes

@@ -547,14 +547,12 @@ class AppSearchField extends StatelessWidget {
     required this.controller,
     this.hintText = 'Search',
     this.query = '',
-    this.onClear,
     this.autofocus = false,
   });
 
   final TextEditingController controller;
   final String hintText;
   final String query;
-  final VoidCallback? onClear;
   final bool autofocus;
 
   @override
@@ -571,7 +569,7 @@ class AppSearchField extends StatelessWidget {
         suffixIcon: query.trim().isEmpty
             ? null
             : IconButton(
-                onPressed: onClear ?? controller.clear,
+                onPressed: controller.clear,
                 icon: AppIcon(Icons.close, color: secondary),
               ),
       ),

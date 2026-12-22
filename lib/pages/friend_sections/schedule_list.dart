@@ -29,20 +29,12 @@ class FriendScheduleSection extends StatelessWidget {
     super.key,
     required this.item,
     this.isRamadan = false,
-    this.onDelete,
-    this.onToggleFavorite,
-    this.onEditNickname,
     this.onTap,
-    this.showActions = true,
   });
 
   final FriendScheduleItem item;
   final bool isRamadan;
-  final VoidCallback? onDelete;
-  final VoidCallback? onToggleFavorite;
-  final VoidCallback? onEditNickname;
   final VoidCallback? onTap;
-  final bool showActions;
 
   @override
   Widget build(BuildContext context) {
@@ -52,12 +44,8 @@ class FriendScheduleSection extends StatelessWidget {
 
     return FriendHeaderCard(
       friend: friend,
-      onDelete: onDelete,
-      showActions: showActions,
       displayName: item.displayName,
       isFavorite: item.isFavorite,
-      onToggleFavorite: onToggleFavorite,
-      onEditNickname: onEditNickname,
       onTap: onTap,
       subtitle: courseCount == 0
           ? 'No Schedule Shared'

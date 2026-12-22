@@ -984,36 +984,24 @@ class AppGlassContainer extends StatelessWidget {
     super.key,
     required this.child,
     this.padding,
-    this.margin,
     this.borderRadius,
     this.blurSigma = 16.0,
     this.backgroundColor,
     this.borderColor,
-    this.isHighlighted = false,
-    this.highlightColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
-  final EdgeInsetsGeometry? margin;
   final BorderRadiusGeometry? borderRadius;
   final double blurSigma;
   final Color? backgroundColor;
   final Color? borderColor;
-  final bool isHighlighted;
-  final Color? highlightColor;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveRadius = borderRadius ?? BorderRadius.circular(20);
     final effectiveBg = backgroundColor ?? AppPalette.card(context);
-    final highlight = highlightColor ?? AppPalette.primary;
-    final effectiveBorderColor =
-        borderColor ??
-        (isHighlighted
-            ? highlight.withValues(alpha: isDark ? 0.7 : 0.9)
-            : AppGlass.rim(context));
+    final effectiveBorderColor = borderColor ?? AppGlass.rim(context);
 
     Widget content = Container(
       padding: padding,
@@ -1022,10 +1010,7 @@ class AppGlassContainer extends StatelessWidget {
         BoxDecoration(
           color: effectiveBg,
           borderRadius: effectiveRadius,
-          border: Border.all(
-            color: effectiveBorderColor,
-            width: isHighlighted ? 1.6 : 1,
-          ),
+          border: Border.all(color: effectiveBorderColor),
         ),
       ),
       child: AppGlass.layer(child),
@@ -1039,10 +1024,6 @@ class AppGlassContainer extends StatelessWidget {
           child: content,
         ),
       );
-    }
-
-    if (margin != null) {
-      content = Padding(padding: margin!, child: content);
     }
 
     return content;
@@ -1574,7 +1555,6 @@ class SectionBadge extends StatelessWidget {
     required this.color,
     this.size = 40,
     this.fontSize = 14,
-    this.fontWeight = FontWeight.w700,
     this.formatLabel = true,
   });
 
@@ -1582,7 +1562,6 @@ class SectionBadge extends StatelessWidget {
   final Color color;
   final double size;
   final double fontSize;
-  final FontWeight fontWeight;
   final bool formatLabel;
 
   @override
@@ -1600,7 +1579,7 @@ class SectionBadge extends StatelessWidget {
           style: TextStyle(
             color: color,
             fontSize: fontSize,
-            fontWeight: fontWeight,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -1673,7 +1652,6 @@ class AppScheduleTile extends StatelessWidget {
     required this.color,
     this.trailing,
     this.trailingSub,
-    this.isHighlighted = false,
   });
 
   final String title;
@@ -1682,15 +1660,12 @@ class AppScheduleTile extends StatelessWidget {
   final Color color;
   final String? trailing;
   final String? trailingSub;
-  final bool isHighlighted;
 
   @override
   Widget build(BuildContext context) {
     final textSecondary = AppPalette.textSecondary(context);
     final textPrimary = AppPalette.textPrimary(context);
     return AppCard(
-      isHighlighted: isHighlighted,
-      highlightColor: AppPalette.primary,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final rightColumnWidth = (constraints.maxWidth * 0.30).clamp(
@@ -1881,7 +1856,6 @@ class AppGlassIconButton extends StatelessWidget {
     required this.onTap,
     this.color = AppPalette.primary,
     this.size = 34,
-    this.iconSize,
   });
 
   final IconData? icon;
@@ -1890,7 +1864,6 @@ class AppGlassIconButton extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? color;
   final double size;
-  final double? iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1916,7 +1889,7 @@ class AppGlassIconButton extends StatelessWidget {
                   ? tint
                   : tint.withValues(alpha: tint.a * 0.45),
               size: size,
-              iconSize: iconSize ?? (size * 0.53).roundToDouble(),
+              iconSize: (size * 0.53).roundToDouble(),
               child: enabled || content == null
                   ? content
                   : Opacity(opacity: 0.45, child: content),
@@ -1938,7 +1911,6 @@ class QuickAccessCard extends StatelessWidget {
     required this.subtitle,
     required this.color,
     required this.onTap,
-    this.isLoading = false,
   });
 
   final double? width;
@@ -1948,7 +1920,6 @@ class QuickAccessCard extends StatelessWidget {
   final String subtitle;
   final Color color;
   final VoidCallback onTap;
-  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -1965,9 +1936,7 @@ class QuickAccessCard extends StatelessWidget {
           children: [
             AppGlassIcon(
               size: 46,
-              child: isLoading
-                  ? AppSpinner(size: 20, color: color, strokeWidth: 2.2)
-                  : (iconWidget ?? AppIcon(icon, color: color, size: 22)),
+              child: iconWidget ?? AppIcon(icon, color: color, size: 22),
             ),
             const Gap(6),
             _scaledLine(

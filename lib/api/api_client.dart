@@ -99,7 +99,7 @@ class ApiClient {
     }
   }
 
-  Future<bool> hasConnection({bool forceRefresh = false}) async {
+  Future<bool> hasConnection() async {
     try {
       final connectivityResult = await Connectivity().checkConnectivity();
       final isOffline =

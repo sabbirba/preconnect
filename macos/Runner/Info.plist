@@ -52,12 +52,6 @@
 
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PreConnect requires local network access to discover and connect to campus printing services and sync devices.</string>
-	<key>NSCalendarsUsageDescription</key>
-	<string>PreConnect requires calendar access to automatically export your class schedule, exam dates, and academic reminders into your System Calendar.</string>
-	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
-	<string>PreConnect requires permission to add class events, exam dates, and academic reminders to your calendar.</string>
-	<key>GIDClientID</key>
-	<string>53508941136-rkgrsch5oa60g4absotjj7lgg7s6e7ji.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -65,7 +59,6 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.53508941136-rkgrsch5oa60g4absotjj7lgg7s6e7ji</string>
 				<string>preconnect</string>
 			</array>
 		</dict>
