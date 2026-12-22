@@ -122,7 +122,9 @@ async function main() {
     if (match && match[1] && match[1].trim().length > 0) {
       releaseNotes = match[1].trim();
       if (releaseNotes.length > 3000) {
-        releaseNotes = releaseNotes.slice(0, releaseNotes.lastIndexOf("\n", 3000)).trim();
+        releaseNotes = releaseNotes
+          .slice(0, releaseNotes.lastIndexOf("\n", 3000))
+          .trim();
       }
     }
   }
