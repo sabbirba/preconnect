@@ -49,23 +49,13 @@ fi
 CHROME_VERSION="${APP_MAJOR}.${APP_MINOR}.${APP_PATCH}.${CHROME_VERSION_SUFFIX}"
 CHROME_VERSION_NAME="${APP_VERSION}+${APP_BUILD_NUMBER}"
 FIREFOX_VERSION="${APP_VERSION}.${APP_BUILD_NUMBER}"
-ENV_FILE="${ROOT_DIR}/.env"
-TEMP_ENV_FILE=""
 FLUTTER_WEB_BASE_HREF="/"
 FLUTTER_WEB_OPTIMIZATION_LEVEL="4"
 
 cleanup() {
-  if [[ -n "${TEMP_ENV_FILE}" ]]; then
-    rm -f "${TEMP_ENV_FILE}"
-  fi
   rm -rf "${COMMON_DIR}"
 }
 trap cleanup EXIT
-
-if [[ ! -f "${ENV_FILE}" ]]; then
-  TEMP_ENV_FILE="$(mktemp)"
-  ENV_FILE="${TEMP_ENV_FILE}"
-fi
 
 rm -rf "${OUT_DIR}" "${FIREFOX_DIR}" "${SAFARI_DIR}" "${COMMON_DIR}"
 mkdir -p "${COMMON_DIR}"
@@ -86,7 +76,6 @@ flutter build web \
   --build-name="${APP_VERSION}" \
   --build-number="${APP_BUILD_NUMBER}" \
   --optimization-level="${FLUTTER_WEB_OPTIMIZATION_LEVEL}" \
-  --dart-define-from-file="${ENV_FILE}" \
   --dart-define="APP_VERSION=${APP_VERSION}" \
   --dart-define="APP_BUILD_NUMBER=${APP_BUILD_NUMBER}" \
   --target="${ROOT_DIR}/web/extension_app.dart" \
