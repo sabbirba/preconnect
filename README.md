@@ -67,7 +67,7 @@ A Flutter app for BRAC University students with SSO login and Connect API integr
 
 Installation is available for multiple platforms through:
 
-- Latest release assets (APK / AAB / Chrome extension / iOS / macOS): [GitHub Releases](https://github.com/sabbirba/preconnect/releases/latest)
+- Latest release assets (APK / AAB / Browser extension / iOS / macOS): [GitHub Releases](https://github.com/sabbirba/preconnect/releases/latest)
 - Web App: [preconnect.app](https://preconnect.app)
 - iOS: [Apple App Store](https://apps.apple.com/app/id6791423431)
 - Android: [Google Play Store](https://play.google.com/store/apps/details?id=com.sabbirba.preconnect)
