@@ -76,7 +76,7 @@ class ChatService {
   static const String _messageExpand = 'author,replyTo,replyTo.author';
   static const Duration _idTokenLead = Duration(seconds: 60);
   static const String _signInExpired =
-      'Your BRACU sign-in has expired. Sign in again to use chat.';
+      'Your BRACU SSO session has expired. Sign in again to use chat.';
 
   final ValueNotifier<List<ChatRoom>> rooms = ValueNotifier<List<ChatRoom>>(
     const <ChatRoom>[],
