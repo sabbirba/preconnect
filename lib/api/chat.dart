@@ -1544,7 +1544,6 @@ class ChatService {
     String nowAt = '',
     bool isPrivate = false,
     List<Uint8List> photos = const <Uint8List>[],
-    String cardId = '',
   }) async {
     final pb = await _client();
     final compressed = await Future.wait(photos.map(compressChatImage));
@@ -1563,7 +1562,6 @@ class ChatService {
               'private': isPrivate,
               'when': when.toUtc().toIso8601String(),
               'status': 'open',
-              if (cardId.isNotEmpty) 'cardId': cardId,
             },
             files: [
               for (final photo in compressed)

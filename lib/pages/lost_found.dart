@@ -57,9 +57,6 @@ String posterLabel(String name, {required bool mine}) {
   return shown.isEmpty ? 'You' : '$shown (You)';
 }
 
-String cardIdFrom(String text) =>
-    RegExp(r'(?<!\d)(\d{8})(?!\d)').firstMatch(text)?.group(1) ?? '';
-
 String _dayLabel(DateTime when) => formatRelativeDayLabel(
   when,
   includeYesterday: true,
@@ -676,9 +673,6 @@ class _PostSheetState extends State<_PostSheet> {
         nowAt: _found ? _nowAt.text.trim() : '',
         isPrivate: _found && _private,
         photos: _photos,
-        cardId: _found && category == 'ID Card'
-            ? cardIdFrom('${_title.text} ${_details.text}')
-            : '',
       );
       unawaited(
         AppStorage.instance.setString(

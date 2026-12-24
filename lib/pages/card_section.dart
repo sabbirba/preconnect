@@ -575,6 +575,44 @@ String _cardNumberText(int value) {
   return '${value.toString().padLeft(10, '0')} $group,$card';
 }
 
+int? _parseCardNumber(String text) {
+  final digits = text.replaceAll(RegExp(r'\D'), '');
+  if (digits.isEmpty || digits.length > 10 && digits.length != 18) return null;
+  final value = int.parse(
+    digits.length == 18 ? digits.substring(0, 10) : digits,
+  );
+  if (value > _cardNumberMax) return null;
+  if (digits.length == 18) {
+    final group = int.parse(digits.substring(10, 13));
+    final card = int.parse(digits.substring(13));
+    if (group << 16 | card != value) return null;
+  }
+  return value;
+}
+
+class _CardNumberFormatter extends TextInputFormatter {
+  const _CardNumberFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final kept = digits.length > 18 ? digits.substring(0, 18) : digits;
+    final text = StringBuffer();
+    for (var i = 0; i < kept.length; i++) {
+      if (i == 10) text.write(' ');
+      if (i == 13) text.write(',');
+      text.write(kept[i]);
+    }
+    return TextEditingValue(
+      text: text.toString(),
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
 Future<void> _editCardNumber(
   BuildContext context,
   int? saved,
@@ -587,10 +625,11 @@ Future<void> _editCardNumber(
     isScrollControlled: true,
     fitContent: true,
     builder: (sheetContext, textPrimary, textSecondary) => _CardFieldSheet(
-      initial: (saved ?? generated).toString().padLeft(10, '0'),
-      hint: generated.toString().padLeft(10, '0'),
-      maxLength: 10,
+      initial: _cardNumberText(saved ?? generated),
+      hint: _cardNumberText(generated),
+      maxLength: 20,
       textPrimary: textPrimary,
+      formatter: const _CardNumberFormatter(),
     ),
   );
   if (result == null) return;
@@ -598,15 +637,15 @@ Future<void> _editCardNumber(
     await HomeCardPreferences.setCardNumber(null);
     return;
   }
-  final value = int.tryParse(result);
-  if (value == null || value > _cardNumberMax) {
+  final value = _parseCardNumber(result);
+  if (value == null) {
     showAppBanner('Enter the number printed on your card.');
     return;
   }
   await HomeCardPreferences.setCardNumber(value == generated ? null : value);
 }
 
-final RegExp _studentIdPattern = RegExp(r'^\d{8}$');
+final RegExp _studentIdPattern = RegExp(r'^(\d{8}|\d{10})$');
 
 Future<void> _editStudentId(
   BuildContext context, {
@@ -622,21 +661,21 @@ Future<void> _editStudentId(
     builder: (sheetContext, textPrimary, textSecondary) => _CardFieldSheet(
       initial: saved ?? accountId,
       hint: accountId,
-      maxLength: 8,
+      maxLength: 10,
       textPrimary: textPrimary,
     ),
   );
   if (result == null) return;
   if (result.isEmpty || result == accountId) {
     if (accountId.isEmpty && result.isEmpty) {
-      showAppBanner('Enter your 8-digit student ID.');
+      showAppBanner('Enter your 8-digit or 10-digit student ID.');
       return;
     }
     await HomeCardPreferences.setCardStudentId(null);
     return;
   }
   if (!_studentIdPattern.hasMatch(result)) {
-    showAppBanner('Enter your 8-digit student ID.');
+    showAppBanner('Enter your 8-digit or 10-digit student ID.');
     return;
   }
   await HomeCardPreferences.setCardStudentId(result);
@@ -648,12 +687,14 @@ class _CardFieldSheet extends StatefulWidget {
     required this.hint,
     required this.maxLength,
     required this.textPrimary,
+    this.formatter,
   });
 
   final String initial;
   final String hint;
   final int maxLength;
   final Color textPrimary;
+  final TextInputFormatter? formatter;
 
   @override
   State<_CardFieldSheet> createState() => _CardFieldSheetState();
@@ -686,8 +727,12 @@ class _CardFieldSheetState extends State<_CardFieldSheet> {
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.done,
             inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(widget.maxLength),
+              if (widget.formatter case final formatter?)
+                formatter
+              else ...[
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(widget.maxLength),
+              ],
             ],
             onSubmitted: (_) => _submit(),
             style: TextStyle(color: widget.textPrimary),

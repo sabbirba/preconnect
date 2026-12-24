@@ -389,6 +389,7 @@ class HomeCardPreferences {
   }
 
   static Future<void> setCardStudentId(String? value) async {
+    if (value != cardStudentIdNotifier.value) await setCardNumber(null);
     cardStudentIdNotifier.value = value;
     if (value == null) {
       await AppStorage.instance.remove(cardStudentIdKey);

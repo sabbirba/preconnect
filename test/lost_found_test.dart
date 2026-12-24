@@ -34,13 +34,6 @@ LostFoundPost post({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a found ID card reads the student ID from the typed text', () {
-    expect(cardIdFrom('BRAC ID card, ID 20101234'), '20101234');
-    expect(cardIdFrom('Name Rafi\nStudent ID: 20105678'), '20105678');
-    expect(cardIdFrom('Phone 017123456789'), isEmpty);
-    expect(cardIdFrom('Blue bottle'), isEmpty);
-  });
-
   test('cards show the poster name and mark your own posts', () {
     expect(
       posterLabel('MD. SABBIR BIN ABBAS', mine: true),
