@@ -17,7 +17,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
       underHeader: true,
       subtitle: _selectedArchive.isEmpty
           ? liveLabel
-          : SeatStatusService.archiveSemesterLabel(_selectedArchive),
+          : formatSemesterTitle(_selectedArchive),
       pullToRefresh: true,
       actions: [
         AppSelectDropdownChip<String>(
@@ -25,7 +25,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
           icon: Icons.calendar_month_rounded,
           label: _selectedArchive.isEmpty
               ? liveLabel
-              : SeatStatusService.archiveSemesterLabel(_selectedArchive),
+              : formatSemesterTitle(_selectedArchive),
           selected: _selectedArchive.isNotEmpty,
           selectedValue: _selectedArchive,
           showBorder: false,
@@ -37,10 +37,10 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
                 icon: Icons.calendar_month_rounded,
               ),
             for (final semester in _archiveSemesters)
-              if (SeatStatusService.archiveSemesterLabel(semester) != liveLabel)
+              if (formatSemesterTitle(semester) != liveLabel)
                 AppSelectOption<String>(
                   value: semester,
-                  label: SeatStatusService.archiveSemesterLabel(semester),
+                  label: formatSemesterTitle(semester),
                   icon: Icons.calendar_month_rounded,
                 ),
           ],

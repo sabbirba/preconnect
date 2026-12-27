@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/tools/semester.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/model/section_info.dart' show ClassSchedule;
@@ -92,11 +93,20 @@ void main() {
   });
 
   test('a semester maps to its archive key', () {
-    expect(SeatStatusService.archiveKeyFor(20263), 'fall-26');
-    expect(SeatStatusService.archiveKeyFor(20271), 'spring-27');
-    expect(SeatStatusService.archiveKeyFor(20252), 'summer-25');
-    expect(SeatStatusService.archiveKeyFor(0), isNull);
-    expect(SeatStatusService.archiveKeyFor(20264), isNull);
+    expect(semesterKeyFor(20263), 'fall-26');
+    expect(semesterKeyFor(20271), 'spring-27');
+    expect(semesterKeyFor(20252), 'summer-25');
+    expect(semesterKeyFor(0), isNull);
+    expect(semesterKeyFor(20264), isNull);
+  });
+
+  test('every semester shows a two-digit year', () {
+    expect(formatSemesterFromSessionIdInt(20271), 'Spring 27');
+    expect(formatSemesterFromSessionId('20263'), 'Fall 26');
+    expect(formatSemesterTitle('fall-26'), 'Fall 26');
+    expect(formatSemesterTitle('SPRING_2026'), 'Spring 26');
+    expect(formatSemesterTitle('N/A'), '');
+    expect(formatSemesterTitle(null), '');
   });
 
   testWidgets('the schedule card shows seats out of capacity and a tick', (

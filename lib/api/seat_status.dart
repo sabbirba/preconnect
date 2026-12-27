@@ -11,6 +11,7 @@ import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/preload_cache.dart';
+import 'package:preconnect/tools/semester.dart';
 
 class _SectionFeed {
   _SectionFeed(this.url, this.cacheKey, this.label, {this.revalidate = false});
@@ -101,12 +102,6 @@ class SeatStatusService {
     return semesters;
   }
 
-  static String archiveSemesterLabel(String semester) {
-    final parts = semester.split('-');
-    final season = parts.first;
-    return '${season[0].toUpperCase()}${season.substring(1)} 20${parts.last}';
-  }
-
   Future<Map<int, SeatStatusDetailsResponse>> fetchArchiveSections(
     String semester,
   ) async {
@@ -124,23 +119,6 @@ class SeatStatusService {
 
   static final Map<String, Future<Map<int, SeatStatusDetailsResponse>>>
   _archives = <String, Future<Map<int, SeatStatusDetailsResponse>>>{};
-
-  static String? archiveKeyFor(int semesterSessionId) {
-    final season = switch (semesterSessionId % 10) {
-      1 => 'spring',
-      2 => 'summer',
-      3 => 'fall',
-      _ => null,
-    };
-    final year = semesterSessionId ~/ 10;
-    if (season == null || year < 2000) return null;
-    return '$season-${(year % 100).toString().padLeft(2, '0')}';
-  }
-
-  static String? semesterLabelFor(int semesterSessionId) {
-    final key = archiveKeyFor(semesterSessionId);
-    return key == null ? null : archiveSemesterLabel(key);
-  }
 
   Map<int, SeatStatusDetailsResponse>? _countedDetails;
   int? _liveSemesterId;
@@ -161,7 +139,7 @@ class SeatStatusService {
 
   String? get liveSemesterLabel {
     final id = liveSemesterId;
-    return id == null ? null : semesterLabelFor(id);
+    return id == null ? null : formatSemesterFromSessionIdInt(id);
   }
 
   Future<Map<int, SeatStatusDetailsResponse>> archiveSections(String semester) {
@@ -188,7 +166,7 @@ class SeatStatusService {
     final running = only(await runningSections(forceRefresh: forceRefresh));
     if (running.isNotEmpty) return running;
     final live = only(await preloadData(forceRefresh: forceRefresh));
-    final archive = archiveKeyFor(semesterSessionId);
+    final archive = semesterKeyFor(semesterSessionId);
     if (live.isNotEmpty || archive == null) return live;
     return only(await archiveSections(archive));
   }

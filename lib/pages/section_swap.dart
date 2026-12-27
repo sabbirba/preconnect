@@ -109,7 +109,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
     try {
       _applySeats(await _seatService.fetchRealtimeSections(), semesterId);
     } catch (_) {}
-    final archive = SeatStatusService.archiveKeyFor(semesterId);
+    final archive = semesterKeyFor(semesterId);
     if (archive == null || _seats.isNotEmpty || !mounted) return;
     try {
       _applySeats(await _seatService.archiveSections(archive), semesterId);
@@ -373,11 +373,10 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
 
   @override
   Widget build(BuildContext context) {
-    final semester =
-        SeatStatusService.semesterLabelFor(_semesterId) ??
-        titleCaseWords(
-          AppStorage.instance.getStringSync(StorageKeys.currentSemester) ?? '',
-        );
+    final semester = formatSemesterTitle(
+      semesterKeyFor(_semesterId) ??
+          AppStorage.instance.getStringSync(StorageKeys.currentSemester),
+    );
     return AppPageScaffold(
       title: 'Section Swap',
       underHeader: true,

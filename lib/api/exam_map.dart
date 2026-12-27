@@ -8,6 +8,7 @@ import 'package:preconnect/api/schedule.dart';
 import 'package:preconnect/model/section_info.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
+import 'package:preconnect/tools/semester.dart';
 import 'package:preconnect/tools/snapshot_store.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 
@@ -135,14 +136,12 @@ class ExamMapService {
     required bool forceRefresh,
     required String parsedKey,
   }) async {
-    var semesterLabel = _semesterLabelFromSessionId(semesterSessionId);
+    var semesterLabel = formatSemesterTitle(semesterKeyFor(semesterSessionId));
     if (semesterLabel.isEmpty) {
       final sessionItem = await ScheduleService().resolveSemesterSessionItem(
         semesterSessionId,
       );
-      if (sessionItem != null && sessionItem.description.isNotEmpty) {
-        semesterLabel = sessionItem.description;
-      }
+      semesterLabel = formatSemesterTitle(sessionItem?.description);
     }
     if (semesterLabel.isEmpty) return const <String, ExamScheduleOverride>{};
 
@@ -426,19 +425,6 @@ class ExamMapService {
         finalPdfUrl: pdfUrl ?? existing.finalPdfUrl,
       );
     }
-  }
-
-  String _semesterLabelFromSessionId(int sessionId) {
-    final year = sessionId ~/ 10;
-    final code = sessionId % 10;
-    final term = switch (code) {
-      1 => 'Spring',
-      2 => 'Summer',
-      3 => 'Fall',
-      _ => '',
-    };
-    if (term.isEmpty) return '';
-    return '$term $year';
   }
 
   Map? _pickExamRow(
