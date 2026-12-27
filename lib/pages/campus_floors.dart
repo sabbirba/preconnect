@@ -8,9 +8,12 @@ import 'package:preconnect/model/campus_floor.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/live_position.dart';
 
+const bool campusFloorsEnabled = false;
+
 final RegExp _roomCode = RegExp(r'\b(0[7-9]|1[0-2])[A-H]-\d\d[A-Z]\b');
 
 VoidCallback? roomMapAction(BuildContext context, String? room) {
+  if (!campusFloorsEnabled) return null;
   final code = _roomCode.stringMatch(room ?? '');
   return code == null ? null : () => openCampusFloors(context, room: code);
 }

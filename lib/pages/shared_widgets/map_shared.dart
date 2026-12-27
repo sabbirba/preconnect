@@ -342,12 +342,14 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                 ),
               ),
               const Gap(12),
-              AppActionButton(
-                icon: Icons.location_on_rounded,
-                label: 'Floors and Rooms',
-                onPressed: () => openCampusFloors(context),
-              ),
-              const Gap(8),
+              if (campusFloorsEnabled) ...[
+                AppActionButton(
+                  icon: Icons.location_on_rounded,
+                  label: 'Floors and Rooms',
+                  onPressed: () => openCampusFloors(context),
+                ),
+                const Gap(8),
+              ],
               LayoutBuilder(
                 builder: (context, constraints) {
                   const gap = 8.0;

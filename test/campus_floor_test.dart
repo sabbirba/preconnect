@@ -397,7 +397,10 @@ void main() {
   testWidgets('only rooms on the map can open it', (tester) async {
     await tester.pumpWidget(const SizedBox());
     final context = tester.element(find.byType(SizedBox));
-    expect(roomMapAction(context, '10H-38C'), isNotNull);
+    expect(
+      roomMapAction(context, '10H-38C'),
+      campusFloorsEnabled ? isNotNull : isNull,
+    );
     expect(roomMapAction(context, 'AN1-01C'), isNull);
     expect(roomMapAction(context, 'Online'), isNull);
     expect(roomMapItem(context, null), isNull);
