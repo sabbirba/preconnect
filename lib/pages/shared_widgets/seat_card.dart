@@ -5,6 +5,8 @@ import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/time_utils.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/seat_status.dart';
+import 'package:preconnect/api/seat_stream.dart';
+import 'package:preconnect/model/section_change.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/model/seat_timetable.dart';
 import 'package:preconnect/pages/friend_sections/friend_header.dart';
@@ -180,29 +182,41 @@ class SeatCard extends StatelessWidget {
               if (onPlanTap != null || onPinTap != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 8, top: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      if (onPlanTap != null)
-                        SeatIconButton(
-                          active: planned,
-                          activeColor: AppPalette.accent,
-                          icon: planned
-                              ? Icons.remove_circle_outline_rounded
-                              : Icons.add_circle_outline_rounded,
-                          tooltip: planned
-                              ? 'Remove from Planner'
-                              : 'Add to Planner',
-                          onTap: onPlanTap!,
-                        ),
-                      if (onPinTap != null)
-                        SeatIconButton(
-                          active: pinned,
-                          icon: pinned
-                              ? Icons.notifications_rounded
-                              : Icons.notifications_none_rounded,
-                          tooltip: pinned ? 'Stop Seat Alerts' : 'Seat Alerts',
-                          onTap: onPinTap!,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (onPlanTap != null)
+                            SeatIconButton(
+                              active: planned,
+                              activeColor: AppPalette.accent,
+                              icon: planned
+                                  ? Icons.remove_circle_outline_rounded
+                                  : Icons.add_circle_outline_rounded,
+                              tooltip: planned
+                                  ? 'Remove from Planner'
+                                  : 'Add to Planner',
+                              onTap: onPlanTap!,
+                            ),
+                          if (onPinTap != null)
+                            SeatIconButton(
+                              active: pinned,
+                              icon: pinned
+                                  ? Icons.notifications_rounded
+                                  : Icons.notifications_none_rounded,
+                              tooltip: pinned
+                                  ? 'Stop Seat Alerts'
+                                  : 'Seat Alerts',
+                              onTap: onPinTap!,
+                            ),
+                        ],
+                      ),
+                      if (onPlanTap != null && item.updatedAt != null)
+                        SeatUpdatedText(
+                          updatedAt: item.updatedAt!,
+                          label: item.updateLabel,
                         ),
                     ],
                   ),
@@ -349,9 +363,9 @@ class SeatCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (onPlanTap != null && item.lastUpdatedAt != null) ...[
+            if (onPlanTap != null && item.detailChange != null) ...[
               const Gap(12),
-              SeatUpdatedText(updatedAt: item.lastUpdatedAt!),
+              SeatChangeLines(change: item.detailChange!),
             ],
           ],
           if (footer.isNotEmpty) ...[const Gap(12), ...footer],
@@ -446,6 +460,8 @@ class SeatCardData {
     required this.timetables,
     required this.searchToken,
     this.lastUpdatedAt,
+    this.detailChange,
+    this.isNew = false,
     this.seatTrend = '',
   });
 
@@ -478,7 +494,23 @@ class SeatCardData {
   final int total;
   final String searchToken;
   final DateTime? lastUpdatedAt;
+  final SectionChange? detailChange;
+  final bool isNew;
   final String seatTrend;
+
+  bool get _changedLast {
+    final changedAt = detailChange?.at;
+    if (changedAt == null) return false;
+    return lastUpdatedAt == null || changedAt.isAfter(lastUpdatedAt!);
+  }
+
+  DateTime? get updatedAt => _changedLast ? detailChange!.at : lastUpdatedAt;
+
+  String get updateLabel => _changedLast
+      ? detailChange!.headline
+      : isNew && seatTrend.isEmpty
+      ? 'Section added'
+      : 'Seat updated';
 
   factory SeatCardData.fromDetails(SeatStatusDetailsResponse details) {
     final sectionId = details.sectionId;
@@ -524,6 +556,8 @@ class SeatCardData {
       consumed: resolvedConsumed,
       total: total,
       lastUpdatedAt: details.lastUpdatedAt,
+      detailChange: details.detailChange,
+      isNew: details.seatTrend == 'flat',
       seatTrend: seatTrendOf(details.seatTrend, details.seatDelta),
       searchToken: _searchToken(
         sectionId: sectionId,
@@ -622,6 +656,36 @@ class SeatCardData {
     return chunks.join(' ');
   }
 
+  SeatCardData withCount(SeatCount count, DateTime at) {
+    final total = count.capacity ?? this.total;
+    return copyWith(
+      consumed: count.consumed,
+      total: total,
+      remaining: total - count.consumed,
+      lastUpdatedAt: count.isSnapshot ? null : at,
+      seatTrend: count.isSnapshot || count.consumed == consumed
+          ? null
+          : count.consumed > consumed
+          ? 'down'
+          : 'up',
+    );
+  }
+
+  SeatCardData withLiveSeats(SeatCardData live) {
+    final liveAt = live.lastUpdatedAt;
+    final isNewer =
+        liveAt != null &&
+        (lastUpdatedAt == null || liveAt.isAfter(lastUpdatedAt!));
+    final total = isNewer ? live.total : this.total;
+    return copyWith(
+      consumed: live.consumed,
+      total: total,
+      remaining: total - live.consumed,
+      lastUpdatedAt: isNewer ? liveAt : null,
+      seatTrend: isNewer ? live.seatTrend : null,
+    );
+  }
+
   SeatCardData copyWith({
     int? remaining,
     int? consumed,
@@ -659,6 +723,8 @@ class SeatCardData {
       searchToken: searchToken,
       timetables: timetables,
       lastUpdatedAt: lastUpdatedAt ?? this.lastUpdatedAt,
+      detailChange: detailChange,
+      isNew: isNew,
       seatTrend: seatTrend ?? this.seatTrend,
     );
   }
@@ -696,9 +762,14 @@ String _unit(int value, String name) =>
     '$value ${value == 1 ? name : '${name}s'}';
 
 class SeatUpdatedText extends StatefulWidget {
-  const SeatUpdatedText({super.key, required this.updatedAt});
+  const SeatUpdatedText({
+    super.key,
+    required this.updatedAt,
+    required this.label,
+  });
 
   final DateTime updatedAt;
+  final String label;
 
   @override
   State<SeatUpdatedText> createState() => _SeatUpdatedTextState();
@@ -746,13 +817,25 @@ class _SeatUpdatedTextState extends State<SeatUpdatedText> {
     return Tooltip(
       message: AppTime.formatDateTime(widget.updatedAt),
       triggerMode: TooltipTriggerMode.tap,
-      child: Center(
-        child: Text(
-          'Seat updated ${seatUpdatedAgo(widget.updatedAt, DateTime.now())}',
-          textAlign: TextAlign.center,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 150),
+        child: Text.rich(
+          TextSpan(
+            text: '${widget.label}\n',
+            children: [
+              TextSpan(
+                text: seatUpdatedAgo(widget.updatedAt, DateTime.now()),
+                style: TextStyle(
+                  color: AppPalette.textPrimary(context),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          textAlign: TextAlign.end,
           style: TextStyle(
             color: textSecondary,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -761,10 +844,56 @@ class _SeatUpdatedTextState extends State<SeatUpdatedText> {
   }
 }
 
+class SeatChangeLines extends StatelessWidget {
+  const SeatChangeLines({super.key, required this.change});
+
+  final SectionChange change;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 12,
+        runSpacing: 4,
+        children: [
+          for (final (:name, :from, :to) in change.describe())
+            Text.rich(
+              TextSpan(
+                text: '$name ',
+                children: [
+                  TextSpan(
+                    text: from,
+                    style: const TextStyle(
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                  const TextSpan(text: ' → '),
+                  TextSpan(
+                    text: to,
+                    style: TextStyle(
+                      color: AppPalette.textPrimary(context),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppPalette.textSecondary(context),
+                fontSize: 13,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 void sortSeatCardsByUpdate(List<SeatCardData> cards, {required bool latest}) {
   final missing = latest ? 0 : 1 << 62;
   int stamp(SeatCardData card) =>
-      card.lastUpdatedAt?.millisecondsSinceEpoch ?? missing;
+      card.updatedAt?.millisecondsSinceEpoch ?? missing;
   final order = {for (var i = 0; i < cards.length; i++) cards[i].sectionId: i};
   cards.sort((a, b) {
     final byStamp = latest

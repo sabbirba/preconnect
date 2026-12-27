@@ -11,11 +11,13 @@ class SeatCount {
     required this.sectionId,
     required this.consumed,
     this.capacity,
+    this.isSnapshot = false,
   });
 
   final int sectionId;
   final int consumed;
   final int? capacity;
+  final bool isSnapshot;
 }
 
 class SeatStream {
@@ -55,7 +57,7 @@ List<SeatCount> parseSeatEvent(String event, String data) {
         for (final entry in decoded.entries)
           if (int.tryParse('${entry.key}') case final id?)
             if (entry.value case final int consumed)
-              SeatCount(sectionId: id, consumed: consumed),
+              SeatCount(sectionId: id, consumed: consumed, isSnapshot: true),
       ];
     }
     if (event == 'section-updated' && decoded is Map) {

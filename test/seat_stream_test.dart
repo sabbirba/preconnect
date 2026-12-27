@@ -11,6 +11,7 @@ void main() {
     expect(counts.single.sectionId, 42);
     expect(counts.single.consumed, 31);
     expect(counts.single.capacity, 40);
+    expect(counts.single.isSnapshot, isFalse);
   });
 
   test('parses a snapshot map into counts without capacity', () {
@@ -18,6 +19,7 @@ void main() {
     expect(counts.map((count) => count.sectionId), [101, 185762]);
     expect(counts.map((count) => count.consumed), [0, 29]);
     expect(counts.every((count) => count.capacity == null), isTrue);
+    expect(counts.every((count) => count.isSnapshot), isTrue);
   });
 
   test('ignores unknown events and malformed payloads', () {

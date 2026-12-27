@@ -190,18 +190,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
           () {
             changed = true;
             _liveAt[card.sectionId] = at;
-            final total = count.capacity ?? card.total;
-            return card.copyWith(
-              consumed: count.consumed,
-              total: total,
-              remaining: total - count.consumed,
-              lastUpdatedAt: at,
-              seatTrend: count.consumed == card.consumed
-                  ? card.seatTrend
-                  : count.consumed > card.consumed
-                  ? 'down'
-                  : 'up',
-            );
+            return card.withCount(count, at);
           }()
         else
           card,
@@ -274,13 +263,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
     return [
       for (final card in cards)
         if (live[card.sectionId] case final current?)
-          card.copyWith(
-            consumed: current.consumed,
-            total: current.total,
-            remaining: current.remaining,
-            lastUpdatedAt: current.lastUpdatedAt,
-            seatTrend: current.seatTrend,
-          )
+          card.withLiveSeats(current)
         else
           card,
     ];

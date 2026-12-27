@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:preconnect/api/api_client.dart';
 import 'package:preconnect/api/api_config.dart';
+import 'package:preconnect/model/section_change.dart';
 import 'package:preconnect/model/section_info.dart'
     show SectionFaculty, facultyLabel, scheduleMapFromJson;
 import 'package:preconnect/model/seat_timetable.dart';
@@ -310,6 +311,7 @@ class SeatStatusDetailsResponse {
     required this.labRoomName,
     required this.labSchedules,
     this.lastUpdatedAt,
+    this.detailChange,
     this.seatDelta,
     this.seatTrend,
   });
@@ -340,6 +342,7 @@ class SeatStatusDetailsResponse {
   final String? labRoomName;
   final List<SeatStatusClassSchedule> labSchedules;
   final DateTime? lastUpdatedAt;
+  final SectionChange? detailChange;
   final int? seatDelta;
   final String? seatTrend;
 
@@ -390,6 +393,7 @@ class SeatStatusDetailsResponse {
       lastUpdatedAt: DateTime.tryParse(
         _toString(json['lastUpdatedAt']),
       )?.toLocal(),
+      detailChange: SectionChange.tryParse(json['detailChange']),
       seatDelta: _toNullableInt(json['seatDelta']),
       seatTrend: _toNullableString(json['seatTrend']),
     );
@@ -425,6 +429,7 @@ class SeatStatusDetailsResponse {
       labRoomName: labRoomName,
       labSchedules: labSchedules,
       lastUpdatedAt: lastUpdatedAt,
+      detailChange: detailChange,
       seatDelta: seatDelta,
       seatTrend: seatTrend,
     );
@@ -458,6 +463,7 @@ class SeatStatusDetailsResponse {
       'labRoomName': labRoomName,
       'labSchedules': labSchedules.map((e) => e.toJson()).toList(),
       'lastUpdatedAt': lastUpdatedAt?.toUtc().toIso8601String(),
+      'detailChange': detailChange?.toJson(),
       'seatDelta': seatDelta,
       'seatTrend': seatTrend,
     };

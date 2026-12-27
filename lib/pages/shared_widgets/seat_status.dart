@@ -258,6 +258,8 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
     if (x.total != y.total) return false;
     if (x.searchToken != y.searchToken) return false;
     if (x.lastUpdatedAt != y.lastUpdatedAt) return false;
+    if (x.detailChange?.at != y.detailChange?.at) return false;
+    if (x.isNew != y.isNew) return false;
     if (x.seatTrend != y.seatTrend) return false;
     if (!_sameSchedules(x.classSchedule, y.classSchedule)) return false;
     if (!_sameSchedules(x.labSchedule, y.labSchedule)) return false;
