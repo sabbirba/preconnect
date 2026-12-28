@@ -119,7 +119,9 @@ class PrintComposer {
         perSheet == 1 &&
         !options.booklet &&
         selected.length == pages.length &&
-        pages.every((page) => PrintLayout.isPortrait(page.width, page.height));
+        pages.every(
+          (page) => PrintLayout.matchesSheet(page.width, page.height),
+        );
     if (untouched) return null;
 
     final sides = PrintLayout.planSheets(

@@ -8,6 +8,7 @@ Entries are written for students, not developers — plain language, no commit h
 ## [2.2.1] — 2026-12-17
 
 - Seat Status: see what changed in a section. Class and lab times, exams, rooms, faculty and total seats now show the old and new values, and sorting by latest puts these sections on top. Update times are now always the real ones.
+- Printer: PDFs with small or large pages, like journal articles, now fill the whole A4 page. Before, they could print on only half of it.
 - Safari: PreConnect now works as a Safari extension on Mac and opens from the toolbar as a popup.
 - ID Card: tap the number on the back to edit all of it, group and card too. It changes by itself when you change your student ID, and 10-digit student IDs now work.
 - Design: less empty space at the bottom of every page, so more fits on your screen.

@@ -7,7 +7,7 @@ class PrintLayout {
   static const double a4Height = 841.8898;
   static const double printableMargin = 14.17;
   static const double cellInset = 4;
-  static const double sizeTolerance = 3;
+  static const double sizeTolerance = 0.07;
 
   static int pagesPerSheetOf(String value) {
     switch (value) {
@@ -117,8 +117,9 @@ class PrintLayout {
     );
   }
 
-  static bool isPortrait(double width, double height) {
-    return height >= width - sizeTolerance;
+  static bool matchesSheet(double width, double height) {
+    return (width / a4Width - 1).abs() <= sizeTolerance &&
+        (height / a4Height - 1).abs() <= sizeTolerance;
   }
 
   static double sheetDpiFor(int sides) {

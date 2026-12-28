@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -8,6 +9,8 @@ import 'package:preconnect/tools/print_compose.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/tools/print_layout.dart';
 import 'package:preconnect/tools/print_options.dart';
+import 'package:printing/printing.dart';
+import 'package:printing/src/interface.dart';
 
 String _pjl({
   String pagesPerSheet = '1-in-1',
@@ -33,7 +36,57 @@ String _pjl({
   );
 }
 
+const _fitPaper = PrintComposeOptions(
+  pagesPerSheet: '1-in-1',
+  fittingMode: 'Fit on Paper',
+  booklet: false,
+  pageRange: '',
+);
+
+class _InkedPages extends PrintingPlatform {
+  _InkedPages(this.sizes);
+
+  final List<Size> sizes;
+
+  @override
+  Future<PrintingInfo> info() async => const PrintingInfo(canRaster: true);
+
+  @override
+  Stream<PdfRaster> raster(
+    Uint8List document,
+    List<int>? pages,
+    double dpi,
+  ) async* {
+    for (final index in pages ?? List.generate(sizes.length, (i) => i)) {
+      final width = (sizes[index].width * dpi / 72).round();
+      final height = (sizes[index].height * dpi / 72).round();
+      final pixels = Uint32List(width * height)
+        ..fillRange(0, width * height, 0xFF000000);
+      yield PdfRaster(width, height, pixels.buffer.asUint8List());
+    }
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void _usePages(List<Size> sizes) {
+  final original = PrintingPlatform.instance;
+  PrintingPlatform.instance = _InkedPages(sizes);
+  addTearDown(() => PrintingPlatform.instance = original);
+}
+
+List<img.Image> _sheetImages(Uint8List pdf) {
+  return [
+    for (var i = 0; i + 2 < pdf.length; i++)
+      if (pdf[i] == 0xFF && pdf[i + 1] == 0xD8 && pdf[i + 2] == 0xFF)
+        img.decodeJpg(Uint8List.sublistView(pdf, i))!,
+  ];
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('finishing and separation buttons', () {
     test('finishing cycles staple left and right, then 2 and 3 holes', () {
       var state = const PrintFinishing('Off', 'Off');
@@ -170,17 +223,62 @@ void main() {
   });
 
   group('pass through and sizing', () {
-    test('portrait pages of any size stay vector for the printer to fit', () {
-      expect(PrintLayout.isPortrait(595, 842), isTrue);
-      expect(PrintLayout.isPortrait(612, 792), isTrue);
-      expect(PrintLayout.isPortrait(420, 595), isTrue);
-      expect(PrintLayout.isPortrait(100, 100), isTrue);
+    test('pages close to A4 are sent as they are', () {
+      expect(PrintLayout.matchesSheet(595, 842), isTrue);
+      expect(PrintLayout.matchesSheet(612, 792), isTrue);
+      expect(PrintLayout.matchesSheet(612, 862), isTrue);
     });
 
-    test('landscape pages need the app to turn them', () {
-      expect(PrintLayout.isPortrait(842, 595), isFalse);
-      expect(PrintLayout.isPortrait(960, 540), isFalse);
+    test('smaller, larger and landscape pages are resized by the app', () {
+      expect(PrintLayout.matchesSheet(432, 718), isFalse);
+      expect(PrintLayout.matchesSheet(468, 790), isFalse);
+      expect(PrintLayout.matchesSheet(420, 595), isFalse);
+      expect(PrintLayout.matchesSheet(1116, 1668), isFalse);
+      expect(PrintLayout.matchesSheet(842, 595), isFalse);
     });
+
+    for (final (name, size) in [
+      ('A4', const Size(595, 842)),
+      ('Letter', const Size(612, 792)),
+    ]) {
+      test('$name PDF keeps its original bytes', () async {
+        _usePages([size, size]);
+        expect(await PrintComposer.compose(Uint8List(0), _fitPaper), isNull);
+      });
+    }
+
+    for (final (name, size) in [
+      ('small journal', const Size(432, 718)),
+      ('large scan', const Size(1116, 1668)),
+    ]) {
+      test('$name pages fill the A4 sheet and stay centred', () async {
+        _usePages([const Size(612, 862), size]);
+        final composed = await PrintComposer.compose(Uint8List(0), _fitPaper);
+        final sheets = _sheetImages(composed!.bytes);
+        expect(sheets, hasLength(2));
+        final sheet = sheets.last;
+        var left = sheet.width;
+        var right = 0;
+        for (var x = 0; x < sheet.width; x++) {
+          if (sheet.getPixel(x, sheet.height ~/ 2).r < 128) {
+            if (x < left) left = x;
+            right = x;
+          }
+        }
+        final expected =
+            size.width *
+            PrintLayout.a4Height /
+            size.height /
+            PrintLayout.a4Width;
+        expect((right - left) / sheet.width, closeTo(expected, 0.01));
+        expect((left + right) / 2, closeTo(sheet.width / 2, 3));
+        expect(sheet.getPixel(sheet.width ~/ 2, 3).r, lessThan(128));
+        expect(
+          sheet.getPixel(sheet.width ~/ 2, sheet.height - 4).r,
+          lessThan(128),
+        );
+      });
+    }
 
     test('large jobs use smaller sheets', () {
       expect(PrintLayout.sheetDpiFor(10), 200);
