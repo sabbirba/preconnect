@@ -5,6 +5,10 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+## [2.2.3] — 2026-12-29
+
+- Home: the announcements row now stops at the last one instead of starting over.
+
 ## [2.2.2] — 2026-12-29
 
 - Notifications: announcements now show real tables, like the registration schedule. Swipe sideways to see every column. Lists, bold text, pictures and links look right too, and files open by name. New tabs show All, Announcements, Connect or News.
