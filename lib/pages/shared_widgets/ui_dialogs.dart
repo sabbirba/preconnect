@@ -40,7 +40,6 @@ Future<T?> showAppBottomSheet<T>(
   return showAppCustomBottomSheet<T>(
     context: context,
     useSafeArea: true,
-    backgroundColor: AppPalette.card(context),
     clipBehavior: Clip.antiAlias,
     initialChildSize: initialChildSize,
     draggable: draggable,
@@ -104,7 +103,6 @@ Future<T?> showAppBottomSheet<T>(
 Future<T?> showAppCustomBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
-  Color? backgroundColor,
   ShapeBorder? shape,
   Clip? clipBehavior,
   bool isScrollControlled = true,
@@ -133,7 +131,7 @@ Future<T?> showAppCustomBottomSheet<T>({
                 6,
           )
         : null,
-    backgroundColor: glass ? Colors.transparent : backgroundColor,
+    backgroundColor: glass ? Colors.transparent : null,
     elevation: glass ? 0 : null,
     isScrollControlled: isScrollControlled,
     useSafeArea: useSafeArea,
@@ -153,8 +151,7 @@ Future<T?> showAppCustomBottomSheet<T>({
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
         statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor:
-            backgroundColor ?? AppPalette.card(sheetContext),
+        systemNavigationBarColor: AppPalette.card(sheetContext),
         systemNavigationBarIconBrightness: isDark
             ? Brightness.light
             : Brightness.dark,

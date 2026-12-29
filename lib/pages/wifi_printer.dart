@@ -874,7 +874,6 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
   }) {
     return showAppCustomBottomSheet<void>(
       context: context,
-      backgroundColor: AppPalette.card(context),
       initialChildSize: 0.92,
       builder: (sheetContext) {
         return SafeArea(

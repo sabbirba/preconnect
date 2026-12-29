@@ -5,6 +5,8 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+- Browser extensions and web app: opens about twice as fast, with no loading screen first. In dark mode it stays dark.
+
 ## [2.2.3] — 2026-12-29
 
 - Home: the announcements row now stops at the last one instead of starting over.

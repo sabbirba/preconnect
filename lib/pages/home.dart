@@ -155,7 +155,8 @@ class _HomePageState extends State<HomePage>
     unawaited(_persistSelectedTab(selectedTab));
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onGlobalPointer);
     _prebuildTimer = Timer(const Duration(seconds: 2), _prebuildNext);
-    if (!kIsWeb) unawaited(QuietModeController.instance.refresh());
+    if (kIsWeb) return;
+    unawaited(QuietModeController.instance.refresh());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await AppPermissionHelper.checkAndRequestOnStartup(context);
       if (!mounted) return;

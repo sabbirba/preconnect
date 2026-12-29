@@ -190,6 +190,51 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('an open sheet follows the theme', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    ThemeData theme(Brightness brightness) => ThemeData(
+      brightness: brightness,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: AppPalette.surfaceFor(brightness == Brightness.dark),
+      ),
+    );
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme(Brightness.light),
+        darkTheme: theme(Brightness.dark),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAppBottomSheet<void>(
+              context,
+              title: 'Sheet',
+              builder: (_, _, _) => const Text('Inside'),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    Color? color() => tester
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.byType(BottomSheet),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color;
+    expect(color(), AppPalette.cardDarkSurface);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(color(), AppPalette.cardLight);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('sheets shrink to short content and keep their size for long', (
     tester,
   ) async {

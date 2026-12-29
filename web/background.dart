@@ -138,22 +138,9 @@ Headers _headersFromMap(Map<String, String> values) {
 }
 
 Future<void> main() async {
-  Future<void> boot() async {
-    await _bootstrapSessionSync();
-    await _configureAlarms();
-    await _refreshBadgeAndNotifyIfNeeded();
-    await _registerGcmAndSyncToken();
-  }
-
-  chrome.runtime.onStartup.listen((_) {
-    unawaited(
-      _guarded(() async {
-        await boot();
-        await _restoreAppTabAfterStartup();
-      }),
-    );
-  });
-  chrome.runtime.onInstalled.listen((_) => unawaited(_guarded(boot)));
+  chrome.runtime.onStartup.listen(
+    (_) => unawaited(_guarded(_restoreAppTabAfterStartup)),
+  );
 
   chrome.action.onClicked.listen((tab) {
     if (chrome.sidePanel.isAvailable) return;
@@ -226,7 +213,7 @@ Future<void> main() async {
   unawaited(_guarded(_clearCookieSnapshot));
   unawaited(_guarded(_configureAlarms));
   unawaited(_guarded(_refreshBadgeAndNotifyIfNeeded));
-  unawaited(_guarded(_bootstrapSessionSync));
+  unawaited(_guarded(_syncLatestSession));
   unawaited(_guarded(_registerGcmAndSyncToken));
 }
 
@@ -572,10 +559,6 @@ Future<int?> _activeWindowId() async {
   return null;
 }
 
-Future<void> _bootstrapSessionSync() async {
-  await _syncLatestSession();
-}
-
 Future<void> _syncLatestSession() async {
   await ensureFreshWebExtensionSession();
   await _loginMercureSession();
@@ -626,29 +609,39 @@ Future<void> _refreshBadgeAndNotifyIfNeeded() async {
   }
 }
 
+Future<void> _showBadge(int count) async {
+  final button = _getExtensionApi()!.getProperty('action'.toJS) as JSObject;
+  final unread = count > 0;
+  final calls = {
+    if (unread)
+      'setBadgeBackgroundColor': {
+        'color': [214, 59, 59, 255],
+      },
+    'setBadgeText': {
+      'text': unread
+          ? count > 9
+                ? '9+'
+                : '$count'
+          : '',
+    },
+    'setTitle': {
+      'title': unread
+          ? 'PreConnect - $count unread notification${count == 1 ? '' : 's'}'
+          : 'PreConnect',
+    },
+  };
+  for (final MapEntry(key: method, value: details) in calls.entries) {
+    await button.callMethod<JSPromise>(method.toJS, details.jsify()).toDart;
+  }
+}
+
 Future<int?> _refreshBadge() async {
   if (!chrome.action.isAvailable) return null;
   try {
     final count = await _fetchUnreadCount();
     if (count == null) return null;
     await chrome.storage.local.set({_cachedUnreadCountKey: count});
-    if (count > 0) {
-      await chrome.action.setBadgeBackgroundColor(
-        action.SetBadgeBackgroundColorDetails(color: [214, 59, 59, 255]),
-      );
-      await chrome.action.setBadgeText(
-        action.SetBadgeTextDetails(text: count > 9 ? '9+' : '$count'),
-      );
-      await chrome.action.setTitle(
-        action.SetTitleDetails(
-          title:
-              'PreConnect - $count unread notification${count == 1 ? '' : 's'}',
-        ),
-      );
-    } else {
-      await chrome.action.setBadgeText(action.SetBadgeTextDetails(text: ''));
-      await chrome.action.setTitle(action.SetTitleDetails(title: 'PreConnect'));
-    }
+    await _showBadge(count);
     return count;
   } catch (error, stackTrace) {
     _reportBackgroundError(error, stackTrace);
@@ -876,10 +869,7 @@ Future<void> _completeMercureLogout(int? appTabId, {int? closeTabId}) async {
   await _clearPendingLogout();
   await chrome.storage.local.clear();
   await chrome.storage.session.remove(_notificationPayloadsKey);
-  if (chrome.action.isAvailable) {
-    await chrome.action.setBadgeText(action.SetBadgeTextDetails(text: ''));
-    await chrome.action.setTitle(action.SetTitleDetails(title: 'PreConnect'));
-  }
+  if (chrome.action.isAvailable) await _showBadge(0);
   if (closeTabId != null) {
     try {
       await chrome.tabs.remove(closeTabId);

@@ -1125,12 +1125,7 @@ class _MyAppState extends State<MyApp>
               ),
             )
           : null,
-      bottomSheetTheme: glass
-          ? const BottomSheetThemeData(
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-            )
-          : null,
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: glassSurface),
       tooltipTheme: glass
           ? TooltipThemeData(
               decoration: ShapeDecoration(

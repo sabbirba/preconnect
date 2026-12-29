@@ -171,8 +171,7 @@ def main():
             lambda: devtools.evaluate(
                 session,
                 "!!document.querySelector('flt-glass-pane')?.shadowRoot"
-                "?.querySelector('canvas')"
-                " && !document.getElementById('loading-container')",
+                "?.querySelector('canvas')",
             ),
             RENDER_TIMEOUT_SECONDS,
             "The extension page did not finish rendering",

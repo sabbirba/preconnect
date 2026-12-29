@@ -183,7 +183,6 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
   }) {
     return showAppCustomBottomSheet<void>(
       context: context,
-      backgroundColor: AppPalette.card(context),
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),

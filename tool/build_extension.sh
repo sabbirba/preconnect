@@ -88,7 +88,6 @@ for f in \
   touch_icon.png \
   auto_logout.js \
   remove_hash.js \
-  remove_loader.js \
   index.html; do
   src="${ROOT_DIR}/web/${f}"
   if [[ -f "${src}" ]]; then
