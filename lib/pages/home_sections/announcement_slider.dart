@@ -18,8 +18,6 @@ class AnnouncementSlider extends StatefulWidget {
 
 class _AnnouncementSliderState extends State<AnnouncementSlider>
     with RefreshBusState<AnnouncementSlider> {
-  static const _start = ValueKey(0);
-
   late List<NotificationListItem> _items = _latest(
     NotificationsPage.cachedData(),
   );
@@ -53,22 +51,19 @@ class _AnnouncementSliderState extends State<AnnouncementSlider>
         .take(AnnouncementSlider.count),
   ];
 
-  Widget _card(BuildContext context, NotificationListItem item) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () => NotificationsPage.openItem(context, item),
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Center(
-          child: Text(
-            item.title,
-            maxLines: 1,
-            style: TextStyle(
-              color: AppPalette.textPrimary(context),
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
+  Widget _card(BuildContext context, NotificationListItem item) => InkWell(
+    borderRadius: BorderRadius.circular(18),
+    onTap: () => NotificationsPage.openItem(context, item),
+    child: AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Center(
+        child: Text(
+          item.title,
+          maxLines: 1,
+          style: TextStyle(
+            color: AppPalette.textPrimary(context),
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -77,29 +72,17 @@ class _AnnouncementSliderState extends State<AnnouncementSlider>
 
   @override
   Widget build(BuildContext context) {
-    final count = _items.length;
-    if (count == 0) return const SizedBox.shrink();
-    final loops = count > 1;
+    if (_items.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: SizedBox(
         height: 24 + MediaQuery.textScalerOf(context).scale(20),
-        child: CustomScrollView(
+        child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          center: _start,
-          slivers: [
-            SliverList.builder(
-              itemCount: loops ? null : 0,
-              itemBuilder: (context, index) =>
-                  _card(context, _items[(-index - 1) % count]),
-            ),
-            SliverList.builder(
-              key: _start,
-              itemCount: loops ? null : 1,
-              itemBuilder: (context, index) =>
-                  _card(context, _items[index % count]),
-            ),
-          ],
+          padding: EdgeInsets.zero,
+          itemCount: _items.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, index) => _card(context, _items[index]),
         ),
       ),
     );

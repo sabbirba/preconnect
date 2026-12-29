@@ -127,7 +127,7 @@ void main() {
   });
 
   for (final scale in [1.0, 2.0]) {
-    testWidgets('home loops through the latest ten at ${scale}x text', (
+    testWidgets('home shows the latest ten once at ${scale}x text', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -151,20 +151,20 @@ void main() {
 
       Future<void> scrollTo(String title, double dx) => tester.dragUntilVisible(
         find.text(title),
-        find.byType(CustomScrollView),
+        find.byType(ListView),
         Offset(dx, 0),
       );
       for (final title in ['Alert 1', 'Notice 6', 'Alert 2', 'Notice 5']) {
         await scrollTo(title, -40);
       }
-      await scrollTo('Notice 12', -40);
+      await tester.drag(find.byType(ListView), const Offset(-4000, 0));
+      await tester.pumpAndSettle();
+      expect(card('Notice 5').right, 800);
       expect(find.text('Notice 4'), findsNothing);
-      await tester.drag(find.byType(CustomScrollView), const Offset(-4000, 0));
+      expect(find.text('Notice 12'), findsNothing);
+      await tester.drag(find.byType(ListView), const Offset(9000, 0));
       await tester.pumpAndSettle();
-      expect(find.byType(AppCard), findsWidgets);
-      await tester.drag(find.byType(CustomScrollView), const Offset(9000, 0));
-      await tester.pumpAndSettle();
-      expect(find.byType(AppCard), findsWidgets);
+      expect(card('Notice 12').left, 0);
       expect(tester.takeException(), isNull);
       expect(find.text('Story 2'), findsNothing);
     });
