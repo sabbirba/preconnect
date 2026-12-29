@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
+import 'package:chrome_extension/permissions.dart';
 import 'package:chrome_extension/runtime.dart';
 import 'package:chrome_extension/src/js/tabs.dart' as $js;
 import 'package:preconnect/tools/extension_config.dart';
@@ -52,6 +53,20 @@ class WebExtensionLoginFlow {
       return;
     }
     try {
+      if (Uri.base.scheme == 'safari-web-extension' &&
+          !await chrome.permissions.request(
+            Permissions(
+              origins: const [
+                'https://*.bracu.ac.bd/*',
+                'https://*.preconnect.app/*',
+              ],
+            ),
+          )) {
+        _events.add(
+          const WebExtensionLoginState.failed('Safari: BRACU was not allowed.'),
+        );
+        return;
+      }
       final message = <String, dynamic>{'type': 'preconnect.startLogin'};
       if (idp != null) message['idp'] = idp;
       await chrome.runtime.sendMessage(null, jsonEncode(message).toJS, null);

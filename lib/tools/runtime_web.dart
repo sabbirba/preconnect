@@ -3,8 +3,7 @@ import 'package:web/web.dart' as web;
 
 bool isExtensionPage() {
   try {
-    final scheme = Uri.base.scheme;
-    return scheme == 'chrome-extension' || scheme == 'moz-extension';
+    return Uri.base.scheme.endsWith('-extension');
   } catch (_) {
     return false;
   }

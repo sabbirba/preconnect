@@ -138,6 +138,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+    outputs:
+      safari: ${{ secrets.DEVELOPER_ID_P12_BASE64 != '' }}
 
     steps:
       - name: Checkout
@@ -192,12 +194,11 @@ jobs:
           cd build/firefox-extension
           zip -r "$GITHUB_WORKSPACE/artifacts/PreConnect-firefox-extension-release-${{ needs.prepare-version.outputs.version_name }}+${{ needs.prepare-version.outputs.version_code }}.zip" .
 
-      - name: Package Safari Extension
-        shell: bash
-        run: |
-          mkdir -p artifacts
-          cd build/safari-extension
-          zip -r "$GITHUB_WORKSPACE/artifacts/PreConnect-safari-extension-release-${{ needs.prepare-version.outputs.version_name }}+${{ needs.prepare-version.outputs.version_code }}.zip" .
+      - name: Upload Safari Extension
+        uses: actions/upload-artifact@v7
+        with:
+          name: safari-extension
+          path: build/safari-extension
 
       - name: Build Web
         shell: bash
@@ -226,6 +227,58 @@ jobs:
           if [ -d artifacts ] && find artifacts -type f -print -quit | grep -q .; then
             gh release upload "${{ needs.prepare-version.outputs.release_tag }}" artifacts/* --clobber
           fi
+
+  build-safari:
+    name: Build Safari
+    if: needs.build-web-extension.outputs.safari == 'true'
+    needs:
+      - prepare-version
+      - build-web-extension
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare-version.outputs.release_sha }}
+          fetch-depth: 1
+
+      - name: Download Safari Extension
+        uses: actions/download-artifact@v8
+        with:
+          name: safari-extension
+          path: build/safari-extension
+
+      - name: Set Up Developer ID Certificate
+        uses: apple-actions/import-codesign-certs@v7.2.0
+        with:
+          p12-file-base64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          p12-password: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+
+      - name: Build, Sign & Notarize
+        shell: bash
+        env:
+          APPLE_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APPLE_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APPLE_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          export APPLE_KEY_FILE="$RUNNER_TEMP/apple.p8"
+          printf '%b\n' "$APPLE_KEY" > "$APPLE_KEY_FILE"
+          grep -q "PRIVATE KEY" "$APPLE_KEY_FILE" || base64 -d <<< "$APPLE_KEY" > "$APPLE_KEY_FILE"
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          ./tool/build_safari.sh
+
+      - name: Upload Release Assets
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          FILE="PreConnect-safari-release-${{ needs.prepare-version.outputs.version_name }}+${{ needs.prepare-version.outputs.version_code }}.zip"
+          mv build/safari-app.zip "$FILE"
+          gh release upload "${{ needs.prepare-version.outputs.release_tag }}" "$FILE" --clobber
 
   build-android-apk:
     name: Build Android APK
@@ -972,6 +1025,7 @@ jobs:
       - prepare-version
       - checks
       - build-web-extension
+      - build-safari
       - build-android-apk
       - build-android-aab
       - build-ios

@@ -55,7 +55,7 @@ Use the packaged extension build for extension-specific behavior:
 ./tool/build_extension.sh
 ```
 
-Load `build/chrome-extension` from `chrome://extensions`. Firefox output is `build/firefox-extension`. Safari output is `build/safari-extension`; wrap it with `SAFARI_TEAM_ID=<team> ./tool/build_safari.sh` (macOS and Xcode only), then turn on Develop, Allow Unsigned Extensions in Safari.
+Load `build/chrome-extension` from `chrome://extensions`. Firefox output is `build/firefox-extension`. Safari output is `build/safari-extension`; `./tool/build_safari.sh` wraps it in a Mac app signed with the Developer ID certificate (macOS and Xcode only). Releases also notarize that app when `DEVELOPER_ID_P12_BASE64` and `DEVELOPER_ID_P12_PASSWORD` are set.
 
 ## Build
 

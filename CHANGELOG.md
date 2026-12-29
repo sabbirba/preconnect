@@ -8,6 +8,7 @@ Entries are written for students, not developers — plain language, no commit h
 ## [2.2.3] — 2026-12-29
 
 - Home: the announcements row now stops at the last one instead of starting over.
+- Safari: PreConnect opens in its own tab from the toolbar and no longer gets stuck on the grey loading screen. Safari asks once to allow BRACU when you sign in.
 
 ## [2.2.2] — 2026-12-29
 

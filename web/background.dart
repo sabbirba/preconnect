@@ -293,17 +293,13 @@ Future<void> _clearCookieSnapshot() async {
 
 Future<void> _openOrFocusAppTab() async {
   final appUrl = chrome.runtime.getURL(_appEntryPoint);
-  final tabs = await chrome.tabs.query(QueryInfo());
-  for (final tab in tabs) {
-    final tabUrl = tab.url?.trim();
-    if (tabUrl != appUrl) continue;
-    final tabId = tab.id;
-    if (tabId == null) continue;
+  final tabs = await chrome.tabs.query(QueryInfo(url: appUrl));
+  final tabId = tabs.firstOrNull?.id;
+  if (tabId == null) {
+    await _safeTabsCreate(url: appUrl, active: true);
+  } else {
     await chrome.tabs.update(tabId, UpdateProperties(active: true));
-    return;
   }
-
-  await _safeTabsCreate(url: appUrl, active: true);
 }
 
 void _safeContextMenuCreate(cm.CreateProperties properties) {

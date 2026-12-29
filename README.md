@@ -166,6 +166,7 @@ Please also review the community and safety guidance in [CODE_OF_CONDUCT.md](COD
 | Android           | Stable | Signed APK/AAB are generated in release workflow when signing secrets are configured.         |
 | Chrome Extension  | Stable | Distributed through release assets and store promotion automation.                            |
 | Firefox Extension | Stable | Built with the Chrome extension and published through store promotion automation.             |
+| Safari Extension  | Beta   | Signed and notarized Mac app in the release assets when the Developer ID certificate is set.  |
 | Web               | Beta   | Flutter web app built in CI and packaged as a release artifact.                               |
 | iOS               | Beta   | CI builds are enabled, but signing/export depends on Apple certificates/profiles.             |
 | macOS             | Beta   | CI packages DMG and PKG artifacts when the matching Apple signing configuration is available. |
@@ -190,7 +191,7 @@ Main flow on push to `main`:
 2. Syncs `web/manifest.json` to the same `x.y.z` version
 3. Creates/updates a GitHub release tag like `vX.Y.Z+NNN`
 4. Builds and uploads platform artifacts (Android, iOS, macOS)
-5. Builds and uploads Chrome and Firefox extension artifacts for deployment
+5. Builds and uploads Chrome and Firefox extension artifacts for deployment, and the signed Safari app
 6. Builds the Flutter web app and packages it as a release artifact
 7. Publishes the Android AAB to the Google Play internal track
 8. Uploads the iOS IPA and macOS PKG to TestFlight

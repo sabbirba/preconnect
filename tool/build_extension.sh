@@ -238,17 +238,22 @@ for key in ('side_panel', 'sidebar_action', 'browser_specific_settings'):
     d.pop(key, None)
 if 'permissions' in d:
     d['permissions'] = [p for p in d['permissions'] if p not in ('sidePanel', 'gcm', 'notifications', 'commands')]
+d['icons'] = {size: 'assets/assets/icon.png' for size in ('48', '96', '128', '512')}
+d['action']['default_icon'] = 'assets/assets/icon.png'
 if 'background' in d and 'service_worker' in d['background']:
     d['background']['scripts'] = [d['background'].pop('service_worker')]
-d.setdefault('action', {})['default_popup'] = 'index.html'
 csp = d.get('content_security_policy', {}).get('extension_pages', '')
 if \"'self'\" not in csp or \"'wasm-unsafe-eval'\" not in csp:
     raise SystemExit('Safari extension CSP does not permit local CanvasKit WASM')
 with open(manifest_path, 'w') as f:
     json.dump(d, f, indent=2)
 "
+perl -pi -e 's#WebAssembly\.compileStreaming\((\w+\(\))\)#$1.then(r=>r.arrayBuffer()).then(b=>WebAssembly.compile(b))#' "${SAFARI_DIR}/flutter_bootstrap.js"
+if grep -q 'WebAssembly.compileStreaming' "${SAFARI_DIR}/flutter_bootstrap.js"; then
+  echo "Unable to load CanvasKit without streaming for Safari" >&2
+  exit 1
+fi
 perl -pi -e 's#<base href="\$FLUTTER_BASE_HREF" />#<base href="./" />#' "${SAFARI_DIR}/index.html"
-perl -0pi -e 's#(html,\s*body \{\s*margin: 0;\s*)width: 100%;(\s*)height: 100%;#$1width: 420px;$2height: 600px;#' "${SAFARI_DIR}/index.html"
 if ! grep -q '<base href="./" />' "${SAFARI_DIR}/index.html"; then
   echo "Unable to set the Safari base href" >&2
   exit 1
