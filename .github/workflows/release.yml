@@ -522,7 +522,7 @@ jobs:
         run: ./tool/store_notes.sh
 
       - name: Set Up Ruby
-        uses: ruby/setup-ruby@v1.349.0
+        uses: ruby/setup-ruby@v1.353.0
         with:
           ruby-version: "4.0"
           bundler-cache: true
@@ -599,7 +599,7 @@ jobs:
           defaults write com.apple.dt.Xcode-CLT IDEBuildOperationMaxNumberOfConcurrentCompileJobs 4
 
       - name: Set Up Ruby
-        uses: ruby/setup-ruby@v1.349.0
+        uses: ruby/setup-ruby@v1.353.0
         with:
           ruby-version: "4.0"
           bundler-cache: true
@@ -790,7 +790,7 @@ jobs:
           defaults write com.apple.dt.Xcode-CLT IDEBuildOperationMaxNumberOfConcurrentCompileJobs 4
 
       - name: Set Up Ruby
-        uses: ruby/setup-ruby@v1.349.0
+        uses: ruby/setup-ruby@v1.353.0
         with:
           ruby-version: "4.0"
           bundler-cache: true
