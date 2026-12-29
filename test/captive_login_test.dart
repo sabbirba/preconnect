@@ -24,6 +24,7 @@ class _FakePortal {
   final posts = <String, Map<String, String>>{};
   final hosts = <String>{};
   bool loggedIn = false;
+  bool probeDown = false;
   String password = 'secret';
 
   static Future<_FakePortal> start() async =>
@@ -36,7 +37,9 @@ class _FakePortal {
     final path = request.uri.path;
     final response = request.response;
     if (path.endsWith('generate_204')) {
-      if (loggedIn) {
+      if (probeDown) {
+        response.statusCode = 404;
+      } else if (loggedIn) {
         response.statusCode = 204;
       } else {
         response.statusCode = 302;
@@ -141,6 +144,32 @@ void main() {
     );
   });
 
+  group('check sites unreachable', () {
+    final original = CaptiveWifiHttp.campusPortalUri;
+
+    setUp(() async {
+      await CaptiveLoginStore.instance.saveLastPortalUrl('');
+      portal.probeDown = true;
+      CaptiveWifiHttp.campusPortalUri = Uri.parse(
+        'http://wifi2.bracu.ac.bd:${portal.server.port}/',
+      );
+    });
+
+    tearDown(() => CaptiveWifiHttp.campusPortalUri = original);
+
+    test('the campus login page is found directly', () async {
+      final found = await CaptiveWifiHttp.detectCaptivePortal();
+      expect(found?.host, 'wifi2.bracu.ac.bd');
+      expect(CaptiveWifiHttp.isTrustedPortal(found), isTrue);
+    });
+
+    test('a network that is online has no login page', () async {
+      portal.probeDown = false;
+      portal.loggedIn = true;
+      expect(await CaptiveWifiHttp.detectCaptivePortal(), isNull);
+    });
+  });
+
   test('already signed in needs no password post', () async {
     portal.loggedIn = true;
     expect(await login('secret'), isTrue);
@@ -231,6 +260,18 @@ void main() {
       expect(page.body, contains('page-7'));
       expect(lookups, ['wifi2.bracu.ac.bd']);
       expect(portal.hosts, {'wifi2.bracu.ac.bd:$port'});
+    });
+
+    test('opens the campus controller when the check sites are down', () async {
+      await CaptiveLoginStore.instance.saveLastPortalUrl('');
+      portal.probeDown = true;
+      final original = CaptiveWifiHttp.campusPortalUri;
+      addTearDown(() => CaptiveWifiHttp.campusPortalUri = original);
+      CaptiveWifiHttp.campusPortalUri = Uri.parse(
+        'http://wifi2.bracu.ac.bd:${portal.server.port}/',
+      );
+      await login('secret');
+      expect(portal.hosts, contains('wifi2.bracu.ac.bd:${portal.server.port}'));
     });
 
     test('asks to join the campus network when Wi-Fi is off', () async {

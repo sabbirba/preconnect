@@ -392,7 +392,9 @@ class _MyAppState extends State<MyApp>
     if (authFuture != null) {
       unawaited(
         authFuture.then((_) {
-          if (mounted) unawaited(triggerAppRefresh(forceRefresh: true));
+          if (!mounted) return;
+          _lastAppRefreshAt = null;
+          unawaited(triggerAppRefresh(forceRefresh: true));
         }),
       );
     }
@@ -600,19 +602,19 @@ class _MyAppState extends State<MyApp>
   Future<void> triggerAppRefresh({bool forceRefresh = false}) async {
     if (_appRefreshInFlight) return;
     final now = DateTime.now();
-    if (!forceRefresh &&
-        _lastAppRefreshAt != null &&
-        now.difference(_lastAppRefreshAt!) < const Duration(seconds: 10)) {
+    if (_lastAppRefreshAt != null &&
+        now.difference(_lastAppRefreshAt!) <
+            Duration(seconds: forceRefresh ? 60 : 10)) {
       return;
     }
     _appRefreshInFlight = true;
-    _lastAppRefreshAt = now;
     try {
       final connectivity = await Connectivity().checkConnectivity();
       final isOffline =
           connectivity.isEmpty ||
           connectivity.every((r) => r == ConnectivityResult.none);
       if (!isOffline) {
+        _lastAppRefreshAt = now;
         if (forceRefresh) ApiClient().clearTransientCaches();
         final activeTab = HomeTabRegistry.activeTab.value;
         final activeReason = switch (activeTab) {

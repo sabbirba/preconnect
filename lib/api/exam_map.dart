@@ -59,10 +59,8 @@ class ExamMapService {
       return decoded;
     }
 
-    if (!forceRefresh &&
-        _inFlightSemesterFetches.containsKey(semesterSessionId)) {
-      return _inFlightSemesterFetches[semesterSessionId]!;
-    }
+    final running = _inFlightSemesterFetches[semesterSessionId];
+    if (running != null) return running;
 
     final future = _fetchAndMergeOverridesForSemester(
       semesterSessionId: semesterSessionId,
@@ -91,7 +89,7 @@ class ExamMapService {
   }) async {
     final future = _fetchAndMergeOverridesForSemester(
       semesterSessionId: semesterSessionId,
-      forceRefresh: true,
+      forceRefresh: false,
       parsedKey: parsedKey,
     );
     _inFlightSemesterFetches[semesterSessionId] = future;

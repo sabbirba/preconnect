@@ -50,6 +50,7 @@ class CaptiveWifiHttp {
   static final Uri defaultProbeUri = Uri.parse(
     'http://connectivitycheck.gstatic.com/generate_204',
   );
+  static Uri campusPortalUri = Uri.parse('https://wifi2.bracu.ac.bd:19008/');
 
   static const String kPreConnectUserAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
@@ -235,13 +236,41 @@ class CaptiveWifiHttp {
     }
   }
 
+  static bool _isLoginPage(CaptiveWifiHttpResult page) =>
+      page.statusCode == 200 &&
+      !page.uri.path.contains('authSuccess') &&
+      !page.body.contains('authSuccess') &&
+      (page.uri.path.contains('/portalpage/') ||
+          page.body.contains('portalauth') ||
+          page.body.contains('portalpage') ||
+          page.body.contains('wlanuserip'));
+
+  static Future<Uri?> _campusLoginPage(HttpClient client) async {
+    if (await checkInternetAccess()) return null;
+    final saved = await CaptiveLoginStore.instance.readLastPortalUrl();
+    for (final uri in <Uri?>[
+      if (saved != null) Uri.tryParse(saved),
+      campusPortalUri,
+    ]) {
+      if (uri == null) continue;
+      try {
+        final page = await instance
+            .getWithRedirects(client: client, uri: uri, cookies: {})
+            .timeout(_requestTimeout);
+        if (_isLoginPage(page)) return page.uri;
+      } catch (_) {}
+    }
+    return null;
+  }
+
   static Future<Uri?> detectCaptivePortal() {
     return _onWifiNetwork(() async {
       final client = newClient(connectionTimeout: _probeTimeout);
       try {
         return await _firstNonNull(
-          kProbeUrls.map((probeUri) => _probeForPortal(client, probeUri)),
-        );
+              kProbeUrls.map((probeUri) => _probeForPortal(client, probeUri)),
+            ) ??
+            await _campusLoginPage(client);
       } finally {
         client.close(force: true);
       }
@@ -343,7 +372,7 @@ class CaptiveWifiHttp {
     try {
       final request = await client.getUrl(probeUri ?? defaultProbeUri);
       request.followRedirects = false;
-      final response = await request.close();
+      final response = await request.close().timeout(_probeTimeout);
       return response.statusCode == 204;
     } catch (_) {
       return false;
@@ -588,7 +617,10 @@ class CaptiveWifiHttp {
         step('already online');
         return wasAlreadyOnline = true;
       }
-      final targetUrl = detected ?? await _savedPortalUrlOr(captiveWifiUrl);
+      var targetUrl = detected ?? await _savedPortalUrlOr(captiveWifiUrl);
+      if (targetUrl == defaultProbeUri && IosNetworkAssist.isSupported) {
+        targetUrl = campusPortalUri;
+      }
       step(
         '${detected == null ? 'no login page detected, trying' : 'login page'} ${_where(targetUrl)}',
       );

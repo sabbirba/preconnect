@@ -87,11 +87,10 @@ class SseClient {
           if (generation == _generation) connected.value = false;
         }
       } catch (error) {
+        if (generation != _generation) return;
         unawaited(AppLog.write('$name stream error: $error'));
-        if (generation == _generation) {
-          connected.value = false;
-          onFailure?.call();
-        }
+        connected.value = false;
+        onFailure?.call();
       }
       if (generation != _generation) return;
       await Future<void>.delayed(_backoff.next());

@@ -109,7 +109,12 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
     }
     let engine = FlutterEngine(
       name: "today_widget_refresh", project: nil, allowHeadlessExecution: true)
+    guard engine.run(withEntrypoint: "todayWidgetRefresh") else {
+      task.setTaskCompleted(success: false)
+      return
+    }
     todayWidgetRefreshEngine = engine
+    GeneratedPluginRegistrant.register(with: engine)
     let channel = FlutterMethodChannel(
       name: "preconnect/today_widget", binaryMessenger: engine.binaryMessenger)
     let finish = { [weak self] (success: Bool) in
@@ -126,8 +131,6 @@ class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate,
       result(nil)
       finish(true)
     }
-    engine.run(withEntrypoint: "todayWidgetRefresh")
-    GeneratedPluginRegistrant.register(with: engine)
   }
 
   private func registerFileChannel(binaryMessenger: FlutterBinaryMessenger) {

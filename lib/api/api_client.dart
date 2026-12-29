@@ -604,8 +604,12 @@ class ApiException extends PreConnectException {
   final int statusCode;
 
   @override
-  String toString() =>
-      'ApiException($statusCode${message != null ? ': $message' : ''})';
+  String toString() {
+    final text = message?.trim() ?? '';
+    final readable = text.isNotEmpty && !text.startsWith('<');
+    final short = text.length > 200 ? '${text.substring(0, 200)}...' : text;
+    return 'ApiException($statusCode${readable ? ': $short' : ''})';
+  }
 }
 
 final _portfolioIdResolutionFailures = <DateTime>[];
