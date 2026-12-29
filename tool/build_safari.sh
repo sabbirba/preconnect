@@ -8,7 +8,6 @@ ZIP_OUT="${ROOT_DIR}/build/safari-app.zip"
 APP_NAME="PreConnect Safari"
 BUNDLE_ID="app.preconnect.safari"
 PROJECT_DIR="${APP_DIR}/${APP_NAME}"
-ICON_DIR="${PROJECT_DIR}/${APP_NAME}/Assets.xcassets/AppIcon.appiconset"
 ARCHIVE="${APP_DIR}/${APP_NAME}.xcarchive"
 APP_PATH="${ARCHIVE}/Products/Applications/${APP_NAME}.app"
 
@@ -34,8 +33,7 @@ grep -rl "app.preconnect.PreConnect-Safari" "${PROJECT_DIR}" | while IFS= read -
   sed -i '' "s/app\.preconnect\.PreConnect-Safari/${BUNDLE_ID}/g" "${file}"
 done
 
-rm -r "${ICON_DIR}"
-cp -R "${ROOT_DIR}/macos/Runner/Assets.xcassets/AppIcon.appiconset" "${ICON_DIR}"
+rm -r "${PROJECT_DIR}/${APP_NAME}/Assets.xcassets/AppIcon.appiconset"
 
 xcodebuild archive \
   -project "${PROJECT_DIR}/${APP_NAME}.xcodeproj" \
@@ -48,6 +46,7 @@ xcodebuild archive \
   DEVELOPMENT_TEAM="DN5U548MGK" \
   CODE_SIGN_STYLE=Manual \
   CODE_SIGN_IDENTITY="Developer ID Application" \
+  ASSETCATALOG_OTHER_FLAGS="'${ROOT_DIR}/tool/safari/AppIcon.icon'" \
   MACOSX_DEPLOYMENT_TARGET=14.0 \
   MARKETING_VERSION="${VERSION}" \
   CURRENT_PROJECT_VERSION="${VERSION}"

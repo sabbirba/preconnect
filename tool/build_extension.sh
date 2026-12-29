@@ -240,6 +240,7 @@ if 'permissions' in d:
     d['permissions'] = [p for p in d['permissions'] if p not in ('sidePanel', 'gcm', 'notifications', 'commands')]
 d['icons'] = {size: 'assets/assets/icon.png' for size in ('48', '96', '128', '512')}
 d['action']['default_icon'] = 'assets/assets/icon.png'
+d['action']['default_popup'] = 'index.html'
 if 'background' in d and 'service_worker' in d['background']:
     d['background']['scripts'] = [d['background'].pop('service_worker')]
 csp = d.get('content_security_policy', {}).get('extension_pages', '')
@@ -253,7 +254,7 @@ if grep -q 'WebAssembly.compileStreaming' "${SAFARI_DIR}/flutter_bootstrap.js"; 
   echo "Unable to load CanvasKit without streaming for Safari" >&2
   exit 1
 fi
-perl -pi -e 's#<base href="\$FLUTTER_BASE_HREF" />#<base href="./" />#' "${SAFARI_DIR}/index.html"
+perl -0pi -e 's#<base href="\$FLUTTER_BASE_HREF" />#<base href="./" />#; s#(html,\s*body \{\s*margin: 0;\s*)width: 100%;(\s*)height: 100%;#$1width: 420px;$2height: 600px;#' "${SAFARI_DIR}/index.html"
 if ! grep -q '<base href="./" />' "${SAFARI_DIR}/index.html"; then
   echo "Unable to set the Safari base href" >&2
   exit 1

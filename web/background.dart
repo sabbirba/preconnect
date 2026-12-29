@@ -117,13 +117,17 @@ Future<Tab> _safeTabsCreate({required String url, bool active = true}) async {
   return Tab.fromJS(jsTab);
 }
 
-bool _isFirefox() {
+bool _runsOn(String scheme) {
   try {
-    return chrome.runtime.getURL('').startsWith('moz-extension');
+    return chrome.runtime.getURL('').startsWith(scheme);
   } catch (_) {
     return false;
   }
 }
+
+bool _isFirefox() => _runsOn('moz-extension');
+
+bool _isSafari() => _runsOn('safari-web-extension');
 
 Headers _headersFromMap(Map<String, String> values) {
   final headers = Headers();
@@ -292,6 +296,10 @@ Future<void> _clearCookieSnapshot() async {
 }
 
 Future<void> _openOrFocusAppTab() async {
+  if (_isSafari()) {
+    await chrome.action.openPopup(null);
+    return;
+  }
   final appUrl = chrome.runtime.getURL(_appEntryPoint);
   final tabs = await chrome.tabs.query(QueryInfo(url: appUrl));
   final tabId = tabs.firstOrNull?.id;
@@ -692,7 +700,7 @@ Future<int?> _fetchUnreadCount() async {
 
 Future<void> _restoreAppTabAfterStartup() async {
   if (chrome.sidePanel.isAvailable) return;
-  if (_isFirefox()) return;
+  if (_isFirefox() || _isSafari()) return;
   final hasSession = await _hasStoredAuthSession();
   if (!hasSession) return;
   await _openOrFocusAppTab();
