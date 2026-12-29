@@ -534,11 +534,15 @@ class _AppConfirmationActionDialogState
                   ],
                 ),
                 const Gap(12),
-                Text(
-                  widget.message,
-                  style: TextStyle(
-                    color: AppPalette.textSecondary(context),
-                    fontSize: 13,
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Text(
+                      widget.message,
+                      style: TextStyle(
+                        color: AppPalette.textSecondary(context),
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ),
                 const Gap(16),

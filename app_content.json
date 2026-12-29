@@ -62,6 +62,13 @@
       "Due Date": "Pay before the due date on this payslip.",
       "Keep the Receipt": "Keep your bank receipt until the payment shows in Payments."
     },
+    "Backup": {
+      "Back Up": "Saves your marks, picked grades, planned courses, retake picks and target CGPA to a file. Keep it somewhere safe, like your drive.",
+      "Restore": "Pick a backup file to see what it holds. Nothing changes until you confirm, and then it replaces what is in the calculator.",
+      "Sign Out": "Signing out clears your marks from this device, so back up first.",
+      "Older Semesters": "Marks and plans from a semester that has passed do not show after a restore.",
+      "Keep It Private": "The file has no name or student ID, but it is not encrypted, so anyone who opens it can read your marks."
+    },
     "Best Retakes": {
       "Ranking": "Courses are ranked by how much your CGPA would rise if you retook them and got an A.",
       "Gain": "The green number is that rise, worked out over your expected credits.",

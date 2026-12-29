@@ -10,12 +10,15 @@ import 'package:preconnect/api/course_parts.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/course_marks.dart';
+import 'package:preconnect/model/marks_backup.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/pages/shared_widgets/metric_tile.dart';
 import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/app_storage.dart';
+import 'package:preconnect/tools/backup_files.dart';
 import 'package:preconnect/tools/cdn_cache.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/string_utils.dart';
@@ -39,6 +42,7 @@ class CgpaCalculatorPage extends StatefulWidget {
     required this.currentCgpa,
     required this.suggested,
     required this.onRefresh,
+    this.backupFiles = const BackupFiles(),
   });
 
   final ProgressInfo info;
@@ -46,6 +50,7 @@ class CgpaCalculatorPage extends StatefulWidget {
   final String currentCgpa;
   final List<CurriculumCourse> suggested;
   final Future<CgpaInputs?> Function() onRefresh;
+  final BackupFiles backupFiles;
 
   @override
   State<CgpaCalculatorPage> createState() => _CgpaCalculatorPageState();
@@ -69,6 +74,10 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   late String _cgpa = widget.currentCgpa;
   late List<CurriculumCourse> _suggested = widget.suggested;
   bool _isRefreshing = false;
+  bool _isBackupBusy = false;
+  bool _isRestoring = false;
+  String? _backupNote;
+  Future<void> _saveQueue = Future<void>.value();
   final TextEditingController _codeController = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
@@ -112,14 +121,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       final next = await widget.onRefresh();
       if (!mounted || next == null) return;
       setState(() {
-        for (final draft in [..._currentCourses, ..._completedCourses]) {
-          draft.dispose();
-        }
-        _currentCourses.clear();
-        _completedCourses.clear();
-        _titleByCode.clear();
-        _mandatoryByCode.clear();
-        _creditByCode.clear();
+        _clearSeeded();
         _info = next.info;
         _sections = next.currentSections;
         _cgpa = next.currentCgpa;
@@ -133,6 +135,17 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     }
   }
 
+  void _clearSeeded() {
+    for (final draft in [..._currentCourses, ..._completedCourses]) {
+      draft.dispose();
+    }
+    _currentCourses.clear();
+    _completedCourses.clear();
+    _titleByCode.clear();
+    _mandatoryByCode.clear();
+    _creditByCode.clear();
+  }
+
   Future<String> _storageKey() async {
     final studentId = await AppStorage.instance.getString(
       StorageKeys.studentId,
@@ -144,7 +157,12 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     return 'cgpa_calc_data_default';
   }
 
-  Future<void> _saveToStorage() async {
+  Future<void> _saveToStorage() {
+    if (_isRestoring) return Future<void>.value();
+    return _saveQueue = _writeInputs();
+  }
+
+  Future<void> _writeInputs() async {
     final currentGrades = <String, String>{};
     for (final draft in _currentCourses) {
       if (draft.codeValue.isNotEmpty && draft.grade != 'A') {
@@ -205,7 +223,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     await AppStorage.instance.setString(key, payload);
   }
 
-  int get _currentTerm {
+  int get _currentTerm => _termFrom(_savedTerm);
+
+  int _termFrom(int saved) {
     final advised = _advisedTerm;
     if (advised != null && advised > 0) return advised;
     final semesters = {
@@ -213,7 +233,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         if (draft.semesterValue.isNotEmpty) draft.semesterValue,
     };
     final counted = semesters.length + 1;
-    return counted > _savedTerm ? counted : _savedTerm;
+    return counted > saved ? counted : saved;
   }
 
   int get _nextTerm =>
@@ -266,66 +286,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return;
 
-      final currentGrades = decoded['currentGrades'];
-      if (currentGrades is Map) {
-        for (final draft in _currentCourses) {
-          final saved = currentGrades[draft.codeValue];
-          if (saved is String && _gradeOptions.contains(saved)) {
-            draft
-              ..grade = saved
-              ..gradePicked = true;
-          }
-        }
-      }
-      _restoreMarks(decoded['courseMarks']);
-
-      final savedTarget = decoded['targetCgpa'];
-      if (savedTarget is num) _targetCgpa = savedTarget.toDouble();
-
-      final savedCurrent = decoded['currentTerm'];
-      if (savedCurrent is num) _savedTerm = savedCurrent.toInt();
-
-      final savedTerms = decoded['plannedTerms'];
-      _plannedTerms.clear();
-      if (savedTerms is List) {
-        _plannedTerms.addAll(savedTerms.whereType<num>().map((t) => t.toInt()));
-      }
-
-      final plannedList = decoded['plannedCourses'];
-      if (plannedList is List) {
-        for (final draft in _plannedCourses) {
-          draft.dispose();
-        }
-        _plannedCourses.clear();
-        for (final item in plannedList) {
-          if (item is Map) {
-            final code = (item['code'] ?? '').toString();
-            final title = (item['title'] ?? '').toString();
-            final credit = (item['credit'] ?? '3').toString();
-            final grade = (item['grade'] ?? 'A').toString();
-            final term = item['term'];
-            _plannedCourses.add(
-              _PlannedCourseDraft(
-                term: term is num ? term.toInt() : 0,
-                code: code,
-                title: title,
-                credit: credit,
-                grade: _normalizeGrade(grade),
-              ),
-            );
-          }
-        }
-      }
-
-      final retakeGrades = decoded['retakeGrades'];
-      if (retakeGrades is Map) {
-        for (final draft in _completedCourses) {
-          final saved = retakeGrades[draft.codeValue];
-          if (saved is String && _gradeOptions.contains(saved)) {
-            draft.selectedRetakeGrade = saved;
-          }
-        }
-      }
+      _applyStored(decoded);
 
       final changed = _normalizeTerms();
       if (mounted) {
@@ -335,11 +296,76 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     } catch (_) {}
   }
 
+  void _applyStored(Map<String, dynamic> decoded) {
+    final currentGrades = decoded['currentGrades'];
+    if (currentGrades is Map) {
+      for (final draft in _currentCourses) {
+        final saved = currentGrades[draft.codeValue];
+        if (saved is String && kGradeOptions.contains(saved)) {
+          draft
+            ..grade = saved
+            ..gradePicked = true;
+        }
+      }
+    }
+    _restoreMarks(decoded['courseMarks']);
+
+    final savedTarget = decoded['targetCgpa'];
+    if (savedTarget is num) _targetCgpa = savedTarget.toDouble();
+
+    final savedCurrent = decoded['currentTerm'];
+    if (savedCurrent is num) _savedTerm = savedCurrent.toInt();
+
+    final savedTerms = decoded['plannedTerms'];
+    _plannedTerms.clear();
+    if (savedTerms is List) {
+      _plannedTerms.addAll(savedTerms.whereType<num>().map((t) => t.toInt()));
+    }
+
+    final plannedList = decoded['plannedCourses'];
+    if (plannedList is List) {
+      for (final draft in _plannedCourses) {
+        draft.dispose();
+      }
+      _plannedCourses.clear();
+      for (final item in plannedList) {
+        if (item is Map) {
+          final code = (item['code'] ?? '').toString();
+          final title = (item['title'] ?? '').toString();
+          final credit = (item['credit'] ?? '3').toString();
+          final grade = (item['grade'] ?? 'A').toString();
+          final term = item['term'];
+          _plannedCourses.add(
+            _PlannedCourseDraft(
+              term: term is num ? term.toInt() : 0,
+              code: code,
+              title: title,
+              credit: credit,
+              grade: _normalizeGrade(grade),
+            ),
+          );
+        }
+      }
+    }
+
+    final retakeGrades = decoded['retakeGrades'];
+    if (retakeGrades is Map) {
+      for (final draft in _completedCourses) {
+        final saved = retakeGrades[draft.codeValue];
+        if (saved is String && kGradeOptions.contains(saved)) {
+          draft.selectedRetakeGrade = saved;
+        }
+      }
+    }
+  }
+
+  int get _currentSession => _currentCourses
+      .map((draft) => draft.sessionId)
+      .firstWhere((id) => id > 0, orElse: () => 0);
+
   void _restoreMarks(Object? saved) {
     if (saved is! Map) return;
-    final session = _currentCourses
-        .map((draft) => draft.sessionId)
-        .firstWhere((id) => id > 0, orElse: () => 0);
+    final session = _currentSession;
     final drafts = {
       for (final draft in _currentCourses) draft.codeValue: draft,
     };
@@ -347,7 +373,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     for (final MapEntry(:key, :value) in saved.entries) {
       if (value is! Map || value['parts'] is! List) continue;
       final savedSession = (value['session'] as num?)?.toInt() ?? 0;
-      if (session > 0 && savedSession > 0 && session != savedSession) continue;
+      if (!marksApply(session, savedSession)) continue;
       final draft = drafts['$key'];
       if (draft == null) {
         others['$key'] = value;
@@ -361,6 +387,129 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         ..followSplit();
     }
     _otherMarks = others;
+  }
+
+  void _sayBackup(String message) {
+    showAppBanner(message);
+    if (kIsWeb && mounted) setState(() => _backupNote = message);
+  }
+
+  Future<void> _runBackup(Future<void> Function() action) async {
+    if (_isBackupBusy) return;
+    setState(() {
+      _isBackupBusy = true;
+      _backupNote = null;
+    });
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _isBackupBusy = false);
+    }
+  }
+
+  Future<void> _settleSaves() => _saveQueue.catchError(
+    (Object error) => AppLog.write('CGPA save failed: $error'),
+  );
+
+  Future<void> _backUp(Rect? origin) async {
+    try {
+      await _settleSaves();
+      final raw = await AppStorage.instance.getString(await _storageKey());
+      if (!mounted) return;
+      final backup = raw == null || raw.trim().isEmpty
+          ? null
+          : MarksBackup.fromData(jsonDecode(raw));
+      if (backup == null || backup.isEmpty) {
+        _sayBackup('There is nothing to back up yet.');
+        return;
+      }
+      final now = DateTime.now();
+      await widget.backupFiles.share(
+        backup.encode(now),
+        MarksBackup.fileName(now),
+        origin,
+      );
+    } catch (error) {
+      unawaited(AppLog.write('CGPA backup failed: $error'));
+      if (!mounted) return;
+      _sayBackup('Could not back up your marks.');
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    final MarksBackup backup;
+    try {
+      final file = await widget.backupFiles.pick();
+      if (!mounted || file == null) return;
+      MarksBackup.checkSize(await file.length());
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      backup = MarksBackup.decode(bytes);
+      await _loadAdvisedTerm();
+    } on BackupException catch (error) {
+      if (!mounted) return;
+      _sayBackup(error.message);
+      return;
+    } catch (error) {
+      unawaited(AppLog.write('CGPA backup read failed: $error'));
+      if (!mounted) return;
+      _sayBackup('Could not read the backup file.');
+      return;
+    }
+    if (!mounted) return;
+    await showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.settings_backup_restore_rounded,
+      title: 'Restore Backup?',
+      message: backup.describe(
+        session: _currentSession,
+        current: {for (final draft in _currentCourses) draft.codeValue},
+        completed: {
+          for (final draft in _completedCourses)
+            draft.codeValue: draft.completedGrade,
+        },
+        firstTerm: _termFrom(backup.currentTerm) + 1,
+      ),
+      confirmLabel: 'Restore',
+      onConfirm: () => _applyBackup(backup),
+    );
+  }
+
+  Future<void> _applyBackup(MarksBackup backup) async {
+    if (!mounted) return;
+    _isRestoring = true;
+    try {
+      await _settleSaves();
+      await AppStorage.instance.setString(
+        await _storageKey(),
+        jsonEncode(backup.data),
+      );
+      if (!mounted) return;
+      setState(() {
+        _clearSeeded();
+        for (final draft in _plannedCourses) {
+          draft.dispose();
+        }
+        _plannedCourses.clear();
+        _plannedTerms.clear();
+        _otherMarks = <String, dynamic>{};
+        _targetCgpa = null;
+        _savedTerm = 0;
+        _seed();
+        _applyStored(backup.data);
+      });
+      _isRestoring = false;
+      if (_normalizeTerms()) {
+        setState(() {});
+        await _saveToStorage();
+      }
+      _sayBackup('Backup restored.');
+    } catch (error) {
+      unawaited(AppLog.write('CGPA restore failed: $error'));
+      _sayBackup('Could not restore the backup.');
+    } finally {
+      _isRestoring = false;
+    }
   }
 
   bool get _hasCompletedRetakeModifications =>
@@ -574,9 +723,61 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                 ),
               ),
             ),
+          const Gap(4),
+          ..._buildBackupSection(context),
         ],
       ),
     );
+  }
+
+  List<Widget> _buildBackupSection(BuildContext context) {
+    final busy = _isBackupBusy || _isRefreshing;
+    return [
+      AppSectionHeader(title: 'Backup', help: 'Backup'),
+      const Gap(12),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppControl(
+              child: Builder(
+                builder: (buttonContext) => AppActionButton(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          final box =
+                              buttonContext.findRenderObject() as RenderBox;
+                          final origin =
+                              box.localToGlobal(Offset.zero) & box.size;
+                          _runBackup(() => _backUp(origin));
+                        },
+                  icon: Icons.upload_file_rounded,
+                  label: 'Back Up',
+                ),
+              ),
+            ),
+            const Gap(12),
+            AppControl(
+              child: AppActionButton(
+                onPressed: busy ? null : () => _runBackup(_restoreBackup),
+                icon: Icons.settings_backup_restore_rounded,
+                label: 'Restore',
+              ),
+            ),
+            if (_backupNote case final note?) ...[
+              const Gap(12),
+              Text(
+                note,
+                style: TextStyle(
+                  color: AppPalette.textSecondary(context),
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ];
   }
 
   Widget _buildAddCoursesCard({
@@ -1274,7 +1475,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                   ],
                 ] else ...[
                   _choiceWrap(
-                    _gradeOptions,
+                    kGradeOptions,
                     selected: draft.grade,
                     onSelected: (value) =>
                         Navigator.of(sheetContext).pop(value),
@@ -1725,7 +1926,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                   _sheetLabel('Expected Grade', textPrimary),
                   const Gap(8),
                   _choiceWrap(
-                    _gradeOptions.take(13),
+                    kGradeOptions.take(13),
                     selected: selectedGrade,
                     onSelected: (value) =>
                         setDialogState(() => selectedGrade = value),
@@ -2033,7 +2234,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         return SheetListView(
           children: [
             _choiceWrap(
-              _gradeOptions,
+              kGradeOptions,
               selected: currentGrade,
               onSelected: (value) => Navigator.of(sheetContext).pop(value),
             ),

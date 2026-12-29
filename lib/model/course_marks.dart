@@ -16,6 +16,26 @@ const List<(String, double)> kGradeCutoffs = <(String, double)>[
   ('F', 0),
 ];
 
+const List<String> kGradeOptions = <String>[
+  'A+',
+  'A',
+  'A-',
+  'B+',
+  'B',
+  'B-',
+  'C+',
+  'C',
+  'C-',
+  'D+',
+  'D',
+  'D-',
+  'F',
+  'P',
+  'S',
+  'W',
+  'I',
+];
+
 const String kBonusPart = 'Bonus';
 
 const double _tolerance = 1e-6;
