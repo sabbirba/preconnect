@@ -819,7 +819,7 @@ Future<T?> showAppSelectDropdown<T>(
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Flexible(
+                                      Expanded(
                                         child: Text(
                                           option.label,
                                           style: TextStyle(

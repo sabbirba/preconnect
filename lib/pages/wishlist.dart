@@ -92,11 +92,11 @@ class _WishlistPageState extends State<WishlistPage> {
         _engine.load(),
         resolvePortfolioId(
           prefs: AppStorage.instance,
-          refreshProfile: () => ProfileService().getProfile(fromFetch: true),
+          refreshProfile: () => ProfileService().fetchProfile(fromGet: true),
         ),
       ).all;
       if (portfolioId == null) {
-        throw Exception('Could not resolve student portfolio profile.');
+        throw Exception('Could not load your profile.');
       }
       _portfolioId = portfolioId;
       _opensAt = await _readOpensAt();

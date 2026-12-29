@@ -235,6 +235,34 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('the marks in a dropdown line up', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppSelectDropdownChip<String>(
+            label: 'Day',
+            selectedValue: '',
+            options: const [
+              AppSelectOption(value: '', label: 'Any Day'),
+              AppSelectOption(value: 'WEDNESDAY', label: 'Wednesday'),
+            ],
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+    final marks = find.byType(PickTick);
+    expect(marks, findsNWidgets(2));
+    expect(
+      tester.getTopRight(marks.first).dx,
+      tester.getTopRight(marks.last).dx,
+    );
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('sheets shrink to short content and keep their size for long', (
     tester,
   ) async {

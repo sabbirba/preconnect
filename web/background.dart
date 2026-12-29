@@ -297,23 +297,17 @@ Future<void> _openOrFocusAppTab() async {
   }
 }
 
-void _safeContextMenuCreate(cm.CreateProperties properties) {
-  try {
-    final chromeObj = _getExtensionApi();
-    if (chromeObj == null) return;
-
-    final contextMenusVal = chromeObj.getProperty('contextMenus'.toJS);
-    if (contextMenusVal.isUndefinedOrNull) return;
-    final contextMenusObj = contextMenusVal as JSObject;
-
-    final createMethodVal = contextMenusObj.getProperty('create'.toJS);
-    if (!createMethodVal.isUndefinedOrNull) {
-      final createMethod = createMethodVal as JSFunction;
-      createMethod.callAsFunction(contextMenusObj, properties.toJS);
-    }
-  } catch (error, stackTrace) {
-    _reportBackgroundError(error, stackTrace);
-  }
+Future<void> _callApi(
+  String area,
+  String method,
+  List<Object> arguments,
+) async {
+  final result = _getExtensionApi()!
+      .getProperty<JSObject>(area.toJS)
+      .callMethodVarArgs<JSAny?>(method.toJS, [
+        for (final argument in arguments) argument.jsify(),
+      ]);
+  if (result.isA<JSPromise>()) await (result as JSPromise).toDart;
 }
 
 Future<void> _configureBrowserSurfaces() async {
@@ -328,101 +322,32 @@ Future<void> _configureBrowserSurfaces() async {
 
   if (!chrome.contextMenus.isAvailable) return;
   await chrome.contextMenus.removeAll();
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuRootId,
-      title: 'PreConnect',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuSidePanelId,
-      parentId: _menuRootId,
-      title: 'Open side panel',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuDashboardId,
-      parentId: _menuRootId,
-      title: 'Custom Schedule',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuProfileId,
-      parentId: _menuRootId,
-      title: 'Profile',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuClassesId,
-      parentId: _menuRootId,
-      title: 'Class Schedule',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuExamsId,
-      parentId: _menuRootId,
-      title: 'Exam Schedule',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuFriendsId,
-      parentId: _menuRootId,
-      title: 'Friend Schedule',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuShareId,
-      parentId: _menuRootId,
-      title: 'Share Schedule',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuScanId,
-      parentId: _menuRootId,
-      title: 'Scan Schedule',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuSeatStatusId,
-      parentId: _menuRootId,
-      title: 'Seat Status',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuAdvisingHelperId,
-      parentId: _menuRootId,
-      title: 'Advising Helper',
-      contexts: [cm.ContextType.action],
-    ),
-  );
-  _safeContextMenuCreate(
-    cm.CreateProperties(
-      id: _menuWishlistId,
-      parentId: _menuRootId,
-      title: 'Wishlist',
-      contexts: [cm.ContextType.action],
-    ),
-  );
+  final items = {
+    _menuRootId: 'PreConnect',
+    _menuSidePanelId: chrome.sidePanel.isAvailable
+        ? 'Open side panel'
+        : 'Open PreConnect',
+    _menuDashboardId: 'Custom Schedule',
+    _menuProfileId: 'Profile',
+    _menuClassesId: 'Class Schedule',
+    _menuExamsId: 'Exam Schedule',
+    _menuFriendsId: 'Friend Schedule',
+    _menuShareId: 'Share Schedule',
+    _menuScanId: 'Scan Schedule',
+    _menuSeatStatusId: 'Seat Status',
+    _menuAdvisingHelperId: 'Advising Helper',
+    _menuWishlistId: 'Wishlist',
+  };
+  for (final MapEntry(key: id, value: title) in items.entries) {
+    await _callApi('contextMenus', 'create', [
+      {
+        'id': id,
+        if (id != _menuRootId) 'parentId': _menuRootId,
+        'title': title,
+        'contexts': ['action'],
+      },
+    ]);
+  }
 }
 
 Future<void> _handleCommand(String command, Tab? tab) async {
@@ -594,10 +519,10 @@ Future<void> _autoClickLogoutIfNeeded(int? tabId, {String? url}) async {
 
 Future<void> _configureAlarms() async {
   if (!chrome.alarms.isAvailable) return;
-  await chrome.alarms.create(
+  await _callApi('alarms', 'create', [
     _extensionAlarmId,
-    alarms.AlarmCreateInfo(periodInMinutes: 5),
-  );
+    {'periodInMinutes': 5},
+  ]);
 }
 
 Future<void> _refreshBadgeAndNotifyIfNeeded() async {
@@ -610,7 +535,6 @@ Future<void> _refreshBadgeAndNotifyIfNeeded() async {
 }
 
 Future<void> _showBadge(int count) async {
-  final button = _getExtensionApi()!.getProperty('action'.toJS) as JSObject;
   final unread = count > 0;
   final calls = {
     if (unread)
@@ -631,7 +555,7 @@ Future<void> _showBadge(int count) async {
     },
   };
   for (final MapEntry(key: method, value: details) in calls.entries) {
-    await button.callMethod<JSPromise>(method.toJS, details.jsify()).toDart;
+    await _callApi('action', method, [details]);
   }
 }
 

@@ -26,7 +26,7 @@ bool isMissingAdvisingPhaseResponse(ApiException error) {
 String advisingErrorMessage(Object error) {
   if (error is TimeoutException) return 'Connect request timed out';
   if (error is StateError) return error.message;
-  final message = '$error';
+  final message = '$error'.replaceFirst('Exception: ', '');
   if (message.contains('Failed to fetch') ||
       message.contains('ClientException') ||
       message.contains('SocketException') ||

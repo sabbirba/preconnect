@@ -6,6 +6,8 @@ Entries are written for students, not developers — plain language, no commit h
 ## [Unreleased]
 
 - Browser extensions and web app: opens about twice as fast, with no loading screen first. In dark mode it stays dark.
+- Safari: right-click the PreConnect icon to open a screen directly.
+- Wishlist and Advising Helper open even before your profile has loaded.
 
 ## [2.2.3] — 2026-12-29
 
