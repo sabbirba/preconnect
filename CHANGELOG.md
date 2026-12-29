@@ -5,6 +5,8 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+- CGPA Calculator: back up your marks, grades and plans to a file, and restore them on a new phone or after signing out. Find Backup at the bottom of the page.
+
 ## [2.2.5] — 2026-12-30
 
 - Lost & Found: report a fake or rude post with the flag next to Message. A post reported by three students is hidden.

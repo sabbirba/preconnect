@@ -202,26 +202,6 @@ class _GradeGuideRow {
   final String comment;
 }
 
-const List<String> _gradeOptions = <String>[
-  'A+',
-  'A',
-  'A-',
-  'B+',
-  'B',
-  'B-',
-  'C+',
-  'C',
-  'C-',
-  'D+',
-  'D',
-  'D-',
-  'F',
-  'P',
-  'S',
-  'W',
-  'I',
-];
-
 const List<_GradeGuideRow> _gradeGuideRows = <_GradeGuideRow>[
   _GradeGuideRow(grade: 'A+', point: '4.0', comment: 'Exceptional'),
   _GradeGuideRow(grade: 'A', point: '4.0', comment: 'Excellent'),
@@ -401,13 +381,13 @@ Widget _buildGradeGuideLegend(BuildContext context) {
 
 String _normalizeGrade(String raw) {
   final grade = raw.trim().toUpperCase();
-  if (_gradeOptions.contains(grade)) return grade;
+  if (kGradeOptions.contains(grade)) return grade;
   return 'A';
 }
 
 String _normalizeImportedGrade(String raw) {
   final grade = raw.trim().toUpperCase();
-  if (_gradeOptions.contains(grade)) return grade;
+  if (kGradeOptions.contains(grade)) return grade;
   return grade;
 }
 
