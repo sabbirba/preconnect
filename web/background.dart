@@ -19,6 +19,7 @@ import 'package:web/web.dart' show Headers, RequestInit, Response, console;
 import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/tools/app_logout.dart';
 import 'package:preconnect/tools/extension_config.dart';
+import 'package:preconnect/tools/html_text.dart';
 import 'package:preconnect/tools/notification_text.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/session_sync.dart';
@@ -1446,8 +1447,11 @@ Future<void> _handleGcmMessage(OnMessageMessage event) async {
     ]);
   }
 
-  String cleanText(String input) =>
-      stripNotificationCategory(input, categories: [category]);
+  final isHtml = !isUserWrittenNotification(data['type']);
+  String cleanText(String input) => stripNotificationCategory(
+    isHtml ? htmlToPlainText(input) : input,
+    categories: [category],
+  );
 
   body = cleanText(body);
   final cleanedTitle = cleanText(title);

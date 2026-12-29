@@ -102,7 +102,7 @@ class AppSelectChip extends StatelessWidget {
   }
 }
 
-class AppSegments<T> extends StatelessWidget {
+class AppSegments<T> extends StatefulWidget {
   const AppSegments({
     super.key,
     required this.options,
@@ -114,104 +114,207 @@ class AppSegments<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onSelected;
 
+  @override
+  State<AppSegments<T>> createState() => _AppSegmentsState<T>();
+}
+
+class _AppSegmentsState<T> extends State<AppSegments<T>> {
   static const double _height = 44;
+  static const double _inset = 3;
+  static const Duration _slide = Duration(milliseconds: 220);
+
+  final _scroll = ScrollController();
+  List<double> _widths = const [];
+
+  int get _index =>
+      widget.options.indexWhere((option) => option.$1 == widget.selected);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  }
+
+  @override
+  void didUpdateWidget(AppSegments<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  double _left(int index) =>
+      _widths.take(index).fold(0, (sum, width) => sum + width);
+
+  void _reveal() {
+    final index = _index;
+    if (!mounted || index < 0 || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    if (position.maxScrollExtent <= 0) return;
+    final target =
+        _left(index) + (_widths[index] - position.viewportDimension) / 2;
+    _scroll.animateTo(
+      target.clamp(0, position.maxScrollExtent),
+      duration: _slide,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _pick(Offset position) {
+    var slot = 0;
+    while (slot < _widths.length - 1 && position.dx >= _left(slot + 1)) {
+      slot++;
+    }
+    if (slot != _index) widget.onSelected(widget.options[slot].$1);
+  }
+
+  TextStyle _style(BuildContext context, {required bool selected}) => TextStyle(
+    fontSize: 13,
+    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+    color: AppPalette.textPrimary(context),
+  );
+
+  List<double> _slotWidths(BuildContext context, double available) {
+    final style = DefaultTextStyle.of(
+      context,
+    ).style.merge(_style(context, selected: true));
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    );
+    final labels = <double>[];
+    for (final (_, label) in widget.options) {
+      painter
+        ..text = TextSpan(text: label, style: style)
+        ..layout();
+      labels.add(painter.width.ceilToDouble());
+    }
+    painter.dispose();
+    final equal = available / labels.length;
+    if (labels.every((width) => width + 12 <= equal)) {
+      return List.filled(labels.length, equal);
+    }
+    final needed = labels.fold<double>(0, (sum, width) => sum + width + 24);
+    var padding = 24.0;
+    if (needed <= available) {
+      padding += (available - needed) / labels.length;
+    } else {
+      while (padding < 48 && !_cutsLabel(labels, padding, available)) {
+        padding++;
+      }
+    }
+    return [for (final width in labels) width + padding];
+  }
+
+  static bool _cutsLabel(List<double> labels, double padding, double end) {
+    var left = padding / 2;
+    for (final width in labels) {
+      if (left + width > end) return end - left >= 12 && end - left < width - 6;
+      left += width + padding;
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final count = options.length;
-    final index = options.indexWhere((option) => option.$1 == selected);
+    final index = _index;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(_height / 2);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        void pick(Offset position) {
-          final slot = (position.dx / constraints.maxWidth * count)
-              .floor()
-              .clamp(0, count - 1);
-          if (slot != index) onSelected(options[slot].$1);
-        }
-
-        return MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.25,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) => pick(details.localPosition),
-            onHorizontalDragEnd: (details) => pick(details.localPosition),
-            child: Container(
-              height: _height,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: AppGlass.overlay(context),
-                borderRadius: radius,
-              ),
-              child: Stack(
-                children: [
-                  if (index >= 0)
-                    AnimatedAlign(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment(
-                        count == 1 ? 0 : index / (count - 1) * 2 - 1,
-                        0,
-                      ),
-                      child: FractionallySizedBox(
-                        widthFactor: 1 / count,
-                        heightFactor: 1,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: dark
-                                ? const Color(0xFF636366)
-                                : Colors.white,
-                            borderRadius: radius,
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x1F000000),
-                                blurRadius: 8,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.25,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final available = constraints.maxWidth - _inset * 2;
+          _widths = _slotWidths(context, available);
+          final total = _left(_widths.length);
+          final scrolls = total > available + 0.5;
+          return Container(
+            height: _height,
+            padding: const EdgeInsets.all(_inset),
+            clipBehavior: scrolls ? Clip.antiAlias : Clip.none,
+            decoration: BoxDecoration(
+              color: AppGlass.overlay(context),
+              borderRadius: radius,
+            ),
+            child: SingleChildScrollView(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              physics: scrolls ? null : const NeverScrollableScrollPhysics(),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) => _pick(details.localPosition),
+                onHorizontalDragEnd: scrolls
+                    ? null
+                    : (details) => _pick(details.localPosition),
+                child: SizedBox(
+                  width: total,
+                  child: Stack(
+                    children: [
+                      if (index >= 0)
+                        AnimatedPositioned(
+                          duration: _slide,
+                          curve: Curves.easeOutCubic,
+                          top: 0,
+                          bottom: 0,
+                          left: _left(index),
+                          width: _widths[index],
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: dark
+                                  ? const Color(0xFF636366)
+                                  : Colors.white,
+                              borderRadius: radius,
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x1F000000),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  Row(
-                    children: [
-                      for (final (value, label) in options)
-                        Expanded(
-                          child: Semantics(
-                            button: true,
-                            selected: value == selected,
-                            onTap: () => onSelected(value),
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
+                      Row(
+                        children: [
+                          for (final (slot, (value, label))
+                              in widget.options.indexed)
+                            SizedBox(
+                              width: _widths[slot],
+                              child: Semantics(
+                                button: true,
+                                selected: slot == index,
+                                onTap: () => widget.onSelected(value),
+                                child: Center(
                                   child: Text(
                                     label,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: value == selected
-                                          ? FontWeight.w700
-                                          : FontWeight.w600,
-                                      color: AppPalette.textPrimary(context),
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: _style(
+                                      context,
+                                      selected: slot == index,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
+                        ],
+                      ),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

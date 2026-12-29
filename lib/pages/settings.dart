@@ -38,6 +38,7 @@ class _SettingsPageState extends State<SettingsPage>
   bool _showDecorations = true;
   bool _showCampusMapContacts = true;
   bool _showNotificationsIcon = true;
+  bool _showAnnouncements = true;
   bool _showFundingSection = true;
   bool _appLockEnabled = false;
   bool _quietModeEnabled = false;
@@ -81,6 +82,7 @@ class _SettingsPageState extends State<SettingsPage>
         _showDecorations = visibility.showDecorations;
         _showCampusMapContacts = visibility.showCampusMapContacts;
         _showNotificationsIcon = visibility.showNotificationsIcon;
+        _showAnnouncements = visibility.showAnnouncements;
         _showExamCountdownCard = visibility.showExamCountdownCard;
         _showTodaySchedule = visibility.showTodaySchedule;
         _showFundingSection = visibility.showFundingSection;
@@ -324,6 +326,18 @@ class _SettingsPageState extends State<SettingsPage>
                     value: val,
                     applyLocal: () => _showNotificationsIcon = val,
                     persist: HomeCardPreferences.setShowNotificationsIcon,
+                  ),
+                ),
+                divider,
+                _ToggleRow(
+                  title: 'Announcements',
+                  subtitle: 'Show announcements and Connect alerts',
+                  value: _showAnnouncements,
+                  onChanged: (val) => _setVisibility(
+                    label: 'Announcements',
+                    value: val,
+                    applyLocal: () => _showAnnouncements = val,
+                    persist: HomeCardPreferences.setShowAnnouncements,
                   ),
                 ),
                 divider,

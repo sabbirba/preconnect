@@ -37,6 +37,7 @@ import 'package:preconnect/pages/wishlist.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/tools/native_shell.dart';
+import 'package:preconnect/pages/home_sections/announcement_slider.dart';
 import 'package:preconnect/pages/home_sections/exam_countdown.dart';
 import 'package:preconnect/pages/home_sections/student_overview.dart';
 import 'package:preconnect/features/schedule/application/today_widget.dart';
@@ -705,6 +706,7 @@ class _HomeData {
         'showDecorations': cardVisibility.showDecorations,
         'showCampusMapContacts': cardVisibility.showCampusMapContacts,
         'showNotificationsIcon': cardVisibility.showNotificationsIcon,
+        'showAnnouncements': cardVisibility.showAnnouncements,
         'showFundingSection': cardVisibility.showFundingSection,
       },
       'sections': scheduleJson,
@@ -777,6 +779,7 @@ class _HomeData {
                 visibilityJson['showCampusMapContacts'] == true,
             showNotificationsIcon:
                 visibilityJson['showNotificationsIcon'] == true,
+            showAnnouncements: visibilityJson['showAnnouncements'] != false,
             showFundingSection: visibilityJson['showFundingSection'] == true,
           )
         : HomeCardPreferences.defaults;

@@ -4,6 +4,7 @@ import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/tools/app_storage.dart';
 
+import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/notification.dart';
 import 'package:preconnect/pages/notifications_sections/detail_panels.dart';
@@ -11,7 +12,24 @@ import 'package:preconnect/pages/notifications_sections/list_widgets.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/preload_cache.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
-import 'package:preconnect/pages/notifications_sections/text_formatter.dart';
+
+enum _Tab {
+  all('All'),
+  announcements('Announcements'),
+  connect('Connect'),
+  news('News');
+
+  const _Tab(this.label);
+
+  final String label;
+
+  bool includes(NotificationListItem item) => switch (this) {
+    all => true,
+    announcements => item.module == NotificationService.announcementSource,
+    connect => item.connectItem != null,
+    news => item.module == NotificationService.newsSource,
+  };
+}
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -19,6 +37,34 @@ class NotificationsPage extends StatefulWidget {
   static Future<NotificationsViewData> preloadData({
     bool forceRefresh = false,
   }) => _NotificationsPageState.preloadData(forceRefresh: forceRefresh);
+
+  static NotificationsViewData? cachedData() =>
+      _NotificationsPageState.cache.value ??
+      _NotificationsPageState._loadCachedDataSync();
+
+  static Future<NotificationsViewData> latestData({
+    bool forceRefresh = false,
+  }) async => _NotificationsPageState.cache.value =
+      await _NotificationsPageState._loadDataStatic(forceRefresh: forceRefresh);
+
+  static Future<void> openItem(
+    BuildContext context,
+    NotificationListItem item,
+  ) async {
+    final connect = item.connectItem;
+    await showAppBottomSheet<void>(
+      context,
+      title: item.title.trim().isEmpty ? 'Notification' : item.title.trim(),
+      initialChildSize: 0.80,
+      builder: (context, textPrimary, textSecondary) => connect == null
+          ? FeedDetailPanel(item: item)
+          : ConnectNotificationDetailPanel(notificationId: connect.id),
+    );
+    await (connect == null
+        ? NotificationService().markFeedSeen(item.id)
+        : NotificationService().markConnectSeen(connect.id));
+    RefreshBus.instance.notify(reason: 'notifications');
+  }
 
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
@@ -33,8 +79,7 @@ class _NotificationsPageState extends State<NotificationsPage>
   late Future<NotificationsViewData> _future;
   NotificationsViewData? _lastData;
   int _visibleItemCount = kShowMoreStep;
-  NotificationsViewData? _combinedItemsForData;
-  List<NotificationListItem>? _combinedItemsCache;
+  _Tab _tab = _Tab.all;
 
   static NotificationsViewData? _loadCachedDataSync() {
     try {
@@ -88,7 +133,7 @@ class _NotificationsPageState extends State<NotificationsPage>
   @override
   void initState() {
     super.initState();
-    final localCached = cache.value ?? _loadCachedDataSync();
+    final localCached = NotificationsPage.cachedData();
     if (localCached != null) {
       cache.value = localCached;
       _lastData = localCached;
@@ -115,7 +160,14 @@ class _NotificationsPageState extends State<NotificationsPage>
         isRefreshingFrom('refresh') ||
         isRefreshingFrom('cache_cleared')) {
       unawaited(_refresh(keepPaging: true));
+    } else if (isRefreshingFrom('notifications')) {
+      unawaited(_showLatest());
     }
+  }
+
+  Future<void> _showLatest() async {
+    final data = await NotificationsPage.latestData();
+    if (mounted) setState(() => _lastData = data);
   }
 
   Future<NotificationsViewData> _startWithCache() async {
@@ -186,22 +238,15 @@ class _NotificationsPageState extends State<NotificationsPage>
     });
   }
 
-  Future<NotificationsViewData> _loadData({bool forceRefresh = false}) async {
-    return _loadDataStatic(forceRefresh: forceRefresh);
-  }
-
   Future<void> _refresh({bool keepPaging = false}) async {
-    final next = _loadData(forceRefresh: true);
+    final next = NotificationsPage.latestData(forceRefresh: true);
     setState(() {
       _future = next;
       if (!keepPaging) _visibleItemCount = kShowMoreStep;
     });
     final refreshed = await next;
     if (!mounted) return;
-    setState(() {
-      _lastData = refreshed;
-      cache.value = refreshed;
-    });
+    setState(() => _lastData = refreshed);
     RefreshBus.instance.notify(reason: 'notifications');
   }
 
@@ -221,95 +266,11 @@ class _NotificationsPageState extends State<NotificationsPage>
       seenFeedIds: {...currentData.seenFeedIds, ...feedIds},
     );
 
-    final refreshedFuture = _loadData(forceRefresh: true);
+    cache.value = optimisticData;
     if (!mounted) return;
-    setState(() {
-      _lastData = optimisticData;
-      _future = refreshedFuture;
-      cache.value = optimisticData;
-    });
-
-    unawaited(
-      refreshedFuture.then((value) {
-        if (!mounted) return;
-        setState(() {
-          _lastData = value;
-        });
-      }),
-    );
+    setState(() => _lastData = optimisticData);
 
     RefreshBus.instance.notify(reason: 'notifications');
-  }
-
-  Future<void> _openConnectNotification(RecentConnectNotification item) async {
-    if (!mounted) return;
-    await showAppBottomSheet<void>(
-      context,
-      title: item.title.trim().isEmpty ? 'Notification' : item.title.trim(),
-      initialChildSize: 0.80,
-      builder: (context, textPrimary, textSecondary) =>
-          ConnectNotificationDetailPanel(notificationId: item.id),
-    );
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final currentData = _lastData ?? await _future;
-      if (!mounted) return;
-      final updatedConnect = currentData.connect?.copyWith(
-        items: currentData.connect?.items
-            .map(
-              (entry) => entry.id == item.id && !entry.seen
-                  ? RecentConnectNotification(
-                      id: entry.id,
-                      title: entry.title,
-                      module: entry.module,
-                      link: entry.link,
-                      createdOn: entry.createdOn,
-                      expireAt: entry.expireAt,
-                      seen: true,
-                    )
-                  : entry,
-            )
-            .toList(),
-      );
-      setState(() {
-        _lastData = NotificationsViewData(
-          connect: updatedConnect ?? currentData.connect,
-          feed: currentData.feed,
-          seenFeedIds: currentData.seenFeedIds,
-        );
-        cache.value = _lastData;
-      });
-      RefreshBus.instance.notify(reason: 'notifications');
-    });
-  }
-
-  Future<void> _openFeedNotification(NotificationListItem item) async {
-    if (!mounted) return;
-    await showAppBottomSheet<void>(
-      context,
-      title: item.title.trim().isEmpty ? 'Notification' : item.title.trim(),
-      initialChildSize: 0.80,
-      builder: (context, textPrimary, textSecondary) =>
-          FeedDetailPanel(item: item),
-    );
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      await NotificationService().markFeedSeen(item.id);
-      if (!mounted) return;
-      setState(() {
-        final current = _lastData;
-        if (current == null) return;
-        _lastData = NotificationsViewData(
-          connect: current.connect,
-          feed: current.feed,
-          seenFeedIds: {...current.seenFeedIds, item.id},
-        );
-        cache.value = _lastData;
-      });
-      RefreshBus.instance.notify(reason: 'notifications');
-    });
   }
 
   @override
@@ -322,7 +283,7 @@ class _NotificationsPageState extends State<NotificationsPage>
         HeaderActionButton(
           icon: Icons.done_all_rounded,
           tooltip: 'Mark All as Read',
-          onTap: _combinedItemsFor(_lastData).any((item) => !item.seen)
+          onTap: (_lastData?.items ?? const []).any((item) => !item.seen)
               ? _markAllSeen
               : null,
         ),
@@ -346,7 +307,7 @@ class _NotificationsPageState extends State<NotificationsPage>
               topSpacing: 180,
             );
           }
-          final items = _combinedItemsFor(data);
+          final items = data?.items ?? const <NotificationListItem>[];
           if (items.isEmpty) {
             return buildRefreshEmptyState(
               onRefresh: _refresh,
@@ -355,8 +316,9 @@ class _NotificationsPageState extends State<NotificationsPage>
             );
           }
 
-          final visibleCount = math.min(_visibleItemCount, items.length);
-          final visibleItems = items.take(visibleCount).toList(growable: false);
+          final tabItems = items.where(_tab.includes).toList(growable: false);
+          final visibleCount = math.min(_visibleItemCount, tabItems.length);
+          final visibleItems = tabItems.take(visibleCount);
           final groupedItems = _groupItemsByDate(visibleItems);
           final showBackToTop = _visibleItemCount > kShowMoreStep;
 
@@ -367,6 +329,20 @@ class _NotificationsPageState extends State<NotificationsPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                AppSegments(
+                  options: [for (final tab in _Tab.values) (tab, tab.label)],
+                  selected: _tab,
+                  onSelected: (tab) => setState(() {
+                    _tab = tab;
+                    _visibleItemCount = kShowMoreStep;
+                  }),
+                ),
+                const Gap(16),
+                if (tabItems.isEmpty)
+                  const AppEmptyState(
+                    icon: Icons.notifications_none_rounded,
+                    message: 'No recent notifications found.',
+                  ),
                 ...groupedItems.entries.map(
                   (entry) => NotificationDaySection(
                     label: formatRelativeDayLabel(
@@ -380,13 +356,8 @@ class _NotificationsPageState extends State<NotificationsPage>
                         .map(
                           (item) => NotificationCardItem(
                             item: item,
-                            onTap: () {
-                              if (item.connectItem != null) {
-                                _openConnectNotification(item.connectItem!);
-                                return;
-                              }
-                              _openFeedNotification(item);
-                            },
+                            onTap: () =>
+                                NotificationsPage.openItem(context, item),
                           ),
                         )
                         .toList(growable: false),
@@ -394,7 +365,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                 ),
                 buildStepButtons(
                   shown: visibleCount,
-                  total: items.length,
+                  total: tabItems.length,
                   initial: kShowMoreStep,
                   onChanged: (count) =>
                       setState(() => _visibleItemCount = count),
@@ -409,70 +380,8 @@ class _NotificationsPageState extends State<NotificationsPage>
     );
   }
 
-  List<NotificationListItem> _combinedItemsFor(NotificationsViewData? data) {
-    final cached = _combinedItemsCache;
-    if (cached != null && identical(_combinedItemsForData, data)) {
-      return cached;
-    }
-    final connectItems =
-        data?.connect?.items ?? const <RecentConnectNotification>[];
-    final feedItems = data?.feed ?? const <FeedItem>[];
-    final seenFeedIds = data?.seenFeedIds ?? const <String>{};
-    final items = _buildCombinedItems(connectItems, feedItems, seenFeedIds);
-    _combinedItemsForData = data;
-    _combinedItemsCache = items;
-    return items;
-  }
-
-  List<NotificationListItem> _buildCombinedItems(
-    List<RecentConnectNotification> connect,
-    List<FeedItem> feed,
-    Set<String> seenFeedIds,
-  ) {
-    final output = <NotificationListItem>[
-      ...connect.map(
-        (item) => NotificationListItem(
-          id: 'connect_${item.id}',
-          title: item.title,
-          module: notificationModuleLabel(item.module),
-          createdOn: item.createdOn,
-          connectItem: item,
-          details: '',
-          url: item.link,
-          imageUrl: null,
-          imageUrls: const <String>[],
-          seen: item.seen,
-        ),
-      ),
-      ...feed.map(
-        (item) => NotificationListItem(
-          id: item.id,
-          title: item.title,
-          module: item.source,
-          createdOn: item.publishedAt,
-          details: item.message,
-          url: item.url,
-          imageUrl: item.imageUrl,
-          imageUrls: item.imageUrls,
-          seen: seenFeedIds.contains(item.id),
-        ),
-      ),
-    ];
-    output.sort((a, b) {
-      final aDate = a.createdOn;
-      final bDate = b.createdOn;
-      if (aDate == null && bDate == null) return a.title.compareTo(b.title);
-      if (aDate == null) return 1;
-      if (bDate == null) return -1;
-      final dateCmp = bDate.compareTo(aDate);
-      if (dateCmp != 0) return dateCmp;
-      return a.title.compareTo(b.title);
-    });
-    return output;
-  }
-
   Map<(DateTime, String), List<NotificationListItem>> _groupItemsByDate(
-    List<NotificationListItem> items,
+    Iterable<NotificationListItem> items,
   ) {
     final grouped = <(DateTime, String), List<NotificationListItem>>{};
     for (final item in items) {

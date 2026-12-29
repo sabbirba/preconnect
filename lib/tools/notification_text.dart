@@ -35,10 +35,9 @@ String stripNotificationCategory(
   };
   for (final category in candidates) {
     if (text.toLowerCase() == category) return '';
+    final name = RegExp.escape(category);
     final pattern = RegExp(
-      r'^\s*(\[|\()?\s*' +
-          RegExp.escape(category) +
-          r'\s*(\]|\))?\s*[:\-–|•]?\s*',
+      '^(?:[\\[(]\\s*$name\\s*[\\])](?:\\s*[:|•–-])?|$name(?:\\s*[:|•]|\\s+[–-]\\s))',
       caseSensitive: false,
     );
     text = text.replaceFirst(pattern, '').trim();

@@ -409,6 +409,7 @@ class HomeCardPreferences {
   static const String showCampusMapContactsKey =
       'home_show_campus_map_contacts';
   static const String showNotificationsIconKey = 'home_show_notifications_icon';
+  static const String showAnnouncementsKey = 'home_show_announcements';
   static const String showFundingSectionKey = 'home_show_funding_section';
 
   static const HomeCardVisibility defaults = HomeCardVisibility(
@@ -419,6 +420,7 @@ class HomeCardPreferences {
     showTodaySchedule: true,
     showCampusMapContacts: true,
     showNotificationsIcon: true,
+    showAnnouncements: true,
     showFundingSection: true,
   );
 
@@ -453,6 +455,8 @@ class HomeCardPreferences {
             AppStorage.instance.getBoolSync(showTodayScheduleKey) ?? true,
         showCampusMapContacts: showCampusMapContacts,
         showNotificationsIcon: showNotificationsIcon,
+        showAnnouncements:
+            AppStorage.instance.getBoolSync(showAnnouncementsKey) ?? true,
         showFundingSection:
             AppStorage.instance.getBoolSync(showFundingSectionKey) ?? true,
       );
@@ -490,6 +494,10 @@ class HomeCardPreferences {
     return AppStorage.instance.setBool(showNotificationsIconKey, value);
   }
 
+  static Future<void> setShowAnnouncements(bool value) {
+    return AppStorage.instance.setBool(showAnnouncementsKey, value);
+  }
+
   static Future<void> setShowFundingSection(bool value) {
     return AppStorage.instance.setBool(showFundingSectionKey, value);
   }
@@ -504,6 +512,7 @@ class HomeCardVisibility {
     required this.showTodaySchedule,
     required this.showCampusMapContacts,
     required this.showNotificationsIcon,
+    required this.showAnnouncements,
     required this.showFundingSection,
   });
 
@@ -514,6 +523,7 @@ class HomeCardVisibility {
   final bool showTodaySchedule;
   final bool showCampusMapContacts;
   final bool showNotificationsIcon;
+  final bool showAnnouncements;
   final bool showFundingSection;
 }
 

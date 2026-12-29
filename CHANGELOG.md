@@ -5,10 +5,18 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+## [2.2.2] — 2026-12-29
+
+- Notifications: announcements now show real tables, like the registration schedule. Swipe sideways to see every column. Lists, bold text, pictures and links look right too, and files open by name. New tabs show All, Announcements, Connect or News.
+- Home: swipe through the 10 latest announcements and Connect alerts. Hide them anytime in Settings.
+- News: photos show again and load fast.
+- Campus Wi-Fi on iPhone: it now finds the Student-WiFi login page by itself even when the network blocks Google check sites, so one tap signs you in.
+- Printer: PDFs with small or large pages, like journal articles, now fill the whole A4 page. Before, they could print on only half of it.
+- iPhone: fixed a crash when the Today widget refreshed in the background, so the widget stays up to date.
+
 ## [2.2.1] — 2026-12-17
 
 - Seat Status: see what changed in a section. Class and lab times, exams, rooms, faculty and total seats now show the old and new values, and sorting by latest puts these sections on top. Update times are now always the real ones.
-- Printer: PDFs with small or large pages, like journal articles, now fill the whole A4 page. Before, they could print on only half of it.
 - Safari: PreConnect now works as a Safari extension on Mac and opens from the toolbar as a popup.
 - ID Card: tap the number on the back to edit all of it, group and card too. It changes by itself when you change your student ID, and 10-digit student IDs now work.
 - Design: less empty space at the bottom of every page, so more fits on your screen.

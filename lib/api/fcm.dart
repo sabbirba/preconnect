@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/app_paths.dart';
 import 'package:preconnect/tools/app_log.dart';
+import 'package:preconnect/tools/html_text.dart';
 import 'package:preconnect/tools/notification_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -204,10 +205,15 @@ class FCMService {
           .toString()
           .trim();
 
-  static String _firstClean(List<Object?> values, String category) {
+  static String _firstClean(
+    List<Object?> values,
+    String category, {
+    required bool isHtml,
+  }) {
     for (final value in values) {
+      final text = '${value ?? ''}'.trim();
       final cleaned = cleanNotificationDescription(
-        '${value ?? ''}'.trim(),
+        isHtml ? htmlToPlainText(text) : text,
         category: category,
       );
       if (cleaned.isNotEmpty) return cleaned;
@@ -215,21 +221,27 @@ class FCMService {
     return '';
   }
 
-  static (String, String) _resolveNotificationTitleAndBody(
+  @visibleForTesting
+  static (String, String) resolveNotificationTitleAndBody(
     Map<String, dynamic> data,
   ) {
     final category = _notificationCategory(data);
-    final title = _firstClean([data['title']], category);
-    final body = _firstClean([
-      data['description'],
-      data['details'],
-      data['content'],
-      data['text'],
-      data['body'],
-      data['message'],
-      data['alert'],
-      data['headline'],
-    ], category);
+    final isHtml = !isUserWrittenNotification(data['type']);
+    final title = _firstClean([data['title']], category, isHtml: isHtml);
+    final body = _firstClean(
+      [
+        data['description'],
+        data['details'],
+        data['content'],
+        data['text'],
+        data['body'],
+        data['message'],
+        data['alert'],
+        data['headline'],
+      ],
+      category,
+      isHtml: isHtml,
+    );
     return (title, body);
   }
 
@@ -244,7 +256,7 @@ class FCMService {
     if (!isChat) RefreshBus.instance.notify(reason: 'push_notification');
     final isChatForActiveRoom =
         isChat && ChatService.instance.isViewing('${data['roomId'] ?? ''}');
-    final (title, body) = _resolveNotificationTitleAndBody(data);
+    final (title, body) = resolveNotificationTitleAndBody(data);
     final visible =
         !isChatForActiveRoom && (title.isNotEmpty || body.isNotEmpty);
     final systemShows =

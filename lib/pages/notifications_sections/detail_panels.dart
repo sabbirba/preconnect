@@ -1,60 +1,31 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/api/notification.dart';
+import 'package:preconnect/pages/notifications_sections/body_blocks.dart';
+import 'package:preconnect/pages/notifications_sections/body_parser.dart';
+import 'package:preconnect/pages/notifications_sections/body_view.dart';
 import 'package:preconnect/pages/notifications_sections/list_widgets.dart';
-import 'package:preconnect/pages/notifications_sections/text_formatter.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 
 class FeedDetailPanel extends StatelessWidget {
-  FeedDetailPanel({super.key, required this.item})
-    : _parts = splitNotificationBodyParts(
-        cleanNotificationBodyText(item.details, title: item.title),
-      ),
-      _imageUrls = _resolveImageUrls(item);
+  const FeedDetailPanel({super.key, required this.item});
 
   final NotificationListItem item;
-  final NotificationBodyParts _parts;
-  final List<String> _imageUrls;
-
-  static List<String> _resolveImageUrls(NotificationListItem item) {
-    if (item.imageUrls.isNotEmpty) return item.imageUrls;
-    final fallback = (item.imageUrl ?? '').trim();
-    if (fallback.isEmpty) return const <String>[];
-    return <String>[fallback];
-  }
 
   @override
   Widget build(BuildContext context) {
-    final dragController = bottomSheetScrollController(context);
-    return ListView(
-      controller: dragController,
-      physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
-      children: [
-        ..._detailBody(
-          context,
-          _parts,
-          media: [
-            if (_imageUrls.isNotEmpty) ...[
-              const Gap(12),
-              ImageCarousel(imageUrls: _imageUrls, borderRadius: 14),
-            ],
-          ],
-        ),
-        if ((item.url ?? '').trim().isNotEmpty) ...[
-          const Gap(16),
-          SizedBox(
-            width: double.infinity,
-            child: AppActionButton(
-              onPressed: () async {
-                await openExternalUrl(item.url!);
-              },
+    final url = (item.url ?? '').trim();
+    return _DetailList(
+      title: item.title,
+      details: item.details,
+      imageUrls: item.imageUrls,
+      footer: url.isEmpty
+          ? null
+          : AppActionButton(
+              onPressed: () => openExternalUrl(url),
               icon: Icons.open_in_new,
               label: 'Open Source',
             ),
-          ),
-        ],
-      ],
     );
   }
 }
@@ -74,121 +45,85 @@ class ConnectNotificationDetailPanel extends StatefulWidget {
 
 class _ConnectNotificationDetailPanelState
     extends State<ConnectNotificationDetailPanel> {
-  late final Future<ConnectNotificationDetail> _future;
-  NotificationBodyParts? _cachedParts;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = NotificationService().fetchNotificationDetail(
-      widget.notificationId,
-    );
-  }
+  late final Future<ConnectNotificationDetail> _future = NotificationService()
+      .fetchNotificationDetail(widget.notificationId);
 
   @override
   Widget build(BuildContext context) {
-    final dragController = bottomSheetScrollController(context);
     return FutureBuilder<ConnectNotificationDetail>(
       future: _future,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox.shrink();
-        }
-
-        if (snapshot.hasError || !snapshot.hasData) {
-          return ListView(
-            controller: dragController,
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                'Could not load notification details.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppPalette.textPrimary(context),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Gap(12),
-              Text(
-                'Pull to refresh the list and try again.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppPalette.textSecondary(context),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+        final detail = snapshot.data;
+        if (detail != null) {
+          return _DetailList(
+            title: detail.title,
+            details: detail.details,
+            keepLines: true,
           );
         }
-
-        final detail = snapshot.data!;
-        final parts = _cachedParts ??= splitNotificationBodyParts(
-          cleanNotificationBodyText(detail.details, title: detail.title),
-        );
         return ListView(
-          controller: dragController,
+          controller: bottomSheetScrollController(context),
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
-          children: [..._detailBody(context, parts)],
+          children: [
+            snapshot.hasError
+                ? const AppEmptyState(
+                    message: 'Could not load notification details.',
+                  )
+                : const AppLoading(),
+          ],
         );
       },
     );
   }
 }
 
-List<Widget> _detailBody(
-  BuildContext context,
-  NotificationBodyParts parts, {
-  List<Widget> media = const [],
-}) {
-  return [
-    ...media,
-    const Gap(16),
-    Text(
-      parts.body.isEmpty ? 'No additional details were provided.' : parts.body,
-      style: TextStyle(
-        color: AppPalette.textPrimary(context),
-        fontSize: 15,
-        height: 1.5,
-        fontWeight: FontWeight.w500,
-      ),
+class _DetailList extends StatefulWidget {
+  const _DetailList({
+    required this.title,
+    required this.details,
+    this.imageUrls = const <String>[],
+    this.keepLines = false,
+    this.footer,
+  });
+
+  final String title;
+  final String details;
+  final List<String> imageUrls;
+  final bool keepLines;
+  final Widget? footer;
+
+  @override
+  State<_DetailList> createState() => _DetailListState();
+}
+
+class _DetailListState extends State<_DetailList> {
+  late final _blocks = [
+    if (widget.imageUrls.length == 1) ImageBlock(widget.imageUrls.single),
+    ...parseNotificationBody(
+      widget.details,
+      title: widget.title,
+      keepLines: widget.keepLines,
     ),
-    if (parts.links.isNotEmpty) ...[
-      const Gap(16),
-      Text(
-        'Source links:',
-        style: TextStyle(
-          color: AppPalette.textPrimary(context),
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      const Gap(8),
-      for (final link in parts.links)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: InkWell(
-              onTap: () => openExternalUrl(link),
-              borderRadius: BorderRadius.circular(6),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text(
-                  displayLinkLabel(link),
-                  style: const TextStyle(
-                    color: AppPalette.primary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-    ],
   ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      controller: bottomSheetScrollController(context),
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
+      children: [
+        if (widget.imageUrls.length > 1)
+          ImageCarousel(
+            imageUrls: widget.imageUrls,
+            margin: const EdgeInsets.only(bottom: 16),
+          ),
+        if (_blocks.isNotEmpty)
+          NotificationBodyView(blocks: _blocks)
+        else if (widget.imageUrls.isEmpty)
+          const AppEmptyState(message: 'No additional details were provided.'),
+        if (widget.footer case final footer?) ...[const Gap(16), footer],
+      ],
+    );
+  }
 }

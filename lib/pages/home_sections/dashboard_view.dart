@@ -353,6 +353,7 @@ extension _HomeDashboardView on _HomeDashboardState {
                     ),
                   ),
                 ),
+              if (cardVisibility.showAnnouncements) const AnnouncementSlider(),
               if (cardVisibility.showQuickAccessSection) ...[
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,

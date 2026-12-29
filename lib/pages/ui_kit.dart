@@ -174,6 +174,7 @@ class ImageCarousel extends StatefulWidget {
     required this.imageUrls,
     this.aspectRatio = 16 / 9,
     this.borderRadius = 14,
+    this.margin = EdgeInsets.zero,
     this.imageFit = BoxFit.cover,
     this.cacheKeys = const <String>[],
   });
@@ -181,6 +182,7 @@ class ImageCarousel extends StatefulWidget {
   final List<String> imageUrls;
   final double aspectRatio;
   final double borderRadius;
+  final EdgeInsets margin;
   final BoxFit imageFit;
   final List<String> cacheKeys;
 
@@ -190,6 +192,7 @@ class ImageCarousel extends StatefulWidget {
 
 class _ImageCarouselState extends State<ImageCarousel> {
   late final PageController _controller;
+  final _failed = <String>{};
   int _index = 0;
 
   @override
@@ -207,87 +210,104 @@ class _ImageCarouselState extends State<ImageCarousel> {
     super.dispose();
   }
 
-  String? _key(int index) =>
-      index < widget.cacheKeys.length ? widget.cacheKeys[index] : null;
+  Widget _image(int index) {
+    final url = widget.imageUrls[index];
+    return CachedImage(
+      url: url,
+      cacheKey: index < widget.cacheKeys.length
+          ? widget.cacheKeys[index]
+          : null,
+      fit: widget.imageFit,
+      placeholder: const SizedBox.shrink(),
+      error: _FailedImage(
+        key: ValueKey(url),
+        onFailed: () {
+          if (mounted) setState(() => _failed.add(url));
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.imageUrls.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    final shown = [
+      for (final (index, url) in widget.imageUrls.indexed)
+        if (!_failed.contains(url)) index,
+    ];
+    if (shown.isEmpty) return const SizedBox.shrink();
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(widget.borderRadius),
-      child: AspectRatio(
-        aspectRatio: widget.aspectRatio,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (widget.imageUrls.length == 1)
-              CachedImage(
-                url: widget.imageUrls.first,
-                cacheKey: _key(0),
-                fit: widget.imageFit,
-                placeholder: const SizedBox.shrink(),
-                error: const _ImageErrorFallback(),
-              )
-            else
-              PageView.builder(
-                controller: _controller,
-                onPageChanged: (value) {
-                  if (!mounted) return;
-                  setState(() {
-                    _index = value;
-                  });
-                },
-                itemBuilder: (context, idx) {
-                  final imageIndex = idx % widget.imageUrls.length;
-                  return CachedImage(
-                    url: widget.imageUrls[imageIndex],
-                    cacheKey: _key(imageIndex),
-                    fit: widget.imageFit,
-                    placeholder: const SizedBox.shrink(),
-                    error: const _ImageErrorFallback(),
-                  );
-                },
-              ),
-            if (widget.imageUrls.length >= 2)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 10,
-                child: Center(
-                  child: Text(
-                    '${(_index % widget.imageUrls.length) + 1}/${widget.imageUrls.length}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      shadows: [
-                        Shadow(
-                          color: Colors.black54,
-                          blurRadius: 6,
-                          offset: Offset(0, 1),
-                        ),
-                      ],
+    return Padding(
+      padding: widget.margin,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(widget.borderRadius),
+        child: AspectRatio(
+          aspectRatio: widget.aspectRatio,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (shown.length == 1)
+                _image(shown.first)
+              else
+                PageView.builder(
+                  controller: _controller,
+                  onPageChanged: (value) {
+                    if (!mounted) return;
+                    setState(() {
+                      _index = value;
+                    });
+                  },
+                  itemBuilder: (context, index) =>
+                      _image(shown[index % shown.length]),
+                ),
+              if (shown.length >= 2)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 10,
+                  child: Center(
+                    child: Text(
+                      '${(_index % shown.length) + 1}/${shown.length}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black54,
+                            blurRadius: 6,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _ImageErrorFallback extends StatelessWidget {
-  const _ImageErrorFallback();
+class _FailedImage extends StatefulWidget {
+  const _FailedImage({super.key, required this.onFailed});
+
+  final VoidCallback onFailed;
 
   @override
-  Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+  State<_FailedImage> createState() => _FailedImageState();
+}
+
+class _FailedImageState extends State<_FailedImage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onFailed());
   }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 DateTime? _lastBannerAt;

@@ -7,6 +7,7 @@ import 'package:preconnect/api/api_config.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/api/fcm.dart';
 import 'package:preconnect/tools/app_log.dart';
+import 'package:preconnect/tools/html_text.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/tools/url_utils.dart';
 import 'package:preconnect/tools/cache_durations.dart';
@@ -42,7 +43,7 @@ class RecentConnectNotification {
   factory RecentConnectNotification.fromJson(Map<String, dynamic> json) {
     return RecentConnectNotification(
       id: (json['id'] as num?)?.toInt() ?? 0,
-      title: _trimString(json['title'] as String?),
+      title: htmlToPlainText(json['title'] as String? ?? ''),
       module: _trimString(json['module'] as String?),
       link: _trimNullableString(json['link'] as String?),
       createdOn: _dateTimeFromJson(json['createdOn'] as String?),
@@ -51,10 +52,20 @@ class RecentConnectNotification {
     );
   }
 
+  RecentConnectNotification asSeen() => RecentConnectNotification(
+    id: id,
+    title: title,
+    module: module,
+    link: link,
+    createdOn: createdOn,
+    expireAt: expireAt,
+    seen: true,
+  );
+
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'id': id,
-      'title': title,
+      'title': const HtmlEscape(HtmlEscapeMode.element).convert(title),
       'module': module,
       'link': link,
       'createdOn': _dateTimeToJson(createdOn),
@@ -270,7 +281,7 @@ class ConnectNotificationDetail {
 
   factory ConnectNotificationDetail.fromJson(Map<String, dynamic> json) {
     return ConnectNotificationDetail(
-      title: _trimString(json['title'] as String?),
+      title: htmlToPlainText(json['title'] as String? ?? ''),
       details: _trimString(json['details'] as String?),
     );
   }
@@ -284,7 +295,6 @@ class FeedItem {
     required this.message,
     required this.url,
     required this.publishedAt,
-    this.imageUrl,
     this.imageUrls = const <String>[],
   });
 
@@ -294,7 +304,6 @@ class FeedItem {
   final String message;
   final String url;
   final DateTime? publishedAt;
-  final String? imageUrl;
   final List<String> imageUrls;
 
   factory FeedItem.fromJson(Map<String, dynamic> json) {
@@ -308,7 +317,6 @@ class FeedItem {
       message: _trimString(json['message'] as String?),
       url: _trimString(json['url'] as String?),
       publishedAt: _dateTimeFromJson(json['publishedAt'] as String?),
-      imageUrl: _trimNullableString(json['imageUrl'] as String?),
       imageUrls: urls,
     );
   }
@@ -321,7 +329,6 @@ class FeedItem {
       'message': message,
       'url': url,
       'publishedAt': _dateTimeToJson(publishedAt),
-      'imageUrl': imageUrl,
       'imageUrls': imageUrls,
     };
   }
@@ -336,6 +343,8 @@ class NotificationService {
   final FeedService _feed = FeedService();
   final RepositoryCache _repo = RepositoryCache.instance;
 
+  static const String announcementSource = 'Announcement';
+  static const String newsSource = 'News';
   static const String recentFeedKey = 'RecentNotificationsFeed';
   static const String feedCacheKey = 'feed_notifications_v1';
   static const String seenIdsCacheKey = 'feed_seen_v1';
@@ -361,13 +370,13 @@ class NotificationService {
     final results = await Future.wait<List<FeedItem>>(<Future<List<FeedItem>>>[
       _fetchFeedItems(
         path: ApiConfig.announcementFeedUrl,
-        source: 'Announcement',
+        source: announcementSource,
         cacheKey: 'announcements_v1',
         forceRefresh: forceRefresh,
       ),
       _fetchFeedItems(
         path: ApiConfig.newsFeedUrl,
-        source: 'News',
+        source: newsSource,
         cacheKey: 'news_v1',
         forceRefresh: forceRefresh,
       ),
@@ -436,6 +445,8 @@ class NotificationService {
   }
 
   Future<NotificationsFeed?> refreshRecentNotifications() {
+    final inFlight = _recentFetch;
+    if (inFlight != null) return inFlight;
     final fetchedAt = _connectFetchedAt;
     final isRecent =
         fetchedAt != null &&
@@ -493,7 +504,7 @@ class NotificationService {
     var description = '';
     try {
       final detail = await fetchNotificationDetail(item.id);
-      description = detail.details.trim();
+      description = htmlToPlainText(detail.details);
     } catch (_) {}
 
     final module = item.module.trim();
@@ -557,25 +568,29 @@ class NotificationService {
     });
     final updated = cached.copyWith(
       newCount: 0,
-      items: cached.items
-          .map(
-            (item) => item.seen
-                ? item
-                : RecentConnectNotification(
-                    id: item.id,
-                    title: item.title,
-                    module: item.module,
-                    link: item.link,
-                    createdOn: item.createdOn,
-                    expireAt: item.expireAt,
-                    seen: true,
-                  ),
-          )
-          .toList(),
+      items: [for (final item in cached.items) item.asSeen()],
     );
-    _inMemoryFeed = updated;
-    await _repo.writeJson(recentFeedKey, updated.toJson());
+    await _saveConnectFeed(updated);
     return updated;
+  }
+
+  Future<void> markConnectSeen(int id) async {
+    final feed = _inMemoryFeed ?? await _readCachedFeed();
+    if (feed == null) return;
+    if (!feed.items.any((item) => item.id == id && !item.seen)) return;
+    await _saveConnectFeed(
+      feed.copyWith(
+        newCount: feed.newCount > 0 ? feed.newCount - 1 : 0,
+        items: [
+          for (final item in feed.items) item.id == id ? item.asSeen() : item,
+        ],
+      ),
+    );
+  }
+
+  Future<void> _saveConnectFeed(NotificationsFeed feed) async {
+    _inMemoryFeed = feed;
+    await _repo.writeJson(recentFeedKey, feed.toJson());
   }
 
   Future<List<int>> _unseenNotificationIds() async {
@@ -643,11 +658,10 @@ class NotificationService {
               publishedAt: publishedAt,
             ),
             source: source,
-            title: title,
+            title: htmlToPlainText(title),
             message: message,
             url: url,
             publishedAt: publishedAt,
-            imageUrl: imageUrls.isEmpty ? null : imageUrls.first,
             imageUrls: imageUrls,
           );
         })
