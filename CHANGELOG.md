@@ -5,6 +5,7 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+- QR codes: pictures from Share via QR now read back reliably, and picking a photo without a code no longer trips up the web reader.
 - PreConnect opens where you left it, with the same page, filters, search and folder.
 - Browser extension: the campus map picture, live bus map, short messages and print preview now show, and Wi-Fi Connect opens the campus sign-in page.
 - Mac: PreConnect no longer stops a restart or shutdown.

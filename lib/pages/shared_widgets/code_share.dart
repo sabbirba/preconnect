@@ -49,17 +49,26 @@ Future<void> shareCodeFile(
 
 Future<Uint8List> qrPicture(String code) async {
   const size = 1440;
-  const margin = 48.0;
+  const quiet = 4;
+  final bars = Barcode.qrCode(
+    errorCorrectLevel: BarcodeQRCorrectionLevel.low,
+  ).make(code, width: 1, height: 1).whereType<BarcodeBar>().toList();
+  final modules = (1 / bars.first.height).round();
+  final module = size ~/ (modules + quiet * 2);
+  final margin = (size - module * modules) ~/ 2;
+  double pixel(double fraction) =>
+      (margin + (fraction * modules).round() * module).toDouble();
   final recorder = PictureRecorder();
   final canvas = Canvas(recorder)..drawColor(Colors.white, BlendMode.src);
   final paint = Paint()..color = Colors.black;
-  final bars = Barcode.qrCode(errorCorrectLevel: BarcodeQRCorrectionLevel.low)
-      .make(code, width: size - margin * 2, height: size - margin * 2)
-      .whereType<BarcodeBar>()
-      .where((bar) => bar.black);
-  for (final bar in bars) {
+  for (final bar in bars.where((bar) => bar.black)) {
     canvas.drawRect(
-      Rect.fromLTWH(bar.left + margin, bar.top + margin, bar.width, bar.height),
+      Rect.fromLTRB(
+        pixel(bar.left),
+        pixel(bar.top),
+        pixel(bar.right),
+        pixel(bar.bottom),
+      ),
       paint,
     );
   }
