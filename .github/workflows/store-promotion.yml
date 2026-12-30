@@ -4,10 +4,11 @@ name: Store Promotion
 on:
   workflow_dispatch:
     inputs:
-      apple_only:
-        description: Promote only to the Apple App Store
-        type: boolean
-        default: false
+      stores:
+        description: Stores to promote to
+        type: choice
+        options: [all, apple, others]
+        default: all
 
 permissions:
   contents: read
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   promote-google-play:
     name: Promote Google Play
-    if: ${{ !inputs.apple_only }}
+    if: ${{ inputs.stores != 'apple' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -62,7 +63,7 @@ jobs:
 
   promote-chrome-extension:
     name: Promote Chrome Extension
-    if: ${{ !inputs.apple_only }}
+    if: ${{ inputs.stores != 'apple' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -88,7 +89,7 @@ jobs:
 
   promote-firefox-addon:
     name: Promote Firefox Add-on
-    if: ${{ !inputs.apple_only }}
+    if: ${{ inputs.stores != 'apple' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -127,6 +128,7 @@ jobs:
 
   promote-apple:
     name: Promote Apple App Store
+    if: ${{ inputs.stores != 'others' }}
     runs-on: xcode-27
     timeout-minutes: 60
     env:
