@@ -9,6 +9,7 @@ Entries are written for students, not developers — plain language, no commit h
 
 - Lost & Found: report a fake or rude post with the flag next to Message. A post reported by three students is hidden.
 - CGPA Calculator: back up your marks, grades and plans, and bring them back after signing out or on a new phone. Copy the code, or share it as a QR picture or a file. It is encrypted, so only your own account can open it.
+- Safari: the PreConnect icon stays black and white instead of turning blue.
 - Many fixes.
 
 ## [2.2.4] — 2026-12-30

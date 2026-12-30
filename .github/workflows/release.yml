@@ -3,11 +3,6 @@ name: Release
 
 on:
   workflow_dispatch:
-    inputs:
-      apple:
-        description: Upload to TestFlight
-        type: boolean
-        default: true
   schedule:
     - cron: "00 18 * * 1"
 
@@ -733,7 +728,6 @@ jobs:
         run: ./tool/wait_for_checks.sh
 
       - name: Upload to TestFlight
-        if: inputs.apple || github.event_name == 'schedule'
         shell: bash
         env:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
@@ -975,7 +969,6 @@ jobs:
         run: ./tool/wait_for_checks.sh
 
       - name: Upload to TestFlight
-        if: inputs.apple || github.event_name == 'schedule'
         shell: bash
         env:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
