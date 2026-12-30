@@ -182,6 +182,7 @@ cp -R "${COMMON_DIR}/." "${SAFARI_DIR}/"
 
 rm -f "${OUT_DIR}/canvaskit/canvaskit.js" "${OUT_DIR}/canvaskit/canvaskit.wasm"
 rm -rf "${FIREFOX_DIR}/canvaskit/chromium" "${SAFARI_DIR}/canvaskit/chromium"
+rm -f "${OUT_DIR}"/file.{html,js} "${FIREFOX_DIR}"/file.{html,js}
 perl -pi -e 's#canvasKitVariant:"auto"#canvasKitVariant:"chromium"#' "${OUT_DIR}/flutter_bootstrap.js"
 perl -pi -e 's#canvasKitVariant:"auto"#canvasKitVariant:"full"#' "${FIREFOX_DIR}/flutter_bootstrap.js" "${SAFARI_DIR}/flutter_bootstrap.js"
 if ! grep -q 'canvasKitVariant:"chromium"' "${OUT_DIR}/flutter_bootstrap.js" ||
@@ -232,7 +233,7 @@ with open(manifest_path, 'r') as f:
     d = json.load(f)
 d['version'] = '${APP_VERSION}'
 d.pop('version_name', None)
-for key in ('side_panel', 'sidebar_action', 'browser_specific_settings'):
+for key in ('side_panel', 'sidebar_action', 'browser_specific_settings', 'optional_permissions'):
     d.pop(key, None)
 if 'permissions' in d:
     d['permissions'] = [p for p in d['permissions'] if p not in ('sidePanel', 'gcm', 'notifications', 'commands')]

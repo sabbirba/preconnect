@@ -5,7 +5,11 @@ import 'package:preconnect/tools/runtime_web.dart';
 import 'package:web/web.dart' as web;
 
 Future<String?> readClipboardText() async {
-  if (isChromeRuntimeAvailable() && !await _allowClipboardRead()) return null;
+  if (isChromeRuntimeAvailable() &&
+      !isSafariExtension() &&
+      !await _allowClipboardRead()) {
+    return null;
+  }
   final text = await web.window.navigator.clipboard.readText().toDart;
   return text.toDart;
 }

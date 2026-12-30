@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:barcode_widget/barcode_widget.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
@@ -778,17 +777,11 @@ void _paintNewCard(
     Offset.zero & size,
     Radius.circular(w * 0.059),
   );
-  final paper = Path()..addRRect(card);
-  canvas.drawPath(
-    window == null
-        ? paper
-        : Path.combine(
-            PathOperation.difference,
-            paper,
-            Path()..addRect(window.deflate(1)),
-          ),
-    Paint()..color = _newCardPaper,
-  );
+  final paper = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRRect(card);
+  if (window != null) paper.addRect(window.deflate(1));
+  canvas.drawPath(paper, Paint()..color = _newCardPaper);
   canvas.clipRRect(card);
   canvas.save();
   if (back) {
@@ -871,7 +864,6 @@ class _CardPhotoState extends State<_CardPhoto> {
   }
 
   static Future<ColorFilter?> _whitePoint(String url) async {
-    if (kIsWeb) return null;
     try {
       final file = await ProfileImageCache.instance.getProfileImage(url);
       if (file == null) return null;

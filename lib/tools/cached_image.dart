@@ -116,7 +116,9 @@ class _CachedImageState extends State<CachedImage> {
     });
     final uri = Uri.parse(normalized);
     try {
-      final localFile = uri.host == 'connect.bracu.ac.bd'
+      final localFile = kIsWeb
+          ? null
+          : uri.host == 'connect.bracu.ac.bd'
           ? await ProfileImageCache.instance.getProfileImage(normalized)
           : (await AppImageCache.instance.getFileFromCache(key))?.file;
       if (localFile != null &&

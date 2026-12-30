@@ -1,4 +1,4 @@
 • iPhone, iPad and Mac: PreConnect now includes its Safari extension. Turn it on in Safari's extension settings, then open PreConnect from any page.
 • Browser extensions and web app: opens about twice as fast, with no loading screen first. In dark mode it stays dark.
 • Safari: right-click the PreConnect icon to open a screen directly.
-• Wishlist and Advising Helper open even before your profile has loaded.
+• Safari: photos show, the Grade Sheet, payslips and shared PDFs open, and LibSync stays signed in after you sign in.

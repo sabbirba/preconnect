@@ -53,8 +53,7 @@ class WebExtensionLoginFlow {
       return;
     }
     try {
-      if (Uri.base.scheme == 'safari-web-extension' &&
-          !await _allowSafariSites()) {
+      if (isSafariExtension() && !await _allowSafariSites()) {
         _events.add(
           const WebExtensionLoginState.failed('Safari: BRACU was not allowed.'),
         );

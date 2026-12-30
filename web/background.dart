@@ -970,6 +970,14 @@ Future<void> _processNavigation(int tabId, String url) async {
         currentCookies = {for (final c in list) c.name: c.value};
       }
       if (currentCookies != null && currentCookies.isNotEmpty) {
+        if (_isSafari()) {
+          await chrome.storage.local.set({
+            PreConnectStorageKeys.libSyncCookies: jsonEncode(currentCookies),
+          });
+          await _activateBrowserShortcut(
+            PreConnectBrowserActionIds.shortcutLibSync,
+          );
+        }
         unawaited(
           _broadcastRuntimeMessage({
             'type': 'preconnect.libsyncOauthResponse',

@@ -9,6 +9,8 @@ bool isExtensionPage() {
   }
 }
 
+bool isSafariExtension() => Uri.base.scheme == 'safari-web-extension';
+
 bool isChromeRuntimeAvailable() {
   try {
     return chrome.runtime.isAvailable && isExtensionPage();

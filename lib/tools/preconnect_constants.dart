@@ -5,6 +5,7 @@ class PreConnectStorageKeys {
   static const String refreshToken = 'refresh_token';
   static const String idToken = 'id_token';
   static const String chatToken = 'chat_token';
+  static const String libSyncCookies = 'libsync_cookies';
   static const String pendingSignOuts = 'pending_sign_outs';
   static const String cachedHasAuthSession = 'cached_has_auth_session';
   static const String pendingShortcutAction = 'pending_shortcut_action';
@@ -58,6 +59,7 @@ class PreConnectBrowserActionIds {
   static const String shortcutAdvisingHelper = 'quick.advisingHelper';
   static const String shortcutWishlist = 'quick.wishlist';
   static const String shortcutNotifications = 'quick.notifications';
+  static const String shortcutLibSync = 'quick.libSync';
 }
 
 class PreConnectPushConfig {

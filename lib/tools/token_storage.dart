@@ -51,7 +51,7 @@ class TokenStorage {
     'wifi_captive_password',
     'wifi_captive_session_token',
     'wifi_captive_psession_id',
-    'libsync_cookies',
+    PreConnectStorageKeys.libSyncCookies,
     'libsync_google_refresh_token',
     'libsync_profile',
     'libsync_oauth_state',
@@ -776,7 +776,7 @@ class ProfileImageCache {
   }
 
   Future<File?> getProfileImage(String? photoUrl) async {
-    if (photoUrl == null || photoUrl.isEmpty) return null;
+    if (kIsWeb || photoUrl == null || photoUrl.isEmpty) return null;
 
     final mem = _memCache[photoUrl];
     if (mem != null) return mem;

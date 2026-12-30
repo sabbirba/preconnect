@@ -6,6 +6,7 @@ import 'libsync_config.dart';
 import 'client_creator.dart';
 import 'google_auth.dart';
 import 'package:preconnect/api/preferences_store.dart';
+import 'package:preconnect/tools/preconnect_constants.dart';
 import 'error_reporter.dart';
 
 class LibSyncApiClient extends http.BaseClient {
@@ -17,7 +18,6 @@ class LibSyncApiClient extends http.BaseClient {
   final http.Client _inner;
   final Duration requestTimeout;
   static const storageTimeout = Duration(seconds: 15);
-  static const String _cookiesStorageKey = 'libsync_cookies';
   static const String _googleRefreshTokenKey = 'libsync_google_refresh_token';
   static const String _profileStorageKey = 'libsync_profile';
   static const String _bodyCacheKey = 'libsync_body_cache';
@@ -208,7 +208,7 @@ class LibSyncApiClient extends http.BaseClient {
   }
 
   Future<void> clearAuthData() async {
-    await _safeDelete(_cookiesStorageKey);
+    await _safeDelete(PreConnectStorageKeys.libSyncCookies);
     await _safeDelete(_googleRefreshTokenKey);
     await _safeDelete(_profileStorageKey);
     await clearCache();
@@ -242,7 +242,7 @@ class LibSyncApiClient extends http.BaseClient {
 
   Future<Map<String, String>> getStoredCookies() async {
     try {
-      final data = await _safeRead(_cookiesStorageKey);
+      final data = await _safeRead(PreConnectStorageKeys.libSyncCookies);
       if (data == null) return {};
       final decoded = jsonDecode(data);
       if (decoded is Map) {
@@ -259,7 +259,10 @@ class LibSyncApiClient extends http.BaseClient {
   Future<void> saveCookies(Map<String, String> newCookies) async {
     final currentCookies = await getStoredCookies();
     currentCookies.addAll(newCookies);
-    await _safeWrite(_cookiesStorageKey, jsonEncode(currentCookies));
+    await _safeWrite(
+      PreConnectStorageKeys.libSyncCookies,
+      jsonEncode(currentCookies),
+    );
   }
 
   String _buildCookieHeaderString(Map<String, String> cookies) {

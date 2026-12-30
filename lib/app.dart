@@ -865,6 +865,8 @@ class _MyAppState extends State<MyApp>
       case PreConnectBrowserActionIds.shortcutNotifications:
       case 'notifications':
         return HomeTab.notifications;
+      case PreConnectBrowserActionIds.shortcutLibSync:
+        return HomeTab.libSync;
       case 'chat':
         return HomeTab.chat;
       default:

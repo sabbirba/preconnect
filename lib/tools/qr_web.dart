@@ -1,59 +1,33 @@
-@JS()
-library;
-
 import 'dart:js_interop';
+import 'dart:math';
+import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart';
+import 'package:preconnect/tools/picker_web.dart';
+import 'package:preconnect/tools/qr_reader.dart';
 import 'package:web/web.dart' as web;
 
-extension type BarcodeDetector._(JSObject _) implements JSObject {
-  external factory BarcodeDetector(BarcodeDetectorInit init);
-
-  external JSPromise<JSArray<DetectedBarcode>> detect(
-    web.HTMLImageElement image,
-  );
-}
-
-extension type BarcodeDetectorInit._(JSObject _) implements JSObject {
-  external factory BarcodeDetectorInit({required JSArray<JSString> formats});
-}
-
-extension type DetectedBarcode._(JSObject _) implements JSObject {
-  external String get rawValue;
-}
-
 Future<String?> pickQrFromSystemImage() async {
-  final XFile? picked = await openFile(
-    acceptedTypeGroups: [
-      XTypeGroup(
-        label: 'Images',
-        extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'],
-      ),
-    ],
-  );
+  final picked = await pickSystemImage();
   if (picked == null) return null;
 
-  final bytes = await picked.readAsBytes();
-  if (bytes.isEmpty) {
-    throw UnsupportedError('Selected image could not be read.');
-  }
-
-  final detector = BarcodeDetector(
-    BarcodeDetectorInit(formats: ['qr_code'.toJS].toJS),
+  final objectUrl = web.URL.createObjectURL(
+    web.Blob([Uint8List.fromList(picked.bytes).toJS].toJS),
   );
-
-  final image = web.HTMLImageElement();
-  final blob = web.Blob([bytes.toJS].toJS);
-  final objectUrl = web.URL.createObjectURL(blob);
   try {
-    image.src = objectUrl;
+    final image = web.HTMLImageElement()..src = objectUrl;
     await image.decode().toDart;
-
-    final detections = (await detector.detect(image).toDart).toDart;
-    if (detections.isEmpty) return null;
-
-    final value = detections.first.rawValue.trim();
-    return value.isEmpty ? null : value;
+    final scale = min(1, 2000 / max(image.naturalWidth, image.naturalHeight));
+    final width = (image.naturalWidth * scale).round();
+    final height = (image.naturalHeight * scale).round();
+    final canvas = web.HTMLCanvasElement()
+      ..width = width
+      ..height = height;
+    final context = canvas.getContext('2d') as web.CanvasRenderingContext2D
+      ..fillStyle = 'white'.toJS
+      ..fillRect(0, 0, width, height)
+      ..drawImage(image, 0, 0, width, height);
+    final pixels = context.getImageData(0, 0, width, height).data.toDart;
+    return readQrPixels(Uint8List.sublistView(pixels), width, height);
   } finally {
     web.URL.revokeObjectURL(objectUrl);
   }

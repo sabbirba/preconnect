@@ -1,13 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:barcode_widget/barcode_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:preconnect/api/friend_store.dart';
 import 'package:preconnect/model/friend_schedule.dart';
 import 'package:preconnect/pages/scan_schedule.dart';
 import 'package:preconnect/tools/app_storage.dart';
+import 'package:preconnect/tools/qr_reader.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 String _pack(Object value) =>
@@ -83,6 +87,29 @@ void main() {
 
     await tester.tap(find.text('Scan Another'));
     expect(scanAgain, isTrue);
+  });
+
+  test('reads a full schedule code from a picture', () {
+    const size = 1100;
+    const margin = 50;
+    final random = Random(7);
+    final code = base64.encode(List.generate(1100, (_) => random.nextInt(256)));
+    final pixels = Uint8List(size * size * 4)
+      ..fillRange(0, size * size * 4, 255);
+    expect(readQrPixels(pixels, size, size), isNull);
+    final bars = Barcode.qrCode()
+        .make(code, width: size - margin * 2, height: size - margin * 2)
+        .whereType<BarcodeBar>()
+        .where((bar) => bar.black);
+    for (final bar in bars) {
+      for (var y = bar.top.round(); y < bar.bottom.round(); y++) {
+        for (var x = bar.left.round(); x < bar.right.round(); x++) {
+          final offset = ((y + margin) * size + x + margin) * 4;
+          pixels.fillRange(offset, offset + 3, 20);
+        }
+      }
+    }
+    expect(readQrPixels(pixels, size, size), code);
   });
 
   group('friends export and import', () {
