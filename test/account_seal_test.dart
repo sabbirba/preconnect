@@ -33,6 +33,15 @@ void main() {
     expect(await openForAccount(' $code\n'), saved);
   });
 
+  test('a backup made before opens on every platform', () async {
+    const code =
+        'UEsDBBQAAQhjAJphnl12L6hPPwAAACEAAAAEAAsAZGF0YQGZBwABAEFFAwgAmYa0e9HTcV'
+        '6vftZfJIiftGpQWtO0p5pnu7z/o+KpPX119b00H0EdcBAdSf4H5t0zAaX4Ml0QHdWGJSFE'
+        'PejGUEsBAhQAFAABCGMAmmGeXXYvqE8/AAAAIQAAAAQAFAAAAAAAAAAAAKQBAAAAAGRhdG'
+        'EBmQcAAQBBRQMIAFVUBQAB5aA0a1BLBQYAAAAAAQABAEYAAABsAAAAAAA=';
+    expect(await openForAccount(code), saved);
+  });
+
   test('the code never shows what it holds', () async {
     final code = await sealForAccount(jsonEncode(saved));
     expect(latin1.decode(base64.decode(code)), isNot(contains('CSE320')));
