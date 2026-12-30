@@ -74,9 +74,9 @@ end
 
 def confirm_build(upload)
   state = {}
-  100.times do
+  200.times do
     state = Spaceship::ConnectAPI.client.test_flight_request_client.get("v1/buildUploads/#{upload}").body.dig("data", "attributes", "state")
-    break unless state["state"] == "AWAITING_UPLOAD"
+    break unless %w[AWAITING_UPLOAD PROCESSING].include?(state["state"])
     sleep(3)
   end
   case state["state"]
