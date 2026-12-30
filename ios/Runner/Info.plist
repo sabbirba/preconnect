@@ -65,9 +65,9 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PreConnect requires local network access to sign in to Student-WiFi, discover and connect to campus printing services and sync devices.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>PreConnect requires permission to save your generated student schedule QR code images to your photo gallery.</string>
+	<string>PreConnect requires permission to save your QR code images to your photo gallery.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>PreConnect uses your photo library to pick schedule QR code images and photos for Lost &amp; Found posts and chat.</string>
+	<string>PreConnect uses your photo library to pick QR code images and photos for Lost &amp; Found posts and chat.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

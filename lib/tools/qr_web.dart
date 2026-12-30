@@ -27,7 +27,7 @@ Future<String?> pickQrFromSystemImage() async {
       ..fillRect(0, 0, width, height)
       ..drawImage(image, 0, 0, width, height);
     final pixels = context.getImageData(0, 0, width, height).data.toDart;
-    return readQrPixels(Uint8List.sublistView(pixels), width, height);
+    return readQrPixels(Uint8List.sublistView(pixels), width, height) ?? '';
   } finally {
     web.URL.revokeObjectURL(objectUrl);
   }

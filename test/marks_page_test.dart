@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
@@ -414,8 +416,80 @@ void main() {
     await close(tester);
   }
 
+  Future<void> scenario7(WidgetTester tester) async {
+    String part(Object value) =>
+        base64Url.encode(utf8.encode(jsonEncode(value)));
+    FlutterSecureStorage.setMockInitialValues({
+      'id_token': '${part({})}.${part({'sub': 'test-account'})}.${part('x')}',
+    });
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return call.method == 'Clipboard.getData' ? {'text': copied} : null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await _settle(tester);
+    }
+
+    Future<void> backup() async {
+      tester.view.physicalSize = const Size(700, 3200);
+      await tap(find.byTooltip('Backup'));
+    }
+
+    await show(tester, [_section('CSE320')]);
+    await backup();
+    expect(find.text('Copy Code'), findsNothing);
+    expect(find.text('Import QR'), findsOneWidget);
+    expect(find.text('Import File'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Paste Code'))).pop();
+    await _settle(tester);
+
+    await open(tester, 'CSE320');
+    await enter(tester, [(0, '8')]);
+    await close(tester);
+    final grade = badge(tester);
+    expect(grade, isNot('A'));
+    final saved = _stored();
+    await backup();
+    expect(find.text('Share via QR'), findsOneWidget);
+    expect(find.text('Share File'), findsOneWidget);
+    await tap(find.text('Copy Code'));
+    expect(copied, isNotNull);
+    final code = copied!;
+    expect(find.text('Paste Code'), findsNothing);
+    await tap(find.text('Import'));
+    expect(find.text('Share File'), findsNothing);
+    Navigator.of(tester.element(find.text('Paste Code'))).pop();
+    await _settle(tester);
+
+    await AppStorage.instance.setString('cgpa_calc_data_default', '');
+    await show(tester, [_section('CSE320')]);
+    expect(badge(tester), 'A');
+    await backup();
+    copied = 'not a backup';
+    await tap(find.text('Paste Code'));
+    expect(find.text('This backup code is not valid.'), findsOneWidget);
+    copied = code;
+    await tap(find.text('Paste Code'));
+    expect(find.text('Import Backup?'), findsOneWidget);
+    expect(find.textContaining('marks or grades for 1 course'), findsOneWidget);
+    expect(badge(tester), 'A');
+    await tap(find.text('Import').last);
+    expect(badge(tester), grade);
+    expect(_stored(), saved);
+    expect(tester.takeException(), isNull);
+  }
+
   testWidgets(
-    'marks set and keep grades, parts save only at 100, semesters stay apart and course updates arrive without losing marks',
+    'marks set and keep grades, parts save only at 100, semesters stay apart, course updates arrive without losing marks and a backup brings them back',
     (tester) async {
       final directory = (await tester.runAsync(
         () => Directory.systemTemp.createTemp('preconnect_marks_'),
@@ -428,6 +502,7 @@ void main() {
         scenario4,
         scenario5,
         scenario6,
+        scenario7,
       ]) {
         SharedPreferences.setMockInitialValues({});
         await tester.runAsync(

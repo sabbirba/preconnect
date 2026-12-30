@@ -1,9 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:preconnect/tools/app_paths.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/api/auth.dart';
@@ -14,6 +11,7 @@ import 'package:preconnect/pages/friend_sections/schedule_list.dart';
 import 'package:preconnect/pages/friend_sections/friend_detail.dart';
 import 'package:preconnect/pages/scan_schedule.dart';
 import 'package:preconnect/pages/share_schedule.dart';
+import 'package:preconnect/pages/shared_widgets/code_share.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/cached_image.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
@@ -149,13 +147,13 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
     setState(() => _isPicking = true);
     try {
       final value = await pickQrFromSystemImage();
-      if (value == null || value.trim().isEmpty) {
-        if (!mounted) return;
+      if (value == null || !mounted) return;
+      if (value.isEmpty) {
         showAppBanner('No QR code found in the image.');
         return;
       }
       try {
-        final added = await _store.importPayload(value.trim());
+        final added = await _store.importPayload(value);
         unawaited(_loadSchedules());
         if (!mounted) return;
         await _showScheduleToolSheet(
@@ -179,40 +177,14 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
 
   Future<void> _showScheduleToolSheet({
     required String title,
-    required Widget Function(BuildContext sheetContext) builder,
-  }) {
-    return showAppCustomBottomSheet<void>(
-      context: context,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      draggable: false,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        return SafeArea(
-          top: false,
-          bottom: !AppGlass.enabled,
-          minimum: EdgeInsets.only(
-            bottom: AppGlass.enabled
-                ? AppGlass.sheetBottom(sheetContext) - 6
-                : 0,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
-                child: AppSheetHeader(title: title),
-              ),
-              builder(sheetContext),
-            ],
-          ),
-        );
-      },
-    );
-  }
+    required WidgetBuilder builder,
+  }) => showAppBottomSheet<void>(
+    context,
+    title: title,
+    draggable: false,
+    fitContent: true,
+    builder: (sheetContext, _, _) => builder(sheetContext),
+  );
 
   Future<void> _exportAllFriendSchedules() async {
     try {
@@ -232,27 +204,15 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       final gzipBytes = GZipEncoder().encode(utf8Bytes);
       final base64Str = base64.encode(gzipBytes);
 
-      if (kIsWeb) {
-        await shareTextOrFile(
-          text: base64Str,
-          subject: 'Friends Export Code',
-          fileName: 'friends_export.txt',
-        );
-        if (!mounted) return;
-        showAppBanner('Friends exported.');
-        return;
-      }
-
-      final tempDir = await AppPaths.temporaryDirectory();
-      final file = File('${tempDir.path}/friends_export.txt');
-      await file.writeAsString(base64Str, flush: true);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          text: 'PreConnect Friends Schedule Export Code',
-          subject: 'Friends Export Code',
-        ),
+      if (!mounted) return;
+      await shareCodeFile(
+        context,
+        code: base64Str,
+        fileName: 'friends_export.txt',
+        subject: 'Friends Export Code',
+        text: 'PreConnect Friends Schedule Export Code',
       );
+      if (kIsWeb) showAppBanner('Friends exported.');
     } catch (_) {
       showAppBanner('Could not export friends.');
     }

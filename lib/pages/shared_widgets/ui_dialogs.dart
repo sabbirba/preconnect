@@ -592,7 +592,7 @@ Future<T?> _nativeSelect<T>(
           checked: option.value == selectedValue,
         ),
     ],
-    anchor: anchored ? _globalRect(context) : null,
+    anchor: anchored ? globalRect(context) : null,
   );
   if (index == null || index < 0 || index >= options.length) return null;
   return options[index].value;
@@ -881,7 +881,7 @@ class AppMenuItem {
   final bool destructive;
 }
 
-Rect? _globalRect(BuildContext context) {
+Rect? globalRect(BuildContext context) {
   final box = context.findRenderObject() as RenderBox?;
   return box == null || !box.hasSize
       ? null
@@ -889,7 +889,7 @@ Rect? _globalRect(BuildContext context) {
 }
 
 Future<void> showAppMenu(BuildContext context, List<AppMenuItem> items) async {
-  final rect = _globalRect(context);
+  final rect = globalRect(context);
   if (items.isEmpty || rect == null) return;
   if (NativeShell.enabled) {
     final index = await NativeShell.menu(
@@ -1010,7 +1010,7 @@ Future<void> shareAppText(BuildContext context, String text) async {
     return;
   }
   await SharePlus.instance.share(
-    ShareParams(text: text, sharePositionOrigin: _globalRect(context)),
+    ShareParams(text: text, sharePositionOrigin: globalRect(context)),
   );
 }
 

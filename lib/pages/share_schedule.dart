@@ -1,13 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'dart:ui';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
-import 'package:gap/gap.dart';
 import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/api_config.dart';
-import 'package:flutter/rendering.dart';
 import 'package:preconnect/api/extra_classes.dart';
 import 'package:preconnect/api/profile.dart';
 import 'package:preconnect/model/section_info.dart';
@@ -15,11 +11,9 @@ import 'package:preconnect/api/schedule.dart';
 import 'package:archive/archive.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
-import 'package:preconnect/pages/shared_widgets/qr_card.dart';
+import 'package:preconnect/pages/shared_widgets/code_share.dart';
 import 'package:preconnect/tools/app_storage.dart';
-import 'package:preconnect/tools/app_paths.dart';
 import 'package:preconnect/tools/storage_keys.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/pages/shared_widgets/online_guard.dart';
 
@@ -35,7 +29,6 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
   static const int _qrPayloadVersion = 4;
   String? _base64Data;
   String? errorMessage;
-  final GlobalKey _qrKey = GlobalKey();
   bool _isRefreshing = false;
 
   @override
@@ -227,101 +220,20 @@ class _ShareSchedulePageState extends State<ShareSchedulePage>
     return hash.toString();
   }
 
-  Future<void> _shareQrCode() async {
-    if (_base64Data == null) {
-      if (!mounted) return;
-      showAppBanner('Nothing to share yet.');
-      return;
-    }
-
-    try {
-      final boundary =
-          _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary == null) {
-        if (!mounted) return;
-        showAppBanner('Could not save the QR code.');
-        return;
-      }
-
-      final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ImageByteFormat.png);
-      if (byteData == null) {
-        if (!mounted) return;
-        showAppBanner('Could not save the QR code.');
-        return;
-      }
-
-      final bytes = byteData.buffer.asUint8List();
-      const fileName = 'preconnect_schedule_qr.png';
-
-      const shareText =
-          "Scan my schedule QR to import in PreConnect's Friends Schedule.\n\n"
-          '${ApiConfig.storeLinksText}';
-
-      if (kIsWeb) {
-        await openImageInBrowser(bytes: bytes, fileName: fileName);
-        if (!mounted) return;
-        showAppBanner('Shared.');
-        return;
-      }
-
-      final tempDir = await AppPaths.temporaryDirectory();
-      final file = File('${tempDir.path}/$fileName');
-      await file.writeAsBytes(bytes, flush: true);
-
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          text: shareText,
-          subject: 'Share Schedule QR',
-        ),
-      );
-    } catch (e) {
-      showAppBanner('Could not share the QR code.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (errorMessage != null) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
-        child: AppEmptyState(message: errorMessage!),
-      );
+    if (errorMessage case final message?) {
+      return AppEmptyState(message: message);
     }
-
-    if (_base64Data == null) {
-      return const _ShareScheduleLoadingState();
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          child: RepaintBoundary(
-            key: _qrKey,
-            child: QrCard(data: _base64Data!),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CopyCodeButton(code: _base64Data!),
-              const Gap(12),
-              AppActionButton(
-                onPressed: _shareQrCode,
-                label: 'Share via QR',
-                icon: Icons.qr_code_scanner,
-                outlined: true,
-              ),
-            ],
-          ),
-        ),
-      ],
+    final code = _base64Data;
+    if (code == null) return const _ShareScheduleLoadingState();
+    return CodeShareView(
+      code: code,
+      name: 'preconnect_schedule_qr',
+      subject: 'Share Schedule QR',
+      text:
+          "Scan my schedule QR to import in PreConnect's Friends Schedule.\n\n"
+          '${ApiConfig.storeLinksText}',
     );
   }
 }

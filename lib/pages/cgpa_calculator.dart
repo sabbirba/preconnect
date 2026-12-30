@@ -14,7 +14,10 @@ import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/pages/shared_widgets/metric_tile.dart';
 import 'package:preconnect/pages/shared_widgets/course_tile.dart';
+import 'package:preconnect/pages/shared_widgets/code_import.dart';
+import 'package:preconnect/pages/shared_widgets/code_share.dart';
 import 'package:preconnect/pages/ui_kit.dart';
+import 'package:preconnect/tools/account_seal.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/cdn_cache.dart';
 import 'package:preconnect/tools/storage_keys.dart';
@@ -104,6 +107,18 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     _seedCurrentCourses();
   }
 
+  void _reseed() {
+    for (final draft in [..._currentCourses, ..._completedCourses]) {
+      draft.dispose();
+    }
+    _currentCourses.clear();
+    _completedCourses.clear();
+    _titleByCode.clear();
+    _mandatoryByCode.clear();
+    _creditByCode.clear();
+    _seed();
+  }
+
   Future<void> _refresh() async {
     if (_isRefreshing) return;
     setState(() => _isRefreshing = true);
@@ -112,20 +127,12 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       final next = await widget.onRefresh();
       if (!mounted || next == null) return;
       setState(() {
-        for (final draft in [..._currentCourses, ..._completedCourses]) {
-          draft.dispose();
-        }
-        _currentCourses.clear();
-        _completedCourses.clear();
-        _titleByCode.clear();
-        _mandatoryByCode.clear();
-        _creditByCode.clear();
         _info = next.info;
         _sections = next.currentSections;
         _cgpa = next.currentCgpa;
         _suggested = next.suggested;
         _advisedTerm = null;
-        _seed();
+        _reseed();
       });
       await _loadFromStorage();
     } finally {
@@ -363,6 +370,112 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     _otherMarks = others;
   }
 
+  Future<void> _openBackup() async {
+    await _saveToStorage();
+    final data = await AppStorage.instance.getString(await _storageKey()) ?? '';
+    final String code;
+    try {
+      code = await sealForAccount(data);
+    } on FormatException catch (error) {
+      showAppBanner(error.message);
+      return;
+    }
+    if (!mounted) return;
+    var sharing = data.isNotEmpty;
+    final backup = await showAppBottomSheet<Map<String, dynamic>>(
+      context,
+      title: 'Backup',
+      draggable: false,
+      fitContent: true,
+      actions: [
+        AppSheetIconButton(
+          onPressed: () => showAppHelp(context, 'Backup Help', 'Backup'),
+          icon: Icons.help_outline_rounded,
+          tooltip: 'Help',
+        ),
+      ],
+      builder: (sheetContext, _, _) => StatefulBuilder(
+        builder: (_, setSheetState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (data.isNotEmpty) ...[
+              AppSegments(
+                options: const [(true, 'Share'), (false, 'Import')],
+                selected: sharing,
+                onSelected: (value) => setSheetState(() => sharing = value),
+              ),
+              const Gap(14),
+            ],
+            if (sharing)
+              CodeShareView(
+                code: code,
+                name: 'preconnect_marks',
+                subject: 'PreConnect Backup',
+                showsQr: false,
+              )
+            else
+              CodeImportView(
+                fileLabel: 'PreConnect Backup',
+                withCamera: false,
+                onCode: (value) async {
+                  try {
+                    final opened = await openForAccount(value);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop(opened);
+                    }
+                    return null;
+                  } on FormatException catch (error) {
+                    return error.message;
+                  }
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+    if (backup == null || !mounted) return;
+    await showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.file_open_outlined,
+      title: 'Import Backup?',
+      message:
+          'This backup has ${_describe(backup)}. '
+          'It replaces everything in the calculator now.',
+      confirmLabel: 'Import',
+      onConfirm: () => _importBackup(backup),
+    );
+  }
+
+  String _describe(Map<String, dynamic> saved) {
+    Iterable<Object?> keys(String name) =>
+        (saved[name] as Map?)?.keys ?? const [];
+    final courses = {...keys('courseMarks'), ...keys('currentGrades')}.length;
+    final planned = (saved['plannedCourses'] as List?)?.length ?? 0;
+    final retakes = keys('retakeGrades').length;
+    final parts = [
+      if (courses > 0) 'marks or grades for ${countLabel(courses, 'course')}',
+      if (planned > 0) countLabel(planned, 'planned course'),
+      if (retakes > 0) countLabel(retakes, 'retake pick'),
+      if (saved['targetCgpa'] != null) 'a target CGPA',
+    ];
+    return parts.isEmpty ? 'only empty semesters' : parts.join(', ');
+  }
+
+  Future<void> _importBackup(Map<String, dynamic> backup) async {
+    await AppStorage.instance.setString(
+      await _storageKey(),
+      jsonEncode(backup),
+    );
+    if (!mounted) return;
+    setState(() {
+      _targetCgpa = null;
+      _reseed();
+    });
+    await _loadFromStorage();
+    showAppBanner('Backup imported.');
+  }
+
   bool get _hasCompletedRetakeModifications =>
       _completedCourses.any((draft) => draft.hasRetakeSelection);
 
@@ -481,6 +594,11 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       underHeader: true,
       subtitle: 'Grade Calculator',
       actions: [
+        IconButton(
+          onPressed: _openBackup,
+          icon: const AppIcon(Icons.ios_share_rounded),
+          tooltip: 'Backup',
+        ),
         AppRefreshButton(onPressed: _refresh, isLoading: _isRefreshing),
       ],
       body: AppPageList(

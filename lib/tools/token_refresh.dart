@@ -9,22 +9,22 @@ import 'package:preconnect/tools/extension_config.dart';
 
 enum TokenRefreshStatus { refreshed, invalidSession, retryableFailure }
 
-DateTime tokenExpiry(String? token) {
+Map<String, dynamic> tokenClaims(String? token) {
   try {
     final parts = token?.split('.') ?? const <String>[];
     if (parts.length == 3 && parts.every((part) => part.isNotEmpty)) {
       final decoded = parts
           .map((part) => base64Url.decode(base64Url.normalize(part)))
           .toList();
-      final payload = jsonDecode(utf8.decode(decoded[1]));
-      final seconds = payload is Map ? int.tryParse('${payload['exp']}') : null;
-      if (seconds != null) {
-        return DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
-      }
+      return jsonDecode(utf8.decode(decoded[1])) as Map<String, dynamic>;
     }
   } catch (_) {}
-  return DateTime.fromMillisecondsSinceEpoch(0);
+  return const {};
 }
+
+DateTime tokenExpiry(String? token) => DateTime.fromMillisecondsSinceEpoch(
+  (int.tryParse('${tokenClaims(token)['exp']}') ?? 0) * 1000,
+);
 
 Future<TokenRefreshStatus> refreshSessionTokens({
   required String refreshToken,
