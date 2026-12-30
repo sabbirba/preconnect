@@ -17,6 +17,12 @@ const List<(String, double)> kGradeCutoffs = <(String, double)>[
 ];
 
 const String kBonusPart = 'Bonus';
+const String kDefaultTarget = 'A';
+
+final List<String> kTargetGrades = [
+  for (final (grade, _) in kGradeCutoffs)
+    if (grade != 'F') grade,
+];
 
 const double _tolerance = 1e-6;
 
@@ -26,6 +32,9 @@ String gradeForMarks(double marks) {
   }
   return 'F';
 }
+
+int gradeRank(String grade) =>
+    kGradeCutoffs.indexWhere((entry) => entry.$1 == grade);
 
 String formatMarks(double value) {
   final rounded = (value * 100).round() / 100;

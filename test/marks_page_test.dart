@@ -152,7 +152,7 @@ void main() {
     expect(badge(tester), 'A+');
 
     await open(tester, 'CSE320');
-    await tester.tap(find.text('Grade').first);
+    await tester.tap(find.text('Pick a Grade'));
     await _settle(tester);
     await tester.tap(find.widgetWithText(AppSelectChip, 'C+'));
     await _settle(tester);
@@ -198,7 +198,7 @@ void main() {
     expect(find.text('Best 3 of 4'), findsOneWidget);
     await enter(tester, [(12, '21')]);
     await tap(tester, find.byTooltip('Delete Final'));
-    expect(find.text('40 Left'), findsOneWidget);
+    expect(find.text('Add 40 more to reach 100'), findsOneWidget);
     expect(find.text('60 / 100'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     expect(storedMarks('CSE320')!['parts'], hasLength(5));
@@ -206,12 +206,12 @@ void main() {
     expect(badge(tester), 'B-');
 
     await open(tester, 'CSE320');
-    expect(find.text('40 Left'), findsOneWidget);
+    expect(find.text('Add 40 more to reach 100'), findsOneWidget);
     await tap(tester, find.text('Cancel'));
     expect(find.text('On Track for B-'), findsOneWidget);
 
     await add(tester, 'Project', '10');
-    expect(find.text('10 Too Many'), findsOneWidget);
+    expect(find.text('Take 10 off to reach 100'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     await tap(tester, chip('Worth 40'));
     await tap(tester, chip('30').last);
@@ -253,7 +253,7 @@ void main() {
   Future<void> scenario5(WidgetTester tester) async {
     await show(tester, [_section('XYZ999')]);
     await open(tester, 'XYZ999');
-    expect(find.text('100 Left'), findsOneWidget);
+    expect(find.text('Add 100 more to reach 100'), findsOneWidget);
     expect(find.text('0 / 100'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     expect(find.text('Cancel'), findsNothing);
@@ -269,12 +269,12 @@ void main() {
     );
     Navigator.of(tester.element(find.text('Attendance Worth'))).pop();
     await _settle(tester);
-    expect(find.text('100 Left'), findsOneWidget);
+    expect(find.text('Add 100 more to reach 100'), findsOneWidget);
 
     await add(tester, 'Attendance', '5');
     await add(tester, 'Quiz', '15');
     await add(tester, 'Assignment', '10');
-    expect(find.text('70 Left'), findsOneWidget);
+    expect(find.text('Add 70 more to reach 100'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
 
     await tap(tester, find.text('Add Part'));
@@ -286,21 +286,21 @@ void main() {
     expect(find.text('Field Visit Worth'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '75');
     await tap(tester, find.text('Add'));
-    expect(find.text('5 Too Many'), findsOneWidget);
+    expect(find.text('Take 5 off to reach 100'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     await close(tester);
 
     await open(tester, 'XYZ999');
-    expect(find.text('5 Too Many'), findsOneWidget);
+    expect(find.text('Take 5 off to reach 100'), findsOneWidget);
     await tap(tester, chip('Worth 75'));
     await tap(tester, chip('10'));
     await tap(tester, find.text('Field Visit'));
     await tap(tester, chip('Viva'));
     await add(tester, 'Mid', '25');
-    expect(find.text('35 Left'), findsOneWidget);
+    expect(find.text('Add 35 more to reach 100'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     await add(tester, 'Final', '35');
-    expect(find.text('Ready to Save'), findsOneWidget);
+    expect(find.text('Adds up to 100. Save to go on.'), findsOneWidget);
     expect(AppStorage.instance.getStringSync('cgpa_calc_data_default'), isNull);
     await tap(tester, find.text('Save'));
     await tester.pump(const Duration(seconds: 5));
@@ -327,13 +327,13 @@ void main() {
     await tap(tester, find.byTooltip('Delete Attendance'));
     expect(find.text('Delete Attendance?'), findsOneWidget);
     await tap(tester, find.text('Delete'));
-    expect(find.text('5 Left'), findsOneWidget);
+    expect(find.text('Add 5 more to reach 100'), findsOneWidget);
     await tap(tester, find.text('Cancel'));
     expect(find.text('Attendance  5 / 5', findRichText: true), findsOneWidget);
 
     await tap(tester, find.text('Clear Marks'));
     await tap(tester, find.text('Clear'));
-    expect(find.text('100 Left'), findsOneWidget);
+    expect(find.text('Add 100 more to reach 100'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await close(tester);
     expect(badge(tester), 'A');
@@ -361,11 +361,11 @@ void main() {
   Future<void> scenario6(WidgetTester tester) async {
     await show(tester, [_section('CSE320'), _section('XYZ999')]);
     await open(tester, 'XYZ999');
-    expect(find.text('100 Left'), findsOneWidget);
+    expect(find.text('Add 100 more to reach 100'), findsOneWidget);
     await publish(tester, {
       'XYZ999': {'Mid': 40, 'Final': 60},
     });
-    expect(find.text('100 Left'), findsNothing);
+    expect(find.text('Add 100 more to reach 100'), findsNothing);
     expect(find.text('Worth 60'), findsOneWidget);
     await close(tester);
 
@@ -389,7 +389,7 @@ void main() {
     await close(tester);
 
     await tap(tester, find.text('CSE320'));
-    await tap(tester, find.text('Grade').first);
+    await tap(tester, find.text('Pick a Grade'));
     await tap(tester, chip('C'));
     await tester.pump(const Duration(seconds: 5));
     await publish(tester, {
@@ -402,7 +402,7 @@ void main() {
     expect(find.text('Worth 50'), findsOneWidget);
     await tap(tester, chip('Worth 50'));
     await tap(tester, chip('45'));
-    expect(find.text('5 Left'), findsOneWidget);
+    expect(find.text('Add 5 more to reach 100'), findsOneWidget);
     await add(tester, 'Attendance', '5');
     await tap(tester, find.text('Save'));
     await tester.pump(const Duration(seconds: 5));
@@ -494,6 +494,97 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
+  Future<void> scenario8(WidgetTester tester) async {
+    await show(tester, [_section('CSE320'), _section('MAT216')]);
+    expect(find.text('CGPA Now'), findsOneWidget);
+    expect(find.text('--'), findsOneWidget);
+    expect(find.textContaining('if your grades stay like this'), findsNothing);
+    const hint = 'Add your marks below to see where your CGPA is heading.';
+    expect(find.text(hint), findsOneWidget);
+    expect(find.text('Counted as A until you add marks'), findsNWidgets(2));
+    expect(find.bySemanticsLabel('Add Marks for CSE320'), findsOneWidget);
+    expect(find.bySemanticsLabel('Add Marks for MAT216'), findsOneWidget);
+
+    await tap(tester, find.text('Add Marks').first);
+    expect(find.text('1. What Counts'), findsOneWidget);
+    expect(find.text('2. Your Marks'), findsOneWidget);
+    expect(find.text('3. What You Need'), findsOneWidget);
+    expect(find.text('For an A: about 90% in the rest'), findsOneWidget);
+    await tap(tester, chip('A'));
+    await tap(tester, find.text('B+').last);
+    expect(find.text('For a B+: about 80% in the rest'), findsOneWidget);
+    expect(storedMarks('CSE320'), containsPair('target', 'B+'));
+    expect(storedMarks('CSE320')!['parts'], isEmpty);
+    await close(tester);
+    expect(find.text(hint), findsOneWidget);
+
+    await show(tester, [_section('CSE320'), _section('MAT216')]);
+    await tap(tester, find.text('Add Marks').first);
+    expect(chip('B+'), findsOneWidget);
+    expect(find.text('Worth 40'), findsOneWidget);
+    await enter(tester, [(12, '24')]);
+    expect(find.text('For a B+: 33.5 / 40 in the rest'), findsNothing);
+    expect(find.text('For a B+: about 80% in the rest'), findsNWidgets(2));
+    await close(tester);
+    expect(find.text(hint), findsNothing);
+    expect(find.text('On track for B+'), findsOneWidget);
+    expect(find.bySemanticsLabel('Edit Marks for CSE320'), findsOneWidget);
+    expect(storedMarks('CSE320'), containsPair('target', 'B+'));
+
+    await tap(tester, find.text('MAT216'));
+    await tap(tester, find.text('Pick a Grade'));
+    await tap(tester, chip('A'));
+    await tester.pump(const Duration(seconds: 5));
+    await show(tester, [_section('CSE320'), _section('MAT216')]);
+    expect(find.text('You picked A'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }
+
+  Future<void> scenario9(WidgetTester tester) async {
+    final report = FlutterError.onError!;
+    final overflows = <String>[];
+    var shared = ['ui_chrome.dart'];
+    FlutterError.onError = (details) {
+      final text = details.toString();
+      if (!text.contains('overflowed')) return report(details);
+      if (!shared.any(text.contains)) overflows.add(text);
+    };
+    try {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpWidget(_page([_section('CSE320')]));
+      await _settle(tester);
+      final list = find.byType(Scrollable).first;
+      for (var i = 0; i < 8; i++) {
+        await tester.drag(list, const Offset(0, -400));
+        await _settle(tester);
+      }
+      await tester.scrollUntilVisible(
+        find.text('Add Marks'),
+        -200,
+        scrollable: list,
+      );
+      await _settle(tester);
+      final position = tester.state<ScrollableState>(list).position;
+      position.jumpTo(position.pixels - 200);
+      await _settle(tester);
+      shared = ['ui_chrome.dart', 'ui_core.dart'];
+      await tester.tap(find.text('Add Marks'));
+      await _settle(tester);
+      for (var i = 0; i < 12; i++) {
+        await tester.drag(find.byType(SheetListView), const Offset(0, -400));
+        await _settle(tester);
+      }
+      Navigator.of(tester.element(find.byType(SheetListView))).pop();
+      await _settle(tester);
+    } finally {
+      FlutterError.onError = report;
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      tester.view.physicalSize = const Size(430, 3200);
+    }
+    expect(overflows, isEmpty);
+  }
+
   testWidgets(
     'marks set and keep grades, parts save only at 100, semesters stay apart, course updates arrive without losing marks and a backup brings them back',
     (tester) async {
@@ -507,8 +598,10 @@ void main() {
         scenario3,
         scenario4,
         scenario5,
+        scenario8,
         scenario6,
         scenario7,
+        scenario9,
       ]) {
         SharedPreferences.setMockInitialValues({});
         await tester.runAsync(

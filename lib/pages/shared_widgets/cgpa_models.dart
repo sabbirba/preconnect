@@ -47,6 +47,7 @@ class _CurrentCourseDraft extends _CourseDraft {
   CourseMarks? unsavedParts;
   bool ownParts = false;
   bool gradePicked = false;
+  String target = kDefaultTarget;
 
   Map<String, double>? get split => CourseParts.of(codeValue);
 
@@ -175,6 +176,7 @@ class _ExpectedResult {
     required this.cgpaDelta,
     required this.totalCredits,
     required this.qualityPoints,
+    required this.hasHistory,
   });
 
   final double currentCgpa;
@@ -182,10 +184,25 @@ class _ExpectedResult {
   final double cgpaDelta;
   final double totalCredits;
   final double qualityPoints;
+  final bool hasHistory;
 
-  String get currentCgpaLabel => currentCgpa.toStringAsFixed(3);
-  String get expectedCgpaLabel => expectedCgpa.toStringAsFixed(3);
-  String get roundUpCgpaLabel => expectedCgpa.toStringAsFixed(2);
+  String get currentCgpaLabel =>
+      hasHistory ? currentCgpa.toStringAsFixed(2) : '--';
+  String get expectedCgpaLabel =>
+      totalCredits > 0 ? expectedCgpa.toStringAsFixed(2) : '--';
+
+  String? get changeLabel {
+    if (!hasHistory) return null;
+    final change =
+        (double.parse(expectedCgpaLabel) * 100).round() -
+        (double.parse(currentCgpaLabel) * 100).round();
+    final amount = (change.abs() / 100).toStringAsFixed(2);
+    return switch (change) {
+      > 0 => 'Up $amount if your grades stay like this',
+      < 0 => 'Down $amount if your grades stay like this',
+      _ => 'No change if your grades stay like this',
+    };
+  }
 }
 
 class _GradeGuideRow {
@@ -287,19 +304,17 @@ Widget _cardTitle(BuildContext context, String title, String trailing) {
     fontSize: 15,
     fontWeight: FontWeight.w700,
   );
-  return Row(
-    children: [
-      Expanded(
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-        ),
-      ),
-      const Gap(8),
-      Text(trailing, style: style),
-    ],
+  return SizedBox(
+    width: double.infinity,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        Text(title, style: style),
+        Text(trailing, style: style),
+      ],
+    ),
   );
 }
 

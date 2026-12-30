@@ -79,7 +79,7 @@
     "CGPA Trend": {
       "CGPA Line": "The blue line is your CGPA after each semester, with the value above each point.",
       "Semester GPA": "Green dots are the GPA you earned in that semester alone.",
-      "Projection": "Faded points are your current and planned semesters, worked out from the grades you picked.",
+      "Projection": "Faded points are your current and planned semesters, worked out from your marks and the grades you picked. A course with neither counts as an A.",
       "Target": "Once you set a target, a dashed orange line marks it.",
       "Semesters": "Numbers along the bottom are semester numbers."
     },
@@ -145,12 +145,14 @@
       "Cancel": "Cancel a booking you no longer need so others can use the slot."
     },
     "Marks": {
-      "Parts": "Known courses already have their parts. For the rest, tap Add Part, then pick a name and what it is worth. You can change any part later. Save appears when the total is exactly 100.",
-      "Marks": "Type each mark the way you got it, like 21 out of 30. Leave it empty until you have it.",
+      "Three Steps": "Tap Add Marks on a course, then work down: 1. What counts, 2. Your marks, 3. What you need.",
+      "Parts": "Known courses already have their parts. For the rest, tap Add Part, then pick a name and what it is worth. You can change what a part is worth at any time. Save appears when the total is exactly 100.",
+      "Marks": "Under Got, type what you received, and under Out of, what it was marked out of. Leave Got empty until you have it.",
       "More Scores": "A quiz starts with four scores. Tap plus to add another, and the bin beside one to delete it.",
       "Best Count": "Quizzes count the best 3 of 4. If your faculty counts more or fewer, choose how many. The highest ones are used.",
       "Bonus": "A Bonus part adds on top of the 100, and the total stops at 100.",
-      "Grade": "Until every mark is in, the grade follows your marks so far. Your expected CGPA updates as you type. A grade you pick yourself stays until you change a mark.",
+      "Target": "Choose the grade you want for the course. It starts at A. The course card then says what you need for it.",
+      "Grade": "Until every mark is in, the grade follows your marks so far. A course with no marks is counted as an A. Under Pick a Grade you can set one yourself, and it stays until you change a mark.",
       "Estimates Only": "Parts for known courses come from past course outlines, so change them if yours differ. Faculty can round or curve marks. Your marks stay on this device."
     },
     "Payments": {
@@ -202,7 +204,7 @@
     "Retake Courses": {
       "Semesters": "Courses are grouped by the semester you took them, with that semester’s GPA on the right.",
       "Retake": "Tap a course to pick a retake grade and see how your CGPA would change.",
-      "Reset": "Reset Retake Courses at the bottom clears every retake grade you picked.",
+      "Reset": "Reset Retake Courses under the list clears every retake grade you picked.",
       "Estimates Only": "Grades come from Connect. What you change here is an estimate and stays on this device."
     },
     "Swap Have": {

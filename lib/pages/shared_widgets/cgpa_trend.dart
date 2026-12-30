@@ -44,16 +44,14 @@ class _CgpaTrendChart extends StatelessWidget {
           ),
         ),
         const Gap(10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 16,
+          runSpacing: 6,
           children: [
             legend(AppPalette.primary, 'CGPA'),
-            const Gap(16),
             legend(AppPalette.accent, 'Semester GPA'),
-            if (target != null) ...[
-              const Gap(16),
-              legend(AppPalette.warning, 'Target'),
-            ],
+            if (target != null) legend(AppPalette.warning, 'Target'),
           ],
         ),
       ],
