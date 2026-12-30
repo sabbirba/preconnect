@@ -6,6 +6,7 @@ import 'package:preconnect/model/seat_timetable.dart';
 import 'package:preconnect/pages/shared_widgets/seat_card.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/time_utils.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 const List<String> seatFilterModes = <String>['Labs', 'Theory'];
 const List<String> seatUpdateSorts = <String>['', 'Latest', 'Oldest'];
@@ -81,6 +82,41 @@ class SeatFilters {
     endTime: '',
   );
   static const SeatFilters cleared = SeatFilters();
+
+  static SeatFilters saved(String key) =>
+      switch (Drafts.instance.readList(key)) {
+        [
+          final String query,
+          final bool availableOnly,
+          final String mode,
+          final String day,
+          final String startTime,
+          final String endTime,
+          final bool hideConflicts,
+          final String updateSort,
+        ] =>
+          SeatFilters(
+            query: query,
+            availableOnly: availableOnly,
+            mode: mode,
+            day: day,
+            time: SeatTimetable(startTime: startTime, endTime: endTime),
+            hideConflicts: hideConflicts,
+            updateSort: updateSort,
+          ),
+        _ => cleared,
+      };
+
+  void save(String key) => Drafts.instance.writeList(key, [
+    query,
+    availableOnly,
+    mode,
+    day,
+    time.startTime,
+    time.endTime,
+    hideConflicts,
+    updateSort,
+  ]);
 
   final String query;
   final bool availableOnly;

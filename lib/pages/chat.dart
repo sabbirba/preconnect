@@ -13,6 +13,7 @@ import 'package:preconnect/tools/drafts.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/time_utils.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key, this.openRoomId});
@@ -35,6 +36,7 @@ class _ChatPageState extends State<ChatPage> {
     unawaited(ChatService.markUsed());
     _chat.live.addListener(_onLiveChanged);
     unawaited(_load());
+    LastScreen.reopen(context, 'blocked', (_) => _openBlocked());
   }
 
   @override
@@ -96,9 +98,7 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _openLostFound() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const LostFoundPage()));
+    await LastScreen.open<void>(context, 'lostfound', const LostFoundPage());
     if (mounted) setState(() {});
   }
 
@@ -205,11 +205,8 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  Future<void> _openBlocked() {
-    return Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const _BlockedStudentsPage()),
-    );
-  }
+  Future<void> _openBlocked() =>
+      LastScreen.open(context, 'blocked', const _BlockedStudentsPage());
 
   Future<void> _markAllRead() async {
     try {

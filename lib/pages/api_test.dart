@@ -15,6 +15,7 @@ import 'package:preconnect/pages/wishlist.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/token_refresh.dart';
 import 'package:preconnect/tools/token_storage.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 class ApiTestPage extends StatefulWidget {
   const ApiTestPage({super.key});
@@ -258,6 +259,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
           QuickAccessGrid(
             items: [
               _tool(
+                'wishlist',
                 const WishlistPage(),
                 icon: Icons.star_outline_rounded,
                 title: 'Wishlist',
@@ -266,6 +268,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
               ),
               for (final phase in AdvisingPhase.values)
                 _tool(
+                  'advising',
                   AdvisingPhasePage(phase: phase),
                   icon: phase.icon,
                   title: phase.label,
@@ -374,6 +377,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
   }
 
   QuickAccessItem _tool(
+    String id,
     Widget page, {
     required IconData icon,
     required String title,
@@ -385,8 +389,7 @@ class _ApiTestPageState extends State<ApiTestPage> {
       title: title,
       subtitle: subtitle,
       color: color,
-      onTap: () =>
-          Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+      onTap: () => LastScreen.open<void>(context, id, page),
     );
   }
 }

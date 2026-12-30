@@ -3,6 +3,7 @@ import 'package:preconnect/api/schedule.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/native_shell.dart';
 import 'package:preconnect/tools/holiday.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 class SemesterSessionSelector extends StatelessWidget {
   const SemesterSessionSelector({
@@ -132,8 +133,25 @@ mixin SemesterPageState<T extends StatefulWidget> on State<T> {
 
   Future<void> updateSemesterName() async {
     final item = await ScheduleService().resolveSemesterSessionItem(null);
-    if (item != null && mounted) {
+    if (item != null && mounted && selectedSemesterSessionId == null) {
       setState(() => selectedSemesterName = item.description);
     }
+  }
+
+  void saveSemester(String key, SemesterSessionItem item) {
+    final sessions = SemesterSessionSelector.sessions.value;
+    final isLatest =
+        item.semesterSessionId == sessions.firstOrNull?.semesterSessionId;
+    Drafts.instance.write(key, isLatest ? '' : '${item.semesterSessionId}');
+  }
+
+  Future<void> restoreSemester(
+    String key,
+    ValueChanged<SemesterSessionItem> select,
+  ) async {
+    final id = int.tryParse(Drafts.instance.read(key));
+    if (id == null) return;
+    final item = await ScheduleService().resolveSemesterSessionItem(id);
+    if (mounted && item != null && item.semesterSessionId == id) select(item);
   }
 }

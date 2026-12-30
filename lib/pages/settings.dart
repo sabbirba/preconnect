@@ -19,6 +19,7 @@ import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/runtime_stub.dart'
     if (dart.library.js_interop) 'package:preconnect/tools/runtime_web.dart';
 import 'package:preconnect/tools/token_storage.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -260,9 +261,7 @@ class _SettingsPageState extends State<SettingsPage>
             title: 'Wi-Fi Setup',
             subtitle: 'Connect to campus captive network',
             onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CaptiveWifiPage()),
-              );
+              LastScreen.open<void>(context, 'wifi', const CaptiveWifiPage());
             },
           ),
           const Gap(_sectionGap),
@@ -379,51 +378,53 @@ class _SettingsPageState extends State<SettingsPage>
               ],
             ),
           ),
-          const Gap(_sectionGap),
-          AppCard(
-            child: Column(
-              children: [
-                _ToggleRow(
-                  title: 'Quiet Mode',
-                  subtitle: 'Auto DND for your schedules',
-                  value: _quietModeEnabled,
-                  onChanged: _setQuietMode,
-                ),
-                if (_quietModeNeedsSetup) ...[
-                  const Gap(12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _quietModeSetupMsg(),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppPalette.textSecondary(context),
+          if (!kIsWeb) ...[
+            const Gap(_sectionGap),
+            AppCard(
+              child: Column(
+                children: [
+                  _ToggleRow(
+                    title: 'Quiet Mode',
+                    subtitle: 'Auto DND for your schedules',
+                    value: _quietModeEnabled,
+                    onChanged: _setQuietMode,
+                  ),
+                  if (_quietModeNeedsSetup) ...[
+                    const Gap(12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _quietModeSetupMsg(),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppPalette.textSecondary(context),
+                              ),
                             ),
                           ),
-                        ),
-                        const Gap(12),
-                        AppActionButton(
-                          onPressed: _fixQuietModeSetup,
-                          label: 'Fix',
-                          outlined: false,
-                        ),
-                      ],
+                          const Gap(12),
+                          AppActionButton(
+                            onPressed: _fixQuietModeSetup,
+                            label: 'Fix',
+                            outlined: false,
+                          ),
+                        ],
+                      ),
                     ),
+                  ],
+                  divider,
+                  _ToggleRow(
+                    title: 'App Lock',
+                    subtitle: 'System lock security for the app',
+                    value: _appLockEnabled,
+                    onChanged: _setAppLock,
                   ),
                 ],
-                divider,
-                _ToggleRow(
-                  title: 'App Lock',
-                  subtitle: 'System lock security for the app',
-                  value: _appLockEnabled,
-                  onChanged: _setAppLock,
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
           const Gap(_sectionGap),
           ActionBannerCard(
             icon: Icons.shield_outlined,

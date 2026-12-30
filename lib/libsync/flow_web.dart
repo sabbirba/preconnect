@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:chrome_extension/runtime.dart';
 import 'package:preconnect/tools/extension_bridge.dart';
+import 'package:web/web.dart' as web;
 
 Future<String?> openChromeExtensionOAuthFlow(
   String oauthUrl,
@@ -51,8 +52,9 @@ Future<String?> openChromeExtensionOAuthFlow(
 }
 
 Future<void> openCaptivePortalFlow(String portalUrl) async {
-  sendExtensionRuntimeMessage({
+  final sent = sendExtensionRuntimeMessage({
     'type': 'preconnect.startCaptivePortalFlow',
     'portalUrl': portalUrl,
   });
+  if (!sent) web.window.open(portalUrl, '_blank');
 }

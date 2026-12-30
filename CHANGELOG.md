@@ -5,6 +5,10 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+- PreConnect opens where you left it, with the same page, filters, search and folder.
+- Browser extension: the campus map picture, live bus map, short messages and print preview now show, and Wi-Fi Connect opens the campus sign-in page.
+- Mac: PreConnect no longer stops a restart or shutdown.
+
 ## [2.2.5] — 2026-12-30
 
 - Lost & Found: report a fake or rude post with the flag next to Message. A post reported by three students is hidden.

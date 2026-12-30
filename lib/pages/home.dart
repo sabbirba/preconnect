@@ -56,6 +56,7 @@ import 'package:preconnect/tools/token_storage.dart';
 import 'package:preconnect/tools/wifi_http.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/exam_visibility.dart';
+import 'package:preconnect/tools/last_screen.dart';
 import 'package:preconnect/tools/holiday.dart';
 import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
@@ -155,6 +156,9 @@ class _HomePageState extends State<HomePage>
     unawaited(_persistSelectedTab(selectedTab));
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onGlobalPointer);
     _prebuildTimer = Timer(const Duration(seconds: 2), _prebuildNext);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => LastScreen.instance.restore(),
+    );
     if (kIsWeb) return;
     unawaited(QuietModeController.instance.refresh());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -225,6 +229,7 @@ class _HomePageState extends State<HomePage>
     }
     final shouldJumpClass = tab == HomeTab.studentSchedule;
     final shouldJumpExam = tab == HomeTab.examSchedule;
+    LastScreen.instance.forget();
     NativeShell.clear();
     _swipe.value = 0;
     setState(() {
@@ -293,7 +298,9 @@ class _HomePageState extends State<HomePage>
     final isHome = tab == HomeTab.dashboard;
     if (shown) _builtTabs.add(tab);
     final child = _builtTabs.contains(tab)
-        ? RepaintBoundary(child: _cachedPages[tab])
+        ? RepaintBoundary(
+            child: LastScreen.instance.keepScroll(tab.name, _cachedPages[tab]!),
+          )
         : const SizedBox.shrink();
     return AnimatedBuilder(
       animation: _swipe,

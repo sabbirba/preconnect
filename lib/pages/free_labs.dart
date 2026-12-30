@@ -13,6 +13,7 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/time_utils.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 part 'labs_sections/lab_models.dart';
 
@@ -33,7 +34,9 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
   late final HighlightScrollCoordinator _highlightScroll =
       HighlightScrollCoordinator(scrollController: _scrollController);
 
-  _RoomFilter _selectedFilter = _RoomFilter.labs;
+  _RoomFilter _selectedFilter =
+      Drafts.instance.choice('rooms.filter', _RoomFilter.values) ??
+      _RoomFilter.labs;
   bool _showNextDayAfterHours = false;
   bool _isRamadan = false;
 
@@ -42,6 +45,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
     super.initState();
     _searchController = TextEditingController();
     _searchController.addListener(_onSearchQueryChanged);
+    Drafts.instance.bind(_searchController, 'rooms.search');
     final cachedSlots = _loadSlotsSync();
     _latestSlots = cachedSlots;
     _future = cachedSlots == null
@@ -173,6 +177,7 @@ class _FreeLabsPageState extends State<FreeLabsPage> {
 
   Future<void> _changeFilter(_RoomFilter selected) async {
     if (selected == _selectedFilter) return;
+    Drafts.instance.write('rooms.filter', selected.name);
     setState(() {
       _selectedFilter = selected;
       _highlightScroll.resetScrollState();

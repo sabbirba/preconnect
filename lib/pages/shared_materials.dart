@@ -14,6 +14,7 @@ import 'package:preconnect/tools/file_open.dart';
 import 'package:preconnect/tools/image_cache.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/time_utils.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 Future<void> openCachedPdf(
   BuildContext context, {
@@ -74,6 +75,7 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
   void initState() {
     super.initState();
     _search.addListener(() => setState(() {}));
+    Drafts.instance.bind(_search, 'classmates.search');
     unawaited(_load());
   }
 

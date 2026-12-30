@@ -14,6 +14,7 @@ import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/network_assist.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 class DeviceDiagnosticsPage extends StatefulWidget {
   const DeviceDiagnosticsPage({super.key});
@@ -370,11 +371,10 @@ class DeviceDiagnosticsButton extends StatelessWidget {
       subtitle: 'View system specs and debug logs',
       showTrailingIcon: true,
       onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => const DeviceDiagnosticsPage(),
-            settings: const RouteSettings(name: '/diagnostics'),
-          ),
+        LastScreen.open<void>(
+          context,
+          'diagnostics',
+          const DeviceDiagnosticsPage(),
         );
       },
     );

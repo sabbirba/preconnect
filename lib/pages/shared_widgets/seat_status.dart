@@ -52,10 +52,10 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
           HeaderActionButton(
             icon: Icons.swap_horiz_rounded,
             tooltip: 'Section Swap',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const SectionSwapPageLoader(),
-              ),
+            onTap: () => LastScreen.open<void>(
+              context,
+              'swap',
+              const SectionSwapPageLoader(),
             ),
           ),
         AppRefreshButton(
@@ -183,6 +183,7 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
 
   void _setFilters(SeatFilters next) {
     if (next == _filters) return;
+    next.save('seats.filters');
     final matchingChanged = !next.sameMatching(_filters);
     final nextVisible = matchingChanged
         ? _cards.where(next.matches).toList()

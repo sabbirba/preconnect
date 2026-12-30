@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/model/campus_floor.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/live_position.dart';
+import 'package:preconnect/tools/drafts.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 const bool campusFloorsEnabled = false;
 
@@ -32,8 +34,10 @@ void openCampusFloors(BuildContext context, {String? room}) {
   final navigator = Navigator.of(context)
     ..popUntil((route) => route is! PopupRoute);
   unawaited(
-    navigator.push(
-      MaterialPageRoute<void>(builder: (_) => CampusFloorsPage(room: room)),
+    LastScreen.open<void>(
+      navigator.context,
+      room == null ? 'map' : 'map:$room',
+      CampusFloorsPage(room: room),
     ),
   );
 }
@@ -85,7 +89,8 @@ class _CampusFloorsPageState extends State<CampusFloorsPage> {
   CampusRoom? _lift;
   FloorRoute? _route;
   FloorRoute? _next;
-  _MapFilter _filter = _MapFilter.all;
+  _MapFilter _filter =
+      Drafts.instance.choice('map.filter', _MapFilter.values) ?? _MapFilter.all;
   StreamSubscription<LivePosition>? _watch;
   final ValueNotifier<LivePosition?> _live = ValueNotifier(null);
   bool _follows = false;
@@ -116,8 +121,13 @@ class _CampusFloorsPageState extends State<CampusFloorsPage> {
     final floor = _floors.firstWhere(
       (floor) =>
           floor.id ==
-          (code == null ? 'G' : '${int.parse(code.substring(0, 2))}'),
-      orElse: () => _floors.first,
+          (code == null
+              ? Drafts.instance.read('map.floor')
+              : '${int.parse(code.substring(0, 2))}'),
+      orElse: () => _floors.firstWhere(
+        (floor) => floor.id == 'G',
+        orElse: () => _floors.first,
+      ),
     );
     _show(
       floor,
@@ -130,6 +140,7 @@ class _CampusFloorsPageState extends State<CampusFloorsPage> {
   }
 
   void _show(CampusFloor floor, [CampusRoom? room]) {
+    if (widget.room == null) Drafts.instance.write('map.floor', floor.id);
     setState(() {
       _goal = floor;
       _room = room;
@@ -344,6 +355,7 @@ class _CampusFloorsPageState extends State<CampusFloorsPage> {
 
   void _setFilter(_MapFilter filter) {
     _filter = filter;
+    Drafts.instance.write('map.filter', filter.name);
     _show(
       [_floor!, ..._floors].firstWhere(
         (floor) => floor.rooms.any(filter.shows),

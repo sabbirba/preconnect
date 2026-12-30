@@ -11,6 +11,7 @@ import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/string_utils.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 class DSpaceCategory {
   const DSpaceCategory({
@@ -257,7 +258,42 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
         }
       });
     });
+    _reopenLast();
     _loadCategories();
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    Drafts.instance.writeList('theses.open', [
+      _selectedCategory?.category,
+      _sortOrder.name,
+      _filterFromYear,
+      _filterToYear,
+      _searchController.text,
+    ]);
+  }
+
+  void _reopenLast() {
+    if (Drafts.instance.readList('theses.open') case [
+      final String? name,
+      final String sort,
+      final int? from,
+      final int? to,
+      final String search,
+    ]) {
+      _selectedCategory = _categories
+          ?.where((category) => category.category == name)
+          .firstOrNull;
+      if (_selectedCategory case final category?) {
+        unawaited(_loadCategoryItems(category));
+        _sortOrder =
+            _DSpaceSort.values.asNameMap()[sort] ?? _DSpaceSort.newestFirst;
+        _filterFromYear = from;
+        _filterToYear = to;
+      }
+      _searchController.text = search;
+    }
   }
 
   @override

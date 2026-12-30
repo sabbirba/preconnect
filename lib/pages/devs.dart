@@ -16,6 +16,7 @@ import 'package:preconnect/tools/cached_image.dart';
 import 'package:preconnect/tools/cdn_cache.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/string_utils.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 const String _contributorsRosterUrl =
     'https://raw.githubusercontent.com/sabbirba/preconnect/main/contributors.json';
@@ -366,11 +367,10 @@ class _DevsPageState extends State<DevsPage> {
             IconButton(
               tooltip: 'Settings',
               onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const SettingsPage(),
-                    settings: const RouteSettings(name: '/settings'),
-                  ),
+                LastScreen.open<void>(
+                  context,
+                  'settings',
+                  const SettingsPage(),
                 );
               },
               icon: const AppIcon(

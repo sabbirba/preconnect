@@ -14,6 +14,7 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/time_utils.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 enum _Filter { matches, lost, found, all }
 
@@ -82,7 +83,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
   late List<LostFoundPost> _posts = _chat.cachedLostFound();
   late bool _loading = _posts.isEmpty;
   String? _error;
-  _Filter? _filter;
+  _Filter? _filter = Drafts.instance.choice('lostfound.filter', _Filter.values);
   String _query = '';
 
   String get _meId => _chat.me?.id ?? '';
@@ -95,6 +96,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
       final next = _search.text.trim().toLowerCase();
       if (next != _query) setState(() => _query = next);
     });
+    Drafts.instance.bind(_search, 'lostfound.search');
     unawaited(_load());
   }
 
@@ -349,7 +351,10 @@ class _LostFoundPageState extends State<LostFoundPage> {
               (_Filter.all, 'All'),
             ],
             selected: filter,
-            onSelected: (value) => setState(() => _filter = value),
+            onSelected: (value) {
+              setState(() => _filter = value);
+              Drafts.instance.write('lostfound.filter', value.name);
+            },
           ),
           const Gap(16),
           if (visible.isEmpty)

@@ -14,6 +14,9 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_log.dart';
 import 'package:preconnect/tools/sse_client.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:preconnect/tools/last_screen.dart';
+import 'package:preconnect/tools/frame_stub.dart'
+    if (dart.library.js_interop) 'package:preconnect/tools/frame_web.dart';
 
 part 'package:preconnect/pages/bus/widgets/route_detail.dart';
 part 'package:preconnect/pages/bus/widgets/bus_models.dart';
@@ -140,6 +143,12 @@ class _BusPageState extends State<BusPage> {
     if (mounted) setState(() {});
   }
 
+  void _openRoute(BusTransportRoute route) => LastScreen.open<void>(
+    context,
+    'bus:${route.id}',
+    BusRouteDetailPage(route: route),
+  );
+
   Future<void> _fetchSchedulePdfUrl() async {
     final url = await fetchTransportScheduleUrl();
     if (!mounted) return;
@@ -156,6 +165,12 @@ class _BusPageState extends State<BusPage> {
     final contacts = data?.contacts ?? const <_BusContact>[];
     final instructions = data?.instructions ?? const <String>[];
     final schedulePdfUrl = _schedulePdfUrl;
+    if (routes.isNotEmpty) {
+      LastScreen.reopen(context, 'bus', (id) {
+        final route = routes.where((route) => route.id == id).firstOrNull;
+        if (route != null) _openRoute(route);
+      });
+    }
 
     return AppPageScaffold(
       title: 'Bus',
@@ -197,13 +212,7 @@ class _BusPageState extends State<BusPage> {
               return [
                 _TransportRouteCard(
                   route: route,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => BusRouteDetailPage(route: route),
-                      ),
-                    );
-                  },
+                  onTap: () => _openRoute(route),
                 ),
                 if (!isLast) const Gap(12),
               ];

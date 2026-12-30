@@ -54,7 +54,7 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
       _networkStatusSubscription = AndroidNetworkAssist.statusStream.listen(
         _handleNetworkStatusChanged,
       );
-    } else {
+    } else if (!kIsWeb) {
       _startIosProbeTimer();
     }
     _loadStoredCredentials();
@@ -217,6 +217,9 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
   }
 
   Future<void> _runOneTapConnect({bool isManual = false}) async {
+    if (kIsWeb) {
+      return openCaptivePortalFlow('${CaptiveWifiHttp.defaultProbeUri}');
+    }
     if (!mounted || _isConnecting || (!isManual && _autoPaused)) {
       return;
     }
@@ -678,10 +681,6 @@ class _CaptiveWifiPageState extends State<CaptiveWifiPage> {
                         }
                         url ??= CaptiveWifiHttp.defaultProbeUri;
                         if (!context.mounted) return;
-                        if (kIsWeb) {
-                          unawaited(openCaptivePortalFlow(url.toString()));
-                          return;
-                        }
                         await Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (context) =>

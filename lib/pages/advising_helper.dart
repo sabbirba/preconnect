@@ -18,14 +18,12 @@ import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/routine_clash.dart';
 import 'package:preconnect/tools/string_utils.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 class AdvisingHelperPage extends StatefulWidget {
-  const AdvisingHelperPage({
-    super.key,
-    this.initialPhase = AdvisingPhase.phaseOne,
-  });
+  const AdvisingHelperPage({super.key, this.initialPhase});
 
-  final AdvisingPhase initialPhase;
+  final AdvisingPhase? initialPhase;
 
   @override
   State<AdvisingHelperPage> createState() => _AdvisingHelperPageState();
@@ -53,21 +51,27 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
   List<SeatCardData> _cardsCache = const [];
   final PlannerConflictCache _conflicts = PlannerConflictCache();
   StreamSubscription<List<SeatCount>>? _seatStream;
-  SeatFilters _filters = SeatFilters.cleared;
+  SeatFilters _filters = SeatFilters.saved('advising.filters');
   int _loadGeneration = 0;
   bool _isStarting = false;
 
   @override
   void initState() {
     super.initState();
-    _phase = _engine.isRunning ? _engine.phase : widget.initialPhase;
+    _phase = _engine.isRunning
+        ? _engine.phase
+        : widget.initialPhase ??
+              Drafts.instance.choice('advising.phase', AdvisingPhase.values) ??
+              AdvisingPhase.phaseOne;
+    Drafts.instance.write('advising.phase', _phase.name);
+    _searchController.text = _filters.query;
     _engine.addListener(_onEngineChange);
     PlannerController.instance.addListener(_onPlannerChanged);
     SeatPins.instance.addListener(_onPinsChanged);
     _searchController.addListener(() {
       if (!mounted) return;
       final query = _searchController.text.trim();
-      setState(() => _filters = _filters.copyWith(query: query));
+      _setFilters(_filters.copyWith(query: query));
     });
     RamadanTiming.isRamadan().then((value) {
       if (mounted) setState(() => _isRamadan = value);
@@ -333,9 +337,14 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
     );
   }
 
+  void _setFilters(SeatFilters filters) {
+    setState(() => _filters = filters);
+    filters.save('advising.filters');
+  }
+
   void _resetFilters() {
     _searchController.clear();
-    setState(() => _filters = SeatFilters.cleared);
+    _setFilters(SeatFilters.cleared);
   }
 
   Future<void> _confirmDrop(AdvisingSectionRecord sec) async {
@@ -470,6 +479,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
   void _selectPhase(AdvisingPhase phase) {
     if (_phase == phase) return;
     _engine.reset(keepQueue: false);
+    Drafts.instance.write('advising.phase', phase.name);
     setState(() {
       _phase = phase;
       _enrolled = const [];
@@ -641,7 +651,7 @@ class _AdvisingHelperPageState extends State<AdvisingHelperPage> {
           child: SeatFilterBar.bound(
             filters: _filters,
             cards: _cards,
-            onChanged: (value) => setState(() => _filters = value),
+            onChanged: _setFilters,
             onReset: _resetFilters,
           ),
         ),

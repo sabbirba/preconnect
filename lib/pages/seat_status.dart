@@ -15,6 +15,8 @@ import 'package:preconnect/pages/shared_widgets/seat_filters.dart';
 import 'package:preconnect/pages/shared_widgets/planner_actions.dart';
 import 'package:preconnect/pages/shared_widgets/seat_card.dart';
 import 'package:preconnect/tools/app_log.dart';
+import 'package:preconnect/tools/drafts.dart';
+import 'package:preconnect/tools/last_screen.dart';
 export 'package:preconnect/pages/shared_widgets/seat_card.dart'
     show
         seatStatusFacultySummaryLabel,
@@ -43,11 +45,11 @@ class _SeatStatusPageState extends State<SeatStatusPage>
   final Map<int, (SeatCount, DateTime)> _pendingCounts = {};
 
   List<String> _archiveSemesters = [];
-  String _selectedArchive = '';
+  String _selectedArchive = Drafts.instance.read('seats.semester');
   int _requestGeneration = 0;
   bool _isInitialLoading = true;
   bool _isDetailsRefreshing = false;
-  SeatFilters _filters = SeatFilters.cleared;
+  SeatFilters _filters = SeatFilters.saved('seats.filters');
   bool _isRamadan = false;
   final PlannerConflictCache _conflicts = PlannerConflictCache();
 
@@ -61,11 +63,12 @@ class _SeatStatusPageState extends State<SeatStatusPage>
       });
     });
     unawaited(_seedCachedCards());
+    _searchController.text = _filters.query;
     _searchController.addListener(() {
       _searchDebounce?.cancel();
       _searchDebounce = Timer(const Duration(milliseconds: 150), () {
         if (!mounted) return;
-        final next = _searchController.text.trim().toLowerCase();
+        final next = _searchController.text.trim();
         _setFilters(_filters.copyWith(query: next));
       });
     });
@@ -94,6 +97,7 @@ class _SeatStatusPageState extends State<SeatStatusPage>
 
   void _selectArchive(String semester) {
     if (_selectedArchive == semester) return;
+    Drafts.instance.write('seats.semester', semester);
     setState(() {
       _selectedArchive = semester;
       _requestGeneration++;

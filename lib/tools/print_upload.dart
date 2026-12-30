@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart' show GZipEncoder;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -25,6 +26,10 @@ Future<Uint8List> gzipPrintParts(List<Uint8List> parts) =>
 
 Uint8List _gzipParts(List<Uint8List> parts) {
   final out = BytesBuilder(copy: false);
+  if (kIsWeb) {
+    parts.forEach(out.add);
+    return GZipEncoder().encodeBytes(out.takeBytes(), level: 1);
+  }
   final input = GZipCodec(level: 1).encoder.startChunkedConversion(
     ChunkedConversionSink<List<int>>.withCallback(
       (chunks) => chunks.forEach(out.add),

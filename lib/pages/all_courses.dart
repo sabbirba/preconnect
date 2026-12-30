@@ -6,6 +6,7 @@ import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/token_storage.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 class AllCoursesPage extends StatefulWidget {
   const AllCoursesPage({super.key, required this.info, this.onRefresh});
@@ -42,6 +43,16 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
     super.initState();
     _searchController = TextEditingController();
     _searchController.addListener(_onSearchChanged);
+    if (Drafts.instance.readList('courses.filter') case [
+      final String header,
+      final bool mandatoryOnly,
+      final bool optionalOnly,
+    ]) {
+      if (_headers.contains(header)) _selectedHeader = header;
+      _mandatoryOnly = mandatoryOnly;
+      _optionalOnly = optionalOnly;
+    }
+    Drafts.instance.bind(_searchController, 'courses.search');
     _loadPins();
   }
 
@@ -50,6 +61,16 @@ class _AllCoursesPageState extends State<AllCoursesPage> {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    Drafts.instance.writeList('courses.filter', [
+      _selectedHeader,
+      _mandatoryOnly,
+      _optionalOnly,
+    ]);
   }
 
   void _onSearchChanged() {

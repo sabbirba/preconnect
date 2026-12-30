@@ -74,9 +74,15 @@ class _ExamScheduleState extends State<ExamSchedule>
     unawaited(loadHolidayStatus());
     unawaited(_warmAndBind());
     unawaited(updateSemesterName());
+    unawaited(restoreSemester('exams.semester', _onSemesterSessionChanged));
     ExamSchedule.jumpSignal.addListener(_onJumpRequested);
     cache.addListener(onCacheUpdated);
     bindRefreshBus(_onRefreshSignal);
+  }
+
+  @override
+  void onCacheUpdated() {
+    if (selectedSemesterSessionId == null) super.onCacheUpdated();
   }
 
   Future<void> _warmAndBind() async {
@@ -204,6 +210,7 @@ class _ExamScheduleState extends State<ExamSchedule>
   void _onSemesterSessionChanged(SemesterSessionItem item) {
     final changed = selectedSemesterSessionId != item.semesterSessionId;
     if (selectedSemesterName != item.description || changed) {
+      saveSemester('exams.semester', item);
       final syncData = _loadExamScheduleDataSync(item.semesterSessionId);
       setState(() {
         selectedSemesterSessionId = item.semesterSessionId;

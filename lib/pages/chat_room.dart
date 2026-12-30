@@ -24,13 +24,13 @@ import 'package:preconnect/tools/string_utils.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:preconnect/tools/cached_image.dart';
 import 'package:preconnect/tools/drafts.dart';
+import 'package:preconnect/tools/last_screen.dart';
 import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/image_cache.dart';
 import 'package:preconnect/tools/time_utils.dart';
 
-Future<void> openChatRoom(BuildContext context, ChatRoom room) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => ChatRoomPage(room: room)));
+Future<void> openChatRoom(BuildContext context, ChatRoom room) =>
+    LastScreen.open(context, 'room:${room.id}', ChatRoomPage(room: room));
 
 Future<void> openPostChat(
   BuildContext context, {

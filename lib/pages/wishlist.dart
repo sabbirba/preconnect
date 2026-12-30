@@ -13,6 +13,7 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 enum _WishlistWindow { open, closed, completed }
 
@@ -58,6 +59,7 @@ class _WishlistPageState extends State<WishlistPage> {
       if (!mounted || _searchQuery == _searchController.text) return;
       setState(() => _searchQuery = _searchController.text);
     });
+    Drafts.instance.bind(_searchController, 'wishlist.search');
   }
 
   @override

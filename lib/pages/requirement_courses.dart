@@ -5,6 +5,7 @@ import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/token_storage.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 class RequirementCoursesPage extends StatefulWidget {
   const RequirementCoursesPage({
@@ -30,7 +31,9 @@ enum _CourseFilter { all, required, optional }
 
 class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
   final Set<String> _pinnedCodes = <String>{};
-  _CourseFilter _filter = _CourseFilter.all;
+  _CourseFilter _filter =
+      Drafts.instance.choice('requirement.filter', _CourseFilter.values) ??
+      _CourseFilter.all;
   late ProgressInfo _info = widget.info;
   late Set<String> _currentCodes = widget.currentSemesterCodes;
 
@@ -90,6 +93,7 @@ class _RequirementCoursesPageState extends State<RequirementCoursesPage> {
     );
     if (value == null || !mounted) return;
     setState(() => _filter = value);
+    Drafts.instance.write('requirement.filter', value.name);
   }
 
   bool _matchesFilter(CurriculumCourse course) {

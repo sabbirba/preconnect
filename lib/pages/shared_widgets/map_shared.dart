@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:preconnect/tools/image_cache.dart';
@@ -167,6 +167,7 @@ class CampusEmergencyContact {
 }
 
 void _prewarmImages(List<String> urls) {
+  if (kIsWeb) return;
   for (final url in urls) {
     if (url.trim().isNotEmpty) {
       unawaited(
@@ -308,7 +309,7 @@ Future<void> showCampusMapBottomSheet(BuildContext context) async {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (!kIsWeb && mapData.mapImageUrl.isNotEmpty)
+                    if (mapData.mapImageUrl.isNotEmpty)
                       ImageCarousel(
                         imageUrls: <String>[mapData.mapImageUrl],
                         borderRadius: 0,

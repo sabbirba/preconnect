@@ -7,6 +7,7 @@ import 'package:preconnect/pages/chat.dart';
 import 'package:preconnect/pages/chat_room.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/string_utils.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 class MyPostsList<T> extends StatelessWidget {
   const MyPostsList({
@@ -142,9 +143,5 @@ void openPostChats(BuildContext context, List<ChatRoom> rooms) {
     unawaited(openChatRoom(context, rooms.first));
     return;
   }
-  unawaited(
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const ChatPage())),
-  );
+  unawaited(LastScreen.open<void>(context, 'chat', const ChatPage()));
 }

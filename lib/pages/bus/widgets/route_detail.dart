@@ -73,9 +73,7 @@ class _BusRouteDetailPageState extends State<BusRouteDetailPage> {
               ),
             ),
           if (hasLivePosition) ...[
-            kIsWeb
-                ? _RouteGoogleMapsLink(route: route)
-                : _RouteLiveMapCard(route: route),
+            _RouteLiveMapCard(route: route),
             const Gap(2),
             if (hasLiveStats) _LiveTrackingCard(route: route),
             const Gap(2),
@@ -86,30 +84,6 @@ class _BusRouteDetailPageState extends State<BusRouteDetailPage> {
             _RouteAttendantFooter(phone: route.attendantPhone),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _RouteGoogleMapsLink extends StatelessWidget {
-  const _RouteGoogleMapsLink({required this.route});
-
-  final BusTransportRoute route;
-
-  @override
-  Widget build(BuildContext context) {
-    final live = route.live;
-    final latitude = live.latitudeValue;
-    final longitude = live.longitudeValue;
-    if (latitude == null || longitude == null) {
-      return const SizedBox.shrink();
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: _RouteActionButton(
-        label: 'Open in Google Maps',
-        onPressed: () => _openRouteInGoogleMaps(latitude, longitude),
       ),
     );
   }
@@ -128,47 +102,31 @@ class _RouteLiveMapCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final live = route.live;
-    final hasLocation = live.hasPosition;
-    final marker = !hasLocation
-        ? null
-        : BusFleetMarker(
-            latitude: live.latitudeValue ?? 0,
-            longitude: live.longitudeValue ?? 0,
-          );
+    final latitude = route.live.latitudeValue;
+    final longitude = route.live.longitudeValue;
+    if (latitude == null || longitude == null) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: SizedBox(
-              width: double.infinity,
               height: 280,
-              child: hasLocation
-                  ? ColoredBox(
-                      color: AppGlass.surface(context),
-                      child: BusFleetMapView(
-                        markers: <BusFleetMarker>[marker!],
-                      ),
-                    )
-                  : const _BusMapShimmerPlaceholder(),
+              child: _BusMap(
+                position:
+                    '${latitude.toStringAsFixed(4)},'
+                    '${longitude.toStringAsFixed(4)}',
+              ),
             ),
           ),
-          if (hasLocation) ...[
-            const Gap(12),
-            _RouteActionButton(
-              label: 'Open in Google Maps',
-              onPressed: () {
-                final latitude = live.latitudeValue;
-                final longitude = live.longitudeValue;
-                if (latitude == null || longitude == null) return;
-                _openRouteInGoogleMaps(latitude, longitude);
-              },
-            ),
-          ],
+          const Gap(12),
+          _RouteActionButton(
+            label: 'Open in Google Maps',
+            onPressed: () => _openRouteInGoogleMaps(latitude, longitude),
+          ),
         ],
       ),
     );
@@ -206,66 +164,6 @@ class _RouteActionButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: AppActionButton(onPressed: onPressed, label: label),
-    );
-  }
-}
-
-class _BusMapShimmerPlaceholder extends StatelessWidget {
-  const _BusMapShimmerPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppPalette.textSecondary(context).withValues(alpha: 0.08),
-      padding: const EdgeInsets.all(16),
-      child: Stack(
-        children: [
-          Positioned(
-            top: 18,
-            left: 18,
-            child: _PlaceholderPill(width: 110, height: 28, radius: 14),
-          ),
-          Positioned(
-            right: 18,
-            top: 18,
-            child: _PlaceholderPill(width: 44, height: 44, radius: 14),
-          ),
-          Positioned(
-            right: 18,
-            bottom: 18,
-            child: _PlaceholderPill(width: 86, height: 86, radius: 24),
-          ),
-          Positioned(
-            left: 18,
-            bottom: 18,
-            child: _PlaceholderPill(width: 120, height: 20, radius: 10),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderPill extends StatelessWidget {
-  const _PlaceholderPill({
-    required this.width,
-    required this.height,
-    required this.radius,
-  });
-
-  final double width;
-  final double height;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(radius),
-      ),
     );
   }
 }

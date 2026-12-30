@@ -23,6 +23,7 @@ import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/pages/shared_widgets/online_guard.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/string_utils.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 part 'profile_sections/progress_helpers.dart';
 
@@ -95,9 +96,12 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
           })
         : Future<ProgressInfo?>.value(latestData);
     unawaited(_warmAndBind());
-    unawaited(_loadCgpa());
     unawaited(_loadSummary());
-    unawaited(_loadCurrentSemesterCourses());
+    unawaited(
+      _reopenLast(
+        (_loadCgpa(), _loadCurrentSemesterCourses()).all,
+      ).catchError((Object _) {}),
+    );
     bindRefreshBus(_onRefreshSignal);
   }
 
@@ -320,19 +324,68 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
     await _refresh();
     final info = latestData;
     if (!mounted || info == null) return null;
-    return (
-      info: info,
-      currentSections: _sectionsForDisplay(_courseTitleMap(info)),
-      currentCgpa: _cgpa,
-      suggested: [
-        for (final item in _buildWishlistCourses(
-          info: info,
-          currentSections: _currentSemesterSections,
-        ))
-          item.course,
-      ],
+    return _inputsFor(info);
+  }
+
+  CgpaInputs _inputsFor(ProgressInfo info) => (
+    info: info,
+    currentSections: _sectionsForDisplay(_courseTitleMap(info)),
+    currentCgpa: _cgpa,
+    suggested: [
+      for (final item in _buildWishlistCourses(
+        info: info,
+        currentSections: _currentSemesterSections,
+      ))
+        item.course,
+    ],
+  );
+
+  Future<void> _reopenLast(Future<void> loaded) async {
+    await loaded;
+    final info = latestData ?? await pageFuture;
+    if (!mounted || info == null) return;
+    LastScreen.reopen(context, 'cgpa', (_) => _openCalculator(info));
+    LastScreen.reopen(context, 'courses', (_) => _openAllCourses(info));
+    LastScreen.reopen(
+      context,
+      'requirement',
+      (title) => _openRequirement(info, title),
     );
   }
+
+  Future<void> _openCalculator(ProgressInfo info) async {
+    if (!await requireLocalAuth('open CGPA Calculator') || !mounted) return;
+    final inputs = _inputsFor(info);
+    await LastScreen.open<void>(
+      context,
+      'cgpa',
+      CgpaCalculatorPage(
+        info: inputs.info,
+        currentSections: inputs.currentSections,
+        currentCgpa: inputs.currentCgpa,
+        suggested: inputs.suggested,
+        onRefresh: _cgpaInputs,
+      ),
+    );
+  }
+
+  void _openAllCourses(ProgressInfo info) => LastScreen.open<void>(
+    context,
+    'courses',
+    AllCoursesPage(info: info, onRefresh: _reloadedInfo),
+  );
+
+  void _openRequirement(ProgressInfo info, String title) =>
+      LastScreen.open<void>(
+        context,
+        'requirement:$title',
+        RequirementCoursesPage(
+          info: info,
+          headerTitle: title,
+          currentSemesterCodes: _currentCodesFor(info),
+          onRefresh: _reloadedRequirement,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -493,41 +546,14 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                   icon: Icons.calculate_outlined,
                   title: 'CGPA Calculator',
                   subtitle: 'Estimate your grade point average',
-                  onTap: () async {
-                    if (!await requireLocalAuth('open CGPA Calculator') ||
-                        !context.mounted) {
-                      return;
-                    }
-                    await Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => CgpaCalculatorPage(
-                          info: info,
-                          currentSections: currentSectionsForDisplay,
-                          currentCgpa: _cgpa,
-                          suggested: [
-                            for (final item in wishlistCourses) item.course,
-                          ],
-                          onRefresh: _cgpaInputs,
-                        ),
-                      ),
-                    );
-                  },
+                  onTap: () => _openCalculator(info),
                 ),
                 const Gap(12),
                 ActionBannerCard(
                   icon: Icons.tune,
                   title: 'All Courses',
                   subtitle: 'Browse your full course catalogue',
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => AllCoursesPage(
-                          info: info,
-                          onRefresh: _reloadedInfo,
-                        ),
-                      ),
-                    );
-                  },
+                  onTap: () => _openAllCourses(info),
                 ),
                 const Gap(12),
                 const GradeSheetCard(),
@@ -548,18 +574,7 @@ class _DegreeProgressPageState extends State<DegreeProgressPage>
                       padding: const EdgeInsets.only(bottom: 12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => RequirementCoursesPage(
-                                info: info,
-                                headerTitle: item.title,
-                                currentSemesterCodes: _currentCodesFor(info),
-                                onRefresh: _reloadedRequirement,
-                              ),
-                            ),
-                          );
-                        },
+                        onTap: () => _openRequirement(info, item.title),
                         child: AppCard(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

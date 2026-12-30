@@ -919,9 +919,19 @@ class _CampusPrinterPageState extends State<CampusPrinterPage> {
       _pageRange.trim().isEmpty;
 
   Future<void> _previewFile(_SelectedFile file) async {
-    if (_previewOpen || kIsWeb) return;
+    if (_previewOpen) return;
     _previewOpen = true;
     try {
+      if (kIsWeb) {
+        final prepared = await _prepare(file);
+        if (prepared.previewable) {
+          await openPdfInBrowser(
+            bytes: prepared.bytes,
+            fileName: prepared.fileName,
+          );
+        }
+        return;
+      }
       final quick = _layoutUntouched && fileKindOf(file.bytes) == FileKind.pdf
           ? PrintComposer.firstPage(file.bytes)
           : null;

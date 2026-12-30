@@ -25,6 +25,7 @@ import 'auth_service.dart';
 import 'libsync_config.dart';
 import 'space_availability.dart';
 import 'error_reporter.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 part 'widgets/reservation_chart.dart';
 
@@ -274,7 +275,18 @@ class _LibSyncPageState extends State<LibSyncPage>
     final status = LibSyncAuthService.instance.state.value.status;
     if (status == LibSyncAuthStatus.authenticated) {
       unawaited(_loadReservationData());
+      LastScreen.reopen(context, 'space', (_) => _openSpaceBook());
     }
+  }
+
+  Future<void> _openSpaceBook() async {
+    final booked = await LastScreen.open<bool>(
+      context,
+      'space',
+      const SpaceAvailabilityPage(),
+    );
+    if (booked == true && mounted) showAppBanner('Booking confirmed.');
+    await _loadReservationData(force: booked == true);
   }
 
   void _setDefaultChartIndex() {
@@ -613,21 +625,7 @@ class _LibSyncPageState extends State<LibSyncPage>
                     icon: Icons.calendar_month_outlined,
                     title: 'Space Book',
                     subtitle: 'Book available spaces and slots',
-                    onTap: () async {
-                      final booked = await Navigator.of(context).push<bool>(
-                        MaterialPageRoute(
-                          builder: (context) => const SpaceAvailabilityPage(),
-                        ),
-                      );
-                      if (booked == true) {
-                        if (context.mounted) {
-                          showAppBanner('Booking confirmed.');
-                        }
-                        await _loadReservationData(force: true);
-                      } else {
-                        await _loadReservationData();
-                      }
-                    },
+                    onTap: _openSpaceBook,
                   ),
                   () {
                     final checkQuota = _checkQuota;

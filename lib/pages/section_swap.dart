@@ -20,6 +20,7 @@ import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/tools/time_utils.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 enum _SwapFilter { matches, courses, all }
 
@@ -80,7 +81,10 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
   int _semesterId = 0;
   bool _loading = true;
   String? _error;
-  _SwapFilter? _filter;
+  _SwapFilter? _filter = Drafts.instance.choice(
+    'swap.filter',
+    _SwapFilter.values,
+  );
   String _query = '';
 
   @override
@@ -91,6 +95,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
       final next = _search.text.trim().toLowerCase();
       if (next != _query) setState(() => _query = next);
     });
+    Drafts.instance.bind(_search, 'swap.search');
     _seatStream = SeatStream.instance.updates.listen(_applySeatCounts);
     unawaited(_load());
   }
@@ -427,7 +432,10 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
               (_SwapFilter.all, 'All Swaps'),
             ],
             selected: filter,
-            onSelected: (value) => setState(() => _filter = value),
+            onSelected: (value) {
+              setState(() => _filter = value);
+              Drafts.instance.write('swap.filter', value.name);
+            },
           ),
           const Gap(16),
           if (visible.isEmpty)

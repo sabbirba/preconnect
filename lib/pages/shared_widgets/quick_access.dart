@@ -149,12 +149,13 @@ class QuickAccessGrid extends StatefulWidget {
 }
 
 class _QuickAccessGridState extends State<QuickAccessGrid> {
-  bool _expanded = false;
+  bool _expanded = Drafts.instance.read('quick.open').isNotEmpty;
 
   void _toggleExpanded() {
     setState(() {
       _expanded = !_expanded;
     });
+    Drafts.instance.write('quick.open', _expanded ? 'yes' : '');
   }
 
   @override

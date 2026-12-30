@@ -35,6 +35,7 @@ import 'package:preconnect/tools/app_navigator.dart';
 import 'package:preconnect/tools/app_icons.dart';
 import 'package:preconnect/pages/shared_widgets/session_selector.dart';
 import 'package:preconnect/tools/string_utils.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 export 'package:preconnect/tools/semester.dart';
 export 'package:preconnect/tools/web_shared.dart';
@@ -315,7 +316,6 @@ String? _lastBannerMessage;
 OverlayEntry? _bannerEntry;
 
 void showAppBanner(String message) {
-  if (kIsWeb) return;
   final trimmed = withFullStop(message.trim());
   if (trimmed.isEmpty) return;
   final now = DateTime.now();

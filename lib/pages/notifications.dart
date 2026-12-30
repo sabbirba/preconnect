@@ -12,6 +12,7 @@ import 'package:preconnect/pages/notifications_sections/list_widgets.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/preload_cache.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 enum _Tab {
   all('All'),
@@ -79,7 +80,8 @@ class _NotificationsPageState extends State<NotificationsPage>
   late Future<NotificationsViewData> _future;
   NotificationsViewData? _lastData;
   int _visibleItemCount = kShowMoreStep;
-  _Tab _tab = _Tab.all;
+  _Tab _tab =
+      Drafts.instance.choice('notifications.tab', _Tab.values) ?? _Tab.all;
 
   static NotificationsViewData? _loadCachedDataSync() {
     try {
@@ -334,6 +336,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                   selected: _tab,
                   onSelected: (tab) => setState(() {
                     _tab = tab;
+                    Drafts.instance.write('notifications.tab', tab.name);
                     _visibleItemCount = kShowMoreStep;
                   }),
                 ),

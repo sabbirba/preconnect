@@ -25,6 +25,7 @@ import 'package:preconnect/pages/shared_widgets/online_guard.dart';
 import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/holiday.dart';
 import 'package:preconnect/tools/time_utils.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 class ClassSchedulePage extends StatefulWidget {
   const ClassSchedulePage({super.key});
@@ -97,13 +98,13 @@ class _ClassScheduleState extends State<ClassSchedulePage>
       showAppBanner('Select a semester before adding extra classes.');
       return;
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ExtraClassesPage(
-          semesterSessionId: semesterId,
-          officialSections: latestData?.sections ?? const [],
-          isRamadan: latestData?.isRamadan ?? false,
-        ),
+    await LastScreen.open<void>(
+      context,
+      'extras',
+      ExtraClassesPage(
+        semesterSessionId: semesterId,
+        officialSections: latestData?.sections ?? const [],
+        isRamadan: latestData?.isRamadan ?? false,
       ),
     );
     if (mounted) await _loadExtras();
@@ -121,9 +122,21 @@ class _ClassScheduleState extends State<ClassSchedulePage>
     unawaited(_loadExtras());
     unawaited(loadHolidayStatus());
     unawaited(updateSemesterName());
+    unawaited(_reopenLast().catchError((Object _) {}));
     ClassSchedulePage.jumpSignal.addListener(_onJumpRequested);
     cache.addListener(onCacheUpdated);
     bindRefreshBus(_onRefreshSignal);
+  }
+
+  Future<void> _reopenLast() async {
+    await restoreSemester('classes.semester', _onSemesterSessionChanged);
+    await pageFuture;
+    if (mounted) LastScreen.reopen(context, 'extras', (_) => _openExtras());
+  }
+
+  @override
+  void onCacheUpdated() {
+    if (selectedSemesterSessionId == null) super.onCacheUpdated();
   }
 
   Future<void> _warmAndBind() async {
@@ -503,6 +516,7 @@ class _ClassScheduleState extends State<ClassSchedulePage>
   void _onSemesterSessionChanged(SemesterSessionItem item) {
     final changed = selectedSemesterSessionId != item.semesterSessionId;
     if (selectedSemesterName != item.description || changed) {
+      saveSemester('classes.semester', item);
       final syncData = _loadScheduleDataSync(item.semesterSessionId);
       setState(() {
         selectedSemesterSessionId = item.semesterSessionId;

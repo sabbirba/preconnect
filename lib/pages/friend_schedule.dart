@@ -16,6 +16,8 @@ import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/cached_image.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/ramadan.dart';
+import 'package:preconnect/tools/drafts.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 class FriendSchedulePage extends StatefulWidget {
   const FriendSchedulePage({super.key});
@@ -49,6 +51,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
         _searchQuery = next;
       });
     });
+    Drafts.instance.bind(_searchController, 'friends.search');
   }
 
   @override
@@ -74,6 +77,20 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
       return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
     });
   }
+
+  void _openFriend(FriendScheduleItem item) => LastScreen.open<void>(
+    context,
+    'friend:${item.friend.id}',
+    FriendDetailPage(
+      friend: item.friend,
+      displayName: item.displayName,
+      isFavorite: item.isFavorite,
+      isRamadan: _isRamadan,
+      onToggleFavorite: () async => _toggleFavorite(item),
+      onEditNickname: () async => _editNickname(item),
+      onDelete: () async => _deleteFriendSchedule(item),
+    ),
+  );
 
   Future<void> _loadSchedules() async {
     while (_isLoadingSchedules) {
@@ -106,6 +123,12 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
 
       if (!mounted) return;
       setState(() => decodedSchedules = allSchedules);
+      LastScreen.reopen(context, 'friend', (id) {
+        final item = allSchedules
+            .where((item) => item.friend.id == id)
+            .firstOrNull;
+        if (item != null) _openFriend(item);
+      });
       _precacheAvatars(allSchedules);
 
       unawaited(
@@ -508,23 +531,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
                     child: FriendScheduleSection(
                       item: item,
                       isRamadan: _isRamadan,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => FriendDetailPage(
-                              friend: item.friend,
-                              displayName: item.displayName,
-                              isFavorite: item.isFavorite,
-                              isRamadan: _isRamadan,
-                              onToggleFavorite: () async =>
-                                  _toggleFavorite(item),
-                              onEditNickname: () async => _editNickname(item),
-                              onDelete: () async => _deleteFriendSchedule(item),
-                            ),
-                          ),
-                        );
-                      },
+                      onTap: () => _openFriend(item),
                     ),
                   ),
                 ),

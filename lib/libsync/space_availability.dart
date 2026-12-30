@@ -11,6 +11,7 @@ import 'libsync_page.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'error_reporter.dart';
 import 'availability_response.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 class SpaceAvailabilityPage extends StatefulWidget {
   const SpaceAvailabilityPage({super.key});
@@ -23,9 +24,12 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
   DateTime _selectedDate = DateTime.now();
   List<dynamic>? _availabilityData;
   bool _isLoading = false;
-  String _selectedLibrary = 'Ayesha Abed Library (Main Campus)';
+  String _selectedLibrary =
+      Drafts.instance.read('space.library').contains('Savar')
+      ? 'Ayesha Abed Library (Savar Campus)'
+      : 'Ayesha Abed Library (Main Campus)';
   String? _errorMessage;
-  int _capacity = 1;
+  int _capacity = int.tryParse(Drafts.instance.read('space.people')) ?? 1;
   late final TextEditingController _capacityController;
   late final FocusNode _capacityFocusNode;
 
@@ -82,7 +86,7 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
   @override
   void initState() {
     super.initState();
-    _capacityController = TextEditingController(text: '1');
+    _capacityController = TextEditingController(text: '$_capacity');
     _capacityFocusNode = FocusNode()..addListener(_handleCapacityFocusChange);
     _loadCachedAvailability();
     _fetchAvailability();
@@ -123,6 +127,9 @@ class _SpaceAvailabilityPageState extends State<SpaceAvailabilityPage> {
   }
 
   Future<void> _fetchAvailability() async {
+    Drafts.instance
+      ..write('space.library', _selectedLibrary)
+      ..write('space.people', '$_capacity');
     final dateStr = _dateStr;
     final key = _cacheKey(_capacity, dateStr);
 

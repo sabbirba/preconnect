@@ -14,6 +14,8 @@ import 'package:preconnect/tools/file_open.dart';
 import 'package:preconnect/tools/material_downloads.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
+import 'package:preconnect/tools/drafts.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 class MaterialsPage extends StatefulWidget {
   const MaterialsPage({super.key});
@@ -65,7 +67,49 @@ class _MaterialsPageState extends State<MaterialsPage> {
           source: _service.getCachedCollectionsSync(source) ?? const [],
       });
     }
+    _reopenLast();
     unawaited(_loadSources(forceRefresh: _sources != null));
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    Drafts.instance.writeList('files.open', [
+      _showDownloads,
+      _selectedSource,
+      _selectedCollection?.code,
+      _openedDirect,
+      _expandedCategories.toList(),
+    ]);
+  }
+
+  void _reopenLast() {
+    final search = Drafts.instance.read('files.search');
+    if (Drafts.instance.readList('files.open') case [
+      final bool downloads,
+      final String? source,
+      final String? code,
+      final bool direct,
+      final List<dynamic> folders,
+    ]) {
+      if (source != null) {
+        final collections = _service.getCachedCollectionsSync(source);
+        final course = collections
+            ?.where((course) => course.code == code)
+            .firstOrNull;
+        if (course == null) {
+          unawaited(_selectSource(source));
+        } else {
+          _selectedSource = source;
+          _collections = collections;
+          _openedDirect = direct;
+          unawaited(_selectCollection(course));
+        }
+      }
+      _showDownloads = !kIsWeb && downloads;
+      _expandedCategories.addAll(folders.cast<String>());
+    }
+    _searchController.text = search;
   }
 
   @override
@@ -79,6 +123,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
   }
 
   void _onQueryChanged() {
+    Drafts.instance.write('files.search', _searchController.text);
     _visible.clear();
     _onSearchChanged();
   }
@@ -154,7 +199,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       if (!mounted) return;
       setState(() {
         _sources = sources;
-        _loading = false;
+        if (_selectedSource == null) _loading = false;
         _error = null;
       });
       unawaited(_loadCourses(sources, forceRefresh: forceRefresh));
@@ -162,7 +207,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
       if (!mounted) return;
       setState(() {
         if (_sources == null) _error = error;
-        _loading = false;
+        if (_selectedSource == null) _loading = false;
       });
     }
   }
@@ -542,10 +587,10 @@ class _MaterialsPageState extends State<MaterialsPage> {
             ActionBannerCard(
               title: 'From Classmates',
               icon: Icons.people_outline_rounded,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const SharedMaterialsPage(),
-                ),
+              onTap: () => LastScreen.open<void>(
+                context,
+                'materials',
+                const SharedMaterialsPage(),
               ),
             ),
           for (final source in _page('sources', sources))

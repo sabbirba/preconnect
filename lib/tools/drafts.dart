@@ -33,7 +33,18 @@ class Drafts {
 
   String read(String key) => _all[key] ?? '';
 
-  void write(String key, String value) {
+  T? choice<T extends Enum>(String key, List<T> values) =>
+      values.asNameMap()[read(key)];
+
+  List<dynamic> readList(String key) {
+    final raw = read(key);
+    return raw.isEmpty ? const [] : jsonDecode(raw) as List<dynamic>;
+  }
+
+  void writeList(String key, List<Object?> values) =>
+      write(key, jsonEncode(values));
+
+  void write(String key, String value, {bool now = false}) {
     final drafts = _all;
     final next = value.trim().isEmpty ? null : value;
     if (drafts[key] == next) return;
@@ -43,7 +54,15 @@ class Drafts {
       drafts[key] = next;
     }
     _saveTimer?.cancel();
+    if (now) return _save();
     _saveTimer = Timer(_saveDelay, _save);
+  }
+
+  void flush() {
+    if (_saveTimer?.isActive ?? false) {
+      _saveTimer!.cancel();
+      _save();
+    }
   }
 
   void clear(String key) => write(key, '');

@@ -21,6 +21,7 @@ import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/time_utils.dart';
 import 'package:preconnect/tools/string_utils.dart';
+import 'package:preconnect/tools/last_screen.dart';
 
 class FriendDetailPage extends StatefulWidget {
   const FriendDetailPage({
@@ -63,6 +64,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
     super.initState();
     _loadCurrentSemester();
     _loadExamOverrides();
+    LastScreen.reopen(context, 'compare', (_) => _openCompare());
   }
 
   Future<void> _loadExamOverrides() async {
@@ -155,7 +157,6 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
   }
 
   Future<void> _openCompare() async {
-    final navigator = Navigator.of(context);
     try {
       final myCourses = await _loadMyCourses();
       if (!mounted) return;
@@ -167,9 +168,12 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
           (await AppStorage.instance.getString(StorageKeys.photoFilePath) ?? '')
               .trim();
       final myPhotoUrl = ApiConfig.photoUrl(myPhotoPath);
-      navigator.push(
-        MaterialPageRoute(
-          builder: (context) => CompareSchedulesPage(
+      if (!mounted) return;
+      unawaited(
+        LastScreen.open<void>(
+          context,
+          'compare',
+          CompareSchedulesPage(
             personalSchedule: myCourses,
             friendItem: widget.friend,
             myPhotoUrl: myPhotoUrl,

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:preconnect/api/chat.dart';
+import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/pages/chat_bundle.dart' deferred as bundle;
 
 Future<void>? _loading;
@@ -22,6 +24,22 @@ class ChatPageLoader extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       _Deferred(() => bundle.ChatPage(openRoomId: openRoomId));
+}
+
+class ChatRoomLoader extends StatelessWidget {
+  const ChatRoomLoader({super.key, required this.room});
+
+  final ChatRoom room;
+
+  static Widget? saved(String id) {
+    final chat = ChatService.instance..restoreCache();
+    final room = chat.rooms.value.where((room) => room.id == id).firstOrNull;
+    return room == null ? null : ChatRoomLoader(room: room);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _Deferred(() => bundle.ChatRoomPage(room: room));
 }
 
 class LostFoundPageLoader extends StatelessWidget {

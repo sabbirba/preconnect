@@ -34,14 +34,21 @@ import 'package:preconnect/pages/wifi_printer.dart';
 import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/pages/onboarding.dart';
 import 'package:preconnect/pages/advising_helper.dart';
+import 'package:preconnect/pages/campus_floors.dart';
 import 'package:preconnect/pages/captive_wifi.dart';
+import 'package:preconnect/pages/device_diagnostics.dart';
+import 'package:preconnect/pages/settings.dart';
+import 'package:preconnect/pages/shared_materials.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/http/http_utils.dart';
 import 'package:preconnect/api/funding.dart';
 import 'package:preconnect/pages/shared_widgets/map_shared.dart';
 import 'package:preconnect/pages/devs.dart';
 import 'package:preconnect/pages/whats_new.dart';
+import 'package:preconnect/pages/wishlist.dart';
 import 'package:preconnect/tools/app_navigator.dart';
+import 'package:preconnect/tools/drafts.dart';
+import 'package:preconnect/tools/last_screen.dart';
 import 'package:preconnect/tools/preconnect_constants.dart';
 import 'package:preconnect/tools/quiet_controller.dart';
 import 'package:app_links/app_links.dart';
@@ -249,6 +256,7 @@ class _MyAppState extends State<MyApp>
   void initState() {
     super.initState();
     _configurePresentationBridges();
+    LastScreen.instance.pageFor = _savedPage;
     _resolvedBootstrapState = widget.bootstrapState;
     _initialLoggedIn = widget.bootstrapState.isLoggedIn;
     WhatsNew.signedInAtLaunch = _initialLoggedIn;
@@ -300,7 +308,7 @@ class _MyAppState extends State<MyApp>
       completeLogout: _completeLogoutNavigation,
     );
     FCMService.instance.configureNavigation(
-      openCaptiveWifi: () => _pushPage(const CaptiveWifiPage()),
+      openCaptiveWifi: () => _pushPage('wifi', const CaptiveWifiPage()),
       openUrl: (url) async {
         final uri = Uri.tryParse(url);
         if (uri != null) {
@@ -313,14 +321,16 @@ class _MyAppState extends State<MyApp>
             } catch (_) {}
           }
         }
-        _pushPage(const NotificationsPage());
+        _pushPage('notifications', const NotificationsPage());
       },
-      openNotifications: () => _pushPage(const NotificationsPage()),
+      openNotifications: () =>
+          _pushPage('notifications', const NotificationsPage()),
       openChat: (roomId) {
         if (ChatService.instance.isViewing(roomId)) return;
-        _pushPage(ChatPageLoader(openRoomId: roomId));
+        _pushPage('chat:$roomId', ChatPageLoader(openRoomId: roomId));
       },
       openLostFound: (postId) => _pushPage(
+        'lostfound:$postId',
         LostFoundPageLoader(focusPostId: postId.isEmpty ? null : postId),
       ),
     );
@@ -566,6 +576,7 @@ class _MyAppState extends State<MyApp>
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
+      Drafts.instance.flush();
       if (state == AppLifecycleState.paused) {
         MercureService().pause();
         DatasetSync.instance.stopLive();
@@ -745,13 +756,15 @@ class _MyAppState extends State<MyApp>
 
   void _handleShortcutAction(String action) {
     if (action == 'captive_wifi') {
-      _openCaptiveWifi();
+      _pushPage('wifi', const CaptiveWifiPage());
+      unawaited(_clearPendingShortcutAction());
       return;
     }
     if (action == PreConnectBrowserActionIds.shortcutAdvisingHelper ||
         action == 'advising_helper' ||
         action == 'advisingHelper') {
-      _openAdvisingHelper();
+      _pushPage('advising', const AdvisingHelperPage());
+      unawaited(_clearPendingShortcutAction());
       return;
     }
     final tab = _tabFromShortcutAction(action);
@@ -760,45 +773,35 @@ class _MyAppState extends State<MyApp>
     unawaited(_clearPendingShortcutAction());
   }
 
-  static void _pushPage(Widget page) {
-    void push() => AppNavigator.key.currentState?.push(
-      MaterialPageRoute(builder: (_) => page),
-    );
+  static void _pushPage(String id, Widget page) {
+    void push() {
+      final context = AppNavigator.key.currentContext;
+      if (context == null) return;
+      if (!id.contains(':') && LastScreen.instance.isOpen(id)) return;
+      unawaited(LastScreen.open<void>(context, id, page));
+    }
+
     if (AppNavigator.key.currentState != null) return push();
     WidgetsBinding.instance.addPostFrameCallback((_) => push());
   }
 
-  void _openAdvisingHelper() {
-    final navigator = AppNavigator.key.currentState;
-    if (navigator != null) {
-      navigator.push(
-        MaterialPageRoute(builder: (context) => const AdvisingHelperPage()),
-      );
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        AppNavigator.key.currentState?.push(
-          MaterialPageRoute(builder: (context) => const AdvisingHelperPage()),
-        );
-      });
-    }
-    unawaited(_clearPendingShortcutAction());
-  }
-
-  void _openCaptiveWifi() {
-    final navigator = AppNavigator.key.currentState;
-    if (navigator != null) {
-      navigator.push(
-        MaterialPageRoute(builder: (context) => const CaptiveWifiPage()),
-      );
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        AppNavigator.key.currentState?.push(
-          MaterialPageRoute(builder: (context) => const CaptiveWifiPage()),
-        );
-      });
-    }
-    unawaited(_clearPendingShortcutAction());
-  }
+  static Widget? _savedPage(String name, String value) => switch (name) {
+    'advising' => const AdvisingHelperPage(),
+    'wifi' => const CaptiveWifiPage(),
+    'notifications' => const NotificationsPage(),
+    'settings' => const SettingsPage(),
+    'diagnostics' when !kIsWeb => const DeviceDiagnosticsPage(),
+    'materials' => const SharedMaterialsPage(),
+    'map' when campusFloorsEnabled => CampusFloorsPage(
+      room: value.isEmpty ? null : value,
+    ),
+    'chat' => const ChatPageLoader(),
+    'room' => ChatRoomLoader.saved(value),
+    'lostfound' => const LostFoundPageLoader(),
+    'swap' => const SectionSwapPageLoader(),
+    'wishlist' => const WishlistPage(),
+    _ => null,
+  };
 
   Future<void> _clearPendingShortcutAction() async {
     if (kIsWeb) {
@@ -1249,7 +1252,11 @@ class _MyAppState extends State<MyApp>
             themeAnimationCurve: Curves.easeOutCubic,
             scrollBehavior: const _SmoothScrollBehavior(),
             navigatorKey: AppNavigator.key,
-            navigatorObservers: [_routeObserver, NativeShell.observer],
+            navigatorObservers: [
+              _routeObserver,
+              NativeShell.observer,
+              LastScreen.instance,
+            ],
             builder: (context, child) {
               final overlayStyle = AppPalette.overlayStyle(context);
               final content = Stack(

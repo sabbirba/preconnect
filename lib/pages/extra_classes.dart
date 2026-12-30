@@ -9,6 +9,7 @@ import 'package:preconnect/tools/string_utils.dart';
 import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/time_utils.dart';
+import 'package:preconnect/tools/drafts.dart';
 
 class ExtraClassesPage extends StatefulWidget {
   const ExtraClassesPage({
@@ -47,6 +48,7 @@ class _ExtraClassesState extends State<ExtraClassesPage> {
   void initState() {
     super.initState();
     _search.addListener(() => setState(() {}));
+    Drafts.instance.bind(_search, 'extras.search');
     _load();
   }
 
