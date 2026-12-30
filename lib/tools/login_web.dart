@@ -54,14 +54,7 @@ class WebExtensionLoginFlow {
     }
     try {
       if (Uri.base.scheme == 'safari-web-extension' &&
-          !await chrome.permissions.request(
-            Permissions(
-              origins: const [
-                'https://*.bracu.ac.bd/*',
-                'https://*.preconnect.app/*',
-              ],
-            ),
-          )) {
+          !await _allowSafariSites()) {
         _events.add(
           const WebExtensionLoginState.failed('Safari: BRACU was not allowed.'),
         );
@@ -71,6 +64,18 @@ class WebExtensionLoginFlow {
       if (idp != null) message['idp'] = idp;
       await chrome.runtime.sendMessage(null, jsonEncode(message).toJS, null);
     } catch (_) {}
+  }
+
+  Future<bool> _allowSafariSites() async {
+    final sites = Permissions(
+      origins: const ['https://*.bracu.ac.bd/*', 'https://*.preconnect.app/*'],
+    );
+    final alreadyAllowed = chrome.permissions.contains(sites);
+    if (!await chrome.permissions.request(sites)) return false;
+    if (!await alreadyAllowed) {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+    }
+    return true;
   }
 
   Future<void> _startFirefox({String? idp}) async {

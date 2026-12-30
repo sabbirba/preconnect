@@ -16,6 +16,8 @@
     <string>PreConnect Widget</string>
     <key>com.sabbirba.preconnect.ImageNotification</key>
     <string>PreConnect Notification</string>
+    <key>com.sabbirba.preconnect.Safari</key>
+    <string>PreConnect Safari</string>
   </dict>
   <key>uploadBitcode</key>
   <false/>

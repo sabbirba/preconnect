@@ -138,8 +138,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
-    outputs:
-      safari: ${{ secrets.DEVELOPER_ID_P12_BASE64 != '' }}
 
     steps:
       - name: Checkout
@@ -227,58 +225,6 @@ jobs:
           if [ -d artifacts ] && find artifacts -type f -print -quit | grep -q .; then
             gh release upload "${{ needs.prepare-version.outputs.release_tag }}" artifacts/* --clobber
           fi
-
-  build-safari:
-    name: Build Safari
-    if: needs.build-web-extension.outputs.safari == 'true'
-    needs:
-      - prepare-version
-      - build-web-extension
-    runs-on: xcode-27
-    timeout-minutes: 30
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.prepare-version.outputs.release_sha }}
-          fetch-depth: 1
-
-      - name: Download Safari Extension
-        uses: actions/download-artifact@v8
-        with:
-          name: safari-extension
-          path: build/safari-extension
-
-      - name: Set Up Developer ID Certificate
-        uses: apple-actions/import-codesign-certs@v7.2.0
-        with:
-          p12-file-base64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
-          p12-password: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
-
-      - name: Build, Sign & Notarize
-        shell: bash
-        env:
-          APPLE_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
-          APPLE_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          APPLE_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-        run: |
-          export APPLE_KEY_FILE="$RUNNER_TEMP/apple.p8"
-          printf '%b\n' "$APPLE_KEY" > "$APPLE_KEY_FILE"
-          grep -q "PRIVATE KEY" "$APPLE_KEY_FILE" || base64 -d <<< "$APPLE_KEY" > "$APPLE_KEY_FILE"
-          sudo xcode-select -s /Applications/Xcode_27.2.app
-          ./tool/build_safari.sh
-
-      - name: Upload Release Assets
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          FILE="PreConnect-safari-release-${{ needs.prepare-version.outputs.version_name }}+${{ needs.prepare-version.outputs.version_code }}.zip"
-          mv build/safari-app.zip "$FILE"
-          gh release upload "${{ needs.prepare-version.outputs.release_tag }}" "$FILE" --clobber
 
   build-android-apk:
     name: Build Android APK
@@ -689,6 +635,7 @@ jobs:
           IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
           IOS_WIDGET_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_PROFILE_BASE64 }}
           IOS_NOTIFICATION_PROFILE_BASE64: ${{ secrets.IOS_NOTIFICATION_PROFILE_BASE64 }}
+          IOS_SAFARI_PROFILE_BASE64: ${{ secrets.IOS_SAFARI_PROFILE_BASE64 }}
         run: |
           PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
           mkdir -p "$PROFILE_DIR"
@@ -713,6 +660,14 @@ jobs:
           install_profile "$IOS_PROFILE_BASE64" "PreConnect"
           install_profile "$IOS_WIDGET_PROFILE_BASE64" "PreConnect Widget"
           install_profile "$IOS_NOTIFICATION_PROFILE_BASE64" "PreConnect Notification"
+          install_profile "$IOS_SAFARI_PROFILE_BASE64" "PreConnect Safari"
+
+      - name: Get Safari Extension
+        timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: until gh run download "$GITHUB_RUN_ID" -n safari-extension -D build/safari-extension; do sleep 3; done
 
       - name: Build iOS IPA
         shell: bash
@@ -887,6 +842,7 @@ jobs:
         shell: bash
         env:
           MACOS_PROFILE_BASE64: ${{ secrets.MACOS_PROFILE_BASE64 }}
+          MACOS_SAFARI_PROFILE_BASE64: ${{ secrets.MACOS_SAFARI_PROFILE_BASE64 }}
         run: |
           install_profile() {
             local dest_dir="$1"
@@ -907,6 +863,7 @@ jobs:
             fi
             cp "$profile_path" "$dest_dir/${uuid}.provisionprofile"
             cp "$profile_path" "$dest_dir/${uuid}.mobileprovision"
+            printf '%s' "$MACOS_SAFARI_PROFILE_BASE64" | base64 -d > "$dest_dir/PreConnectSafari.provisionprofile"
             echo "MACOS_PROFILE_UUID=${uuid}" >> "$GITHUB_ENV"
             if [ -n "$profile_name" ]; then
               echo "MACOS_PROFILE_NAME=${profile_name}" >> "$GITHUB_ENV"
@@ -914,6 +871,13 @@ jobs:
           }
           install_profile "$HOME/Library/MobileDevice/Provisioning Profiles"
           install_profile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+
+      - name: Get Safari Extension
+        timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: until gh run download "$GITHUB_RUN_ID" -n safari-extension -D build/safari-extension; do sleep 3; done
 
       - name: Build macOS Application
         shell: bash
@@ -962,6 +926,7 @@ jobs:
            '  <key>installerSigningCertificate</key><string>3rd Party Mac Developer Installer</string>' \
            '  <key>provisioningProfiles</key><dict>' \
            "    <key>com.sabbirba.preconnect</key><string>${MACOS_PROFILE_NAME:-$MACOS_PROFILE_UUID}</string>" \
+           '    <key>com.sabbirba.preconnect.Safari</key><string>PreConnect Safari macOS</string>' \
            '  </dict>' \
            '  <key>uploadBitcode</key><false/>' \
            '  <key>uploadSymbols</key><true/>' \
@@ -1025,7 +990,6 @@ jobs:
       - prepare-version
       - checks
       - build-web-extension
-      - build-safari
       - build-android-apk
       - build-android-aab
       - build-ios

@@ -19,7 +19,6 @@ ZIP_OUT="${ZIP_OUT:-${ROOT_DIR}/build/chrome-extension.zip}"
 FIREFOX_DIR="${ROOT_DIR}/build/firefox-extension"
 FIREFOX_ZIP="${ROOT_DIR}/build/firefox-extension.zip"
 SAFARI_DIR="${ROOT_DIR}/build/safari-extension"
-SAFARI_ZIP="${ROOT_DIR}/build/safari-extension.zip"
 COMMON_DIR="${ROOT_DIR}/build/extension-common"
 
 VERSION_OUTPUT="$("${ROOT_DIR}/tool/sync_versions.sh" read)"
@@ -242,6 +241,7 @@ d['action']['default_icon'] = 'assets/assets/icon.png'
 d['action']['default_popup'] = 'index.html'
 if 'background' in d and 'service_worker' in d['background']:
     d['background']['scripts'] = [d['background'].pop('service_worker')]
+    d['background']['persistent'] = False
 csp = d.get('content_security_policy', {}).get('extension_pages', '')
 if \"'self'\" not in csp or \"'wasm-unsafe-eval'\" not in csp:
     raise SystemExit('Safari extension CSP does not permit local CanvasKit WASM')
@@ -253,9 +253,10 @@ if grep -q 'WebAssembly.compileStreaming' "${SAFARI_DIR}/flutter_bootstrap.js"; 
   echo "Unable to load CanvasKit without streaming for Safari" >&2
   exit 1
 fi
-perl -0pi -e 's#<base href="\$FLUTTER_BASE_HREF" />#<base href="./" />#; s#(html,\s*body \{\s*margin: 0;\s*)width: 100%;(\s*)height: 100%;#$1width: 420px;$2height: 600px;#' "${SAFARI_DIR}/index.html"
-if ! grep -q '<base href="./" />' "${SAFARI_DIR}/index.html"; then
-  echo "Unable to set the Safari base href" >&2
+perl -0pi -e 's#<base href="\$FLUTTER_BASE_HREF" />#<base href="./" />#; s#(html,\s*body \{\s*margin: 0;\s*)width: 100%;(\s*)height: 100%;#$1width: 420px;$2height: 600px;#; s#</style>#\@media (max-device-width: 500px) { html, body { width: 100%; height: 100%; } }</style>#' "${SAFARI_DIR}/index.html"
+if ! grep -q '<base href="./" />' "${SAFARI_DIR}/index.html" ||
+  ! grep -q '@media (max-device-width: 500px)' "${SAFARI_DIR}/index.html"; then
+  echo "Unable to prepare the Safari page" >&2
   exit 1
 fi
 
@@ -271,10 +272,7 @@ mkdir -p "$(dirname "${FIREFOX_ZIP}")"
 rm -f "${FIREFOX_ZIP}"
 (cd "${FIREFOX_DIR}" && zip -9 -qr "${FIREFOX_ZIP}" . -x "*.DS_Store" -x "__MACOSX*")
 
-rm -f "${SAFARI_ZIP}"
-(cd "${SAFARI_DIR}" && zip -9 -qr "${SAFARI_ZIP}" . -x "*.DS_Store" -x "__MACOSX*")
-
 echo "Build complete!"
 echo "Chrome extension: ${OUT_DIR} (Archive: ${ZIP_OUT})"
 echo "Firefox extension: ${FIREFOX_DIR} (Archive: ${FIREFOX_ZIP})"
-echo "Safari extension: ${SAFARI_DIR} (Archive: ${SAFARI_ZIP})"
+echo "Safari extension: ${SAFARI_DIR}"

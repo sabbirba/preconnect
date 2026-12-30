@@ -148,21 +148,25 @@ Future<void> main() async {
     unawaited(_guarded(_openOrFocusAppTab));
   });
 
-  chrome.commands.onCommand.listen((event) {
-    unawaited(
-      _guarded(() async {
-        await _handleCommand(event.command, event.tab);
-      }),
-    );
-  });
+  if (chrome.commands.isAvailable) {
+    chrome.commands.onCommand.listen((event) {
+      unawaited(
+        _guarded(() async {
+          await _handleCommand(event.command, event.tab);
+        }),
+      );
+    });
+  }
 
-  chrome.contextMenus.onClicked.listen((event) {
-    unawaited(
-      _guarded(() async {
-        await _handleContextMenu(event.info, event.tab);
-      }),
-    );
-  });
+  if (chrome.contextMenus.isAvailable) {
+    chrome.contextMenus.onClicked.listen((event) {
+      unawaited(
+        _guarded(() async {
+          await _handleContextMenu(event.info, event.tab);
+        }),
+      );
+    });
+  }
 
   chrome.runtime.onMessage.listen(_handleRuntimeMessage);
 
