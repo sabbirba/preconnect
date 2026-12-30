@@ -5,6 +5,10 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [Unreleased]
 
+## [2.2.5] — 2026-12-30
+
+- Lost & Found: report a fake or rude post with the flag next to Message. A post reported by three students is hidden.
+
 ## [2.2.4] — 2026-12-30
 
 - iPhone, iPad and Mac: PreConnect now includes its Safari extension. Turn it on in Safari's extension settings, then open PreConnect from any page.
