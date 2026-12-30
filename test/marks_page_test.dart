@@ -19,6 +19,8 @@ import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/cdn_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fixtures/cipher.dart';
+
 Section _section(String code, {int session = 7}) => Section.fromJson({
   'sectionId': code.hashCode,
   'courseCode': code,
@@ -422,6 +424,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({
       'id_token': '${part({})}.${part({'sub': 'test-account'})}.${part('x')}',
     });
+    mockCipher();
     String? copied;
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -476,7 +479,10 @@ void main() {
     await backup();
     copied = 'not a backup';
     await tap(find.text('Paste Code'));
-    expect(find.text('This backup code is not valid.'), findsOneWidget);
+    expect(
+      find.text('This backup is damaged or from another account.'),
+      findsOneWidget,
+    );
     copied = code;
     await tap(find.text('Paste Code'));
     expect(find.text('Import Backup?'), findsOneWidget);

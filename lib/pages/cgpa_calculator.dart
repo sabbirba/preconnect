@@ -17,7 +17,7 @@ import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/shared_widgets/code_import.dart';
 import 'package:preconnect/pages/shared_widgets/code_share.dart';
 import 'package:preconnect/pages/ui_kit.dart';
-import 'package:preconnect/tools/account_seal.dart' deferred as seal;
+import 'package:preconnect/tools/account_seal.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/cdn_cache.dart';
 import 'package:preconnect/tools/storage_keys.dart';
@@ -375,13 +375,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     final data = await AppStorage.instance.getString(await _storageKey()) ?? '';
     final String code;
     try {
-      await seal.loadLibrary();
-      code = await seal.sealForAccount(data);
+      code = await sealForAccount(data);
     } on FormatException catch (error) {
       showAppBanner(error.message);
-      return;
-    } catch (_) {
-      showAppBanner('Could not open the backup.');
       return;
     }
     if (!mounted) return;
@@ -424,7 +420,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                 withCamera: false,
                 onCode: (value) async {
                   try {
-                    final opened = await seal.openForAccount(value);
+                    final opened = await openForAccount(value);
                     if (sheetContext.mounted) {
                       Navigator.of(sheetContext).pop(opened);
                     }

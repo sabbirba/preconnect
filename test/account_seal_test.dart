@@ -1,12 +1,16 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/pages/shared_widgets/code_share.dart';
 import 'package:preconnect/tools/account_seal.dart';
 import 'package:preconnect/tools/qr_reader.dart';
+
+import 'fixtures/cipher.dart';
 
 void _signIn(String? account) {
   String part(Object value) => base64Url.encode(utf8.encode(jsonEncode(value)));
@@ -15,6 +19,11 @@ void _signIn(String? account) {
       'id_token': '${part({})}.${part({'sub': account})}.${part('x')}',
   });
 }
+
+const _known =
+    'H6hJaxc83c/XNHinv6K1d2osk3ZMlWrPhYMtglSjvesAAQIDBAUGBwgJCgsMDQ4PFiI6SPqv'
+    'GV8X2XI+ELL4GTW41SZk5yY9G2WSmEE/f1EeQehcIrCDSHn9rAO7LzgtwOpyAYQwzXGOwjJY'
+    'QTyzxg==';
 
 Matcher _fails(String message) => throwsA(
   isA<FormatException>().having((e) => e.message, 'message', message),
@@ -26,59 +35,52 @@ void main() {
     'currentGrades': {'CSE320': 'B+'},
   };
 
-  setUp(() => _signIn('account-a'));
+  setUp(() {
+    mockCipher();
+    _signIn('account-a');
+  });
 
   test('the same account opens its own backup', () async {
     final code = await sealForAccount(jsonEncode(saved));
     expect(await openForAccount(' $code\n'), saved);
   });
 
-  test('a backup made before opens on every platform', () async {
-    const code =
-        'UEsDBBQAAQhjAJphnl12L6hPPwAAACEAAAAEAAsAZGF0YQGZBwABAEFFAwgAmYa0e9HTcV'
-        '6vftZfJIiftGpQWtO0p5pnu7z/o+KpPX119b00H0EdcBAdSf4H5t0zAaX4Ml0QHdWGJSFE'
-        'PejGUEsBAhQAFAABCGMAmmGeXXYvqE8/AAAAIQAAAAQAFAAAAAAAAAAAAKQBAAAAAGRhdG'
-        'EBmQcAAQBBRQMIAFVUBQAB5aA0a1BLBQYAAAAAAQABAEYAAABsAAAAAAA=';
-    expect(await openForAccount(code), saved);
-  });
-
   test('the code never shows what it holds', () async {
     final code = await sealForAccount(jsonEncode(saved));
     expect(latin1.decode(base64.decode(code)), isNot(contains('CSE320')));
-    expect(
-      () => ZipDecoder()
-          .decodeBytes(base64.decode(code), password: 'account-b')
-          .single
-          .readBytes(),
-      throwsA(isA<ArchivePasswordException>()),
-    );
     expect(await sealForAccount(jsonEncode(saved)), isNot(code));
   });
 
-  test('another account cannot open it', () async {
-    final code = await sealForAccount(jsonEncode(saved));
-    _signIn('account-b');
-    await expectLater(
-      openForAccount(code),
-      _fails('This backup is from another account.'),
-    );
-  });
-
-  test('changed, cut and foreign codes are refused', () async {
-    const invalid = 'This backup code is not valid.';
+  test('other, changed, cut and foreign codes are refused', () async {
     final code = await sealForAccount(jsonEncode(saved));
     final bytes = base64.decode(code);
     bytes[70] ^= 1;
+    _signIn('account-b');
+    final foreign = await sealForAccount(jsonEncode(saved));
+    _signIn('account-a');
     for (final bad in [
+      foreign,
       base64.encode(bytes),
       code.substring(0, 80),
       'hello',
       '',
       base64.encode(GZipEncoder().encode(utf8.encode('{}'))),
     ]) {
-      await expectLater(openForAccount(bad), _fails(invalid), reason: bad);
+      await expectLater(
+        openForAccount(bad),
+        _fails('This backup is damaged or from another account.'),
+        reason: bad,
+      );
     }
   });
+
+  test('the Apple cipher opens a code made elsewhere', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect(await openForAccount(_known), saved);
+    final code = await sealForAccount(jsonEncode(saved));
+    expect(await openForAccount(code), saved);
+  }, skip: !Platform.isMacOS);
 
   test('it asks for a sign-in when the account is not known', () async {
     _signIn(null);

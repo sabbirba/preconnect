@@ -6,6 +6,7 @@ abstract final class PlatformChannels {
   static const backgroundPermission = 'preconnect/background_permission';
   static const iosAlarm = 'preconnect/ios_alarm';
   static const file = 'preconnect/file';
+  static const cipher = 'preconnect/cipher';
   static const store = 'preconnect/store';
   static const appUpdate = 'preconnect/app_update';
   static const appUpdateEvents = 'preconnect/app_update_events';
