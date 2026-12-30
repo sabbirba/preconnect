@@ -482,17 +482,7 @@ class _ReviewCard extends StatelessWidget {
                     style: TextStyle(fontSize: 12, color: textSecondary),
                   ),
                 ),
-                if (onReport != null)
-                  IconButton(
-                    tooltip: 'Report',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: onReport,
-                    icon: AppIcon(
-                      Icons.flag_outlined,
-                      size: 18,
-                      color: textSecondary,
-                    ),
-                  ),
+                if (onReport != null) ReportButton(onPressed: onReport!),
               ],
             ),
             Padding(

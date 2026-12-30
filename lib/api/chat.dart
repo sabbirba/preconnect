@@ -1273,14 +1273,18 @@ class ChatService {
         );
   }
 
-  Future<void> report(String messageId, String reason) async {
+  Future<void> report(
+    String id,
+    String reason, {
+    String kind = 'message',
+  }) async {
     final pb = await _client();
     try {
       await pb
           .collection('chat_reports')
           .create(
             body: <String, dynamic>{
-              'message': messageId,
+              kind: id,
               'reporter': _me?.id ?? '',
               'reason': reason.trim(),
             },
@@ -1289,7 +1293,7 @@ class ChatService {
       throw ChatException(
         _serverMessage(
           error.response['message'],
-          'You have already reported this message.',
+          'You have already reported this $kind.',
         ),
       );
     }

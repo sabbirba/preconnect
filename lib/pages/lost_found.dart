@@ -496,14 +496,22 @@ class _PostCard extends StatelessWidget {
                 ],
                 if (!mine) ...[
                   const Gap(12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: AppActionButton.filled(
-                      label: hasChat ? 'Open Chat' : 'Message',
-                      icon: Icons.chat_bubble_outline_rounded,
-                      isLoading: busy,
-                      onPressed: onMessage,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppActionButton.filled(
+                          label: hasChat ? 'Open Chat' : 'Message',
+                          icon: Icons.chat_bubble_outline_rounded,
+                          isLoading: busy,
+                          onPressed: onMessage,
+                        ),
+                      ),
+                      ReportButton(
+                        onPressed: () => unawaited(
+                          showReportSheet(context, post.id, kind: 'post'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ],

@@ -232,6 +232,24 @@ class _CopyCodeButtonState extends State<CopyCodeButton> {
   }
 }
 
+class ReportButton extends StatelessWidget {
+  const ReportButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Report',
+    visualDensity: VisualDensity.compact,
+    onPressed: onPressed,
+    icon: AppIcon(
+      Icons.flag_outlined,
+      size: 18,
+      color: AppPalette.textSecondary(context),
+    ),
+  );
+}
+
 class AppActionButton extends StatelessWidget {
   const AppActionButton({
     super.key,

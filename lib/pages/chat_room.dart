@@ -54,6 +54,32 @@ Future<void> openPostChat(
   }
 }
 
+Future<void> showReportSheet(
+  BuildContext context,
+  String id, {
+  String kind = 'message',
+}) => showAppBottomSheet<void>(
+  context,
+  title: kind == 'post' ? 'Report Post' : 'Report Message',
+  draggable: false,
+  isScrollControlled: true,
+  fitContent: true,
+  builder: (sheetContext, textPrimary, textSecondary) => _ReportSheet(
+    draftKey: 'report:$id',
+    onSubmit: (reason) async {
+      Navigator.of(sheetContext).pop();
+      try {
+        await ChatService.instance.report(id, reason, kind: kind);
+        showAppBanner('Reported to the moderators.');
+      } on ChatException catch (error) {
+        showAppBanner(error.message);
+      } catch (_) {
+        showAppBanner('Could not send the report.');
+      }
+    },
+  ),
+);
+
 class ChatRoomPage extends StatefulWidget {
   const ChatRoomPage({super.key, required this.room});
 
@@ -884,7 +910,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                   }),
                 if (!isMine)
                   action(Icons.flag_outlined, 'Report', () {
-                    unawaited(_report(message));
+                    unawaited(showReportSheet(context, message.id));
                   }),
                 if (isMine && _chat.settings.value.unsendEnabled)
                   action(Icons.delete_outline_rounded, 'Unsend', () {
@@ -919,32 +945,6 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     } catch (_) {
       showAppBanner('Could not save the reaction.');
     }
-  }
-
-  Future<void> _report(ChatMessage message) async {
-    await showAppBottomSheet<void>(
-      context,
-      title: 'Report Message',
-      draggable: false,
-      isScrollControlled: true,
-      fitContent: true,
-      builder: (sheetContext, textPrimary, textSecondary) => _ReportSheet(
-        draftKey: 'report:${message.id}',
-        onSubmit: (reason) async {
-          Navigator.of(sheetContext).pop();
-          try {
-            await _chat.report(message.id, reason);
-            if (mounted) {
-              showAppBanner('Reported to the moderators.');
-            }
-          } on ChatException catch (error) {
-            showAppBanner(error.message);
-          } catch (_) {
-            showAppBanner('Could not send the report.');
-          }
-        },
-      ),
-    );
   }
 
   Future<void> _block(ChatAuthor author) async {

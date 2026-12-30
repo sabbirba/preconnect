@@ -9,6 +9,7 @@ import 'package:preconnect/api/chat.dart';
 import 'package:preconnect/model/chat.dart';
 import 'package:preconnect/pages/chat_pages.dart';
 import 'package:preconnect/pages/lost_found.dart';
+import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -197,6 +198,18 @@ void main() {
     expect(find.text('Key ring'), findsOneWidget);
     expect(find.text('Rafi Ahmed'), findsOneWidget);
     expect(find.text('Message'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Report Post'), findsOneWidget);
+    final send = find.widgetWithText(AppActionButton, 'Report');
+    expect(tester.widget<AppActionButton>(send).onPressed, isNull);
+    await tester.enterText(
+      find.byType(TextField).last,
+      'Not a real item. ' * 7,
+    );
+    await tester.pump();
+    expect(tester.widget<AppActionButton>(send).onPressed, isNotNull);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
