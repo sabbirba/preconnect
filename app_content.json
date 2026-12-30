@@ -149,6 +149,7 @@
       "Marks": "Type each mark the way you got it, like 21 out of 30. Leave it empty until you have it.",
       "More Scores": "A quiz starts with four scores. Tap plus to add another, and the bin beside one to delete it.",
       "Best Count": "Quizzes count the best 3 of 4. If your faculty counts more or fewer, choose how many. The highest ones are used.",
+      "Rounding": "Totals round up by half a mark, so 89.5 counts as 90. A+ needs a full 97.",
       "Bonus": "A Bonus part adds on top of the 100, and the total stops at 100.",
       "Grade": "Until every mark is in, the grade follows your marks so far. Your expected CGPA updates as you type. A grade you pick yourself stays until you change a mark.",
       "Estimates Only": "Parts for known courses come from past course outlines, so change them if yours differ. Faculty can round or curve marks. Your marks stay on this device."

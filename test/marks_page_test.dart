@@ -125,7 +125,7 @@ void main() {
     expect(find.text('On Track for B'), findsOneWidget);
     expect(find.text('46 / 60'), findsOneWidget);
     expect(find.text('Need in Final'), findsOneWidget);
-    for (final need in ['39 / 40', '34 / 40', '29 / 40', '24 / 40']) {
+    for (final need in ['38.5 / 40', '33.5 / 40', '28.5 / 40', '23.5 / 40']) {
       expect(find.text(need), findsOneWidget);
     }
     expect(tester.takeException(), isNull);

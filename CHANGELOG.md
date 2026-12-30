@@ -8,6 +8,7 @@ Entries are written for students, not developers — plain language, no commit h
 - PreConnect opens where you left it, with the same page, filters, search and folder.
 - Browser extension: the campus map picture, live bus map, short messages and print preview now show, and Wi-Fi Connect opens the campus sign-in page.
 - Mac: PreConnect no longer stops a restart or shutdown.
+- CGPA Calculator: totals now round up by half a mark, so 89.5 counts as an A. A+ still needs a full 97.
 
 ## [2.2.5] — 2026-12-30
 

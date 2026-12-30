@@ -394,6 +394,13 @@ Widget _buildGradeGuideLegend(BuildContext context) {
           row.grade,
           [row.point, row.comment].where((e) => e.isNotEmpty).join(' • '),
         ),
+      Text(
+        'Totals round up by half a mark, so 89.5 counts as 90. A+ needs a full 97.',
+        style: TextStyle(
+          color: AppPalette.textSecondary(context),
+          fontSize: 12,
+        ),
+      ),
       const Gap(4),
     ],
   );
