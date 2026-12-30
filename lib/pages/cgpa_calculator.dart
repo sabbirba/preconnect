@@ -10,6 +10,7 @@ import 'package:preconnect/api/course_parts.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/course_marks.dart';
+import 'package:preconnect/model/picked_grades.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
 import 'package:preconnect/pages/shared_widgets/metric_tile.dart';
@@ -202,6 +203,11 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
     final payload = jsonEncode({
       'currentGrades': currentGrades,
+      'gradeSessions': {
+        for (final draft in _currentCourses)
+          if (currentGrades.containsKey(draft.codeValue) && draft.sessionId > 0)
+            draft.codeValue: draft.sessionId,
+      },
       'courseMarks': courseMarks,
       'currentTerm': _currentTerm,
       'plannedTerms': _plannedTerms,
@@ -273,15 +279,20 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return;
 
-      final currentGrades = decoded['currentGrades'];
-      if (currentGrades is Map) {
-        for (final draft in _currentCourses) {
-          final saved = currentGrades[draft.codeValue];
-          if (saved is String && _gradeOptions.contains(saved)) {
-            draft
-              ..grade = saved
-              ..gradePicked = true;
-          }
+      final currentGrades = gradesStillCurrent(
+        decoded,
+        session: _currentCourses
+            .map((draft) => draft.sessionId)
+            .firstWhere((id) => id > 0, orElse: () => 0),
+        term: _currentTerm,
+        completed: {for (final draft in _completedCourses) draft.codeValue},
+      );
+      for (final draft in _currentCourses) {
+        final saved = currentGrades[draft.codeValue];
+        if (saved is String && _gradeOptions.contains(saved)) {
+          draft
+            ..grade = saved
+            ..gradePicked = true;
         }
       }
       _restoreMarks(decoded['courseMarks']);
