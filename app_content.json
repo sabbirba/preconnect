@@ -62,7 +62,7 @@
       "Import": "Paste the code, or pick the QR picture or the file. You see what it has before anything changes.",
       "Encrypted": "The backup is locked to your BRACU account. It opens only in PreConnect while you are signed in to the same account.",
       "Sign Out": "Signing out clears your marks from this device, so share or copy a backup first.",
-      "Older Semesters": "Marks from a semester that has passed do not show after you import them."
+      "Older Semesters": "Marks from a semester that has passed are kept as Past Marks. Importing keeps the Past Marks on this device, and for the same course and semester the backup’s copy is used."
     },
     "Bank Accounts": {
       "Any Account": "Pay the payable amount at any branch listed here.",
@@ -203,6 +203,7 @@
       "Semesters": "Courses are grouped by the semester you took them, with that semester’s GPA on the right.",
       "Retake": "Tap a course to pick a retake grade and see how your CGPA would change.",
       "Reset": "Reset Retake Courses at the bottom clears every retake grade you picked.",
+      "Past Marks": "When a new semester starts, last semester’s marks are kept. Tap See Marks on a past course to view or delete them. They never change your CGPA. Up to 40 semesters are kept.",
       "Estimates Only": "Grades come from Connect. What you change here is an estimate and stays on this device."
     },
     "Swap Have": {

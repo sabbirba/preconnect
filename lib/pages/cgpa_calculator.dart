@@ -10,6 +10,7 @@ import 'package:preconnect/api/course_parts.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/course_marks.dart';
+import 'package:preconnect/model/past_marks.dart';
 import 'package:preconnect/model/picked_grades.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
@@ -26,6 +27,7 @@ import 'package:preconnect/tools/string_utils.dart';
 
 part 'shared_widgets/cgpa_marks.dart';
 part 'shared_widgets/cgpa_models.dart';
+part 'shared_widgets/cgpa_past.dart';
 part 'shared_widgets/cgpa_trend.dart';
 
 typedef CgpaInputs = ({
@@ -63,6 +65,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   int _savedTerm = 0;
   double? _targetCgpa;
   Map<String, dynamic> _otherMarks = <String, dynamic>{};
+  PastMarks _pastMarks = <String, Map<String, dynamic>>{};
   final List<_CompletedCourseDraft> _completedCourses =
       <_CompletedCourseDraft>[];
   final Map<String, String> _titleByCode = <String, String>{};
@@ -166,6 +169,8 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         if (draft.marks case final marks?)
           draft.codeValue: {
             'session': draft.sessionId,
+            if (draft.titleValue.isNotEmpty) 'title': draft.titleValue,
+            if (draft.creditValue.isNotEmpty) 'credit': draft.creditValue,
             'picked': draft.gradePicked,
             'own': draft.ownParts,
             'parts': marks.toJson(),
@@ -196,7 +201,8 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         plannedList.isEmpty &&
         retakeGrades.isEmpty &&
         _plannedTerms.isEmpty &&
-        _targetCgpa == null) {
+        _targetCgpa == null &&
+        _pastMarks.isEmpty) {
       await AppStorage.instance.setString(key, '');
       return;
     }
@@ -214,6 +220,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       'plannedCourses': plannedList,
       'retakeGrades': retakeGrades,
       'targetCgpa': ?_targetCgpa,
+      if (_pastMarks.isNotEmpty) 'pastMarks': _pastMarks,
     });
     await AppStorage.instance.setString(key, payload);
   }
@@ -297,7 +304,11 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             ..gradePicked = true;
         }
       }
-      _restoreMarks(decoded['courseMarks']);
+      _pastMarks = readPast(decoded['pastMarks']);
+      final archived = _restoreMarks(
+        decoded['courseMarks'],
+        decoded['currentGrades'],
+      );
 
       final savedTarget = decoded['targetCgpa'];
       if (savedTarget is num) _targetCgpa = savedTarget.toDouble();
@@ -347,7 +358,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         }
       }
 
-      final changed = _normalizeTerms();
+      final changed = _normalizeTerms() || archived;
       if (mounted) {
         setState(() {});
       }
@@ -355,21 +366,56 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     } catch (_) {}
   }
 
-  void _restoreMarks(Object? saved) {
-    if (saved is! Map) return;
+  bool _restoreMarks(Object? saved, Object? grades) {
     final session = _session;
     final drafts = {
       for (final draft in _currentCourses) draft.codeValue: draft,
     };
-    final others = <String, dynamic>{};
-    for (final MapEntry(:key, :value) in saved.entries) {
+    final live = <String, Map<dynamic, dynamic>>{};
+    final archived = <String, Map<String, dynamic>>{};
+    for (final MapEntry(:key, :value)
+        in saved is Map ? saved.entries : const <MapEntry>[]) {
       if (value is! Map || value['parts'] is! List) continue;
       final savedSession = (value['session'] as num?)?.toInt() ?? 0;
-      if (session > 0 && savedSession > 0 && session != savedSession) continue;
-      final draft = drafts['$key'];
+      if (marksApply(session, savedSession)) {
+        live['$key'] = value;
+      } else if ((value['parts'] as List).isNotEmpty) {
+        final picked = grades is Map ? grades[key] : null;
+        (archived['$savedSession'] ??= {})['$key'] = pastEntry(
+          value,
+          session: savedSession,
+          title: _titleByCode['$key'] ?? '',
+          credit: switch (_creditByCode['$key']) {
+            final credit? => formatCredit(credit),
+            null => '',
+          },
+          pickedGrade: picked is String ? picked : null,
+        );
+      }
+    }
+    _pastMarks = mergePast(_pastMarks, archived);
+    var returned = false;
+    final returning = _pastMarks['$session'];
+    if (returning != null) {
+      for (final code in drafts.keys) {
+        if ((live[code]?['parts'] as List?)?.isNotEmpty ?? false) continue;
+        final entry = returning.remove(code);
+        if (entry is! Map) continue;
+        live[code] = {...entry, 'session': session};
+        returned = true;
+      }
+      if (returning.isEmpty) _pastMarks.remove('$session');
+    }
+    final others = <String, dynamic>{};
+    for (final MapEntry(:key, :value) in live.entries) {
+      final draft = drafts[key];
       if (draft == null) {
-        others['$key'] = value;
+        others[key] = value;
         continue;
+      }
+      final grade = value['grade'];
+      if (grade is String && _gradeOptions.contains(grade)) {
+        draft.grade = grade;
       }
       final marks = CourseMarks.fromJson(value['parts'] as List);
       draft.gradePicked = value['picked'] == true;
@@ -379,6 +425,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         ..followSplit();
     }
     _otherMarks = others;
+    return archived.isNotEmpty || returned;
   }
 
   Future<void> _openBackup() async {
@@ -452,7 +499,8 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       title: 'Import Backup?',
       message:
           'This backup has ${_describe(backup)}. '
-          'It replaces everything in the calculator now.',
+          'It replaces everything in the calculator now'
+          '${_pastMarks.isEmpty ? '.' : ', but past marks on this device are kept.'}',
       confirmLabel: 'Import',
       onConfirm: () => _importBackup(backup),
     );
@@ -462,6 +510,9 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     Iterable<Object?> keys(String name) =>
         (saved[name] as Map?)?.keys ?? const [];
     final courses = {...keys('courseMarks'), ...keys('currentGrades')}.length;
+    final past = readPast(
+      saved['pastMarks'],
+    ).values.fold(0, (sum, entries) => sum + entries.length);
     final planned = (saved['plannedCourses'] as List?)?.length ?? 0;
     final retakes = keys('retakeGrades').length;
     final parts = [
@@ -469,14 +520,16 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       if (planned > 0) countLabel(planned, 'planned course'),
       if (retakes > 0) countLabel(retakes, 'retake pick'),
       if (saved['targetCgpa'] != null) 'a target CGPA',
+      if (past > 0) 'past marks for ${countLabel(past, 'course')}',
     ];
     return parts.isEmpty ? 'only empty semesters' : parts.join(', ');
   }
 
   Future<void> _importBackup(Map<String, dynamic> backup) async {
+    final past = mergePast(_pastMarks, readPast(backup['pastMarks']));
     await AppStorage.instance.setString(
       await _storageKey(),
-      jsonEncode(backup),
+      jsonEncode({...backup, if (past.isNotEmpty) 'pastMarks': past}),
     );
     if (!mounted) return;
     setState(() {
@@ -671,7 +724,8 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                 child: _buildCompletedCourseCard(
                   context,
                   draft,
-                  '+${(loss / expectedResult.totalCredits).toStringAsFixed(3)} CGPA',
+                  gain:
+                      '+${(loss / expectedResult.totalCredits).toStringAsFixed(3)} CGPA',
                 ),
               ),
             const Gap(4),
@@ -688,10 +742,15 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             for (final draft in drafts)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: _buildCompletedCourseCard(context, draft),
+                child: _buildCompletedCourseCard(
+                  context,
+                  draft,
+                  past: _pastFor(draft),
+                ),
               ),
             const Gap(4),
           ],
+          ..._buildPastSection(context),
           if (_hasCompletedRetakeModifications)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -1997,31 +2056,138 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     }
   }
 
-  Widget _buildCompletedCourseCard(
-    BuildContext context,
-    _CompletedCourseDraft draft, [
-    String? gain,
-  ]) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () => _pickCompletedRetake(draft),
-      child: AppCard(
-        child: _buildCourseCard(
-          badgeLabel: draft.completedGrade,
-          codeLine: draft.codeValue,
-          titleLine: draft.titleValue,
-          creditLine: draft.creditValue,
-          statusLabel: gain ?? (draft.isRequired ? 'Required' : 'Elective'),
-          statusColor: gain != null || !draft.isRequired
-              ? AppPalette.accent
-              : AppPalette.warning,
-          trailingNote: draft.hasRetakeSelection
-              ? 'Retake: ${draft.selectedRetakeGrade}'
-              : null,
+  List<_PastCourse> get _pastCourses => [
+    for (final MapEntry(key: session, value: courses)
+        in _pastMarks.entries.toList().reversed)
+      if (session != '$_session')
+        for (final MapEntry(:key, :value) in courses.entries)
+          (session: session, code: key, entry: value as Map),
+  ];
+
+  bool _isSameCourse(_PastCourse past, _CompletedCourseDraft draft) =>
+      courseCodeKey(past.code) == courseCodeKey(draft.codeValue) &&
+      past.entry['semester'] ==
+          formatSemesterFromSessionId(draft.semesterValue);
+
+  _PastCourse? _pastFor(_CompletedCourseDraft draft) =>
+      _pastCourses.where((past) => _isSameCourse(past, draft)).firstOrNull;
+
+  List<Widget> _buildPastSection(BuildContext context) {
+    final loose = [
+      for (final past in _pastCourses)
+        if (!_completedCourses.any((draft) => _isSameCourse(past, draft))) past,
+    ];
+    if (loose.isEmpty) return const [];
+    return [
+      const AppSectionHeader(title: 'Past Marks'),
+      const Gap(12),
+      for (final past in loose)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppTitleText(title: past.code, subtitle: _pastSemester(past)),
+                const Gap(8),
+                _seeMarksButton(past),
+              ],
+            ),
+          ),
+        ),
+      const Gap(4),
+    ];
+  }
+
+  Widget _seeMarksButton(_PastCourse past) {
+    void open() => _openPast(past);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Semantics(
+        container: true,
+        button: true,
+        excludeSemantics: true,
+        label: 'See Marks for ${past.code}',
+        onTap: open,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: AppControl(
+            child: AppActionButton(
+              onPressed: open,
+              icon: Icons.visibility_outlined,
+              label: 'See Marks',
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Future<void> _openPast(_PastCourse past) => showAppBottomSheet<void>(
+    context,
+    title: past.code,
+    initialChildSize: 0.8,
+    builder: (sheetContext, textPrimary, textSecondary) => _PastMarksView(
+      past: past,
+      onDelete: () => showAppConfirmationWithActionDialog(
+        context,
+        icon: Icons.delete_outline_rounded,
+        title: 'Delete Past Marks?',
+        message:
+            'This removes your ${past.code} marks from ${_pastSemester(past)} for good.',
+        confirmLabel: 'Delete',
+        confirmColor: AppPalette.danger,
+        onConfirm: () async {
+          if (!mounted) return;
+          setState(() {
+            _pastMarks[past.session]?.remove(past.code);
+            if (_pastMarks[past.session]?.isEmpty ?? false) {
+              _pastMarks.remove(past.session);
+            }
+          });
+          unawaited(_saveToStorage());
+          if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+        },
+      ),
+    ),
+  );
+
+  Widget _buildCompletedCourseCard(
+    BuildContext context,
+    _CompletedCourseDraft draft, {
+    String? gain,
+    _PastCourse? past,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => _pickCompletedRetake(draft),
+      child: AppCard(
+        child: _withSeeMarks(
+          past,
+          _buildCourseCard(
+            badgeLabel: draft.completedGrade,
+            codeLine: draft.codeValue,
+            titleLine: draft.titleValue,
+            creditLine: draft.creditValue,
+            statusLabel: gain ?? (draft.isRequired ? 'Required' : 'Elective'),
+            statusColor: gain != null || !draft.isRequired
+                ? AppPalette.accent
+                : AppPalette.warning,
+            trailingNote: draft.hasRetakeSelection
+                ? 'Retake: ${draft.selectedRetakeGrade}'
+                : null,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _withSeeMarks(_PastCourse? past, Widget card) => past == null
+      ? card
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [card, const Gap(8), _seeMarksButton(past)],
+        );
 
   Widget _buildCourseCard({
     required String badgeLabel,
