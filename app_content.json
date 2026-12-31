@@ -62,7 +62,8 @@
       "Import": "Paste the code, or pick the QR picture or the file. You see what it has before anything changes.",
       "Encrypted": "The backup is locked to your BRACU account. It opens only in PreConnect while you are signed in to the same account.",
       "Sign Out": "Signing out clears your marks from this device, so share or copy a backup first.",
-      "Older Semesters": "Marks from a semester that has passed do not show after you import them."
+      "Older Semesters": "Marks from a semester that has passed do not show after you import them.",
+      "Grade Tracker": "A second code with this semester's marks, for the Grade Tracker web app. It is not encrypted, so anyone who has it can read them. PreConnect cannot import it."
     },
     "Bank Accounts": {
       "Any Account": "Pay the payable amount at any branch listed here.",

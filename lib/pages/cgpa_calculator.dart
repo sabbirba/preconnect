@@ -13,6 +13,7 @@ import 'package:preconnect/model/course_marks.dart';
 import 'package:preconnect/model/picked_grades.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
+import 'package:preconnect/model/tracker_code.dart';
 import 'package:preconnect/pages/shared_widgets/metric_tile.dart';
 import 'package:preconnect/pages/shared_widgets/course_tile.dart';
 import 'package:preconnect/pages/shared_widgets/code_import.dart';
@@ -392,7 +393,10 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       return;
     }
     if (!mounted) return;
-    var sharing = data.isNotEmpty;
+    final tracker = data.isNotEmpty && _currentCourses.isNotEmpty
+        ? _trackerCode()
+        : null;
+    var tab = data.isNotEmpty ? 'Share' : 'Import';
     final backup = await showAppBottomSheet<Map<String, dynamic>>(
       context,
       title: 'Backup',
@@ -412,13 +416,35 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           children: [
             if (data.isNotEmpty) ...[
               AppSegments(
-                options: const [(true, 'Share'), (false, 'Import')],
-                selected: sharing,
-                onSelected: (value) => setSheetState(() => sharing = value),
+                options: [
+                  for (final name in [
+                    'Share',
+                    'Import',
+                    if (tracker != null) 'Grade Tracker',
+                  ])
+                    (name, name),
+                ],
+                selected: tab,
+                onSelected: (value) => setSheetState(() => tab = value),
               ),
               const Gap(14),
             ],
-            if (sharing)
+            if (tab == 'Grade Tracker') ...[
+              Text(
+                'Anyone with this code can read the marks in it.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppPalette.textSecondary(sheetContext),
+                  fontSize: 13,
+                ),
+              ),
+              const Gap(12),
+              CodeShareView(
+                code: tracker!,
+                name: 'grade_tracker',
+                subject: 'Grade Tracker Code',
+              ),
+            ] else if (tab == 'Share')
               CodeShareView(
                 code: code,
                 name: 'preconnect_marks',
@@ -455,6 +481,33 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           'It replaces everything in the calculator now.',
       confirmLabel: 'Import',
       onConfirm: () => _importBackup(backup),
+    );
+  }
+
+  String _trackerCode() {
+    final id = _session;
+    final key = semesterKeyFor(id);
+    final season = key?.split('-').first;
+    return trackerCode(
+      season == null
+          ? 'Current semester'
+          : '${season[0].toUpperCase()}${season.substring(1)} ${id ~/ 10}',
+      [
+        for (final draft in _currentCourses)
+          TrackerEntry(
+            code: draft.codeValue,
+            title: draft.titleValue,
+            credits: draft.creditValue,
+            points: _gradePointFor(draft.grade),
+            quick: draft.gradePicked,
+            marks:
+                draft.marks ??
+                switch (draft.split) {
+                  final split? => CourseMarks.fromParts(split),
+                  null => null,
+                },
+          ),
+      ],
     );
   }
 
