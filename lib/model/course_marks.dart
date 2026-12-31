@@ -19,10 +19,16 @@ const List<(String, double)> kGradeCutoffs = <(String, double)>[
 const String kBonusPart = 'Bonus';
 
 const double _tolerance = 1e-6;
+const double _roundUp = 0.5;
+
+double _startsAt(double cutoff) =>
+    cutoff <= 0 || cutoff >= kGradeCutoffs.first.$2
+    ? cutoff
+    : cutoff - _roundUp;
 
 String gradeForMarks(double marks) {
   for (final (grade, cutoff) in kGradeCutoffs) {
-    if (marks + _tolerance >= cutoff) return grade;
+    if (marks + _tolerance >= _startsAt(cutoff)) return grade;
   }
   return 'F';
 }
@@ -220,14 +226,15 @@ class CourseMarks {
   }
 
   double? need(double cutoff) {
-    if (total() + _tolerance >= cutoff || total(1) + _tolerance < cutoff) {
+    final target = _startsAt(cutoff);
+    if (total() + _tolerance >= target || total(1) + _tolerance < target) {
       return null;
     }
     var low = 0.0;
     var high = 1.0;
     for (var i = 0; i < 40; i++) {
       final middle = (low + high) / 2;
-      if (total(middle) + _tolerance >= cutoff) {
+      if (total(middle) + _tolerance >= target) {
         high = middle;
       } else {
         low = middle;

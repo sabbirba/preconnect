@@ -30,15 +30,52 @@ void main() {
   test('grades change exactly at each cutoff', () {
     expect(gradeForMarks(100), 'A+');
     expect(gradeForMarks(97), 'A+');
-    expect(gradeForMarks(96.9), 'A');
+    expect(gradeForMarks(96.99), 'A');
     expect(gradeForMarks(90), 'A');
-    expect(gradeForMarks(89.99), 'A-');
+    expect(gradeForMarks(89.5), 'A');
+    expect(gradeForMarks(89.49), 'A-');
     expect(gradeForMarks(57), 'C-');
-    expect(gradeForMarks(56.5), 'D+');
-    expect(gradeForMarks(51.9), 'D-');
+    expect(gradeForMarks(56.5), 'C-');
+    expect(gradeForMarks(56.49), 'D+');
+    expect(gradeForMarks(51.5), 'D');
+    expect(gradeForMarks(51.49), 'D-');
     expect(gradeForMarks(50), 'D-');
-    expect(gradeForMarks(49.9), 'F');
+    expect(gradeForMarks(49.5), 'D-');
+    expect(gradeForMarks(49.49), 'F');
     expect(gradeForMarks(0), 'F');
+  });
+
+  test('needed marks reach the rounded cut-off, except for A+', () {
+    final marks = CourseMarks.fromParts({'Mid': 50, 'Final': 50}).replace(
+      0,
+      const MarkPart(
+        name: 'Mid',
+        weight: 50,
+        scores: [MarkScore(got: 45, outOf: 50)],
+      ),
+    );
+    expect(marks.need(90)! * 50, closeTo(44.5, 0.001));
+    expect(marks.need(97), isNull);
+    expect(marks.need(85)! * 50, closeTo(39.5, 0.001));
+    final strong = marks.replace(
+      0,
+      const MarkPart(
+        name: 'Mid',
+        weight: 50,
+        scores: [MarkScore(got: 50, outOf: 50)],
+      ),
+    );
+    expect(strong.need(97)! * 50, closeTo(47, 0.001));
+    expect(strong.need(50), isNull);
+    final nearly = CourseMarks([
+      const MarkPart(
+        name: 'Mid',
+        weight: 100,
+        scores: [MarkScore(got: 89.5, outOf: 100)],
+      ),
+    ]);
+    expect(nearly.grade, 'A');
+    expect(nearly.need(90), isNull);
   });
 
   test('partial marks give the pace, the best case and what is needed', () {
@@ -48,8 +85,8 @@ void main() {
     expect(sample.pace, closeTo(76.667, 0.001));
     expect(sample.grade, 'B');
     expect(sample.need(90), isNull);
-    expect(sample.need(85)! * 40, closeTo(39, 0.001));
-    expect(sample.need(75)! * 40, closeTo(29, 0.001));
+    expect(sample.need(85)! * 40, closeTo(38.5, 0.001));
+    expect(sample.need(75)! * 40, closeTo(28.5, 0.001));
     expect(sample.need(40), isNull);
   });
 
@@ -101,7 +138,7 @@ void main() {
     ]);
     expect(marks.total(), closeTo(50, 1e-9));
     expect(marks.total(1), closeTo(100, 1e-9));
-    expect(marks.need(80), closeTo(0.8, 0.001));
+    expect(marks.need(80.5), closeTo(0.8, 0.001));
   });
 
   test('no grade without marks or when parts do not add up to 100', () {
@@ -231,7 +268,7 @@ void main() {
     expect(graded.total(), closeTo(50, 1e-9));
     expect(graded.total(1), closeTo(90, 1e-9));
     expect(graded.pace, closeTo(80.667, 0.001));
-    expect(graded.need(85)! * 40, closeTo(35, 0.001));
+    expect(graded.need(85)! * 40, closeTo(34.5, 0.001));
     final full = CourseMarks([
       _single('Final', 100, 98),
       _single(kBonusPart, 5, 5),
