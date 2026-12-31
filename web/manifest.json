@@ -38,9 +38,7 @@
     "webNavigation",
     "gcm"
   ],
-  "optional_permissions": [
-    "clipboardRead"
-  ],
+  "optional_permissions": ["clipboardRead"],
   "side_panel": {
     "default_path": "index.html"
   },
