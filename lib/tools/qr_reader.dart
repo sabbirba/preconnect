@@ -4,10 +4,12 @@ import 'package:zxing2/qrcode.dart';
 
 String? readQrPixels(Uint8List rgba, int width, int height) {
   final source = RGBLuminanceSource(width, height, Int32List.sublistView(rgba));
-  final hints = DecodeHints()..put(DecodeHintType.tryHarder);
-  for (final binarizer in [
-    HybridBinarizer(source),
-    GlobalHistogramBinarizer(source),
+  final search = DecodeHints()..put(DecodeHintType.tryHarder);
+  final pure = DecodeHints()..put(DecodeHintType.pureBarcode);
+  for (final (binarizer, hints) in [
+    (HybridBinarizer(source), search),
+    (GlobalHistogramBinarizer(source), search),
+    (GlobalHistogramBinarizer(source), pure),
   ]) {
     try {
       final text = QRCodeReader()
@@ -16,6 +18,8 @@ String? readQrPixels(Uint8List rgba, int width, int height) {
           .trim();
       if (text.isNotEmpty) return text;
     } on ReaderException {
+      continue;
+    } on Error {
       continue;
     }
   }
