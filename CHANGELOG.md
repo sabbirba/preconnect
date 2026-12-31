@@ -8,6 +8,7 @@ Entries are written for students, not developers — plain language, no commit h
 - PreConnect opens where you left it, with the same page, filters, search and folder.
 - Browser extension: the campus map picture, live bus map, short messages and print preview now show, and Wi-Fi Connect opens the campus sign-in page.
 - Mac: PreConnect no longer stops a restart or shutdown.
+- CGPA Calculator: a grade you picked in an earlier semester no longer shows up when you take that course again.
 
 ## [2.2.5] — 2026-12-30
 
