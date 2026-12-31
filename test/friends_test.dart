@@ -112,6 +112,25 @@ void main() {
     expect(readQrPixels(pixels, size, size), code);
   });
 
+  test('a photo without a QR code reads as nothing', () {
+    const width = 600;
+    const height = 450;
+    final random = Random(30);
+    final pixels = Uint8List(width * height * 4)
+      ..fillRange(0, width * height * 4, 255);
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final shade =
+            x * 200 ~/ width +
+            ((x ~/ 67 ^ y ~/ 53) & 1) * 40 +
+            random.nextInt(30);
+        final offset = (y * width + x) * 4;
+        pixels.fillRange(offset, offset + 3, min(shade, 255));
+      }
+    }
+    expect(readQrPixels(pixels, width, height), isNull);
+  });
+
   group('friends export and import', () {
     late Directory directory;
     final store = FriendScheduleStore();

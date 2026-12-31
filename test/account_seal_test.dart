@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
@@ -134,6 +135,23 @@ void main() {
         ],
       }),
     );
+    await tester.runAsync(() async {
+      final picture = await decodeImageFromList(await qrPicture(code));
+      final pixels = await picture.toByteData();
+      expect(
+        readQrPixels(
+          pixels!.buffer.asUint8List(),
+          picture.width,
+          picture.height,
+        ),
+        code,
+      );
+    });
+  });
+
+  testWidgets('a dense QR picture reads back', (tester) async {
+    final random = Random(25);
+    final code = base64.encode(List.generate(2100, (_) => random.nextInt(256)));
     await tester.runAsync(() async {
       final picture = await decodeImageFromList(await qrPicture(code));
       final pixels = await picture.toByteData();
