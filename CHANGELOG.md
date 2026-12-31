@@ -12,6 +12,7 @@ Entries are written for students, not developers — plain language, no commit h
 - Android 7 to 9: PreConnect no longer closes by itself when it checks your Wi-Fi.
 - CGPA Calculator: totals now round up by half a mark, so 89.5 counts as an A. A+ still needs a full 97.
 - CGPA Calculator: a grade you picked in an earlier semester no longer shows up when you take that course again.
+- CGPA Calculator: give a quiz or exam a date, and see it under Coming Up until you add the mark.
 
 ## [2.2.5] — 2026-12-30
 

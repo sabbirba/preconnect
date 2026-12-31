@@ -60,7 +60,9 @@ class _CurrentCourseDraft extends _CourseDraft {
       return false;
     }
     final next = current.withSplit(latest);
-    if (next.graded < current.graded) return false;
+    if (next.graded < current.graded || next.dated < current.dated) {
+      return false;
+    }
     gradePicked ? marks = next : applyMarks(next);
     return true;
   }

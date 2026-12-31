@@ -40,16 +40,35 @@ String formatMarks(double value) {
       : rounded.toString();
 }
 
+final RegExp _dueText = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+
+DateTime? parseDue(Object? value) {
+  final match = value is String ? _dueText.firstMatch(value) : null;
+  if (match == null) return null;
+  final year = int.parse(match[1]!);
+  final month = int.parse(match[2]!);
+  final day = int.parse(match[3]!);
+  final date = DateTime.utc(year, month, day);
+  return date.month == month && date.day == day ? date : null;
+}
+
+String formatDue(DateTime date) =>
+    '${'${date.year}'.padLeft(4, '0')}-${'${date.month}'.padLeft(2, '0')}-${'${date.day}'.padLeft(2, '0')}';
+
 class MarkScore {
-  const MarkScore({this.got, required this.outOf});
+  const MarkScore({this.got, required this.outOf, this.due});
 
   factory MarkScore.fromJson(Map<dynamic, dynamic> json) => MarkScore(
     got: (json['got'] as num?)?.toDouble(),
     outOf: (json['outOf'] as num?)?.toDouble() ?? 0,
+    due: parseDue(json['due']) == null ? null : json['due'] as String,
   );
 
   final double? got;
   final double outOf;
+  final String? due;
+
+  MarkScore withDue(String? due) => MarkScore(got: got, outOf: outOf, due: due);
 
   bool get isPending => got == null || outOf <= 0;
   bool get isOver => got != null && got! > outOf;
@@ -57,7 +76,7 @@ class MarkScore {
   double ratio(double pending) =>
       isPending ? pending : (got! / outOf).clamp(0.0, 1.0);
 
-  Map<String, dynamic> toJson() => {'got': ?got, 'outOf': outOf};
+  Map<String, dynamic> toJson() => {'got': ?got, 'outOf': outOf, 'due': ?due};
 }
 
 class MarkPart {
@@ -150,7 +169,7 @@ class MarkPart {
     scores: [
       for (final score in scores)
         score.isPending && score.outOf == this.weight
-            ? MarkScore(outOf: weight)
+            ? MarkScore(outOf: weight, due: score.due)
             : score,
     ],
     best: best,
@@ -260,6 +279,24 @@ class CourseMarks {
   }
 
   int get graded => parts.fold(0, (sum, part) => sum + part.graded);
+
+  int get dated => parts.fold(
+    0,
+    (sum, part) => sum + part.scores.where((score) => score.due != null).length,
+  );
+
+  bool sameScores(CourseMarks? other) =>
+      other != null && _scored == other._scored;
+
+  String get _scored => [
+    for (final part in parts)
+      [
+        part.name,
+        part.weight,
+        part.best,
+        for (final score in part.scores) (score.got, score.outOf),
+      ],
+  ].toString();
 
   CourseMarks removePart(int index) => CourseMarks([...parts]..removeAt(index));
 

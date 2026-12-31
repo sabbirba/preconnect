@@ -23,6 +23,7 @@ Future<void> _deleteWithMarks(
 
 typedef _PickName = Future<String?> Function(String? current, Set<String> used);
 typedef _PickWeight = Future<String?> Function(String name, double? current);
+typedef _PickDue = Future<String?> Function(String name, String? current);
 
 class _AddPartButton extends StatelessWidget {
   const _AddPartButton({
@@ -185,6 +186,7 @@ class _MarksEditor extends StatefulWidget {
     required this.onChanged,
     required this.onPickName,
     required this.onPickWeight,
+    required this.onPickDue,
     required this.onEditParts,
   });
 
@@ -192,6 +194,7 @@ class _MarksEditor extends StatefulWidget {
   final ValueChanged<CourseMarks> onChanged;
   final _PickName onPickName;
   final _PickWeight onPickWeight;
+  final _PickDue onPickDue;
   final ValueChanged<CourseMarks> onEditParts;
 
   @override
@@ -254,6 +257,7 @@ class _MarksEditorState extends State<_MarksEditor> {
             onReweigh: () => _reweigh(i),
             onDelete: () => _deletePart(i),
             onDeleteScore: (score) => _deleteScore(i, score),
+            onPickDue: widget.onPickDue,
             onChanged: (part) => widget.onChanged(_marks.replace(i, part)),
             onReshaped: (part) => _reshape(_marks.replace(i, part)),
           ),
@@ -375,6 +379,7 @@ class _MarkPartCard extends StatelessWidget {
     required this.onReweigh,
     required this.onDelete,
     required this.onDeleteScore,
+    required this.onPickDue,
     required this.onChanged,
     required this.onReshaped,
   });
@@ -383,6 +388,7 @@ class _MarkPartCard extends StatelessWidget {
   final VoidCallback onReweigh;
   final VoidCallback onDelete;
   final ValueChanged<int> onDeleteScore;
+  final _PickDue onPickDue;
   final ValueChanged<MarkPart> onChanged;
   final ValueChanged<MarkPart> onReshaped;
 
@@ -439,6 +445,7 @@ class _MarkPartCard extends StatelessWidget {
               name: part.name,
               leading: worth,
               score: part.scores.first,
+              onPickDue: onPickDue,
               onChanged: (score) => onChanged(part.withScore(0, score)),
             )
           else ...[
@@ -473,6 +480,7 @@ class _MarkPartCard extends StatelessWidget {
               _ScoreRow(
                 name: '${part.name} ${i + 1}',
                 score: part.scores[i],
+                onPickDue: onPickDue,
                 onChanged: (score) => onChanged(part.withScore(i, score)),
                 onDelete: () => onDeleteScore(i),
               ),
@@ -488,6 +496,7 @@ class _ScoreRow extends StatefulWidget {
   const _ScoreRow({
     required this.name,
     required this.score,
+    required this.onPickDue,
     required this.onChanged,
     this.leading,
     this.onDelete,
@@ -496,6 +505,7 @@ class _ScoreRow extends StatefulWidget {
   final String name;
   final Widget? leading;
   final MarkScore score;
+  final _PickDue onPickDue;
   final ValueChanged<MarkScore> onChanged;
   final VoidCallback? onDelete;
 
@@ -525,8 +535,15 @@ class _ScoreRowState extends State<_ScoreRow> {
     MarkScore(
       got: double.tryParse(_got.text.trim()),
       outOf: double.tryParse(_outOf.text.trim()) ?? 0,
+      due: widget.score.due,
     ),
   );
+
+  Future<void> _pickDue() async {
+    final due = await widget.onPickDue(widget.name, widget.score.due);
+    if (!mounted || due == null) return;
+    widget.onChanged(widget.score.withDue(due.isEmpty ? null : due));
+  }
 
   Widget _field(
     TextEditingController controller,
@@ -551,23 +568,47 @@ class _ScoreRowState extends State<_ScoreRow> {
   @override
   Widget build(BuildContext context) {
     final secondary = AppPalette.textSecondary(context);
+    final pending = widget.score.got == null;
+    final due = parseDue(widget.score.due);
     return Row(
       children: [
         Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child:
-                widget.leading ??
-                Text(
-                  widget.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: secondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              widget.leading ??
+                  Text(
+                    widget.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: secondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              if (pending)
+                Tooltip(
+                  message: due == null
+                      ? 'Set Date for ${widget.name}'
+                      : 'Change Date for ${widget.name}',
+                  child: InkWell(
+                    onTap: _pickDue,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        due == null ? 'Add Date' : 'Due ${shortDue(due)}',
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: AppPalette.primary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
+            ],
           ),
         ),
         if (widget.onDelete case final onDelete?) ...[

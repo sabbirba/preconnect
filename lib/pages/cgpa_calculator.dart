@@ -9,6 +9,7 @@ import 'package:preconnect/tools/parallel.dart';
 import 'package:preconnect/api/course_parts.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/api/seat_status.dart';
+import 'package:preconnect/model/coming_up.dart';
 import 'package:preconnect/model/course_marks.dart';
 import 'package:preconnect/model/picked_grades.dart';
 import 'package:preconnect/model/progress_info.dart';
@@ -73,6 +74,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
   late String _cgpa = widget.currentCgpa;
   late List<CurriculumCourse> _suggested = widget.suggested;
   bool _isRefreshing = false;
+  bool _showsAllDue = false;
   final TextEditingController _codeController = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
@@ -626,6 +628,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
             ),
             const Gap(16),
           ],
+          ..._buildComingUp(context),
           AppSectionHeader(
             title: 'Current Courses',
             trailing: _gpaLabel(_currentCourses.map((d) => d.toSnapshot())),
@@ -706,6 +709,72 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
         ],
       ),
     );
+  }
+
+  List<Widget> _buildComingUp(BuildContext context) {
+    final items = comingUp({
+      for (final draft in _currentCourses) draft.codeValue: ?draft.marks,
+    }, DateTime.now());
+    if (items.isEmpty) return const [];
+    const few = 3;
+    final secondary = AppPalette.textSecondary(context);
+    return [
+      const AppSectionHeader(title: 'Coming Up'),
+      const Gap(12),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final item in _showsAllDue ? items : items.take(few))
+              InkWell(
+                onTap: () => _openCurrentCourse(
+                  _currentCourses.firstWhere(
+                    (draft) => draft.codeValue == item.course,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${item.course} • ${item.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppPalette.textPrimary(context),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const Gap(8),
+                      Text(
+                        dueLine(item),
+                        style: TextStyle(
+                          color: item.days < 0 ? AppPalette.warning : secondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (items.length > few) ...[
+              const Gap(8),
+              AppControl(
+                child: AppActionButton(
+                  onPressed: () => setState(() => _showsAllDue = !_showsAllDue),
+                  label: _showsAllDue ? 'Show Less' : 'Show All',
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const Gap(16),
+    ];
   }
 
   Widget _buildAddCoursesCard({
@@ -1211,6 +1280,46 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     showAppBanner('${draft.codeValue} grade set to $grade.');
   }
 
+  Future<String?> _pickDue(String name, String? current) async {
+    if (current != null) {
+      final choice = await showAppBottomSheet<String>(
+        context,
+        title: '$name Date',
+        initialChildSize: 0.35,
+        builder: (sheetContext, textPrimary, textSecondary) => SheetListView(
+          children: [
+            AppControl(
+              child: AppActionButton(
+                onPressed: () => Navigator.of(sheetContext).pop('change'),
+                icon: Icons.event_outlined,
+                label: 'Change Date',
+              ),
+            ),
+            const Gap(12),
+            AppControl(
+              child: AppActionButton(
+                onPressed: () => Navigator.of(sheetContext).pop(''),
+                icon: Icons.delete_outline_rounded,
+                label: 'Clear Date',
+              ),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || choice != 'change') return choice;
+    }
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final set = parseDue(current);
+    final day = set == null ? today : DateTime(set.year, set.month, set.day);
+    final picked = await showAppDatePicker(
+      context,
+      initialDate: day.isBefore(today) ? today : day,
+      dayCount: 200,
+    );
+    return picked == null ? null : formatDue(picked);
+  }
+
   Future<String?> _pickMarkPart(String? current, Set<String> used) =>
       _pickOrType(
         title: current == null ? 'Add Part' : 'Rename $current',
@@ -1323,7 +1432,14 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           listenable: CdnJsonCache.revision,
           builder: (sheetContext, _) {
             void apply(CourseMarks? marks) {
-              setState(() => draft.applyMarks(marks));
+              setState(
+                () =>
+                    draft.gradePicked &&
+                        marks != null &&
+                        marks.sameScores(draft.marks)
+                    ? draft.marks = marks
+                    : draft.applyMarks(marks),
+              );
               setSheetState(() {});
               _saveToStorage();
             }
@@ -1375,6 +1491,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                     onChanged: apply,
                     onPickName: _pickMarkPart,
                     onPickWeight: _pickMarkWeight,
+                    onPickDue: _pickDue,
                     onEditParts: editParts,
                   ),
                   if (draft.marks != null) ...[
