@@ -10,6 +10,7 @@ import 'package:preconnect/api/course_parts.dart';
 import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/api/seat_status.dart';
 import 'package:preconnect/model/course_marks.dart';
+import 'package:preconnect/model/course_setup.dart';
 import 'package:preconnect/model/picked_grades.dart';
 import 'package:preconnect/model/progress_info.dart';
 import 'package:preconnect/model/section_info.dart' as section;
@@ -1304,14 +1305,108 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     );
   }
 
+  Future<void> _openSetup(
+    _CurrentCourseDraft draft,
+    ValueChanged<CourseMarks> onUse,
+  ) async {
+    final split = draft.split;
+    final current =
+        draft.marks ?? (split == null ? null : CourseMarks.fromParts(split));
+    final code = current != null && current.addsUp
+        ? CourseSetup.of(draft.codeValue, current).encode()
+        : null;
+    var sharing = code != null;
+    final setup = await showAppBottomSheet<CourseSetup>(
+      context,
+      title: 'Course Setup',
+      draggable: false,
+      fitContent: true,
+      builder: (sheetContext, _, textSecondary) => StatefulBuilder(
+        builder: (_, setSheetState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (code != null) ...[
+              AppSegments(
+                options: const [(true, 'Share'), (false, 'Import')],
+                selected: sharing,
+                onSelected: (value) => setSheetState(() => sharing = value),
+              ),
+              const Gap(14),
+            ],
+            if (sharing) ...[
+              Text(
+                'Parts, weights and best counts of ${draft.codeValue}. No marks.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: textSecondary, fontSize: 13),
+              ),
+              const Gap(12),
+              CodeShareView(
+                code: code!,
+                name: 'preconnect_setup',
+                subject: '${draft.codeValue} Course Setup',
+                showsQr: false,
+              ),
+            ] else
+              CodeImportView(
+                fileLabel: 'Course Setup',
+                withCamera: false,
+                onCode: (value) async {
+                  try {
+                    final setup = CourseSetup.decode(value);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop(setup);
+                    }
+                    return null;
+                  } on FormatException catch (error) {
+                    return error.message;
+                  }
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+    if (setup == null || !mounted) return;
+    await showAppConfirmationWithActionDialog(
+      context,
+      icon: Icons.file_open_outlined,
+      title: 'Use This Setup?',
+      message: setup.describe(draft.codeValue, current),
+      confirmLabel: 'Use',
+      onConfirm: () async {
+        if (mounted) onUse(setup.applyTo(current));
+      },
+    );
+  }
+
   Future<void> _openCurrentCourse(_CurrentCourseDraft draft) async {
     var showsMarks = draft.marks != null || !draft.gradePicked;
     var resets = 0;
+    final used = ValueNotifier<int>(0);
+    void useSetup(CourseMarks marks) {
+      resets++;
+      showsMarks = true;
+      draft
+        ..unsavedParts = null
+        ..ownParts = true;
+      setState(
+        () => draft.gradePicked ? draft.marks = marks : draft.applyMarks(marks),
+      );
+      used.value++;
+      _saveToStorage();
+    }
+
     final selected = await showAppBottomSheet<String>(
       context,
       title: draft.codeValue,
       initialChildSize: 0.92,
       actions: [
+        AppSheetIconButton(
+          onPressed: () => _openSetup(draft, useSetup),
+          icon: Icons.ios_share_rounded,
+          tooltip: 'Course Setup',
+        ),
         AppSheetIconButton(
           onPressed: () => showAppHelp(context, 'Marks Help', 'Marks'),
           icon: Icons.help_outline_rounded,
@@ -1320,7 +1415,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
       ],
       builder: (sheetContext, textPrimary, textSecondary) => StatefulBuilder(
         builder: (sheetContext, setSheetState) => ListenableBuilder(
-          listenable: CdnJsonCache.revision,
+          listenable: Listenable.merge([CdnJsonCache.revision, used]),
           builder: (sheetContext, _) {
             void apply(CourseMarks? marks) {
               setState(() => draft.applyMarks(marks));
