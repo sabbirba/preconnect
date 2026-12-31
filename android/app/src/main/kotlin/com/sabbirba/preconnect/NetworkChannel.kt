@@ -12,20 +12,21 @@ internal class NetworkChannel(
 ) {
     fun configure() {
         MethodChannel(messenger, METHOD_CHANNEL).setMethodCallHandler(methodHandler)
-        EventChannel(messenger, EVENT_CHANNEL).setStreamHandler(
-            object : EventChannel.StreamHandler {
-                override fun onListen(
-                    arguments: Any?,
-                    events: EventChannel.EventSink?,
-                ) {
-                    onListen(events)
-                }
+        EventChannel(messenger, EVENT_CHANNEL)
+            .setStreamHandler(
+                object : EventChannel.StreamHandler {
+                    override fun onListen(
+                        arguments: Any?,
+                        events: EventChannel.EventSink?,
+                    ) {
+                        onListen(events)
+                    }
 
-                override fun onCancel(arguments: Any?) {
-                    onCancel()
-                }
-            },
-        )
+                    override fun onCancel(arguments: Any?) {
+                        onCancel()
+                    }
+                },
+            )
     }
 
     private companion object {

@@ -104,7 +104,7 @@ def launch(profile):
     process = subprocess.Popen(
         arguments,
         pass_fds=(3, 4),
-        preexec_fn=attach_pipe,
+        preexec_fn=attach_pipe,  # noqa: PLW1509
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
@@ -180,7 +180,7 @@ def main():
 
         granted = devtools.evaluate(
             session,
-            "chrome.permissions.contains({origins: %s})" % json.dumps(REQUIRED_ORIGINS),
+            f"chrome.permissions.contains({{origins: {json.dumps(REQUIRED_ORIGINS)}}})",
         )
         if granted is not True:
             raise SystemExit("Required site access is not granted")

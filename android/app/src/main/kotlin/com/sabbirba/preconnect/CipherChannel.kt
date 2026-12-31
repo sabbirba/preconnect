@@ -11,7 +11,8 @@ internal object CipherChannel {
     fun configure(messenger: BinaryMessenger) {
         MethodChannel(messenger, "preconnect/cipher").setMethodCallHandler { call, result ->
             try {
-                val mode = if (call.method == "encrypt") Cipher.ENCRYPT_MODE else Cipher.DECRYPT_MODE
+                val mode =
+                    if (call.method == "encrypt") Cipher.ENCRYPT_MODE else Cipher.DECRYPT_MODE
                 val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
                 cipher.init(
                     mode,

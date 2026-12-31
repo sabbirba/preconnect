@@ -73,7 +73,9 @@ class TodayWidgetState(
             val expiry = selectionExpiry(widgetData) ?: return 0
             if (now.timeInMillis >= expiry) return 0
             val stored = widgetData.getInt(SELECTED_DAY, 0)
-            return (MIN_DAY_OFFSET..MAX_DAY_OFFSET).firstOrNull { dayKey(dayAfter(now, it)) == stored } ?: 0
+            return (MIN_DAY_OFFSET..MAX_DAY_OFFSET).firstOrNull {
+                dayKey(dayAfter(now, it)) == stored
+            } ?: 0
         }
 
         fun selectionExpiry(widgetData: SharedPreferences): Long? {
@@ -87,12 +89,14 @@ class TodayWidgetState(
         ): Calendar = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, days) }
 
         fun dayKey(day: Calendar): Int =
-            day.get(Calendar.YEAR) * 10000 + (day.get(Calendar.MONTH) + 1) * 100 + day.get(Calendar.DAY_OF_MONTH)
+            day.get(Calendar.YEAR) * 10000 +
+                (day.get(Calendar.MONTH) + 1) * 100 +
+                day.get(Calendar.DAY_OF_MONTH)
 
         private fun readDays(widgetData: SharedPreferences): Map<Int, TodayWidgetDay> {
             val days =
-                runCatching { JSONArray(widgetData.getString("today_days", null) ?: "[]") }.getOrNull()
-                    ?: return emptyMap()
+                runCatching { JSONArray(widgetData.getString("today_days", null) ?: "[]") }
+                    .getOrNull() ?: return emptyMap()
             return (0 until days.length())
                 .mapNotNull { days.optJSONObject(it) }
                 .associate { day ->
@@ -102,17 +106,19 @@ class TodayWidgetState(
                             title = day.optString("title"),
                             date = day.optString("date"),
                             items =
-                                (0 until items.length()).mapNotNull { items.optJSONObject(it) }.map {
-                                    TodayWidgetItem(
-                                        badge = it.optString("badge"),
-                                        title = it.optString("title"),
-                                        subtitle = it.optString("subtitle"),
-                                        trailing = it.optString("trailing"),
-                                        trailingSub = it.optString("trailingSub"),
-                                        start = it.optInt("start", -1),
-                                        end = it.optInt("end", -1),
-                                    )
-                                },
+                                (0 until items.length())
+                                    .mapNotNull { items.optJSONObject(it) }
+                                    .map {
+                                        TodayWidgetItem(
+                                            badge = it.optString("badge"),
+                                            title = it.optString("title"),
+                                            subtitle = it.optString("subtitle"),
+                                            trailing = it.optString("trailing"),
+                                            trailingSub = it.optString("trailingSub"),
+                                            start = it.optInt("start", -1),
+                                            end = it.optInt("end", -1),
+                                        )
+                                    },
                         )
                 }
         }

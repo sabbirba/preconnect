@@ -9,16 +9,12 @@ allprojects {
     }
 }
 
-val newBuildDir: Directory =
-    rootProject.layout.buildDirectory
-        .dir("../../build")
-        .get()
+val newBuildDir: Directory = rootProject.layout.buildDirectory.dir("../../build").get()
+
 rootProject.layout.buildDirectory.value(newBuildDir)
+
 subprojects {
-    val newSubprojectBuildDir: Directory =
-        rootProject.layout.buildDirectory
-            .dir(project.name)
-            .get()
+    val newSubprojectBuildDir: Directory = rootProject.layout.buildDirectory.dir(project.name).get()
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 
@@ -51,9 +47,11 @@ subprojects {
             }
         }
     }
-    tasks.matching { it.name.startsWith("lintVital") }.configureEach {
-        enabled = false
-    }
+    tasks
+        .matching { it.name.startsWith("lintVital") }
+        .configureEach {
+            enabled = false
+        }
 }
 
 subprojects {

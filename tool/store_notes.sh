@@ -22,18 +22,19 @@ if [[ -z "${SECTION}" ]]; then
   exit 1
 fi
 
-if (( ${#SECTION} > APPLE_LIMIT )); then
+if ((${#SECTION} > APPLE_LIMIT)); then
   echo "The ${VERSION} notes are ${#SECTION} characters. Shorten them to ${APPLE_LIMIT} for the App Store." >&2
   exit 1
 fi
 
 mkdir -p "$(dirname "${NOTES}")"
-sed 's/^[-*] /• /' <<< "${SECTION}" | awk -v max="${PLAY_LIMIT}" '
+awk -v max="${PLAY_LIMIT}" '
   {
+    sub(/^[-*] /, "• ")
     len += length($0) + (len > 0)
     if (len <= max) print
   }
-' > "${NOTES}"
+' <<<"${SECTION}" >"${NOTES}"
 
 if [[ ! -s "${NOTES}" ]]; then
   echo "The first ${VERSION} entry is longer than ${PLAY_LIMIT} characters. Shorten it for Google Play." >&2

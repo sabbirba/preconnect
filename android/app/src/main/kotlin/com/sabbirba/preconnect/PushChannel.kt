@@ -19,7 +19,9 @@ class PushChannel(messenger: BinaryMessenger) {
             when (call.method) {
                 "token" -> {
                     waiting.add(result)
-                    FirebaseMessaging.getInstance().register().addOnFailureListener { registered(null) }
+                    FirebaseMessaging.getInstance().register().addOnFailureListener {
+                        registered(null)
+                    }
                 }
 
                 "launchMessage" -> {
@@ -41,8 +43,7 @@ class PushChannel(messenger: BinaryMessenger) {
     companion object {
         private val main = Handler(Looper.getMainLooper())
 
-        @Volatile
-        private var active: PushChannel? = null
+        @Volatile private var active: PushChannel? = null
         private var launchMessage: Map<String, Any?>? = null
         private val waiting = mutableListOf<MethodChannel.Result>()
 
@@ -60,10 +61,16 @@ class PushChannel(messenger: BinaryMessenger) {
 
         private fun link(data: Map<String, String?>): Uri? {
             val action = data["payload"] ?: data["action"]
-            if (data["type"] == "chat_message" || action == "captive_wifi" || action == "notifications") return null
+            if (
+                data["type"] == "chat_message" ||
+                    action == "captive_wifi" ||
+                    action == "notifications"
+            )
+                return null
             val url = data["url"]?.trim()?.let(Uri::parse) ?: return null
             val scheme = url.scheme?.lowercase()
-            return if ((scheme == "http" || scheme == "https") && !url.host.isNullOrEmpty()) url else null
+            return if ((scheme == "http" || scheme == "https") && !url.host.isNullOrEmpty()) url
+            else null
         }
 
         private fun payload(intent: Intent?): Map<String, String?>? {
@@ -71,7 +78,12 @@ class PushChannel(messenger: BinaryMessenger) {
             if (extras.getString("google.message_id") == null) return null
             return extras
                 .keySet()
-                .filterNot { it.startsWith("google.") || it.startsWith("gcm.") || it == "from" || it == "collapse_key" }
+                .filterNot {
+                    it.startsWith("google.") ||
+                        it.startsWith("gcm.") ||
+                        it == "from" ||
+                        it == "collapse_key"
+                }
                 .associateWith { extras.getString(it) }
         }
 

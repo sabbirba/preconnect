@@ -9,7 +9,8 @@ import es.antonborri.home_widget.HomeWidgetPlugin
 import java.util.Calendar
 
 class TodayWidgetService : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = TodayWidgetItemsFactory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        TodayWidgetItemsFactory(applicationContext)
 }
 
 fun todayWidgetItemViews(
@@ -26,7 +27,10 @@ fun todayWidgetItemViews(
     views.setTextViewText(R.id.item_badge, item.badge)
     views.setTextViewText(R.id.item_badge_highlight, item.badge)
     views.setViewVisibility(R.id.item_badge, if (isHighlighted) View.GONE else View.VISIBLE)
-    views.setViewVisibility(R.id.item_badge_highlight, if (isHighlighted) View.VISIBLE else View.GONE)
+    views.setViewVisibility(
+        R.id.item_badge_highlight,
+        if (isHighlighted) View.VISIBLE else View.GONE,
+    )
     views.setTextViewText(R.id.item_title, item.title)
     views.setTextViewText(R.id.item_subtitle, item.subtitle)
     views.setViewVisibility(
@@ -61,7 +65,9 @@ private class TodayWidgetItemsFactory(
     override fun getCount(): Int = items.size
 
     override fun getViewAt(position: Int): RemoteViews {
-        val item = items.getOrNull(position) ?: return RemoteViews(context.packageName, R.layout.today_widget_item)
+        val item =
+            items.getOrNull(position)
+                ?: return RemoteViews(context.packageName, R.layout.today_widget_item)
         return todayWidgetItemViews(context, item, item in highlighted, clear)
     }
 

@@ -9,11 +9,13 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.widget.RemoteViews
-import java.util.Calendar
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 import es.antonborri.home_widget.HomeWidgetProvider
 import es.antonborri.home_widget.HomeWidgetScheduler
+import java.util.Calendar
 
 class TodayWidgetProvider : HomeWidgetProvider() {
     override fun onEnabled(context: Context) {
@@ -40,16 +42,19 @@ class TodayWidgetProvider : HomeWidgetProvider() {
         val offset =
             (TodayWidgetState.selectedOffset(widgetData, now) + intent.getIntExtra(EXTRA_DELTA, 0))
                 .coerceIn(TodayWidgetState.MIN_DAY_OFFSET, TodayWidgetState.MAX_DAY_OFFSET)
-        widgetData
-            .edit()
-            .putInt(
+        widgetData.edit {
+            putInt(
                 TodayWidgetState.SELECTED_DAY,
-                if (offset == 0) 0 else TodayWidgetState.dayKey(TodayWidgetState.dayAfter(now, offset)),
-            ).putLong(TodayWidgetState.SELECTED_AT, if (offset == 0) 0L else now.timeInMillis)
-            .apply()
+                if (offset == 0) 0
+                else TodayWidgetState.dayKey(TodayWidgetState.dayAfter(now, offset)),
+            )
+            putLong(TodayWidgetState.SELECTED_AT, if (offset == 0) 0L else now.timeInMillis)
+        }
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val appWidgetIds =
-            appWidgetManager.getAppWidgetIds(ComponentName(context, TodayWidgetProvider::class.java))
+            appWidgetManager.getAppWidgetIds(
+                ComponentName(context, TodayWidgetProvider::class.java),
+            )
         onUpdate(context, appWidgetManager, appWidgetIds, widgetData)
     }
 
@@ -67,7 +72,7 @@ class TodayWidgetProvider : HomeWidgetProvider() {
             HomeWidgetLaunchIntent.getActivity(
                 context,
                 MainActivity::class.java,
-                Uri.parse("preconnect://today"),
+                "preconnect://today".toUri(),
             )
         for (widgetId in appWidgetIds) {
             val views =
@@ -80,7 +85,11 @@ class TodayWidgetProvider : HomeWidgetProvider() {
             views.setOnClickPendingIntent(R.id.today_header, openAppIntent)
             views.setOnClickPendingIntent(R.id.today_prev, shiftDayIntent(context, -1))
             views.setOnClickPendingIntent(R.id.today_next, shiftDayIntent(context, 1))
-            views.setInt(R.id.today_prev, "setImageAlpha", if (state.offset > TodayWidgetState.MIN_DAY_OFFSET) 255 else DISABLED_ALPHA)
+            views.setInt(
+                R.id.today_prev,
+                "setImageAlpha",
+                if (state.offset > TodayWidgetState.MIN_DAY_OFFSET) 255 else DISABLED_ALPHA,
+            )
             views.setInt(
                 R.id.today_next,
                 "setImageAlpha",
@@ -115,8 +124,7 @@ class TodayWidgetProvider : HomeWidgetProvider() {
         }
 
         TodayWidgetRefreshWorker.schedule(context)
-        val expiry =
-            TodayWidgetState.selectionExpiry(widgetData)?.takeIf { it > now.timeInMillis }
+        val expiry = TodayWidgetState.selectionExpiry(widgetData)?.takeIf { it > now.timeInMillis }
         HomeWidgetScheduler.schedule(
             context,
             javaClass.name,
@@ -149,7 +157,8 @@ class TodayWidgetProvider : HomeWidgetProvider() {
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }
-        val boundaries = items.flatMap { listOf(it.start, it.end) }.filter { it >= 0 } + MINUTES_PER_DAY
+        val boundaries =
+            items.flatMap { listOf(it.start, it.end) }.filter { it >= 0 } + MINUTES_PER_DAY
         return boundaries.map { minutes ->
             (startOfDay.clone() as Calendar).apply { add(Calendar.MINUTE, minutes) }.timeInMillis
         }

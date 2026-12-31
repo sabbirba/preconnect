@@ -88,10 +88,11 @@ private enum AlarmScheduler {
       tintColor: .blue)
     let id = id(for: key)
     try? AlarmManager.shared.cancel(id: id)
-    return (try? await AlarmManager.shared.schedule(
-      id: id,
-      configuration: .init(
-        countdownDuration: .init(preAlert: lead, postAlert: nil), schedule: schedule,
-        attributes: attributes))) != nil
+    return
+      (try? await AlarmManager.shared.schedule(
+        id: id,
+        configuration: .init(
+          countdownDuration: .init(preAlert: lead, postAlert: nil), schedule: schedule,
+          attributes: attributes))) != nil
   }
 }

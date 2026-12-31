@@ -1,5 +1,6 @@
 package com.sabbirba.preconnect
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
@@ -23,9 +24,7 @@ import kotlin.math.atan2
 class PositionChannel(
     private val activity: Activity,
     messenger: BinaryMessenger,
-) : EventChannel.StreamHandler,
-    SensorEventListener,
-    LocationListener {
+) : EventChannel.StreamHandler, SensorEventListener, LocationListener {
     private val channel = EventChannel(messenger, "preconnect/position")
     private val sensors = activity.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val locations = activity.getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -40,6 +39,7 @@ class PositionChannel(
         channel.setStreamHandler(null)
     }
 
+    @SuppressLint("MissingPermission")
     override fun onListen(
         arguments: Any?,
         events: EventChannel.EventSink?,
@@ -55,8 +55,7 @@ class PositionChannel(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             locations.requestLocationUpdates(
                 LocationManager.FUSED_PROVIDER,
-                LocationRequest
-                    .Builder(1000L)
+                LocationRequest.Builder(1000L)
                     .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
                     .build(),
                 activity.mainExecutor,
@@ -94,11 +93,12 @@ class PositionChannel(
     override fun onLocationChanged(location: Location) {
         declination =
             GeomagneticField(
-                location.latitude.toFloat(),
-                location.longitude.toFloat(),
-                location.altitude.toFloat(),
-                System.currentTimeMillis(),
-            ).declination
+                    location.latitude.toFloat(),
+                    location.longitude.toFloat(),
+                    location.altitude.toFloat(),
+                    System.currentTimeMillis(),
+                )
+                .declination
         values["latitude"] = location.latitude
         values["longitude"] = location.longitude
         values["accuracy"] = location.accuracy.toDouble()

@@ -36,6 +36,7 @@
         android:roundIcon="@mipmap/launcher_round"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="33"
+        android:supportsRtl="false"
         android:usesCleartextTraffic="true">
         <meta-data
             android:name="io.flutter.embedding.android.EnableImpeller"
@@ -96,14 +97,10 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="https"
-                    android:host="preconnect.app"
-                    android:pathPrefix="/api/auth/callback" />
-                <data
-                    android:scheme="https"
-                    android:host="preconnect.app"
-                    android:pathPrefix="/auth/callback" />
+                <data android:scheme="https" />
+                <data android:host="preconnect.app" />
+                <data android:pathPrefix="/api/auth/callback" />
+                <data android:pathPrefix="/auth/callback" />
             </intent-filter>
 
             <meta-data

@@ -1,4 +1,3 @@
-import com.android.build.api.dsl.ApplicationExtension
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -50,11 +49,12 @@ android {
         }
     val hasReleaseSigningConfig =
         listOf(
-            "storeFile",
-            "storePassword",
-            "keyAlias",
-            "keyPassword",
-        ).all { !keystoreValue(it).isNullOrBlank() } && releaseKeystoreFile?.exists() == true
+                "storeFile",
+                "storePassword",
+                "keyAlias",
+                "keyPassword",
+            )
+            .all { !keystoreValue(it).isNullOrBlank() } && releaseKeystoreFile?.exists() == true
 
     namespace = "com.sabbirba.preconnect"
     compileSdk = 37
@@ -143,6 +143,7 @@ android {
 flutter {
     source = "../.."
 }
+
 dependencies {
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("com.google.android.play:app-update:2.1.0")
@@ -151,6 +152,8 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging:26.0.3")
 }
 
-tasks.matching { it.name.contains("AarMetadata") }.configureEach {
-    enabled = false
-}
+tasks
+    .matching { it.name.contains("AarMetadata") }
+    .configureEach {
+        enabled = false
+    }

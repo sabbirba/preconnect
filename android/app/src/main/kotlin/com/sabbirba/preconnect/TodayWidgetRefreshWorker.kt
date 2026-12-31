@@ -33,10 +33,11 @@ class TodayWidgetRefreshWorker(
             val engine = FlutterEngine(applicationContext)
             try {
                 suspendCancellableCoroutine { continuation ->
-                    MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { _, result ->
-                        result.success(null)
-                        if (continuation.isActive) continuation.resume(Unit)
-                    }
+                    MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL)
+                        .setMethodCallHandler { _, result ->
+                            result.success(null)
+                            if (continuation.isActive) continuation.resume(Unit)
+                        }
                     engine.dartExecutor.executeDartEntrypoint(
                         DartExecutor.DartEntrypoint(
                             FlutterInjector.instance().flutterLoader().findAppBundlePath(),
@@ -59,9 +60,14 @@ class TodayWidgetRefreshWorker(
 
         fun schedule(context: Context) {
             val request =
-                PeriodicWorkRequestBuilder<TodayWidgetRefreshWorker>(INTERVAL_HOURS, TimeUnit.HOURS).build()
+                PeriodicWorkRequestBuilder<TodayWidgetRefreshWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
+                    .build()
             WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+                .enqueueUniquePeriodicWork(
+                    PERIODIC_WORK,
+                    ExistingPeriodicWorkPolicy.UPDATE,
+                    request,
+                )
         }
 
         fun refreshNow(context: Context) {

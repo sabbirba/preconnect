@@ -91,7 +91,7 @@ class UpdateChannel(
                 val available =
                     info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE ||
                         info.updateAvailability() ==
-                        UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+                            UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
                 if (!available || !info.isUpdateTypeAllowed(updateType)) {
                     pendingResult?.error(
                         "UPDATE_NOT_AVAILABLE",
@@ -110,7 +110,8 @@ class UpdateChannel(
                     )
                     pendingResult = null
                 }
-            }.addOnFailureListener {
+            }
+            .addOnFailureListener {
                 pendingResult?.error("CHECK_UPDATE_FAILED", it.localizedMessage, null)
                 pendingResult = null
             }
@@ -138,10 +139,9 @@ class UpdateChannel(
         events: EventChannel.EventSink?,
     ) {
         eventSink = events
-        installListener =
-            InstallStateUpdatedListener { state ->
-                eventSink?.success(mapOf("status" to state.installStatus()))
-            }
+        installListener = InstallStateUpdatedListener { state ->
+            eventSink?.success(mapOf("status" to state.installStatus()))
+        }
         manager.registerListener(installListener!!)
     }
 

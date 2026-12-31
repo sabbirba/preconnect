@@ -22,7 +22,9 @@ check_manifest() {
   fi
 
   if grep -q -i -E "script-src[[:space:]]+'self'[[:space:]]*;[[:space:]]*object-src" "${manifest}" || grep -q -i "content_security_policy" "${manifest}"; then
-    if grep -i -E "https?://" "${manifest}" | grep -q -i "script-src"; then
+    local remote_scripts
+    remote_scripts="$(grep -i -E "https?://" "${manifest}" | grep -i "script-src" || true)"
+    if [[ -n "${remote_scripts}" ]]; then
       echo "Remote script domain detected in CSP for ${target}" >&2
       exit 1
     fi

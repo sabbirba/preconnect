@@ -23,20 +23,20 @@ class StoreChannel(
                     manager
                         .requestReviewFlow()
                         .addOnSuccessListener { reviewInfo ->
-                            manager
-                                .launchReviewFlow(activity, reviewInfo)
-                                .addOnCompleteListener { task ->
-                                    if (task.isSuccessful) {
-                                        result.success(true)
-                                    } else {
-                                        result.error(
-                                            "REVIEW_UNAVAILABLE",
-                                            task.exception?.localizedMessage,
-                                            null,
-                                        )
-                                    }
+                            manager.launchReviewFlow(activity, reviewInfo).addOnCompleteListener {
+                                task ->
+                                if (task.isSuccessful) {
+                                    result.success(true)
+                                } else {
+                                    result.error(
+                                        "REVIEW_UNAVAILABLE",
+                                        task.exception?.localizedMessage,
+                                        null,
+                                    )
                                 }
-                        }.addOnFailureListener {
+                            }
+                        }
+                        .addOnFailureListener {
                             result.error("REVIEW_UNAVAILABLE", it.localizedMessage, null)
                         }
                 }

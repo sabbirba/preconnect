@@ -9,8 +9,9 @@ let todayWidgetMinDayOffset = -1
 let todayWidgetMaxDayOffset = 7
 
 func todayWidgetSelectionExpiry() -> Date? {
-  let selectedAt = UserDefaults(suiteName: todayWidgetAppGroupId)?.double(
-    forKey: todayWidgetSelectedAtKey) ?? 0
+  let selectedAt =
+    UserDefaults(suiteName: todayWidgetAppGroupId)?.double(
+      forKey: todayWidgetSelectedAtKey) ?? 0
   guard selectedAt > 0 else { return nil }
   return Date(timeIntervalSince1970: selectedAt + todayWidgetSelectionLifetime)
 }
@@ -18,8 +19,9 @@ func todayWidgetSelectionExpiry() -> Date? {
 func todayWidgetSelectedOffset(from date: Date) -> Int {
   guard let expiry = todayWidgetSelectionExpiry(), date < expiry else { return 0 }
   let today = Calendar.current.startOfDay(for: date)
-  let stored = UserDefaults(suiteName: todayWidgetAppGroupId)?.integer(
-    forKey: todayWidgetSelectedDayKey) ?? 0
+  let stored =
+    UserDefaults(suiteName: todayWidgetAppGroupId)?.integer(
+      forKey: todayWidgetSelectedDayKey) ?? 0
   return (todayWidgetMinDayOffset...todayWidgetMaxDayOffset).first { offset in
     guard let day = Calendar.current.date(byAdding: .day, value: offset, to: today) else {
       return false
@@ -118,8 +120,7 @@ struct TodayWidgetProvider: TimelineProvider {
     completion(entry(at: Date(), in: TodayWidgetDay.stored(), today: context.isPreview))
   }
 
-  func getTimeline(in context: Context, completion: @escaping (Timeline<TodayWidgetEntry>) -> Void)
-  {
+  func getTimeline(in context: Context, completion: @escaping (Timeline<TodayWidgetEntry>) -> Void) {
     let now = Date()
     let calendar = Calendar.current
     let days = TodayWidgetDay.stored()

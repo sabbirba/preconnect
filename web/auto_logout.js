@@ -44,7 +44,7 @@
       'button[name="confirmLogout"]',
     ];
 
-    for (var i = 0; i < exactSelectors.length; i++) {
+    for (let i = 0; i < exactSelectors.length; i++) {
       var exact = document.querySelector(exactSelectors[i]);
       if (!exact) continue;
       exact.click();
@@ -53,7 +53,7 @@
 
     var selectors = ["button", "a", '[role="button"]', 'input[type="submit"]'];
 
-    for (var i = 0; i < selectors.length; i++) {
+    for (let i = 0; i < selectors.length; i++) {
       var nodes = document.querySelectorAll(selectors[i]);
       for (var j = 0; j < nodes.length; j++) {
         var element = nodes[j];

@@ -16,11 +16,12 @@ internal class AdvisingBackgroundChannel(
                 "start" -> {
                     val title = call.argument<String>("title") ?: "Advising Helper"
                     val message = call.argument<String>("message") ?: "Monitoring sections..."
-                    val intent = Intent(activity, AdvisingForegroundService::class.java).apply {
-                        action = AdvisingForegroundService.ACTION_START
-                        putExtra(AdvisingForegroundService.EXTRA_TITLE, title)
-                        putExtra(AdvisingForegroundService.EXTRA_MESSAGE, message)
-                    }
+                    val intent =
+                        Intent(activity, AdvisingForegroundService::class.java).apply {
+                            action = AdvisingForegroundService.ACTION_START
+                            putExtra(AdvisingForegroundService.EXTRA_TITLE, title)
+                            putExtra(AdvisingForegroundService.EXTRA_MESSAGE, message)
+                        }
                     try {
                         ContextCompat.startForegroundService(activity, intent)
                         result.success(true)
@@ -31,11 +32,12 @@ internal class AdvisingBackgroundChannel(
                 "update" -> {
                     val title = call.argument<String>("title") ?: "Advising Helper"
                     val message = call.argument<String>("message") ?: "Monitoring sections..."
-                    val intent = Intent(activity, AdvisingForegroundService::class.java).apply {
-                        action = AdvisingForegroundService.ACTION_UPDATE
-                        putExtra(AdvisingForegroundService.EXTRA_TITLE, title)
-                        putExtra(AdvisingForegroundService.EXTRA_MESSAGE, message)
-                    }
+                    val intent =
+                        Intent(activity, AdvisingForegroundService::class.java).apply {
+                            action = AdvisingForegroundService.ACTION_UPDATE
+                            putExtra(AdvisingForegroundService.EXTRA_TITLE, title)
+                            putExtra(AdvisingForegroundService.EXTRA_MESSAGE, message)
+                        }
                     try {
                         activity.startService(intent)
                         result.success(true)
@@ -44,9 +46,10 @@ internal class AdvisingBackgroundChannel(
                     }
                 }
                 "stop" -> {
-                    val intent = Intent(activity, AdvisingForegroundService::class.java).apply {
-                        action = AdvisingForegroundService.ACTION_STOP
-                    }
+                    val intent =
+                        Intent(activity, AdvisingForegroundService::class.java).apply {
+                            action = AdvisingForegroundService.ACTION_STOP
+                        }
                     try {
                         activity.startService(intent)
                         result.success(true)
@@ -60,7 +63,9 @@ internal class AdvisingBackgroundChannel(
                         if (enable) {
                             activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                         } else {
-                            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                            activity.window.clearFlags(
+                                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+                            )
                         }
                     }
                     result.success(true)

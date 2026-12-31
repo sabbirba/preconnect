@@ -50,7 +50,7 @@ final class PushBridge: NSObject, FlutterPlugin {
 
   private static func data(_ info: [AnyHashable: Any]) -> [String: Any] {
     var data: [String: Any] = [:]
-    for case let (key as String, value) in info where key != "aps" {
+    for case (let key as String, let value) in info where key != "aps" {
       data[key] = value
     }
     return data
@@ -96,7 +96,7 @@ final class PushBridge: NSObject, FlutterPlugin {
   private func finishWaiting(_ value: String?) {
     let results = waiting
     waiting = []
-    results.forEach { $0(value) }
+    for result in results { result(value) }
   }
 
   func application(

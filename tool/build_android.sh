@@ -4,7 +4,9 @@ set -euo pipefail
 case "${1:-}" in
   apk) TASK=(assembleRelease -Psplit-per-abi=true) ;;
   aab) TASK=(bundleRelease) ;;
-  *) echo "Usage: build_android.sh apk|aab" >&2; exit 1 ;;
+  *)
+    echo "Usage: build_android.sh apk|aab" >&2; exit 1
+    ;;
 esac
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

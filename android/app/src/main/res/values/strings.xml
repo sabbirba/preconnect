@@ -9,4 +9,10 @@
     <string name="shortcut_friends_short">Friends</string>
     <string name="shortcut_friends_long">Open Friends</string>
     <string name="quiet_mode_rule_type">Quiet Mode during class</string>
+    <string name="today_title">Today</string>
+    <string name="today_previous">Previous day</string>
+    <string name="today_next">Next day</string>
+    <string name="today_empty_mark">--</string>
+    <string name="today_empty_title">No Classes Today</string>
+    <string name="today_empty_text">Enjoy your day off.</string>
 </resources>

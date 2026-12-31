@@ -1,5 +1,6 @@
 package com.sabbirba.preconnect
 
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
@@ -15,13 +16,21 @@ import android.os.Looper
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
-import java.lang.ref.WeakReference
 import es.antonborri.home_widget.HomeWidgetBackgroundIntent
+import java.lang.ref.WeakReference
 
 internal object WifiTileController {
-    enum class Tap { BUSY, OPEN_APP, STARTED }
+    enum class Tap {
+        BUSY,
+        OPEN_APP,
+        STARTED,
+    }
 
-    private enum class Phase { IDLE, LOGGING_IN, LOGGING_OUT }
+    private enum class Phase {
+        IDLE,
+        LOGGING_IN,
+        LOGGING_OUT,
+    }
 
     private const val PREFS = "HomeWidgetPreferences"
     private const val READY_KEY = "wifi_tile_ready"
@@ -101,16 +110,16 @@ internal object WifiTileController {
             Log.w("PreConnect", "Unable to bind the Wi-Fi tile network", error)
         }
 
-        val changed =
-            SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-                if (key == RESULT_KEY) {
-                    val raw = prefs.getString(RESULT_KEY, null)
-                    handler.post { finish(app, raw?.substringBefore('|') ?: "failed") }
-                }
+        val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == RESULT_KEY) {
+                val raw = prefs.getString(RESULT_KEY, null)
+                handler.post { finish(app, raw?.substringBefore('|') ?: "failed") }
             }
+        }
         listener = changed
         prefs.registerOnSharedPreferenceChangeListener(changed)
-        timeout = Runnable { finish(app, "failed") }.also { handler.postDelayed(it, WORK_TIMEOUT_MS) }
+        timeout =
+            Runnable { finish(app, "failed") }.also { handler.postDelayed(it, WORK_TIMEOUT_MS) }
 
         val action = if (next == Phase.LOGGING_IN) "login" else "logout"
         val uri =
@@ -120,7 +129,8 @@ internal object WifiTileController {
                 .apply {
                     portalUrl(cm, wifi)?.let { appendQueryParameter("portal", it) }
                     gatewayOf(cm, wifi)?.let { appendQueryParameter("gateway", it) }
-                }.build()
+                }
+                .build()
         HomeWidgetBackgroundIntent.getBroadcast(app, uri).send()
         requestRefresh(app)
     }
@@ -207,16 +217,19 @@ internal object WifiTileController {
     private fun wifiNetwork(cm: ConnectivityManager): Network? =
         try {
             cm.allNetworks.firstOrNull {
-                cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+                cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ==
+                    true
             }
         } catch (_: Exception) {
             null
         }
 
-    private fun ssidOf(caps: NetworkCapabilities): String? =
+    @SuppressLint("InlinedApi")
+    fun ssidOf(caps: NetworkCapabilities): String? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            (caps.transportInfo as? WifiInfo)?.ssid?.removeSurrounding("\"")
-                ?.takeUnless { it.isEmpty() || it == WifiManager.UNKNOWN_SSID }
+            (caps.transportInfo as? WifiInfo)?.ssid?.removeSurrounding("\"")?.takeUnless {
+                it.isEmpty() || it == WifiManager.UNKNOWN_SSID
+            }
         } else {
             null
         }
@@ -224,7 +237,8 @@ internal object WifiTileController {
     private fun mayAutoLogin(caps: NetworkCapabilities): Boolean =
         ssidOf(caps).let {
             it == CAMPUS_SSID ||
-                (it == null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))
+                (it == null &&
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))
         }
 
     private fun mayBeCampus(caps: NetworkCapabilities): Boolean =
@@ -235,7 +249,11 @@ internal object WifiTileController {
         network: Network,
     ): String? =
         try {
-            cm.getLinkProperties(network)?.routes?.firstOrNull { it.isDefaultRoute }?.gateway?.hostAddress
+            cm.getLinkProperties(network)
+                ?.routes
+                ?.firstOrNull { it.isDefaultRoute }
+                ?.gateway
+                ?.hostAddress
         } catch (_: Exception) {
             null
         }
@@ -248,7 +266,9 @@ internal object WifiTileController {
             val data =
                 cm.getLinkProperties(network)?.let { props ->
                     props.javaClass.methods
-                        .firstOrNull { it.name == "getCaptivePortalData" && it.parameterTypes.isEmpty() }
+                        .firstOrNull {
+                            it.name == "getCaptivePortalData" && it.parameterTypes.isEmpty()
+                        }
                         ?.invoke(props)
                 }
             data

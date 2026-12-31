@@ -15,14 +15,14 @@ import android.service.notification.Condition
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import org.json.JSONArray
 import org.json.JSONObject
 
 private const val QUIET_MODE_PREFS = "preconnect.quiet_mode"
 private const val QUIET_MODE_RULE_ID = "quiet_mode_rule_id"
 private const val QUIET_MODE_PLAN_KEY = "quiet_mode_schedule_plan_v1"
-private const val QUIET_MODE_ALARM_ACTION =
-    "com.sabbirba.preconnect.action.QUIET_MODE_ALARM"
+private const val QUIET_MODE_ALARM_ACTION = "com.sabbirba.preconnect.action.QUIET_MODE_ALARM"
 private const val QUIET_MODE_ALARM_REQUEST_CODE = 9182
 
 data class QuietModeWindow(
@@ -68,12 +68,13 @@ object QuietModeAutomation {
         }
 
         val notificationManager =
-            notificationManager(context) ?: return mapOf(
-                "status" to "unavailable",
-                "applied" to false,
-                "enabled" to false,
-                "message" to "Notification manager unavailable.",
-            )
+            notificationManager(context)
+                ?: return mapOf(
+                    "status" to "unavailable",
+                    "applied" to false,
+                    "enabled" to false,
+                    "message" to "Notification manager unavailable.",
+                )
 
         if (!notificationManager.isNotificationPolicyAccessGranted) {
             return mapOf(
@@ -103,12 +104,13 @@ object QuietModeAutomation {
         windows: List<QuietModeWindow>,
     ): Map<String, Any?> {
         val notificationManager =
-            notificationManager(context) ?: return mapOf(
-                "status" to "unavailable",
-                "applied" to false,
-                "enabled" to false,
-                "message" to "Notification manager is unavailable.",
-            )
+            notificationManager(context)
+                ?: return mapOf(
+                    "status" to "unavailable",
+                    "applied" to false,
+                    "enabled" to false,
+                    "message" to "Notification manager is unavailable.",
+                )
 
         if (!enabled || windows.isEmpty()) {
             clearPlan(context)
@@ -172,10 +174,11 @@ object QuietModeAutomation {
     ) {
         val alarmManager = alarmManager(context) ?: return
         val nextTransition =
-            nextTransition(windows, System.currentTimeMillis()) ?: run {
-                cancelNextAlarm(context)
-                return
-            }
+            nextTransition(windows, System.currentTimeMillis())
+                ?: run {
+                    cancelNextAlarm(context)
+                    return
+                }
 
         val intent =
             Intent(context, QuietModeAutomationReceiver::class.java).apply {
@@ -282,7 +285,8 @@ object QuietModeAutomation {
     private fun notificationManager(context: Context): NotificationManager? =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
 
-    private fun alarmManager(context: Context): AlarmManager? = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+    private fun alarmManager(context: Context): AlarmManager? =
+        context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
 
     private fun applyQuietModeState(
         context: Context,
@@ -356,10 +360,7 @@ object QuietModeAutomation {
     }
 
     private fun quietModeConditionId(context: Context): Uri =
-        Condition
-            .newId(context)
-            .appendPath("quiet_mode_during_schedules")
-            .build()
+        Condition.newId(context).appendPath("quiet_mode_during_schedules").build()
 
     private fun openQuietModeSettings(context: Context) {
         try {
@@ -378,7 +379,7 @@ object QuietModeAutomation {
         try {
             val intent =
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                    data = Uri.parse("package:${context.packageName}")
+                    data = "package:${context.packageName}".toUri()
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             context.startActivity(intent)
@@ -404,9 +405,7 @@ class QuietModeBootReceiver : BroadcastReceiver() {
         intent: Intent?,
     ) {
         val action = intent?.action ?: return
-        if (action != Intent.ACTION_BOOT_COMPLETED &&
-            action != Intent.ACTION_MY_PACKAGE_REPLACED
-        ) {
+        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) {
             return
         }
         QuietModeAutomation.syncFromStoredPlan(context)

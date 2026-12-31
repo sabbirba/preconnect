@@ -43,12 +43,7 @@ internal class QuietChannel(
             QuietModeAutomation.handleSetQuietMode(
                 context = activity,
                 enabled = call.argument<Boolean>("enabled") == true,
-                source =
-                    call
-                        .argument<String>("source")
-                        ?.trim()
-                        .orEmpty()
-                        .ifBlank { "sync" },
+                source = call.argument<String>("source")?.trim().orEmpty().ifBlank { "sync" },
                 windows = windows,
             ),
         )

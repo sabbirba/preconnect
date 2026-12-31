@@ -127,17 +127,27 @@ class MainActivity : FlutterFragmentActivity() {
             if (launchAction != ConnectivityManager.ACTION_CAPTIVE_PORTAL_SIGN_IN) {
                 null
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL, CaptivePortal::class.java)
+                intent.getParcelableExtra(
+                    ConnectivityManager.EXTRA_CAPTIVE_PORTAL,
+                    CaptivePortal::class.java,
+                )
             } else {
                 @Suppress("DEPRECATION")
-                intent.getParcelableExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL) as? CaptivePortal
+                intent.getParcelableExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL)
+                    as? CaptivePortal
             }
         if (portal != null) {
             captivePortal = portal
-            captivePortalUrl = intent.getStringExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL_URL)?.takeIf { it.isNotBlank() }
+            captivePortalUrl =
+                intent.getStringExtra(ConnectivityManager.EXTRA_CAPTIVE_PORTAL_URL)?.takeIf {
+                    it.isNotBlank()
+                }
             intentNetwork =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK, Network::class.java)
+                    intent.getParcelableExtra(
+                        ConnectivityManager.EXTRA_NETWORK,
+                        Network::class.java,
+                    )
                 } else {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK) as? Network
@@ -151,11 +161,11 @@ class MainActivity : FlutterFragmentActivity() {
                 !launchAction.isNullOrBlank() && launchAction.startsWith("quick.") -> launchAction
 
                 !launchAction.isNullOrBlank() &&
-                    (
-                        launchAction == ConnectivityManager.ACTION_CAPTIVE_PORTAL_SIGN_IN ||
-                            launchAction == "android.net.conn.CAPTIVE_PORTAL" ||
-                            launchAction == "android.service.quicksettings.action.QS_TILE_PREFERENCES"
-                    ) -> "captive_wifi"
+                    (launchAction == ConnectivityManager.ACTION_CAPTIVE_PORTAL_SIGN_IN ||
+                        launchAction == "android.net.conn.CAPTIVE_PORTAL" ||
+                        launchAction ==
+                            "android.service.quicksettings.action.QS_TILE_PREFERENCES") ->
+                    "captive_wifi"
 
                 else -> null
             }
@@ -174,87 +184,93 @@ class MainActivity : FlutterFragmentActivity() {
         CipherChannel.configure(flutterEngine.dartExecutor.binaryMessenger)
         updateChannel =
             UpdateChannel(
-                this,
-                flutterEngine.dartExecutor.binaryMessenger,
-                updateLauncher,
-            ).also(UpdateChannel::configure)
+                    this,
+                    flutterEngine.dartExecutor.binaryMessenger,
+                    updateLauncher,
+                )
+                .also(UpdateChannel::configure)
         storeChannel =
             StoreChannel(
-                this,
-                flutterEngine.dartExecutor.binaryMessenger,
-            ).also(StoreChannel::configure)
+                    this,
+                    flutterEngine.dartExecutor.binaryMessenger,
+                )
+                .also(StoreChannel::configure)
         positionChannel =
             PositionChannel(
-                this,
-                flutterEngine.dartExecutor.binaryMessenger,
-            ).also(PositionChannel::configure)
+                    this,
+                    flutterEngine.dartExecutor.binaryMessenger,
+                )
+                .also(PositionChannel::configure)
         fileChannel =
             FileChannel(
-                this,
-                flutterEngine.dartExecutor.binaryMessenger,
-            ).also(FileChannel::configure)
+                    this,
+                    flutterEngine.dartExecutor.binaryMessenger,
+                )
+                .also(FileChannel::configure)
         calendarChannel =
             CalendarChannel(
-                this,
-                flutterEngine.dartExecutor.binaryMessenger,
-            ).also(CalendarChannel::configure)
+                    this,
+                    flutterEngine.dartExecutor.binaryMessenger,
+                )
+                .also(CalendarChannel::configure)
         AdvisingBackgroundChannel(this).configure(flutterEngine.dartExecutor.binaryMessenger)
-        pushChannel = PushChannel(flutterEngine.dartExecutor.binaryMessenger).also(PushChannel::configure)
+        pushChannel =
+            PushChannel(flutterEngine.dartExecutor.binaryMessenger).also(PushChannel::configure)
     }
 
     private fun configureNetworkAssistChannels(flutterEngine: FlutterEngine) {
-        val methodHandler =
-            MethodChannel.MethodCallHandler { call, result ->
-                when (call.method) {
-                    "getNetworkStatus" -> {
-                        result.success(currentNetworkStatus())
-                    }
+        val methodHandler = MethodChannel.MethodCallHandler { call, result ->
+            when (call.method) {
+                "getNetworkStatus" -> {
+                    result.success(currentNetworkStatus())
+                }
 
-                    "addWifiSuggestion" -> {
-                        addWifiSuggestion(call, result)
-                    }
+                "addWifiSuggestion" -> {
+                    addWifiSuggestion(call, result)
+                }
 
-                    "getAndClearPostConnectionEvent" -> {
-                        result.success(getAndClearPostConnectionEvent())
-                    }
+                "getAndClearPostConnectionEvent" -> {
+                    result.success(getAndClearPostConnectionEvent())
+                }
 
-                    "bindToWifiNetwork" -> {
-                        result.success(bindToWifiNetwork())
-                    }
+                "bindToWifiNetwork" -> {
+                    result.success(bindToWifiNetwork())
+                }
 
-                    "unbindFromWifiNetwork" -> {
-                        unbindFromWifiNetwork()
-                        result.success(true)
-                    }
+                "unbindFromWifiNetwork" -> {
+                    unbindFromWifiNetwork()
+                    result.success(true)
+                }
 
-                    "reportCaptivePortalDismissed" -> {
-                        reportCaptivePortalDismissed()
-                        result.success(true)
-                    }
+                "reportCaptivePortalDismissed" -> {
+                    reportCaptivePortalDismissed()
+                    result.success(true)
+                }
 
-                    "ignoreNetwork" -> {
-                        ignoreNetwork()
-                        result.success(true)
-                    }
+                "ignoreNetwork" -> {
+                    ignoreNetwork()
+                    result.success(true)
+                }
 
-                    else -> {
-                        result.notImplemented()
-                    }
+                else -> {
+                    result.notImplemented()
                 }
             }
+        }
         NetworkChannel(
-            messenger = flutterEngine.dartExecutor.binaryMessenger,
-            methodHandler = methodHandler,
-            onListen = { events ->
-                networkEventSink = events
-                registerNetworkCallback()
-                emitNetworkStatus()
-            },
-            onCancel = {
-                networkEventSink = null
-                unregisterNetworkCallback()
-            },
-        ).configure()
+                messenger = flutterEngine.dartExecutor.binaryMessenger,
+                methodHandler = methodHandler,
+                onListen = { events ->
+                    networkEventSink = events
+                    registerNetworkCallback()
+                    emitNetworkStatus()
+                },
+                onCancel = {
+                    networkEventSink = null
+                    unregisterNetworkCallback()
+                },
+            )
+            .configure()
     }
 
     private fun addWifiSuggestion(
@@ -268,12 +284,7 @@ class MainActivity : FlutterFragmentActivity() {
 
         val ssid = call.argument<String>("ssid")?.trim().orEmpty()
         val password = call.argument<String>("password")?.trim().orEmpty()
-        val securityType =
-            call
-                .argument<String>("securityType")
-                ?.trim()
-                ?.lowercase()
-                .orEmpty()
+        val securityType = call.argument<String>("securityType")?.trim()?.lowercase().orEmpty()
         if (ssid.isEmpty()) {
             result.success(mapOf("status" to "invalid-ssid"))
             return
@@ -283,7 +294,9 @@ class MainActivity : FlutterFragmentActivity() {
             clearExistingSuggestionsForRefresh()
             val builder = WifiNetworkSuggestion.Builder().setSsid(ssid)
             when (securityType) {
-                "owe", "enhanced_open", "enhanced-open" -> {
+                "owe",
+                "enhanced_open",
+                "enhanced-open" -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         builder.setIsEnhancedOpen(true)
                     }
@@ -305,13 +318,16 @@ class MainActivity : FlutterFragmentActivity() {
                 when (statusCode) {
                     WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS -> "success"
                     WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE -> "duplicate"
-                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_EXCEEDS_MAX_PER_APP -> "exceeds-max"
+                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_EXCEEDS_MAX_PER_APP ->
+                        "exceeds-max"
                     WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED -> "app-disallowed"
                     WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_INTERNAL -> "internal-error"
                     WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_REMOVE_INVALID -> "remove-invalid"
-                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_NOT_ALLOWED -> "add-not-allowed"
+                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_NOT_ALLOWED ->
+                        "add-not-allowed"
                     WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_INVALID -> "add-invalid"
-                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_RESTRICTED_BY_ADMIN -> "restricted-by-admin"
+                    WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_RESTRICTED_BY_ADMIN ->
+                        "restricted-by-admin"
                     else -> "error-$statusCode"
                 }
             result.success(mapOf("status" to status, "statusCode" to statusCode))
@@ -338,8 +354,7 @@ class MainActivity : FlutterFragmentActivity() {
             } else {
                 wifiManager.removeNetworkSuggestions(emptyList())
             }
-        } catch (_: Exception) {
-        }
+        } catch (_: Exception) {}
     }
 
     private fun getAndClearPostConnectionEvent(): Map<String, Any> {
@@ -379,8 +394,7 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         val request =
-            NetworkRequest
-                .Builder()
+            NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
                 .build()
@@ -490,7 +504,9 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun getWifiNetwork(): Network? {
         return try {
-            intentNetwork?.let { return it }
+            intentNetwork?.let {
+                return it
+            }
 
             val activeNetwork = connectivityManager.activeNetwork
             val activeCaps = activeNetwork?.let { connectivityManager.getNetworkCapabilities(it) }
@@ -502,8 +518,6 @@ class MainActivity : FlutterFragmentActivity() {
             null
         }
     }
-
-
 
     private fun currentNetworkStatus(
         networkOverride: Network? = null,
@@ -533,8 +547,11 @@ class MainActivity : FlutterFragmentActivity() {
         val payload =
             mutableMapOf<String, Any>(
                 "connected" to true,
-                "validated" to (caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true),
-                "captive" to (caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) == true),
+                "validated" to
+                    (caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true),
+                "captive" to
+                    (caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) ==
+                        true),
                 "transport" to transport,
                 "androidApi" to Build.VERSION.SDK_INT,
             )
@@ -562,7 +579,11 @@ class MainActivity : FlutterFragmentActivity() {
         if (captiveWifiData.isNotEmpty()) {
             payload.putAll(captiveWifiData)
         }
-        if (transport == "wifi" && !payload.containsKey("captiveWifiUrl") && !captivePortalUrl.isNullOrBlank()) {
+        if (
+            transport == "wifi" &&
+                !payload.containsKey("captiveWifiUrl") &&
+                !captivePortalUrl.isNullOrBlank()
+        ) {
             payload["captiveWifiUrl"] = captivePortalUrl!!
         }
         return payload
@@ -578,7 +599,10 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    private fun currentCaptiveWifiData(network: Network?, caps: NetworkCapabilities?): Map<String, Any> {
+    private fun currentCaptiveWifiData(
+        network: Network?,
+        caps: NetworkCapabilities?,
+    ): Map<String, Any> {
         val payload = mutableMapOf<String, Any>()
         if (caps == null && network == null) return payload
         try {
@@ -606,12 +630,7 @@ class MainActivity : FlutterFragmentActivity() {
                     captiveWifiData.javaClass.methods.firstOrNull { method ->
                         method.name == "getUserPortalUrl" && method.parameterTypes.isEmpty()
                     }
-                val rawUrl =
-                    getUserPortalUrl
-                        ?.invoke(captiveWifiData)
-                        ?.toString()
-                        ?.trim()
-                        .orEmpty()
+                val rawUrl = getUserPortalUrl?.invoke(captiveWifiData)?.toString()?.trim().orEmpty()
                 if (rawUrl.isNotEmpty()) {
                     payload["captiveWifiUrl"] = rawUrl
                 }
@@ -620,18 +639,18 @@ class MainActivity : FlutterFragmentActivity() {
                     captiveWifiData.javaClass.methods
                         .firstOrNull { method ->
                             method.name == "isSessionExtendable" && method.parameterTypes.isEmpty()
-                        }?.invoke(captiveWifiData) as? Boolean
+                        }
+                        ?.invoke(captiveWifiData) as? Boolean
                 if (isSessionExtendable != null) {
                     payload["canExtendSession"] = isSessionExtendable
                 }
 
                 val expiryMillis =
-                    (
-                        captiveWifiData.javaClass.methods
-                            .firstOrNull { method ->
-                                method.name == "getExpiryTimeMillis" && method.parameterTypes.isEmpty()
-                            }?.invoke(captiveWifiData) as? Long
-                    ) ?: -1L
+                    (captiveWifiData.javaClass.methods
+                        .firstOrNull { method ->
+                            method.name == "getExpiryTimeMillis" && method.parameterTypes.isEmpty()
+                        }
+                        ?.invoke(captiveWifiData) as? Long) ?: -1L
                 if (expiryMillis > 0L) {
                     payload["sessionExpiryTimeMillis"] = expiryMillis
                 }
@@ -654,8 +673,7 @@ class MainActivity : FlutterFragmentActivity() {
         return try {
             val network = connectivityManager.activeNetwork ?: return null
             val caps = connectivityManager.getNetworkCapabilities(network) ?: return null
-            val wifiInfo = caps.transportInfo as? WifiInfo
-            wifiInfo?.ssid?.removeSurrounding("\"")?.takeUnless { it.isEmpty() || it == WifiManager.UNKNOWN_SSID }
+            WifiTileController.ssidOf(caps)
         } catch (_: Exception) {
             null
         }
@@ -665,15 +683,16 @@ class MainActivity : FlutterFragmentActivity() {
         return try {
             val linkProperties = connectivityManager.getLinkProperties(network) ?: return null
             val linkAddresses = linkProperties.linkAddresses
-            val ipv4Address =
-                linkAddresses.firstOrNull {
-                    it.address is java.net.Inet4Address && !it.address.isLoopbackAddress
-                }
-            ipv4Address?.address?.hostAddress ?: linkAddresses
-                .firstOrNull {
-                    !it.address.isLoopbackAddress
-                }?.address
-                ?.hostAddress
+            val ipv4Address = linkAddresses.firstOrNull {
+                it.address is java.net.Inet4Address && !it.address.isLoopbackAddress
+            }
+            ipv4Address?.address?.hostAddress
+                ?: linkAddresses
+                    .firstOrNull {
+                        !it.address.isLoopbackAddress
+                    }
+                    ?.address
+                    ?.hostAddress
         } catch (_: Exception) {
             null
         }
@@ -685,10 +704,10 @@ class MainActivity : FlutterFragmentActivity() {
     ): WifiInfo? =
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                (caps ?: connectivityManager.getNetworkCapabilities(network))?.transportInfo as? WifiInfo
+                (caps ?: connectivityManager.getNetworkCapabilities(network))?.transportInfo
+                    as? WifiInfo
             } else {
-                @Suppress("DEPRECATION")
-                wifiManager.connectionInfo
+                @Suppress("DEPRECATION") wifiManager.connectionInfo
             }
         } catch (_: Exception) {
             null
@@ -703,7 +722,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun getClientMacAddress(): String? =
         try {
-            val interfaces = java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())
+            val interfaces =
+                java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())
             var macBytes: ByteArray? = null
             val wlan = interfaces.firstOrNull { it.name.equals("wlan0", ignoreCase = true) }
             if (wlan != null) {
@@ -711,8 +731,9 @@ class MainActivity : FlutterFragmentActivity() {
             }
             if (macBytes == null || macBytes.isEmpty()) {
                 for (iface in interfaces) {
-                    if (iface.name.contains("wlan", ignoreCase = true) ||
-                        iface.name.contains("eth", ignoreCase = true)
+                    if (
+                        iface.name.contains("wlan", ignoreCase = true) ||
+                            iface.name.contains("eth", ignoreCase = true)
                     ) {
                         val hw = iface.hardwareAddress
                         if (hw != null && hw.isNotEmpty()) {

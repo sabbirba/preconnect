@@ -113,7 +113,6 @@ final class GlassShell: NSObject, UINavigationBarDelegate {
     }
   }
 
-
   private func update(_ spec: [String: Any]?, registrar: FlutterPluginRegistrar) {
     guard let view = install(registrar: registrar) else { return }
     let spec = spec ?? [:]
@@ -749,8 +748,8 @@ final class GlassBanner: NSObject {
   }
 }
 
-private extension UIFont {
-  func withWeight(_ weight: UIFont.Weight) -> UIFont {
+extension UIFont {
+  fileprivate func withWeight(_ weight: UIFont.Weight) -> UIFont {
     let descriptor = fontDescriptor.addingAttributes([
       .traits: [UIFontDescriptor.TraitKey.weight: weight]
     ])

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:targetApi="31"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -22,7 +24,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Today"
+            android:text="@string/today_title"
             android:textColor="@color/widget_text_primary"
             android:textSize="16sp"
             android:autoSizeTextType="uniform"
@@ -42,7 +44,7 @@
             android:paddingEnd="7dp"
             android:paddingVertical="8dp"
             android:src="@drawable/widget_chevron_left"
-            android:contentDescription="Previous day" />
+            android:contentDescription="@string/today_previous" />
 
         <TextView
             android:id="@+id/today_date"
@@ -62,7 +64,7 @@
             android:paddingEnd="0dp"
             android:paddingVertical="8dp"
             android:src="@drawable/widget_chevron_right"
-            android:contentDescription="Next day" />
+            android:contentDescription="@string/today_next" />
 
     </LinearLayout>
 
@@ -92,7 +94,7 @@
             <TextView
                 android:layout_width="28dp"
                 android:layout_height="wrap_content"
-                android:text="--"
+                android:text="@string/today_empty_mark"
                 android:textColor="@color/widget_text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -107,7 +109,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="No Classes Today"
+                    android:text="@string/today_empty_title"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -116,7 +118,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Enjoy your day off."
+                    android:text="@string/today_empty_text"
                     android:textColor="@color/widget_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
