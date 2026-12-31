@@ -8,6 +8,7 @@ Map<String, Object?> gradesStillCurrent(
 }) {
   final grades = saved['currentGrades'];
   if (grades is! Map) return const {};
+  if (session <= 0) return {...grades.cast<String, Object?>()};
   final sessions = saved['gradeSessions'];
   final marks = saved['courseMarks'];
   final marked = {
@@ -20,7 +21,6 @@ Map<String, Object?> gradesStillCurrent(
   final savedTerm = _whole(saved['currentTerm']);
   final termPassed = savedTerm > 0 && savedTerm < term;
   bool keeps(String code) {
-    if (session <= 0) return true;
     final picked = _whole(sessions is Map ? sessions[code] : null);
     final own = picked > 0 ? picked : marked[code] ?? 0;
     if (own > 0) return own == session;

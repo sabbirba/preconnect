@@ -3,19 +3,16 @@ name: Dependabot
 
 on:
   schedule:
-    - cron: '30 19 * * *'
+    - cron: "30 19 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
 jobs:
   sweep:
-    name: Approve and Auto-Merge Missed Pull Requests
+    name: Approve and Auto-Merge Pull Requests
     runs-on: ubuntu-latest
     if: github.repository == 'sabbirba/preconnect'
     env:

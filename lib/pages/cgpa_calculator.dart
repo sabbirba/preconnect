@@ -218,6 +218,10 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
     await AppStorage.instance.setString(key, payload);
   }
 
+  int get _session => _currentCourses
+      .map((draft) => draft.sessionId)
+      .firstWhere((id) => id > 0, orElse: () => 0);
+
   int get _currentTerm {
     final advised = _advisedTerm;
     if (advised != null && advised > 0) return advised;
@@ -281,9 +285,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
       final currentGrades = gradesStillCurrent(
         decoded,
-        session: _currentCourses
-            .map((draft) => draft.sessionId)
-            .firstWhere((id) => id > 0, orElse: () => 0),
+        session: _session,
         term: _currentTerm,
         completed: {for (final draft in _completedCourses) draft.codeValue},
       );
@@ -355,9 +357,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
 
   void _restoreMarks(Object? saved) {
     if (saved is! Map) return;
-    final session = _currentCourses
-        .map((draft) => draft.sessionId)
-        .firstWhere((id) => id > 0, orElse: () => 0);
+    final session = _session;
     final drafts = {
       for (final draft in _currentCourses) draft.codeValue: draft,
     };
@@ -551,7 +551,7 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
           code: course.code,
           title: course.title,
           credit: formatCredit(course.credit),
-          grade: _normalizeImportedGrade(course.grade),
+          grade: course.grade.trim().toUpperCase(),
           gradePoint: course.gradePoint,
           semester: course.semesterSession,
           isRequired: _mandatoryByCode[courseCodeKey(course.code)] ?? false,
@@ -1372,7 +1372,6 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                   _MarksEditor(
                     key: ValueKey('$resets ${marks!.split}'),
                     marks: marks,
-                    points: _gradePointFor,
                     onChanged: apply,
                     onPickName: _pickMarkPart,
                     onPickWeight: _pickMarkWeight,

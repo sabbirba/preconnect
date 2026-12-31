@@ -182,7 +182,6 @@ class _MarksEditor extends StatefulWidget {
   const _MarksEditor({
     super.key,
     required this.marks,
-    required this.points,
     required this.onChanged,
     required this.onPickName,
     required this.onPickWeight,
@@ -190,7 +189,6 @@ class _MarksEditor extends StatefulWidget {
   });
 
   final CourseMarks marks;
-  final double? Function(String grade) points;
   final ValueChanged<CourseMarks> onChanged;
   final _PickName onPickName;
   final _PickWeight onPickWeight;
@@ -247,7 +245,7 @@ class _MarksEditorState extends State<_MarksEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _MarksSummary(marks: _marks, points: widget.points),
+        _MarksSummary(marks: _marks),
         for (var i = 0; i < _marks.parts.length; i++) ...[
           Gap(i == 0 ? 16 : 12),
           _MarkPartCard(
@@ -304,10 +302,9 @@ class _MarksEditorState extends State<_MarksEditor> {
 }
 
 class _MarksSummary extends StatelessWidget {
-  const _MarksSummary({required this.marks, required this.points});
+  const _MarksSummary({required this.marks});
 
   final CourseMarks marks;
-  final double? Function(String grade) points;
 
   @override
   Widget build(BuildContext context) {
@@ -315,7 +312,7 @@ class _MarksSummary extends StatelessWidget {
     final done = marks.hasMarks && marks.pending.isEmpty;
     final total = marks.total();
     final best = marks.total(1);
-    final point = grade == null ? null : points(grade);
+    final point = grade == null ? null : _gradePointFor(grade);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

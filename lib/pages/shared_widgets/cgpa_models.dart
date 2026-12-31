@@ -188,64 +188,46 @@ class _ExpectedResult {
   String get roundUpCgpaLabel => expectedCgpa.toStringAsFixed(2);
 }
 
-class _GradeGuideRow {
-  const _GradeGuideRow({
-    this.range,
-    required this.grade,
-    required this.point,
-    required this.comment,
-  });
+typedef _GradeInfo = ({
+  String grade,
+  double? point,
+  String comment,
+  String? range,
+});
 
-  final String? range;
-  final String grade;
-  final String point;
-  final String comment;
+const List<_GradeInfo> _grades = <_GradeInfo>[
+  (grade: 'A+', point: 4.0, comment: 'Exceptional', range: null),
+  (grade: 'A', point: 4.0, comment: 'Excellent', range: null),
+  (grade: 'A-', point: 3.7, comment: '', range: null),
+  (grade: 'B+', point: 3.3, comment: '', range: null),
+  (grade: 'B', point: 3.0, comment: 'Good', range: null),
+  (grade: 'B-', point: 2.7, comment: '', range: null),
+  (grade: 'C+', point: 2.3, comment: '', range: null),
+  (grade: 'C', point: 2.0, comment: 'Fair', range: null),
+  (grade: 'C-', point: 1.7, comment: '', range: null),
+  (grade: 'D+', point: 1.3, comment: '', range: null),
+  (grade: 'D', point: 1.0, comment: 'Poor', range: null),
+  (grade: 'D-', point: 0.7, comment: '', range: null),
+  (grade: 'F', point: 0.0, comment: 'Failure', range: null),
+  (grade: 'P', point: null, comment: 'Pass', range: '70 - 100'),
+  (grade: 'S', point: null, comment: 'Satisfactory', range: '80 - 100'),
+  (grade: 'W', point: null, comment: 'Withdrawal', range: null),
+  (grade: 'I', point: null, comment: 'Incomplete', range: null),
+];
+
+final List<String> _gradeOptions = [for (final row in _grades) row.grade];
+
+final Map<String, double?> _gradePoints = {
+  for (final row in _grades) row.grade: row.point,
+};
+
+double? _gradePointFor(String grade) =>
+    _gradePoints[grade.trim().toUpperCase()];
+
+String _normalizeGrade(String raw) {
+  final grade = raw.trim().toUpperCase();
+  return _gradeOptions.contains(grade) ? grade : 'A';
 }
-
-const List<String> _gradeOptions = <String>[
-  'A+',
-  'A',
-  'A-',
-  'B+',
-  'B',
-  'B-',
-  'C+',
-  'C',
-  'C-',
-  'D+',
-  'D',
-  'D-',
-  'F',
-  'P',
-  'S',
-  'W',
-  'I',
-];
-
-const List<_GradeGuideRow> _gradeGuideRows = <_GradeGuideRow>[
-  _GradeGuideRow(grade: 'A+', point: '4.0', comment: 'Exceptional'),
-  _GradeGuideRow(grade: 'A', point: '4.0', comment: 'Excellent'),
-  _GradeGuideRow(grade: 'A-', point: '3.7', comment: ''),
-  _GradeGuideRow(grade: 'B+', point: '3.3', comment: ''),
-  _GradeGuideRow(grade: 'B', point: '3.0', comment: 'Good'),
-  _GradeGuideRow(grade: 'B-', point: '2.7', comment: ''),
-  _GradeGuideRow(grade: 'C+', point: '2.3', comment: ''),
-  _GradeGuideRow(grade: 'C', point: '2.0', comment: 'Fair'),
-  _GradeGuideRow(grade: 'C-', point: '1.7', comment: ''),
-  _GradeGuideRow(grade: 'D+', point: '1.3', comment: ''),
-  _GradeGuideRow(grade: 'D', point: '1.0', comment: 'Poor'),
-  _GradeGuideRow(grade: 'D-', point: '0.7', comment: ''),
-  _GradeGuideRow(grade: 'F', point: '0.0', comment: 'Failure'),
-  _GradeGuideRow(range: '70 - 100', grade: 'P', point: '', comment: 'Pass'),
-  _GradeGuideRow(
-    range: '80 - 100',
-    grade: 'S',
-    point: '',
-    comment: 'Satisfactory',
-  ),
-  _GradeGuideRow(range: '', grade: 'W', point: '', comment: 'Withdrawal'),
-  _GradeGuideRow(range: '', grade: 'I', point: '', comment: 'Incomplete'),
-];
 
 String _markRange(String grade) {
   final index = kGradeCutoffs.indexWhere((entry) => entry.$1 == grade);
@@ -387,66 +369,17 @@ Widget _buildGradeGuideLegend(BuildContext context) {
         'Grade',
         'Point • Comment',
       ),
-      for (final row in _gradeGuideRows)
+      for (final row in _grades)
         _guideRow(
           context,
           row.range ?? _markRange(row.grade),
           row.grade,
-          [row.point, row.comment].where((e) => e.isNotEmpty).join(' • '),
+          [
+            ?row.point?.toStringAsFixed(1),
+            if (row.comment.isNotEmpty) row.comment,
+          ].join(' • '),
         ),
-      Text(
-        'Totals round up by half a mark, so 89.5 counts as 90. A+ needs a full 97.',
-        style: TextStyle(
-          color: AppPalette.textSecondary(context),
-          fontSize: 12,
-        ),
-      ),
       const Gap(4),
     ],
   );
-}
-
-String _normalizeGrade(String raw) {
-  final grade = raw.trim().toUpperCase();
-  if (_gradeOptions.contains(grade)) return grade;
-  return 'A';
-}
-
-String _normalizeImportedGrade(String raw) {
-  final grade = raw.trim().toUpperCase();
-  if (_gradeOptions.contains(grade)) return grade;
-  return grade;
-}
-
-double? _gradePointFor(String grade) {
-  switch (grade.trim().toUpperCase()) {
-    case 'A+':
-      return 4.0;
-    case 'A':
-      return 4.0;
-    case 'A-':
-      return 3.7;
-    case 'B+':
-      return 3.3;
-    case 'B':
-      return 3.0;
-    case 'B-':
-      return 2.7;
-    case 'C+':
-      return 2.3;
-    case 'C':
-      return 2.0;
-    case 'C-':
-      return 1.7;
-    case 'D+':
-      return 1.3;
-    case 'D':
-      return 1.0;
-    case 'D-':
-      return 0.7;
-    case 'F':
-      return 0.0;
-    default:
-      return null;
-  }
 }

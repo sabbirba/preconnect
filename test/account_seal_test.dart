@@ -30,6 +30,20 @@ Matcher _fails(String message) => throwsA(
   isA<FormatException>().having((e) => e.message, 'message', message),
 );
 
+Future<void> _expectReadsBack(WidgetTester tester, String code) =>
+    tester.runAsync(() async {
+      final picture = await decodeImageFromList(await qrPicture(code));
+      final pixels = await picture.toByteData();
+      expect(
+        readQrPixels(
+          pixels!.buffer.asUint8List(),
+          picture.width,
+          picture.height,
+        ),
+        code,
+      );
+    });
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const saved = {
@@ -135,34 +149,12 @@ void main() {
         ],
       }),
     );
-    await tester.runAsync(() async {
-      final picture = await decodeImageFromList(await qrPicture(code));
-      final pixels = await picture.toByteData();
-      expect(
-        readQrPixels(
-          pixels!.buffer.asUint8List(),
-          picture.width,
-          picture.height,
-        ),
-        code,
-      );
-    });
+    await _expectReadsBack(tester, code);
   });
 
   testWidgets('a dense QR picture reads back', (tester) async {
     final random = Random(25);
     final code = base64.encode(List.generate(2100, (_) => random.nextInt(256)));
-    await tester.runAsync(() async {
-      final picture = await decodeImageFromList(await qrPicture(code));
-      final pixels = await picture.toByteData();
-      expect(
-        readQrPixels(
-          pixels!.buffer.asUint8List(),
-          picture.width,
-          picture.height,
-        ),
-        code,
-      );
-    });
+    await _expectReadsBack(tester, code);
   });
 }
