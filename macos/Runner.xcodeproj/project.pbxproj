@@ -488,7 +488,7 @@
 				CURRENT_PROJECT_VERSION = 202612056;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 2.2.5;
+				MARKETING_VERSION = 2.2.6;
 				OTHER_CFLAGS = (
 					"$(inherited)",
 					"-Wno-objc-ownership",
@@ -514,7 +514,7 @@
 				CURRENT_PROJECT_VERSION = 202612056;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 2.2.5;
+				MARKETING_VERSION = 2.2.6;
 				OTHER_CFLAGS = (
 					"$(inherited)",
 					"-Wno-objc-ownership",
@@ -540,7 +540,7 @@
 				CURRENT_PROJECT_VERSION = 202612056;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 2.2.5;
+				MARKETING_VERSION = 2.2.6;
 				OTHER_CFLAGS = (
 					"$(inherited)",
 					"-Wno-objc-ownership",
@@ -901,7 +901,7 @@
 				INFOPLIST_FILE = ../tool/safari/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PreConnect;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 2.2.5;
+				MARKETING_VERSION = 2.2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sabbirba.preconnect.Safari;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "PreConnect Safari macOS";
@@ -923,7 +923,7 @@
 				INFOPLIST_FILE = ../tool/safari/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PreConnect;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 2.2.5;
+				MARKETING_VERSION = 2.2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sabbirba.preconnect.Safari;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -944,7 +944,7 @@
 				INFOPLIST_FILE = ../tool/safari/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PreConnect;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 2.2.5;
+				MARKETING_VERSION = 2.2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sabbirba.preconnect.Safari;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
