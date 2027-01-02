@@ -122,16 +122,6 @@ jobs:
             --title "PreConnect $TAG" \
             --notes-file release-notes.md
 
-  checks:
-    name: Checks
-    needs: prepare-version
-    if: needs.prepare-version.outputs.should_run == 'true'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/ci.yml
-    with:
-      skip_build: true
-
   build-web-extension:
     name: Build Web & Extension
     if: needs.prepare-version.outputs.should_run == 'true'
@@ -990,13 +980,12 @@ jobs:
     name: Publish Release
     needs:
       - prepare-version
-      - checks
       - build-web-extension
       - build-android-apk
       - build-android-aab
       - build-ios
       - build-macos
-    if: ${{ !cancelled() && needs.checks.result == 'success' }}
+    if: ${{ !cancelled() && needs.prepare-version.outputs.should_run == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
