@@ -15,8 +15,11 @@ Entries are written for students, not developers — plain language, no commit h
 
 ## [2.2.5] — 2026-12-30
 
+- Friends: tap a friend's exam to open its PDF, and a class to see its room on the map. Exams and rooms now match your friend, past exams are marked done, and changes show while the page is open.
+- Speed: Section Swap, Classmates' Materials, Theses, past semesters, Bus and the Campus Map open at once from the copy on your device, then refresh.
+- Exams: your exam list updates by itself when the exam schedule changes.
 - Lost & Found: report a fake or rude post with the flag next to Message. A post reported by three students is hidden.
-- CGPA Calculator: back up your marks, grades and plans, and bring them back after signing out or on a new phone. Copy the code, or share it as a QR picture or a file. It is encrypted, so only your own account can open it.
+- CGPA Calculator: back up your marks, grades and plans, and bring them back after signing out or on a new phone. Scan the QR on screen with the camera, copy the code, or share it as a QR picture or a file. It is encrypted, so only your own account can open it.
 - Safari: the PreConnect icon stays black and white instead of turning blue.
 - Many fixes.
 
