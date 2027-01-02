@@ -753,7 +753,7 @@
 				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "";
 				"DEVELOPMENT_TEAM[sdk=iphonesimulator*]" = "";
@@ -797,7 +797,7 @@
 				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "";
 				"DEVELOPMENT_TEAM[sdk=iphonesimulator*]" = "";
@@ -839,7 +839,7 @@
 				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = "";
 				"DEVELOPMENT_TEAM[sdk=iphonesimulator*]" = "";
@@ -873,7 +873,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ImageNotification/Info.plist;
@@ -909,7 +909,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TodayWidgetExtension/Info.plist;
@@ -944,7 +944,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ImageNotification/Info.plist;
@@ -980,7 +980,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TodayWidgetExtension/Info.plist;
@@ -1237,7 +1237,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ImageNotification/Info.plist;
@@ -1270,7 +1270,7 @@
 				CODE_SIGN_ENTITLEMENTS = TodayWidgetExtension/TodayWidgetExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TodayWidgetExtension/Info.plist;
@@ -1303,7 +1303,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ../tool/safari/Info.plist;
@@ -1338,7 +1338,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ../tool/safari/Info.plist;
@@ -1372,7 +1372,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 202612056;
+				CURRENT_PROJECT_VERSION = 202612064;
 				DEVELOPMENT_TEAM = DN5U548MGK;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ../tool/safari/Info.plist;
