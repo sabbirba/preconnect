@@ -46,6 +46,10 @@ on:
       - "pubspec.lock"
   workflow_dispatch:
   workflow_call:
+    inputs:
+      skip_build:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -107,6 +111,7 @@ jobs:
 
   build-web-extension:
     name: Build Web & Extension
+    if: ${{ !inputs.skip_build }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:

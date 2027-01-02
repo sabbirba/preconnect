@@ -129,6 +129,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
+    with:
+      skip_build: true
 
   build-web-extension:
     name: Build Web & Extension
