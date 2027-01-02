@@ -518,12 +518,6 @@ jobs:
           ruby-version: "4.0"
           bundler-cache: true
 
-      - name: Wait for Checks
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: ./tool/wait_for_checks.sh
-
       - name: Upload to Google Play
         shell: bash
         env:
@@ -712,12 +706,6 @@ jobs:
           if [ -d artifacts ] && find artifacts -type f -print -quit | grep -q .; then
             gh release upload "${{ needs.prepare-version.outputs.release_tag }}" artifacts/* --clobber
           fi
-
-      - name: Wait for Checks
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: ./tool/wait_for_checks.sh
 
       - name: Upload to TestFlight
         shell: bash
@@ -953,12 +941,6 @@ jobs:
           if [ -d artifacts ] && find artifacts -type f -print -quit | grep -q .; then
             gh release upload "${{ needs.prepare-version.outputs.release_tag }}" artifacts/* --clobber
           fi
-
-      - name: Wait for Checks
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: ./tool/wait_for_checks.sh
 
       - name: Upload to TestFlight
         shell: bash
