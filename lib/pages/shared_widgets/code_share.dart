@@ -85,6 +85,7 @@ class CodeShareView extends StatelessWidget {
     required this.subject,
     this.text,
     this.showsQr = true,
+    this.showsFile,
   });
 
   final String code;
@@ -92,6 +93,7 @@ class CodeShareView extends StatelessWidget {
   final String subject;
   final String? text;
   final bool showsQr;
+  final bool? showsFile;
 
   Future<void> _shareQr(Rect? origin) async {
     try {
@@ -147,7 +149,7 @@ class CodeShareView extends StatelessWidget {
                 icon: Icons.qr_code_scanner,
               ),
             ),
-            if (!showsQr)
+            if (showsFile ?? !showsQr)
               Expanded(
                 child: AppActionButton(
                   onPressed: () => _shareCode(context),

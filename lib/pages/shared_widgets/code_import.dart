@@ -56,7 +56,18 @@ class _CodeImportViewState extends State<CodeImportView> {
   }) async {
     if (_isEnablingCamera) return;
     setState(() => _isEnablingCamera = true);
-    final granted = await PlatformPermissions.requestScannerCameraPermission();
+    final bool granted;
+    try {
+      granted = await PlatformPermissions.requestScannerCameraPermission();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _cameraGranted = false;
+          _isEnablingCamera = false;
+        });
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() => _cameraGranted = granted);
     if (!granted && openSettingsOnDeny) {
@@ -238,6 +249,14 @@ class _CodeImportViewState extends State<CodeImportView> {
             ),
           ],
         ),
+        if (widget.withCamera) ...[
+          const Gap(12),
+          AppActionButton(
+            onPressed: _pickImage,
+            icon: Icons.photo_library_outlined,
+            label: 'Import QR',
+          ),
+        ],
         if (_error case final error?) ...[
           const Gap(8),
           Text(

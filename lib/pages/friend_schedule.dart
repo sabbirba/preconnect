@@ -65,7 +65,7 @@ class _FriendSchedulePageState extends State<FriendSchedulePage>
   void _onRefreshSignal() {
     if (!mounted) return;
     final reason = refreshBusReason;
-    if (reason == 'auth' || reason == 'cache_cleared') {
+    if (reason == 'auth' || reason == 'cache_cleared' || reason == 'datasets') {
       unawaited(_loadSchedules());
     }
   }

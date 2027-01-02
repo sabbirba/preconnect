@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:preconnect/model/friend_schedule.dart';
 import 'package:preconnect/pages/friend_sections/friend_header.dart';
+import 'package:preconnect/pages/shared_widgets/scroll_helper.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/string_utils.dart';
@@ -54,10 +55,6 @@ class FriendScheduleSection extends StatelessWidget {
   }
 }
 
-(int hour, int minute)? _parse24h(String raw) {
-  return AppTime.parseHourMinute(raw);
-}
-
 String? _pickNextClassSummary(
   FriendSchedule friend, {
   required bool isRamadan,
@@ -65,7 +62,6 @@ String? _pickNextClassSummary(
   if (friend.courses.isEmpty) return null;
 
   final now = DateTime.now();
-  final nowMinutes = now.hour * 60 + now.minute;
   DateTime? best;
   String? bestLabel;
 
@@ -79,24 +75,16 @@ String? _pickNextClassSummary(
       final targetWeekday = AppTime.weekdayFromName(s.day);
       if (targetWeekday == null) continue;
 
-      int daysAhead = (targetWeekday - now.weekday + 7) % 7;
-
-      final parsed = _parse24h(adjusted.startTime);
-      if (parsed == null) continue;
-      final (h, m) = parsed;
-      final startMinutes = h * 60 + m;
-
-      if (daysAhead == 0 && nowMinutes >= startMinutes) {
-        daysAhead = 7;
-      }
-
-      final candidate = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        h,
-        m,
-      ).add(Duration(days: daysAhead));
+      final start = AppTime.toMinutes(adjusted.startTime);
+      final end = AppTime.toMinutes(adjusted.endTime);
+      if (start == null || end == null) continue;
+      final candidate = nextWeeklyOccurrence(
+        weekday: targetWeekday,
+        startMinutes: start,
+        endMinutes: end,
+        now: now,
+      );
+      if (candidate == null) continue;
 
       if (best == null || candidate.isBefore(best)) {
         best = candidate;

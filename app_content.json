@@ -58,8 +58,8 @@
       "Updates": "Attendance comes from Connect and updates when faculty record it."
     },
     "Backup": {
-      "Share": "Copy the code, or share it as a QR picture or a file. It has your marks, picked grades, planned courses, retake picks and target CGPA. Keep it somewhere safe, like your drive.",
-      "Import": "Paste the code, or pick the QR picture or the file. You see what it has before anything changes.",
+      "Share": "Let another device scan the QR on screen, copy the code, or share it as a QR picture or a file. It has your marks, picked grades, planned courses, retake picks and target CGPA. Keep it somewhere safe, like your drive.",
+      "Import": "Scan the QR with the camera, paste the code, or pick the QR picture or the file. You see what it has before anything changes.",
       "Encrypted": "The backup is locked to your BRACU account. It opens only in PreConnect while you are signed in to the same account.",
       "Sign Out": "Signing out clears your marks from this device, so share or copy a backup first.",
       "Older Semesters": "Marks from a semester that has passed do not show after you import them."

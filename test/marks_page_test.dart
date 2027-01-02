@@ -436,6 +436,14 @@ void main() {
     addTearDown(
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
+    const permissions = MethodChannel(
+      'flutter.baseflow.com/permissions/methods',
+    );
+    messenger.setMockMethodCallHandler(
+      permissions,
+      (call) async => call.method == 'requestPermissions' ? {1: 0} : 0,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(permissions, null));
 
     Future<void> tap(Finder finder) async {
       await tester.tap(finder);

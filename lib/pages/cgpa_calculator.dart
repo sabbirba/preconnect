@@ -423,12 +423,12 @@ class _CgpaCalculatorPageState extends State<CgpaCalculatorPage> {
                 code: code,
                 name: 'preconnect_marks',
                 subject: 'PreConnect Backup',
-                showsQr: false,
+                showsQr: code.length <= 2048,
+                showsFile: true,
               )
             else
               CodeImportView(
                 fileLabel: 'PreConnect Backup',
-                withCamera: false,
                 onCode: (value) async {
                   try {
                     final opened = await openForAccount(value);

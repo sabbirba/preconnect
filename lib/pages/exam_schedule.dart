@@ -132,7 +132,13 @@ class _ExamScheduleState extends State<ExamSchedule>
 
   void _onRefreshSignal() {
     if (!mounted) return;
-    if (isRefreshingFrom('exam_schedule')) return;
+    if (isRefreshingFrom('exam_schedule')) {
+      final target = selectedSemesterSessionId ?? _currentSessionSemesterId;
+      if (target != null) {
+        setState(() => pageFuture = _loadSemesterExamSchedule(target));
+      }
+      return;
+    }
     if (isRefreshingFromAny(RefreshBus.outsideSchedules)) return;
     unawaited(_handleRefresh(notify: false));
   }

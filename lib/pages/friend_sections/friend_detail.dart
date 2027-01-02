@@ -18,6 +18,8 @@ import 'package:preconnect/pages/shared_widgets/entry_card.dart';
 import 'package:preconnect/pages/campus_floors.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
+import 'package:preconnect/tools/exam_visibility.dart';
+import 'package:preconnect/tools/refresh_bus.dart';
 import 'package:preconnect/tools/ramadan.dart';
 import 'package:preconnect/tools/storage_keys.dart';
 import 'package:preconnect/tools/time_utils.dart';
@@ -48,8 +50,10 @@ class FriendDetailPage extends StatefulWidget {
   State<FriendDetailPage> createState() => _FriendDetailPageState();
 }
 
-class _FriendDetailPageState extends State<FriendDetailPage> {
+class _FriendDetailPageState extends State<FriendDetailPage>
+    with RefreshBusState<FriendDetailPage> {
   late bool _isFavorite = widget.isFavorite;
+  late bool _isRamadan = widget.isRamadan;
   late String? _displayName = widget.displayName?.trim().isNotEmpty == true
       ? widget.displayName
       : null;
@@ -64,41 +68,56 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
   void initState() {
     super.initState();
     _loadCurrentSemester();
+    final semester = ExamScheduleService().resolveSemesterSessionId(
+      widget.friend.courses,
+    );
+    if (semester != null && semester > 0) {
+      _examOverrides = ExamScheduleService().getOverridesForSemesterSync(
+        semester,
+      );
+      _loadingExamOverrides = _examOverrides.isEmpty;
+    }
     _loadExamOverrides();
+    bindRefreshBus(_onRefreshSignal);
     LastScreen.reopen(context, 'compare', (_) => _openCompare());
   }
 
   Future<void> _loadExamOverrides() async {
     try {
-      if (!await AuthService().isLoggedIn()) {
-        if (mounted) {
-          setState(() => _loadingExamOverrides = false);
-        }
-        return;
-      }
-      final semesterSessionId =
-          await resolveCurrentSessionSemesterIdWithRetry();
-      if (semesterSessionId != null) {
-        final overrides = await ExamScheduleService().getOverridesForSections(
-          widget.friend.courses.map((course) => course).toList(),
-          forcedSemesterSessionId: semesterSessionId,
-        );
-        if (mounted) {
-          setState(() {
-            _examOverrides = overrides;
-            _loadingExamOverrides = false;
-          });
-        }
-      } else {
-        if (mounted) {
-          setState(() => _loadingExamOverrides = false);
-        }
+      final service = ExamScheduleService();
+      final own = service.resolveSemesterSessionId(widget.friend.courses);
+      final overrides = await service.getOverridesForSections(
+        widget.friend.courses,
+        forcedSemesterSessionId: own != null && own > 0
+            ? own
+            : await resolveCurrentSessionSemesterIdWithRetry(),
+      );
+      if (mounted) {
+        setState(() {
+          _examOverrides = overrides;
+          _loadingExamOverrides = false;
+        });
       }
     } catch (_) {
       if (mounted) {
         setState(() => _loadingExamOverrides = false);
       }
     }
+  }
+
+  void _onRefreshSignal() {
+    if (!mounted) return;
+    if (!isRefreshingFromAny(const {'exam_schedule', 'datasets'})) return;
+    unawaited(_loadExamOverrides());
+    unawaited(
+      RamadanTiming.isRamadan()
+          .then((value) {
+            if (mounted && value != _isRamadan) {
+              setState(() => _isRamadan = value);
+            }
+          })
+          .catchError((Object _) {}),
+    );
   }
 
   Future<void> _loadCurrentSemester() async {
@@ -178,7 +197,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
             personalSchedule: myCourses,
             friendItem: widget.friend,
             myPhotoUrl: myPhotoUrl,
-            isRamadan: widget.isRamadan,
+            isRamadan: _isRamadan,
             onRefresh: () => _loadMyCourses(force: true),
           ),
         ),
@@ -370,7 +389,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
         final adjusted = RamadanTiming.adjustRange(
           schedule.startTime,
           schedule.endTime,
-          isRamadan: widget.isRamadan,
+          isRamadan: _isRamadan,
         );
         final day = schedule.day.trim().isEmpty
             ? schedule.day
@@ -453,6 +472,7 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
               _highlightScroll.markHighlighted(isHighlighted);
               final section.Section course = entry['course'];
               final section.ClassSchedule schedule = entry['schedule'];
+              final room = roomForDay(course.roomNumber, schedule.day);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: ScheduleEntryCard(
@@ -460,11 +480,12 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
                   sectionName: course.sectionName,
                   courseCode: course.courseCode,
                   schedule: schedule,
-                  isRamadan: widget.isRamadan,
-                  roomNumber: course.roomNumber,
+                  isRamadan: _isRamadan,
+                  roomNumber: room,
                   faculties: course.faculties,
                   consumedSeat: course.consumedSeat,
                   courseType: course.courseType,
+                  onTap: roomMapAction(context, room),
                   highlighted: isHighlighted,
                   highlightColor: AppPalette.primary,
                 ),
@@ -500,7 +521,11 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
       for (final course in widget.friend.courses)
         for (final slot
             in ExamScheduleService()
-                .resolveSection(section: course, overrides: _examOverrides)
+                .resolveSection(
+                  section: course,
+                  overrides: _examOverrides,
+                  studentId: widget.friend.id,
+                )
                 .slots)
           if ((slot.date ?? '').trim().isNotEmpty) (course, slot),
     ];
@@ -553,6 +578,11 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
                     faculties: course.faculties,
                     consumedSeat: course.consumedSeat,
                     isFinal: slot.isFinal,
+                    isDone: !ExamVisibility.isUpcomingOrOngoingSchedule(
+                      date: slot.date,
+                      start: slot.startTime,
+                      end: slot.endTime,
+                    ),
                   ),
                 ),
               ),
