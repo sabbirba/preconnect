@@ -15,6 +15,7 @@ import 'package:preconnect/pages/shared_widgets/scroll_helper.dart';
 import 'package:preconnect/features/schedule/application/session_resolver.dart';
 import 'package:preconnect/pages/shared_widgets/exam_card.dart';
 import 'package:preconnect/pages/shared_widgets/entry_card.dart';
+import 'package:preconnect/pages/campus_floors.dart';
 import 'package:preconnect/pages/ui_kit.dart';
 import 'package:preconnect/tools/app_storage.dart';
 import 'package:preconnect/tools/ramadan.dart';
@@ -534,15 +535,26 @@ class _FriendDetailPageState extends State<FriendDetailPage> {
                 trailingColor: ExamCard.typeColor(isFinal: slot.isFinal),
               ),
               const Gap(6),
-              ExamCard(
-                courseCode: course.courseCode,
-                sectionName: course.sectionName,
-                startTime: slot.startTime,
-                endTime: slot.endTime,
-                roomNumber: slot.room,
-                faculties: course.faculties,
-                consumedSeat: course.consumedSeat,
-                isFinal: slot.isFinal,
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: slot.pdfUrl == null || slot.pdfUrl!.isEmpty
+                      ? roomMapAction(context, slot.room)
+                      : () {
+                          unawaited(openPdfUrl(slot.pdfUrl!));
+                        },
+                  child: ExamCard(
+                    courseCode: course.courseCode,
+                    sectionName: course.sectionName,
+                    startTime: slot.startTime,
+                    endTime: slot.endTime,
+                    roomNumber: slot.room,
+                    faculties: course.faculties,
+                    consumedSeat: course.consumedSeat,
+                    isFinal: slot.isFinal,
+                  ),
+                ),
               ),
             ],
           ),
