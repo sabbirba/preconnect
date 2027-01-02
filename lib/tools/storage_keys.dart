@@ -33,6 +33,9 @@ class StorageKeys {
   static const String chatSignInExpired = 'chat_sign_in_expired_v2';
   static const String chatSession = 'chat_session_v1';
   static const String lostFoundPosts = 'lostfound_posts_v1';
+  static const String swapPosts = 'swap_posts_v1';
+  static const String chatMaterials = 'chat_materials_v1';
+  static const String chatMaterialVotes = 'chat_material_votes_v1';
   static const String lostFoundLastType = 'lostfound_last_type';
   static const String lostFoundLastCategory = 'lostfound_last_category';
   static const String pushTopics = 'push_topics_v1';

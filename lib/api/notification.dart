@@ -93,12 +93,14 @@ class FeedService {
     required String cacheKey,
     required Duration ttl,
     bool forceRefresh = false,
+    bool serveStale = false,
   }) async {
     final data = await fetchJson(
       path: path,
       cacheKey: cacheKey,
       ttl: ttl,
       forceRefresh: forceRefresh,
+      serveStale: serveStale,
     );
     if (data is! List) return const <Map<String, dynamic>>[];
     return data
@@ -112,12 +114,14 @@ class FeedService {
     required String cacheKey,
     required Duration ttl,
     bool forceRefresh = false,
+    bool serveStale = false,
   }) async {
     final data = await fetchJson(
       path: path,
       cacheKey: cacheKey,
       ttl: ttl,
       forceRefresh: forceRefresh,
+      serveStale: serveStale,
     );
     if (data is! Map) return null;
     return data.cast<String, dynamic>();
@@ -148,6 +152,7 @@ class FeedService {
     required String cacheKey,
     required Duration ttl,
     bool forceRefresh = false,
+    bool serveStale = false,
     bool Function(dynamic data) isValid = _hasData,
   }) {
     final isFirstUse = !_sources.containsKey(cacheKey);
@@ -169,6 +174,7 @@ class FeedService {
           false,
           isValid,
           refreshInBackground: isFirstUse,
+          serveStale: serveStale,
         ).whenComplete(() {
           _inFlight.remove(cacheKey);
         });
@@ -183,6 +189,7 @@ class FeedService {
     bool forceRefresh,
     bool Function(dynamic data) isValid, {
     bool refreshInBackground = false,
+    bool serveStale = false,
   }) async {
     final cached = await _repo.readJsonMap(cacheKey);
     final cachedData = cached?['data'];
@@ -194,6 +201,10 @@ class FeedService {
       );
       if (age <= ttl) {
         if (refreshInBackground) unawaited(_sources[cacheKey]!());
+        return cachedData;
+      }
+      if (serveStale) {
+        unawaited(_sources[cacheKey]!());
         return cachedData;
       }
     }

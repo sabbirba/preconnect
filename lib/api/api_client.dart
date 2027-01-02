@@ -385,6 +385,20 @@ class ApiClient {
     return true;
   }
 
+  Future<(String?, String?)> _storedPair(String url) async {
+    final cached = await Future.wait(<Future<String?>>[
+      AppStorage.instance.getString('etag_$url'),
+      AppStorage.instance.getString('etag_resp_$url'),
+    ]);
+    return (cached[0], cached[1]);
+  }
+
+  Future<String?> storedBody(String url) async {
+    final (etag, body) = await _storedPair(url);
+    if (!isValidHttpEtag(etag) || body == null || body.isEmpty) return null;
+    return _cachedPairMatches(url, etag!, body) ? body : null;
+  }
+
   Future<http.Response> _fetchSharedResponse(
     String method,
     String url,
@@ -409,12 +423,7 @@ class ApiClient {
     if (usePersistentValidation) {
       final etagKey = 'etag_$url';
       final bodyKey = 'etag_resp_$url';
-      final cached = await Future.wait(<Future<String?>>[
-        AppStorage.instance.getString(etagKey),
-        AppStorage.instance.getString(bodyKey),
-      ]);
-      cachedEtag = cached[0];
-      cachedBody = cached[1];
+      (cachedEtag, cachedBody) = await _storedPair(url);
       if (isValidHttpEtag(cachedEtag) &&
           cachedBody != null &&
           cachedBody.isNotEmpty) {

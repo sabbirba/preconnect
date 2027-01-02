@@ -67,13 +67,47 @@ class SeatStatusService {
     }
   }
 
-  Future<List<String>> fetchArchiveSemesters() async {
-    final response = await _client.publicGet(
+  Future<T> _storedFirst<T>(
+    String url,
+    FutureOr<T> Function(String body) parse,
+    void Function(T fresh)? onFresh,
+  ) async {
+    Future<String> fetch() async {
+      final response = await _client.publicGet(
+        url,
+        acceptedStatusCodes: const <int>{200},
+        cacheDuration: Duration.zero,
+      );
+      return response.body;
+    }
+
+    final stored = await _client.storedBody(url);
+    if (stored == null) return parse(await fetch());
+    final T shown;
+    try {
+      shown = await parse(stored);
+    } catch (_) {
+      return parse(await fetch());
+    }
+    unawaited(() async {
+      try {
+        final body = await fetch();
+        if (body != stored) onFresh?.call(await parse(body));
+      } catch (error) {
+        unawaited(AppLog.write('Archive refresh failed: $url - $error'));
+      }
+    }());
+    return shown;
+  }
+
+  Future<List<String>> fetchArchiveSemesters({
+    void Function(List<String> fresh)? onFresh,
+  }) {
+    return _storedFirst(
       '${ApiConfig.realtimeApiBase}/archive',
-      acceptedStatusCodes: const <int>{200},
-      cacheDuration: Duration.zero,
+      parseArchiveSemesters,
+      onFresh,
     );
-    return parseArchiveSemesters(response.body);
   }
 
   static List<String> parseArchiveSemesters(String body) {
@@ -103,18 +137,25 @@ class SeatStatusService {
   }
 
   Future<Map<int, SeatStatusDetailsResponse>> fetchArchiveSections(
-    String semester,
-  ) async {
-    final response = await _client.publicGet(
+    String semester, {
+    void Function(Map<int, SeatStatusDetailsResponse> fresh)? onFresh,
+  }) {
+    return _storedFirst(
       '${ApiConfig.realtimeApiBase}/archive/${Uri.encodeComponent(semester)}',
-      acceptedStatusCodes: const <int>{200},
-      cacheDuration: Duration.zero,
+      (body) async {
+        final sections = await _parseSectionsOffThread(body);
+        if (sections == null) {
+          throw const FormatException('Invalid archived sections');
+        }
+        return sections;
+      },
+      (fresh) {
+        if (_archives.containsKey(semester)) {
+          _archives[semester] = Future.value(fresh);
+        }
+        onFresh?.call(fresh);
+      },
     );
-    final sections = await _parseSectionsOffThread(response.body);
-    if (sections == null) {
-      throw const FormatException('Invalid archived sections');
-    }
-    return sections;
   }
 
   static final Map<String, Future<Map<int, SeatStatusDetailsResponse>>>

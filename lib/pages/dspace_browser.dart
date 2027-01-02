@@ -146,6 +146,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
   List<DSpaceItem>? _items;
   List<DSpaceItem> _filteredItems = [];
   bool _isLoadingItems = false;
+  int _itemsRequest = 0;
   String _itemSearchQuery = '';
   String? _itemsError;
 
@@ -174,6 +175,7 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
   bool _handleInternalBack() {
     if (_selectedCategory == null) return false;
     _searchController.clear();
+    _itemsRequest++;
     setState(() {
       _selectedCategory = null;
       _items = null;
@@ -345,6 +347,16 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
     DSpaceCategory category, {
     bool force = false,
   }) async {
+    final request = ++_itemsRequest;
+    bool current() => mounted && request == _itemsRequest;
+    void show(List<DSpaceItem> parsed) {
+      setState(() {
+        _items = parsed;
+        _filterItems();
+        _isLoadingItems = false;
+      });
+    }
+
     if (mounted) {
       setState(() {
         _isLoadingItems = true;
@@ -359,24 +371,31 @@ class _DSpaceBrowserPageState extends State<DSpaceBrowserPage> {
       });
     }
 
+    String? stored;
+    try {
+      stored = await _client.storedBody(category.url);
+      if (stored != null) {
+        final parsed = _parseDSpaceItems(await computeJsonDecode(stored));
+        if (!current()) return;
+        show(parsed);
+      }
+    } catch (_) {
+      stored = null;
+    }
+
     try {
       final response = await _client.publicGet(
         category.url,
         acceptedStatusCodes: const <int>{200},
         cacheDuration: force ? Duration.zero : const Duration(hours: 12),
       );
+      if (!current() || response.body == stored) return;
 
       final parsed = _parseDSpaceItems(await computeJsonDecode(response.body));
 
-      if (mounted) {
-        setState(() {
-          _items = parsed;
-          _filterItems();
-          _isLoadingItems = false;
-        });
-      }
+      if (current()) show(parsed);
     } catch (e) {
-      if (mounted) {
+      if (current() && stored == null) {
         setState(() {
           _itemsError = 'Could not load items.';
           _isLoadingItems = false;

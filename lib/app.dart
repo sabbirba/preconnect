@@ -185,6 +185,14 @@ class MyApp extends StatefulWidget {
     unawaited(_warmStartupCaches());
   }
 
+  static bool _launchWarmed = false;
+
+  static void _warmStartupCachesOnLaunch() {
+    if (_launchWarmed) return;
+    _launchWarmed = true;
+    unawaited(_warmStartupCaches());
+  }
+
   static Future<void> warmStartupCachesAsync({bool forceRefresh = false}) {
     return _warmStartupCaches(forceRefresh: forceRefresh);
   }
@@ -288,6 +296,7 @@ class _MyAppState extends State<MyApp>
         unawaited(_maybeCheckForUpdates());
       }
       unawaited(_runDeferredStartupWork());
+      if (_initialLoggedIn) MyApp._warmStartupCachesOnLaunch();
       unawaited(loadChatPages().catchError((Object _) {}));
     });
     unawaited(FCMService.instance.init());

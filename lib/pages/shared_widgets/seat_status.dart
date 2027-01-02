@@ -300,7 +300,13 @@ extension _SeatStatusPageStateMethods on _SeatStatusPageState {
     try {
       final details = archive.isEmpty
           ? await _service.fetchRealtimeSections(forceRefresh: true)
-          : await _service.fetchArchiveSections(archive);
+          : await _service.fetchArchiveSections(
+              archive,
+              onFresh: (fresh) {
+                if (!mounted || generation != _requestGeneration) return;
+                _applyDetailsUpdate(fresh);
+              },
+            );
       if (!mounted || generation != _requestGeneration) return;
       _applyDetailsUpdate(details);
     } catch (error) {

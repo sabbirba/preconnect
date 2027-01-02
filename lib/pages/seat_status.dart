@@ -85,7 +85,11 @@ class _SeatStatusPageState extends State<SeatStatusPage>
 
   Future<void> _loadArchiveSemesters() async {
     try {
-      final semesters = await _service.fetchArchiveSemesters();
+      final semesters = await _service.fetchArchiveSemesters(
+        onFresh: (fresh) {
+          if (mounted) setState(() => _archiveSemesters = fresh);
+        },
+      );
       if (!mounted) return;
       setState(() => _archiveSemesters = semesters);
     } catch (_) {

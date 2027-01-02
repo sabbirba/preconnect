@@ -62,12 +62,12 @@ class SharedMaterialsPage extends StatefulWidget {
 class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
   final ChatService _chat = ChatService.instance;
   final TextEditingController _search = TextEditingController();
-  List<ChatMaterial> _materials = const <ChatMaterial>[];
-  Map<String, String> _votes = const <String, String>{};
+  late List<ChatMaterial> _materials = _chat.cachedMaterials();
+  late Map<String, String> _votes = _chat.cachedHelpfulVotes();
   final Set<String> _opening = <String>{};
   String? _course;
   late final Map<String, String> _courseTitles = _cachedCourseTitles();
-  bool _loading = true;
+  late bool _loading = _materials.isEmpty;
   bool _isRefreshing = false;
   String? _error;
 
@@ -108,12 +108,25 @@ class _SharedMaterialsPageState extends State<SharedMaterialsPage> {
         _error = null;
       });
     } on ChatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      _failed(error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not load materials.');
+      _failed(
+        _materials.isEmpty
+            ? 'Could not load materials.'
+            : 'Offline. Showing stored data.',
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _failed(String message) {
+    if (!mounted) return;
+    if (_materials.isEmpty) {
+      setState(() => _error = message);
+      return;
+    }
+    showAppBanner(message);
   }
 
   Set<String> get _myCourses => <String>{

@@ -8,6 +8,7 @@ import 'package:preconnect/tools/string_utils.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:preconnect/api/api_config.dart';
+import 'package:preconnect/api/repository_cache.dart';
 import 'package:preconnect/pages/home_tab.dart';
 import 'package:preconnect/pages/shared_widgets/map_shared.dart';
 import 'package:preconnect/pages/ui_kit.dart';
@@ -29,6 +30,16 @@ class _BusLive {
   static final ValueNotifier<bool> failed = ValueNotifier<bool>(false);
   static final ValueNotifier<bool> syncing = ValueNotifier<bool>(false);
   static int _viewers = 0;
+  static bool _restored = false;
+  static const String _cacheKey = 'bus_snapshot_v1';
+  static const Set<String> _liveKeys = <String>{
+    'status',
+    'time',
+    'speed',
+    'location',
+    'loc',
+    'nearest_landmarks',
+  };
   static AppLifecycleListener? _lifecycle;
   static final SseClient _client = SseClient(
     name: 'Bus',
@@ -46,17 +57,52 @@ class _BusLive {
     try {
       final decoded = jsonDecode(payload);
       if (decoded is Map) {
-        data.value = _BusDataPackage.fromJson(decoded.cast<String, dynamic>());
+        final json = decoded.cast<String, dynamic>();
+        data.value = _BusDataPackage.fromJson(json);
         failed.value = false;
         syncing.value = false;
+        unawaited(
+          RepositoryCache.instance
+              .writeJsonIfChanged(_cacheKey, _withoutLive(json))
+              .catchError((Object _) {}),
+        );
       }
     } on FormatException catch (error) {
       unawaited(AppLog.write('Bus stream event unreadable: $error'));
     }
   }
 
+  static Map<String, dynamic> _withoutLive(Map<String, dynamic> json) {
+    final routes = json['routes'];
+    if (routes is! List) return json;
+    return <String, dynamic>{
+      ...json,
+      'routes': [
+        for (final route in routes)
+          if (route is Map)
+            <String, dynamic>{
+              for (final entry in route.entries)
+                if (!_liveKeys.contains(entry.key)) '${entry.key}': entry.value,
+            }
+          else
+            route,
+      ],
+    };
+  }
+
+  static Future<void> _restore() async {
+    if (_restored) return;
+    _restored = true;
+    try {
+      final saved = await RepositoryCache.instance.readJsonMap(_cacheKey);
+      if (saved == null || data.value != null) return;
+      data.value = _BusDataPackage.fromJson(_withoutLive(saved));
+    } catch (_) {}
+  }
+
   static void watch() {
     _viewers++;
+    unawaited(_restore());
     _lifecycle ??= AppLifecycleListener(onStateChange: (_) => _sync());
     _sync();
   }

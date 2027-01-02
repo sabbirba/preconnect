@@ -76,7 +76,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
   final ValueNotifier<int> _seatsChanged = ValueNotifier<int>(0);
   final Set<String> _requesting = <String>{};
   StreamSubscription<List<SeatCount>>? _seatStream;
-  List<SwapPost> _swaps = const <SwapPost>[];
+  late List<SwapPost> _swaps = _chat.cachedSwaps();
   List<Section> _mine = const <Section>[];
   int _semesterId = 0;
   bool _loading = true;
@@ -189,16 +189,25 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
             : _SwapFilter.all;
       });
     } on ChatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      _failed(error.message);
     } catch (_) {
-      if (mounted) {
-        setState(
-          () => _error = 'Section Swap is unavailable. Check your connection.',
-        );
-      }
+      _failed(
+        _swaps.isEmpty
+            ? 'Section Swap is unavailable. Check your connection.'
+            : 'Offline. Showing stored data.',
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _failed(String message) {
+    if (!mounted) return;
+    if (_swaps.isEmpty) {
+      setState(() => _error = message);
+      return;
+    }
+    showAppBanner(message);
   }
 
   String get _meId => _chat.me?.id ?? '';
@@ -403,7 +412,7 @@ class _SectionSwapPageState extends State<SectionSwapPage> {
   }
 
   Widget _body() {
-    if (_loading) return const Center(child: AppLoading());
+    if (_loading && _swaps.isEmpty) return const Center(child: AppLoading());
     final error = _error;
     if (error != null) {
       return AppRefreshList(

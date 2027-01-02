@@ -1382,21 +1382,72 @@ class ChatService {
     unread.value = <String, int>{...unread.value, roomId: 0};
   }
 
+  List<Map<String, dynamic>> _cachedList(String key) {
+    try {
+      final decoded = jsonDecode(
+        AppStorage.instance.getStringSync(key) ?? '[]',
+      );
+      return decoded is List
+          ? decoded
+                .whereType<Map>()
+                .map((e) => e.cast<String, dynamic>())
+                .toList()
+          : const <Map<String, dynamic>>[];
+    } catch (_) {
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  List<ChatMaterial> cachedMaterials() => _cachedList(
+    StorageKeys.chatMaterials,
+  ).map(ChatMaterial.fromJson).toList();
+
   Future<List<ChatMaterial>> loadMaterials() async {
     final pb = await _client();
     final records = await pb
         .collection('chat_materials')
         .getFullList(sort: '-helpful,-created');
-    return records.map((r) => ChatMaterial.fromJson(r.toJson())).toList();
+    final items = [for (final record in records) record.toJson()];
+    unawaited(
+      AppStorage.instance.setString(
+        StorageKeys.chatMaterials,
+        jsonEncode(items),
+      ),
+    );
+    return items.map(ChatMaterial.fromJson).toList();
+  }
+
+  Map<String, String> cachedHelpfulVotes() {
+    try {
+      final decoded = jsonDecode(
+        AppStorage.instance.getStringSync(StorageKeys.chatMaterialVotes) ??
+            '{}',
+      );
+      return decoded is Map
+          ? <String, String>{
+              for (final entry in decoded.entries)
+                '${entry.key}': '${entry.value}',
+            }
+          : const <String, String>{};
+    } catch (_) {
+      return const <String, String>{};
+    }
   }
 
   Future<Map<String, String>> loadHelpfulVotes() async {
     final pb = await _client();
     final records = await pb.collection('chat_material_votes').getFullList();
-    return <String, String>{
+    final votes = <String, String>{
       for (final record in records)
         record.getStringValue('material'): record.id,
     };
+    unawaited(
+      AppStorage.instance.setString(
+        StorageKeys.chatMaterialVotes,
+        jsonEncode(votes),
+      ),
+    );
+    return votes;
   }
 
   Future<String?> setHelpful(String materialId, String? voteId) async {
@@ -1472,6 +1523,9 @@ class ChatService {
 
   static String draftKey(String roomId) => 'chat:$roomId';
 
+  List<SwapPost> cachedSwaps() =>
+      _cachedList(StorageKeys.swapPosts).map(SwapPost.fromJson).toList();
+
   Future<List<SwapPost>> loadSwaps() async {
     final pb = await _client();
     final records = await pb
@@ -1482,7 +1536,11 @@ class ChatService {
           }),
           sort: '-updated',
         );
-    return records.map((r) => SwapPost.fromJson(r.toJson())).toList();
+    final items = [for (final record in records) record.toJson()];
+    unawaited(
+      AppStorage.instance.setString(StorageKeys.swapPosts, jsonEncode(items)),
+    );
+    return items.map(SwapPost.fromJson).toList();
   }
 
   Future<void> postSwap(int sectionId, List<int> wants) => _postAction(
@@ -1499,21 +1557,9 @@ class ChatService {
   Future<ChatRoom?> requestSwap(String postId) =>
       _openPostRoom('/api/swap/request', postId);
 
-  List<LostFoundPost> cachedLostFound() {
-    try {
-      final decoded = jsonDecode(
-        AppStorage.instance.getStringSync(StorageKeys.lostFoundPosts) ?? '[]',
-      );
-      return decoded is List
-          ? decoded
-                .whereType<Map>()
-                .map((e) => LostFoundPost.fromJson(e.cast<String, dynamic>()))
-                .toList()
-          : const <LostFoundPost>[];
-    } catch (_) {
-      return const <LostFoundPost>[];
-    }
-  }
+  List<LostFoundPost> cachedLostFound() => _cachedList(
+    StorageKeys.lostFoundPosts,
+  ).map(LostFoundPost.fromJson).toList();
 
   Future<List<LostFoundPost>> loadLostFound() async {
     final pb = await _client();
@@ -1785,6 +1831,9 @@ class ChatService {
         StorageKeys.chatUsed,
         StorageKeys.chatSession,
         StorageKeys.lostFoundPosts,
+        StorageKeys.swapPosts,
+        StorageKeys.chatMaterials,
+        StorageKeys.chatMaterialVotes,
       ])
         AppStorage.instance.remove(key),
     ]);

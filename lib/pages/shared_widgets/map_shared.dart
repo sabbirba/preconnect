@@ -185,6 +185,7 @@ Future<CampusMapData?> fetchCampusMapData({bool forceRefresh = false}) async {
     cacheKey: FeedService.campusMapCacheKey,
     ttl: const Duration(hours: 12),
     forceRefresh: forceRefresh,
+    serveStale: true,
   );
   if (payload == null) return null;
   final parsed = CampusMapData.fromJson(payload);
@@ -221,6 +222,7 @@ Future<String?> fetchTransportScheduleUrl({bool forceRefresh = false}) async {
     cacheKey: FeedService.transportCacheKey,
     ttl: const Duration(hours: 12),
     forceRefresh: forceRefresh,
+    serveStale: true,
   );
   for (final row in rows) {
     final url = '${row['schedule_url'] ?? ''}'.trim();
